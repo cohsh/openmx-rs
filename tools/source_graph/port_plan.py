@@ -1,4 +1,4 @@
-"""List units by state or inspect one exact upstream path without running the translator."""
+"""List units by state or inspect exact upstream paths together without running the translator."""
 import argparse
 from collections import defaultdict
 import json
@@ -15,7 +15,7 @@ from unit_connection import EXPORTED_FUNCTION, EXPORTED_STATIC, FOREIGN_FUNCTION
 from update_progress import STATES, read_inventory
 
 
-def regeneration(upstream, paths):
+def regeneration(upstreams, paths):
     """Report the full scope of the generator's selectors, including other files with the same stem."""
     selectors = sorted({Path(path).stem for _, _, _, path in regenerate.product_plan(regenerate.targets())
                         if path in paths})
@@ -31,7 +31,7 @@ def regeneration(upstream, paths):
                                generation_record=target.generation_path(key).as_posix())
             requests.append(request)
     return dict(selectors=selectors, requests=requests,
-                additional_inputs=sorted({row['input'] for row in requests} - {upstream}))
+                additional_inputs=sorted({row['input'] for row in requests} - set(upstreams)))
 
 
 def references(text, imports):
@@ -48,51 +48,57 @@ def references(text, imports):
     return calls, storage
 
 
-def symbols(path):
+def symbols(path, wanted=None):
+    """Read one file and scan for direct calls at most once across all selected providers."""
     text = regenerate.destination(path).read_text()
-    return text, set(EXPORTED_FUNCTION.findall(text)), set(FOREIGN_FUNCTION.findall(text))
+    imports = set(FOREIGN_FUNCTION.findall(text))
+    if wanted is not None:
+        imports.intersection_update(wanted)
+    calls, storage = references(text, imports) if imports or wanted is None else ({}, set())
+    return set(EXPORTED_FUNCTION.findall(text)), set(EXPORTED_STATIC.findall(text)), calls, storage
 
 
 def dependencies(selected, paths):
     """Match declarations and actual uses to candidate providers in mapped Rust files."""
     focus = {path: symbols(path) for path in sorted(selected)}
-    uses = {path: references(text, imports) for path, (text, _, imports) in focus.items()}
+    wanted = set().union(*(exports for exports, _, _, _ in focus.values()))
     result = {path: dict(callers={}, callees={}, shared_globals={}, overlapping_exports={}) for path in focus}
     for path in sorted(paths):
-        text, exports, imports = focus[path] if path in focus else symbols(path)
-        statics = set(EXPORTED_STATIC.findall(text))
+        exports, statics, incoming, _ = focus[path] if path in focus else symbols(path, wanted)
         for name, row in result.items():
             if name == path:
                 continue
-            _, functions, _ = focus[name]
-            calls, storage = uses[name]
+            functions, _, calls, storage = focus[name]
             if shared := storage & statics:
                 row['shared_globals'][path] = sorted(shared)
             if overlap := functions & exports:
                 row['overlapping_exports'][path] = sorted(overlap)
             if used := calls.keys() & exports:
                 row['callees'][path] = {key: calls[key] for key in sorted(used)}
-            if possible := functions & imports:
-                callers, _ = references(text, possible)
-                if callers:
-                    row['callers'][path] = callers
+            if not functions.isdisjoint(incoming):
+                row['callers'][path] = {key: line for key, line in incoming.items() if key in functions}
     return result
 
 
-def describe(inventory, upstream):
-    rows = inventory[upstream]
-    paths = {row['local_file'] for row in rows}
+def describe(inventory, upstreams):
+    """Keep per-source provenance and share the dependency scan and generation plan."""
     inputs = defaultdict(set)
     for source, entries in inventory.items():
         for entry in entries:
             inputs[entry['local_file']].add(source)
+    paths, units = set(), []
+    for upstream in upstreams:
+        rows = inventory[upstream]
+        local = sorted({row['local_file'] for row in rows})
+        paths.update(local)
+        units.append(dict(upstream_file=upstream, upstream_sha256=rows[0]['upstream_sha256'],
+                          upstream_lines=int(rows[0]['upstream_lines']), port_status=rows[0]['port_status'],
+                          local_files=local,
+                          shared_inputs={path: sorted(inputs[path] - {upstream}) for path in local
+                                         if len(inputs[path]) > 1}))
     rust = {name for name in inputs if name.endswith('.rs')}
-    return dict(upstream_file=upstream, upstream_sha256=rows[0]['upstream_sha256'],
-                upstream_lines=int(rows[0]['upstream_lines']), port_status=rows[0]['port_status'],
-                local_files=sorted(paths),
-                shared_inputs={path: sorted(inputs[path] - {upstream}) for path in sorted(paths)
-                               if len(inputs[path]) > 1},
-                regeneration=regeneration(upstream, paths),
+    return dict(**(units[0] if len(units) == 1 else dict(units=units)),
+                regeneration=regeneration(upstreams, paths),
                 scope='Selectors can expand to other inputs. Review all requests before regenerating. '
                       'Dependencies are name matches in mapped Rust files. Line numbers give the first direct '
                       'call to a declared function. Linkage, conditional builds, indirect calls and runtime '
@@ -103,10 +109,11 @@ def describe(inventory, upstream):
 def main(argv=None):
     require_assertions()
     parser = argparse.ArgumentParser(description=__doc__)
-    action = parser.add_mutually_exclusive_group(required=True)
-    action.add_argument('--status', choices=STATES, help='list matching upstream units once each as TSV')
-    action.add_argument('upstream', nargs='?', help='exact SOURCES.tsv path, e.g. source/DFT.c, for a JSON report')
+    parser.add_argument('--status', choices=STATES, help='list matching upstream units once each as TSV')
+    parser.add_argument('upstream', nargs='*', help='exact SOURCES.tsv paths for one JSON report')
     args = parser.parse_args(argv)
+    if bool(args.status) == bool(args.upstream):
+        parser.error('specify either --status or one or more upstream paths')
     with SOURCES.open(encoding='utf-8', newline='') as stream:
         inventory = read_inventory(stream)
     if args.status:
@@ -115,10 +122,11 @@ def main(argv=None):
             if rows[0]['port_status'] == args.status:
                 print(name, rows[0]['upstream_lines'], args.status,
                       ','.join(sorted({row['local_file'] for row in rows})), sep='\t')
-    elif args.upstream not in inventory:
-        parser.error('use an exact upstream_file path from SOURCES.tsv')
     else:
-        print(json.dumps(describe(inventory, args.upstream), indent=2))
+        names = list(dict.fromkeys(args.upstream))
+        if unknown := [name for name in names if name not in inventory]:
+            parser.error('unknown upstream_file in SOURCES.tsv: ' + ', '.join(unknown))
+        print(json.dumps(describe(inventory, names), indent=2))
 
 
 if __name__ == '__main__':
