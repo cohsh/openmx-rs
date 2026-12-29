@@ -6,8 +6,6 @@ The generator uses C2Rust 0.22.1 with the [local patch](c2rust-0.22.1.patch) and
 
 Use Linux on x86-64 with Python 3.12 or later, Git, GNU patch, GNU nm, CMake, compatible system build tools, LLVM and Clang 18 development libraries, Open MPI with `mpicc --showme:compile`, and FFTW3 headers. The original tool recipe specified Rust 1.98.1 with rustfmt and LLVM 18.1.3. Record the actual versions used. Toolchain differences may affect the generated text.
 
-With Rust 1.98.1 and LLVM and Clang 18.1.8, the offline build completed and all 15 parser tests passed. The resulting tools translated `md2axsf` and `Inputtools`, but neither output matched the checked-in Rust file byte for byte. Run the [generation comparison](../README.md) separately from the build.
-
 Use trusted local copies of the following materials.
 
 - The unmodified release archives [c2rust-0.22.1.crate](https://static.crates.io/crates/c2rust/c2rust-0.22.1.crate) and [c2rust-transpile-0.22.1.crate](https://static.crates.io/crates/c2rust-transpile/c2rust-transpile-0.22.1.crate) in one directory.
@@ -38,6 +36,22 @@ python3 -IB tools/source_graph/generator_toolchain/build_toolchain.py \
 ```
 
 The builder checks the archives and applies the patch in the work directory. It redirects the locked transpiler to the patched local package. It builds the compiler and its companion, tests and builds both parsers, and writes `tools.json` with the local binary paths and checksums. Keep that receipt and build tree private. If the build fails, inspect its output and use a new empty directory for a retry.
+
+## Reproduction check
+
+With Rust 1.98.1 and LLVM and Clang 18.1.8, the offline build completed and all 15 parser tests passed. Run the [generation comparison](../README.md) separately from the build. Use a fresh output directory under a private parent.
+
+```sh
+python3 -IB tools/source_graph/regenerate.py "$OUTPUT_PARENT/compare" \
+    md2axsf Inputtools EulerAngle_Spin Nonlocal_Basis mimic_sse Set_OLP_p PrintMemory_Fix
+```
+
+All seven units translated. Five files matched the checked-in Rust sources byte for byte. The comparison returned a nonzero status for two differences.
+
+- `md2axsf` differed only in the numbers of 19 unreferenced scope labels.
+- `Inputtools` differed in system header definitions and generated control flow identifiers.
+
+Inspect `summary.json` and the files in `diff/` before changing any translation rule. This check left all checked-in files unchanged.
 
 ## Changes and attribution
 

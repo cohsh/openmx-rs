@@ -1,5 +1,11 @@
 # Changes from upstream
 
+## 2026-12-30
+
+The [planner](skills/openmx-rs-plan/SKILL.md) accepts several upstream paths in one request. It scans dependencies once and combines the generation requests, preserving each input's provenance. The [regression runner](skills/openmx-rs-verify/SKILL.md) can compare independent cases concurrently in a compute allocation. Each executable still runs with one MPI process and one thread.
+
+The conversion tools share the C2Rust release and patch settings. The [generation check](tools/source_graph/generator_toolchain/README.md) identifies differences confined to unused scope label numbers and still requires byte equality.
+
 ## 2026-12-29
 
 The C to Rust workflow now identifies frontend and connector options and diagnostic files for each planned translation. A regression command exercises the translator's complex arithmetic rules with the existing C99 fixture and Rust helpers.
