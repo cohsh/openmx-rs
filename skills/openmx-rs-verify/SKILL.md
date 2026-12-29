@@ -93,8 +93,14 @@ python3 -IB tools/regression.py run "$OUTPUT_PARENT/batch" "$OPENMX_REFERENCE/wo
   --steps 1 --atol "$ATOL" --rtol "$RTOL"
 ```
 
-Pass more input paths together after the first input to run a batch. Match
-the binary digests in `build.json` and `configuration.json`. Check every row
+Pass more input paths together after the first input to run a batch.
+For independent cases on an allocated compute node, use `--workers N`
+to run up to N cases concurrently. Choose N to fit the CPU and memory
+available on that node. The default is one case at a time. Each case still
+runs OpenMX and Rust in sequence with one MPI process and one thread each.
+The numbered directories and results follow the input order.
+
+Match the binary digests in `build.json` and `configuration.json`. Check every row
 of `results.jsonl`. A failed case gives the batch a nonzero exit status.
 Inspect its numbered directories for both run logs and the first divergent
 field. Missing observations, non-finite values, incomplete steps, a different

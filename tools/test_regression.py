@@ -47,8 +47,8 @@ class Regression(unittest.TestCase):
         Path(env['OPENMX_SCF_SNAPSHOT']).write_text(self.observed)
         stdout.write(b'The calculation was normally finished.\n')
 
-    def batch(self, steps=1, count=1):
-        regression.run(self.output, *self.programs, [self.input] * count, 0.0, 0.0, steps)
+    def batch(self, steps=1, count=1, workers=1):
+        regression.run(self.output, *self.programs, [self.input] * count, 0.0, 0.0, steps, workers)
 
     def test_separate_runs_and_complete_records(self):
         with patch.object(regression, 'execute', side_effect=self.simulate) as runner:
@@ -66,6 +66,31 @@ class Regression(unittest.TestCase):
         rows = (self.output / 'results.jsonl').read_text().splitlines()
         self.assertEqual(len(rows), 2)
         self.assertTrue(all('error' in json.loads(line) for line in rows))
+
+    def test_require_allocation_and_positive_worker_count_before_creating_a_batch(self):
+        with patch.object(regression, 'require_step', side_effect=SystemExit) as allocation:
+            with self.assertRaises(ValueError):
+                self.batch(workers=0)
+            with self.assertRaises(SystemExit):
+                self.batch(count=2, workers=2)
+        allocation.assert_called_once_with()
+        self.assertFalse(self.output.exists())
+
+    def test_parallel_failure_preserves_case_order_and_other_observations(self):
+        def fail_second(argv, **options):
+            if options['cwd'].parent.name == '2':
+                raise subprocess.CalledProcessError(1, argv)
+            self.simulate(argv, **options)
+
+        with patch.object(regression, 'require_step'), patch.object(regression, 'execute', side_effect=fail_second):
+            with self.assertRaisesRegex(ValueError, r'Failed cases \[2\]'):
+                self.batch(count=3, workers=2)
+        rows = [json.loads(line) for line in (self.output / 'results.jsonl').read_text().splitlines()]
+        self.assertEqual([row['case'] for row in rows], [1, 2, 3])
+        self.assertEqual([row.get('md_steps') for row in rows], [1, None, 1])
+        self.assertIn('error', rows[1])
+        settings = json.loads((self.output / 'configuration.json').read_text())
+        self.assertEqual((settings['ranks'], settings['threads'], settings['case_workers']), (1, 1, 2))
 
     def test_matching_invalid_profiles_or_incomplete_runs_fail(self):
         for i, (profile, incoming, steps) in enumerate((

@@ -1,4 +1,5 @@
 """Build and compare independent OpenMX and Rust executables with the same observers."""
+from concurrent.futures import ThreadPoolExecutor
 import argparse
 import json
 import os
@@ -223,9 +224,14 @@ def observe(executable, folder, name, content):
     return file_sha(snapshot)
 
 
-def run(output, upstream, rust, inputs, atol, rtol, steps):
+def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1):
     """Run trusted inputs that use ../DFT_DATA19 and write into their current directory."""
     check_tolerances(atol, rtol)
+    if not inputs or workers < 1:
+        raise ValueError('Specify at least one input and a positive worker count')
+    if workers > 1:
+        require_step()
+    workers = min(workers, len(inputs))
     binaries = [path.resolve(strict=True) for path in (upstream, rust)]
     digests = [file_sha(path) for path in binaries]
     if len(set(digests)) != 2 or steps < 1:
@@ -239,32 +245,38 @@ def run(output, upstream, rust, inputs, atol, rtol, steps):
         raise ValueError('Expected the VPS and PAO directories in the reference database')
     folder = fresh_directory(output)
     report = dict(upstream=digests[0], rust=digests[1], atol=atol, rtol=rtol, steps=steps,
-                  ranks=1, threads=1, comparator=file_sha(TOOLS / 'compare_scf.py'),
+                  ranks=1, threads=1, case_workers=workers, comparator=file_sha(TOOLS / 'compare_scf.py'),
                   data={str(p.relative_to(data)): file_sha(p) for p in sorted(data.rglob('*')) if p.is_file()})
     (folder / 'configuration.json').write_text(json.dumps(report, indent=2) + '\n')
-    failed = []
-    with (folder / 'results.jsonl').open('x', encoding='utf-8') as results:
-        for i, path in enumerate(inputs, 1):
+
+    def compare_case(item):
+        i, path = item
+        row = dict(case=i, input=path.name)
+        try:
             case = folder / str(i)
             case.mkdir(mode=0o700)
             (case / 'DFT_DATA19').symlink_to(data, target_is_directory=True)
             runs = [case / 'upstream', case / 'rust']
-            row = dict(case=i, input=path.name)
-            try:
-                content = path.read_bytes()
-                row['input_sha256'] = sha(content)
-                observed = [observe(binary, dest, path.name, content)
-                            for binary, dest in zip(binaries, runs)]
-                if observed[0] != observed[1]:
-                    raise ValueError('Input snapshots differ')
-                row['snapshot_sha256'] = observed[0]
-                summary = compare(*(dest / 'scf.snapshot' for dest in runs), atol, rtol, expected_threads=1)
-                if summary['md_steps'] != steps:
-                    raise ValueError('Unexpected number of completed MD steps')
-                row.update(summary)
-            except (OSError, ValueError, subprocess.CalledProcessError) as exc:
-                row['error'] = str(exc)
-                failed.append(i)
+            content = path.read_bytes()
+            row['input_sha256'] = sha(content)
+            observed = [observe(binary, dest, path.name, content)
+                        for binary, dest in zip(binaries, runs)]
+            if observed[0] != observed[1]:
+                raise ValueError('Input snapshots differ')
+            row['snapshot_sha256'] = observed[0]
+            summary = compare(*(dest / 'scf.snapshot' for dest in runs), atol, rtol, expected_threads=1)
+            if summary['md_steps'] != steps:
+                raise ValueError('Unexpected number of completed MD steps')
+            row.update(summary)
+        except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+            row['error'] = str(exc)
+        return row
+
+    failed = []
+    with (folder / 'results.jsonl').open('x', encoding='utf-8') as results, ThreadPoolExecutor(workers) as pool:
+        for row in pool.map(compare_case, enumerate(inputs, 1)):
+            if 'error' in row:
+                failed.append(row['case'])
             print(json.dumps(row), file=results, flush=True)
     if failed:
         raise ValueError(f'Failed cases {failed}. See {results.name}')
@@ -298,6 +310,7 @@ def main():
     batch.add_argument('--upstream', type=Path, required=True)
     batch.add_argument('--rust', type=Path, required=True)
     batch.add_argument('--steps', type=int, required=True, help='expected MD steps for each input')
+    batch.add_argument('--workers', type=int, default=1, help='independent cases to run at once in an allocation')
     batch.add_argument('inputs', nargs='+', type=Path)
     tolerance_options(batch)
     options = vars(parser.parse_args())
