@@ -57,6 +57,37 @@ snapshots and logs outside the checkout.
   snapshot, switching toolchains or replacing libraries. Omit `--target-dir`
   for an isolated build.
 
+## Build and compare in one allocation
+
+Use `cycle` for a paired build followed by a batch. This runs the same
+`build` and `run` commands described below. Keep the target directory
+dedicated to this checkout and build configuration. For example, prepare
+a private target once and run a new comparison with
+
+```sh
+target="$OUTPUT_PARENT/cargo"
+mkdir -m 700 "$target"
+export CARGO_INCREMENTAL=1
+python3 -IB tools/regression.py cycle "$OUTPUT_PARENT/initial" "$OPENMX_REFERENCE/work/Methane.dat" \
+  --cc="$CC" --fc="$FC" --libs="$LIB" --steps 1 --atol "$ATOL" --rtol "$RTOL" \
+  --target-dir "$target" --parallel
+```
+
+For a Rust change with the [same reference conditions](#repeat-a-comparison-after-a-rust-change),
+run the next cycle in a new output directory with
+
+```sh
+python3 -IB tools/regression.py cycle "$OUTPUT_PARENT/next" "$OPENMX_REFERENCE/work/Methane.dat" \
+  --cc="$CC" --fc="$FC" --libs="$LIB" --steps 1 --atol "$ATOL" --rtol "$RTOL" \
+  --target-dir "$target" --reuse-upstream "$OUTPUT_PARENT/initial"
+```
+
+Pass multiple compatible input paths together and use `--workers` for
+independent cases. Each cycle keeps its binaries under `pair/` and its
+observations under `batch/`. Check the exit status, both records and every
+case. The private `timing.json` measures build and batch wall time inside
+the allocation. Queueing and transfers are outside this interval.
+
 ## Check the shared input reader
 
 With the same upstream root and output parent, use

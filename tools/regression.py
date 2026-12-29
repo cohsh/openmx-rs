@@ -11,6 +11,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+from time import perf_counter
 
 TOOLS = Path(__file__).resolve().parent
 sys.path[:0] = [str(TOOLS), str(TOOLS / 'source_graph')]
@@ -328,18 +329,22 @@ def observe(executable, folder, name, content, saved=None):
     return saved[1] if saved is not None else {filename: file_sha(folder / filename) for filename in files}
 
 
+def check_cases(inputs, atol, rtol, steps, workers):
+    check_tolerances(atol, rtol)
+    if not inputs or min(steps, workers) < 1:
+        raise ValueError('Specify at least one input and positive step and worker counts')
+
+
 def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upstream=None):
     """Run trusted inputs that use ../DFT_DATA19 and write into their current directory."""
-    check_tolerances(atol, rtol)
-    if not inputs or workers < 1:
-        raise ValueError('Specify at least one input and a positive worker count')
+    check_cases(inputs, atol, rtol, steps, workers)
     if workers > 1:
         require_step()
     workers = min(workers, len(inputs))
     binaries = [path.resolve(strict=True) for path in (upstream, rust)]
     digests = [file_sha(path) for path in binaries]
-    if len(set(digests)) != 2 or steps < 1:
-        raise ValueError('Use distinct binaries and a positive expected MD step count')
+    if len(set(digests)) != 2:
+        raise ValueError('Use distinct binaries')
     for binary, label, digest in zip(binaries, ('upstream', 'rust'), digests):
         receipt = binary.parent / 'build.json'
         if receipt.exists() and json.loads(receipt.read_bytes()).get('binaries', {}).get(label) != digest:
@@ -399,7 +404,34 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
     print(f'{len(inputs)} cases matched. See {results.name}')
 
 
-def main():
+def cycle(output, cc, fc, libs, parallel, target_dir, reuse_upstream, **cases):
+    """Keep a paired build and its comparison batch together in one allocation."""
+    require_step()
+    check_cases(**cases)
+    for path in cases['inputs']:
+        if not path.is_file():
+            raise ValueError(f'Missing input {path}')
+    folder = working_directory(output, reuse_upstream)
+    pair = folder / 'pair'
+    start = perf_counter()
+    finished = None
+    passed = False
+    try:
+        build(pair, cc, fc, libs, parallel=parallel, target_dir=target_dir,
+              reuse_upstream=reuse_upstream / 'pair' if reuse_upstream else None)
+        finished = perf_counter()
+        run(folder / 'batch', pair / 'upstream', pair / 'rust', **cases,
+            reuse_upstream=reuse_upstream / 'batch' if reuse_upstream else None)
+        passed = True
+    finally:
+        end = perf_counter()
+        times = dict(build_seconds=(end if finished is None else finished) - start,
+                     batch_seconds=None if finished is None else end - finished,
+                     total_seconds=end - start, passed=passed)
+        (folder / 'timing.json').write_text(json.dumps(times, indent=2) + '\n')
+
+
+def main(argv=None):
     require_assertions()
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True)
@@ -417,24 +449,27 @@ def main():
     reader.add_argument('--program', action='store_true', help='also test the program library and its file wrappers')
     compile_pair = commands.add_parser('build', help='build an observed pair outside the source trees')
     compile_pair.set_defaults(action=build)
-    compile_pair.add_argument('output', type=Path)
-    compile_pair.add_argument('--parallel', action='store_true', help='build OpenMX and Rust concurrently in an allocation')
-    compile_pair.add_argument('--target-dir', type=Path, help='existing private Cargo target for repeated development builds')
-    for option in ('cc', 'fc', 'libs'):
-        compile_pair.add_argument('--' + option, required=True)
     batch = commands.add_parser('run', help='compare a batch of single-rank, single-thread cases')
     batch.set_defaults(action=run)
-    batch.add_argument('output', type=Path)
+    combined = commands.add_parser('cycle', help='build and compare a batch in one allocation')
+    combined.set_defaults(action=cycle)
+    for command in (compile_pair, batch, combined):
+        command.add_argument('output', type=Path)
+        command.add_argument('--reuse-upstream', type=Path,
+                             help='reuse checked OpenMX artifacts from an earlier output of this command')
+    for command in (compile_pair, combined):
+        command.add_argument('--parallel', action='store_true', help='build OpenMX and Rust concurrently in an allocation')
+        command.add_argument('--target-dir', type=Path, help='existing private Cargo target for development builds')
+        for option in ('cc', 'fc', 'libs'):
+            command.add_argument('--' + option, required=True)
     batch.add_argument('--upstream', type=Path, required=True)
     batch.add_argument('--rust', type=Path, required=True)
-    batch.add_argument('--steps', type=int, required=True, help='expected MD steps for each input')
-    batch.add_argument('--workers', type=int, default=1, help='independent cases to run at once in an allocation')
-    batch.add_argument('inputs', nargs='+', type=Path)
-    for command in (compile_pair, batch):
-        command.add_argument('--reuse-upstream', type=Path,
-                             help='reuse the checked OpenMX side of a previous pair (build) or batch (run)')
-    tolerance_options(batch)
-    options = vars(parser.parse_args())
+    for command in (batch, combined):
+        command.add_argument('--steps', type=int, required=True, help='expected MD steps for each input')
+        command.add_argument('--workers', type=int, default=1, help='independent cases to run at once in an allocation')
+        command.add_argument('inputs', nargs='+', type=Path)
+        tolerance_options(command)
+    options = vars(parser.parse_args(argv))
     try:
         options.pop('action')(**options)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:

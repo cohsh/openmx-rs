@@ -344,6 +344,47 @@ class Regression(unittest.TestCase):
         regression.build(self.output, 'mpicc', 'mpifort', '-lm', **settings)
         return commands
 
+    def cycle_args(self):
+        return ['cycle', str(self.output), str(self.input), '--cc=mpicc', '--fc=mpifort', '--libs=-lm',
+                '--steps=1', '--atol=0', '--rtol=0', '--workers=2']
+
+    def test_cycle_passes_one_reference_and_the_new_pair_to_the_existing_commands(self):
+        old = self.output.with_name('previous')
+        old.mkdir(mode=0o700)
+        target = self.root / 'cargo'
+        with (patch.object(regression, 'require_step'), patch.object(regression, 'build') as build,
+              patch.object(regression, 'run') as run, patch.object(regression, 'perf_counter', side_effect=[2, 9, 12])):
+            regression.main([*self.cycle_args(), '--reuse-upstream', str(old), '--target-dir', str(target)])
+        pair = self.output / 'pair'
+        build.assert_called_once_with(pair, 'mpicc', 'mpifort', '-lm', parallel=False, target_dir=target,
+                                      reuse_upstream=old / 'pair')
+        run.assert_called_once_with(self.output / 'batch', pair / 'upstream', pair / 'rust', inputs=[self.input],
+                                    atol=0, rtol=0, steps=1, workers=2, reuse_upstream=old / 'batch')
+        self.assertEqual(json.loads((self.output / 'timing.json').read_bytes()),
+                         dict(build_seconds=7, batch_seconds=3, total_seconds=10, passed=True))
+
+    def test_cycle_rejects_bad_inputs_before_build_and_records_failures(self):
+        with (patch.object(regression, 'require_step'), patch.object(regression, 'build') as build,
+              patch.object(regression, 'run') as run, patch('sys.stderr', new_callable=StringIO)):
+            with self.assertRaises(SystemExit):
+                regression.main([*self.cycle_args(), '--atol=nan'])
+            build.assert_not_called()
+            build.side_effect = ValueError('build failed')
+            with self.assertRaises(SystemExit):
+                regression.main(self.cycle_args())
+            run.assert_not_called()
+            timing = json.loads((self.output / 'timing.json').read_bytes())
+            self.assertIsNone(timing['batch_seconds'])
+            self.assertFalse(timing['passed'])
+            build.side_effect = None
+            run.side_effect = ValueError('mismatch')
+            self.output = self.output.with_name('mismatch')
+            with self.assertRaises(SystemExit):
+                regression.main(self.cycle_args())
+            timing = json.loads((self.output / 'timing.json').read_bytes())
+            self.assertIsNotNone(timing['batch_seconds'])
+            self.assertFalse(timing['passed'])
+
     def test_parallel_build_requires_both_compilers_to_succeed_before_recording_the_pair(self):
         with patch.object(regression, 'require_step') as step, patch.object(regression, 'ThreadPoolExecutor') as pool:
             submitted = pool.return_value.__enter__.return_value.submit

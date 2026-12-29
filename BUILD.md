@@ -42,6 +42,8 @@ Record the exact input and data checksums, reference release, compiler and libra
 
 ### Comparing full calculations
 
+Use the [single-allocation workflow](skills/openmx-rs-verify/SKILL.md#build-and-compare-in-one-allocation) to build and compare several inputs with `python3 -IB tools/regression.py cycle`. A fresh run can build both programs concurrently. Subsequent development runs can reuse an explicitly selected OpenMX reference and a dedicated Cargo target directory. Keep the original toolchain and input data fixed when reusing results.
+
 The [verification guide](skills/openmx-rs-verify/SKILL.md) describes the paired build and batch commands. The build uses the upstream CPU makefile in a separate directory and links both binaries with the same input and SCF observers. Ordinary Cargo builds omit these observers. The comparison checks the input snapshot, SCF events and final quantities including energy components, atomic forces and stress. A successful run applies only to the inputs, configuration and observables exercised. Review the coverage of each affected unit separately.
 
 ### Methane regression

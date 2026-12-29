@@ -2,6 +2,10 @@
 
 ## 2026-12-30
 
+The [paired comparison workflow](skills/openmx-rs-verify/SKILL.md#build-and-compare-in-one-allocation) now runs both builds and a batch in one allocation and records their elapsed times. It supports concurrent builds, a dedicated Cargo target and explicit reuse of checked OpenMX artifacts. Each invocation links the current Rust binary and compares its observations again.
+
+Each generator connector can start as soon as its inputs are ready. The tool receipt now distinguishes changes in source mappings from review status updates.
+
 The [planner](skills/openmx-rs-plan/SKILL.md) accepts several upstream paths in one request. It scans dependencies once and combines the generation requests, preserving each input's provenance. The [regression runner](skills/openmx-rs-verify/SKILL.md) can compare independent cases concurrently in a compute allocation. Each executable still runs with one MPI process and one thread.
 
 The conversion tools share the C2Rust release and patch settings. The [generation check](tools/source_graph/generator_toolchain/README.md) identifies differences confined to unused scope label numbers and still requires byte equality.
