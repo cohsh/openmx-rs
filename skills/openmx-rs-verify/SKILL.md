@@ -117,3 +117,33 @@ step count. Report the tested revision, configuration, input and data
 digests, criteria, observed differences and remaining gaps. Keep the
 reference independent. Only a documented whole-unit comparison supports
 a verified entry in `$openmx-rs-progress`.
+
+## Repeat a comparison after a Rust change
+
+Keep the first pair and batch in private, read-only use. On the same
+machine type with unchanged compilers, MPI, numerical libraries and data,
+reuse the independent OpenMX artifacts in fresh output directories.
+Use the same trusted, self-contained inputs in the same order.
+
+```sh
+python3 -IB tools/regression.py build "$OUTPUT_PARENT/next-pair" \
+  --cc="$CC" --fc="$FC" --libs="$LIB" --reuse-upstream "$OUTPUT_PARENT/pair"
+python3 -IB tools/regression.py run "$OUTPUT_PARENT/next-batch" "$OPENMX_REFERENCE/work/Methane.dat" \
+  --upstream "$OUTPUT_PARENT/next-pair/upstream" --rust "$OUTPUT_PARENT/next-pair/rust" \
+  --steps 1 --atol "$ATOL" --rtol "$RTOL" --reuse-upstream "$OUTPUT_PARENT/batch"
+```
+
+- `build` checks the reference sources, build arguments and hashes of
+  freshly compiled observers before copying the verified OpenMX binary.
+  Cargo builds the current Rust executable.
+- `run` checks the OpenMX binary, data inventory, step count, input names
+  and contents, and hashes of the original log and snapshots. It checks
+  normal termination and input completeness again, runs Rust and compares
+  every SCF event using the current tolerances. A previous Rust failure can
+  still leave a usable, complete OpenMX observation.
+- Inspect `upstream_reused` in both records. Both commands check the runner,
+  source inventory, architecture and selected environment settings.
+  They cannot detect all changes to libraries replaced in place or to
+  external files outside the recorded inputs. Omit the corresponding
+  option for a fresh reference when dependencies change, the record is
+  missing or incompatible, or the goal is to verify reproducibility.

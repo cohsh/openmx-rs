@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import regression
-from test_compare_scf import SNAPSHOT
+from test_compare_scf import ONE, SNAPSHOT
 
 INPUT = b'I atomnum 2\nS filepath ./\nS DATA.PATH ../DFT_DATA19\nV scf.criterion 1\n3ff0000000000000\nEND 1\n'
 READER = (b'CASE input_open 1\n' + b'I input_int ok 1 1\n' * 45 + b'S input_string ok 1 word\n' * 6
@@ -47,8 +47,77 @@ class Regression(unittest.TestCase):
         Path(env['OPENMX_SCF_SNAPSHOT']).write_text(self.observed)
         stdout.write(b'The calculation was normally finished.\n')
 
-    def batch(self, steps=1, count=1, workers=1):
-        regression.run(self.output, *self.programs, [self.input] * count, 0.0, 0.0, steps, workers)
+    def batch(self, steps=1, count=1, workers=1, previous=None):
+        regression.run(self.output, *self.programs, [self.input] * count, 0.0, 0.0, steps, workers, previous)
+
+    def save_reference(self):
+        with patch.object(regression, 'execute', side_effect=self.simulate):
+            self.batch()
+        previous = self.output
+        self.output = previous.with_name('next')
+        return previous
+
+    def test_reuse_executes_only_the_new_rust_binary_and_compares_again(self):
+        previous = self.save_reference()
+        self.programs[1].write_bytes(b'new Rust')
+        with patch.object(regression, 'execute', side_effect=self.simulate) as runner:
+            self.batch(previous=previous)
+            runner.assert_called_once()
+            self.assertEqual(runner.call_args.args[0][0], self.programs[1])
+        self.assertTrue(json.loads((self.output / 'configuration.json').read_bytes())['upstream_reused'])
+        self.assertEqual((self.output / 'results.jsonl').read_bytes(), (previous / 'results.jsonl').read_bytes())
+        self.output = previous.with_name('divergent')
+        self.observed = SNAPSHOT.replace(ONE, '3ff8000000000000', 1)
+        with patch.object(regression, 'execute', side_effect=self.simulate):
+            with self.assertRaisesRegex(ValueError, 'Failed cases'):
+                self.batch(previous=previous)
+        failure = json.loads((self.output / 'results.jsonl').read_bytes())
+        self.assertIn('energy', failure['error'])
+        failed_batch = self.output
+        self.output = previous.with_name('fixed')
+        self.observed = SNAPSHOT
+        with patch.object(regression, 'execute', side_effect=self.simulate) as runner:
+            self.batch(previous=failed_batch)
+            runner.assert_called_once()
+
+    def test_reuse_rejects_stale_case_and_tampered_observations(self):
+        previous = self.save_reference()
+        source = previous / '1/upstream'
+        for i, path in enumerate([self.input, source / 'run.log', source / 'input.snapshot', source / 'scf.snapshot']):
+            self.output = previous.with_name(str(i))
+            before = path.read_bytes()
+            path.write_bytes(before + b'changed')
+            with self.subTest(path.name), patch.object(regression, 'execute') as launch:
+                with self.assertRaisesRegex(ValueError, 'Failed cases'):
+                    self.batch(previous=previous)
+                launch.assert_not_called()
+            path.write_bytes(before)
+
+    def test_reuse_checks_data_and_execution_context_before_launch(self):
+        previous = self.save_reference()
+        with patch.object(regression, 'execute') as launch:
+            for field in ('upstream', 'context', 'sources', 'data', 'ranks', 'threads', 'steps'):
+                self.output = previous.with_name(field)
+                path = previous / 'configuration.json'
+                before = path.read_bytes()
+                changed = json.loads(before)
+                del changed[field]
+                path.write_text(json.dumps(changed))
+                with self.subTest(field), self.assertRaisesRegex(ValueError, field):
+                    self.batch(previous=previous)
+                path.write_bytes(before)
+            launch.assert_not_called()
+
+    def test_reuse_rejects_linked_files_and_nested_outputs(self):
+        previous = self.save_reference()
+        saved = previous / '1/upstream/scf.snapshot'
+        saved.unlink()
+        saved.symlink_to(previous / '1/rust/scf.snapshot')
+        with self.assertRaisesRegex(ValueError, 'Failed cases'):
+            self.batch(previous=previous)
+        self.output = previous / 'nested'
+        with self.assertRaisesRegex(ValueError, 'fresh output'):
+            self.batch(previous=previous)
 
     def test_separate_runs_and_complete_records(self):
         with patch.object(regression, 'execute', side_effect=self.simulate) as runner:
@@ -250,7 +319,7 @@ class Regression(unittest.TestCase):
                 with self.subTest(case=i), self.assertRaisesRegex(ValueError, error):
                     regression.inputtools(self.output.parent / str(i), 'gcc')
 
-    def test_both_builds_link_the_same_observers(self):
+    def simulated_build(self):
         (self.reference / 'source').mkdir()
         commands = []
 
@@ -260,15 +329,37 @@ class Regression(unittest.TestCase):
             if args[0] == 'make':
                 (options['cwd'] / 'openmx').write_bytes(b'original')
             elif args[0] == 'cargo':
-                binary = self.output / 'target/release/openmx'
+                binary = Path(args[args.index('--target-dir') + 1]) / 'release/openmx'
                 binary.parent.mkdir(parents=True)
                 binary.write_bytes(b'candidate')
             else:
                 args[-1].write_bytes(b'observer')
 
-        with (patch.object(regression, 'verify_sources'), patch.object(subprocess, 'run', side_effect=compile_command),
-              patch.dict(os.environ, CARGO_PROFILE_RELEASE_OPT_LEVEL='0')):
-            regression.build(self.output, 'mpicc', 'mpifort', '-lm')
+        self.enterContext(patch.object(regression, 'verify_sources'))
+        self.enterContext(patch.object(subprocess, 'run', side_effect=compile_command))
+        self.enterContext(patch.dict(os.environ, CARGO_PROFILE_RELEASE_OPT_LEVEL='0'))
+        regression.build(self.output, 'mpicc', 'mpifort', '-lm')
+        return commands
+
+    def test_reuse_build_checks_observers_and_skips_only_upstream_make(self):
+        commands = self.simulated_build()
+        commands.clear()
+        next_pair = self.output.with_name('next')
+        regression.build(next_pair, 'mpicc', 'mpifort', '-lm', self.output)
+        self.assertEqual([cmd[0] for cmd in commands], ['mpicc', 'mpicc', 'cargo'])
+        self.assertTrue(json.loads((next_pair / 'build.json').read_bytes())['upstream_reused'])
+        self.assertFalse((next_pair / 'upstream').samefile(self.output / 'upstream'))
+        with self.assertRaisesRegex(ValueError, 'libs'):
+            regression.build(self.output.with_name('libs'), 'mpicc', 'mpifort', '-lother', self.output)
+        with patch.dict(regression.OBSERVERS, {'extra': 'new_function'}):
+            with self.assertRaisesRegex(ValueError, 'observer_objects'):
+                regression.build(self.output.with_name('changed'), 'mpicc', 'mpifort', '-lm', self.output)
+        (self.output / 'upstream').write_bytes(b'modified')
+        with self.assertRaisesRegex(ValueError, 'recorded digest'):
+            regression.build(self.output.with_name('bad'), 'mpicc', 'mpifort', '-lm', self.output)
+
+    def test_both_builds_link_the_same_observers(self):
+        commands = self.simulated_build()
         receipt = json.loads((self.output / 'build.json').read_bytes())
         self.assertEqual(receipt['rust_settings']['CARGO_PROFILE_RELEASE_OPT_LEVEL'], '0')
         for command in commands[:-2]:

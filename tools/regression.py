@@ -14,8 +14,9 @@ TOOLS = Path(__file__).resolve().parent
 sys.path[:0] = [str(TOOLS), str(TOOLS / 'source_graph')]
 from command_archive import file_sha, require_assertions, sha
 from compare_scf import check_tolerances, compare, finite_double, tolerance_options
-from site_environment import (PACKAGE, cargo, fresh_directory, input_index, reference, require_step, setting,
-                              single_worker_environment, upstream_bytes, verify_sources)
+from site_environment import (PACKAGE, cargo, fresh_directory, input_index, private_directory, reference,
+                              require_step, setting, single_worker_environment, source_digest, upstream_bytes,
+                              verify_sources)
 
 OBSERVERS = {'input': 'readfile', 'scf': 'outputfile1'}
 
@@ -152,28 +153,75 @@ def compile_observers(cc, source, folder, env):
     link = []
     for label, symbol in OBSERVERS.items():
         obj = folder / f'{label}.o'
-        execute([*shlex.split(cc), '-fcommon', '-fPIC', '-I.', '-Ielpa-2018.05.001', '-c',
-                 PACKAGE / 'tests' / f'methane_{label}_observer.c', '-o', obj], env=env, cwd=source)
+        execute([*shlex.split(cc), '-fcommon', '-fPIC', f'-I{source}', f'-I{source}/elpa-2018.05.001', '-c',
+                 PACKAGE / 'tests' / f'methane_{label}_observer.c', '-o', obj], env=env, cwd=folder)
         # Cargo places the observers after the Rust archive. Pull in the real
         # function even when its only reference comes from a later wrapper.
         link.extend([str(obj), f'-Wl,--wrap={symbol}', f'-Wl,--undefined={symbol}'])
     return link
 
 
-def build(output, cc, fc, libs):
+def working_directory(output, previous):
+    """Keep new outputs separate from any earlier pair or batch."""
+    if previous is None:
+        return fresh_directory(output)
+    return fresh_directory(output, private_directory(previous))
+
+
+def reference_context(env):
+    """Identify the runner and numerical environment without recording private paths."""
+    keys = ('LD_LIBRARY_PATH', 'LIBRARY_PATH', 'CPATH', 'C_INCLUDE_PATH', 'MPICC',
+            'OPENMX_SOURCE_LIB_DIRS', 'OPENMX_SOURCE_NUMERICAL_LIBS')
+    settings = {k: v for k, v in env.items() if k in keys or k.startswith(('OMP_', 'MKL_', 'OPENBLAS_', 'BLIS_'))}
+    return dict(runner=file_sha(Path(__file__)), machine=os.uname().machine,
+                environment=sha(json.dumps(settings, sort_keys=True).encode()))
+
+
+def artifact(folder, name):
+    path = folder / name
+    if path != path.resolve(strict=True) or not path.is_file():
+        raise ValueError(f'Expected a regular file for {name}')
+    return path
+
+
+def checked_record(previous, name, expected):
+    record = json.loads(artifact(previous, name).read_bytes())
+    for key, value in expected.items():
+        if record.get(key) != value:
+            raise ValueError(f'Upstream {key} differs from {name}')
+    return record
+
+
+def copy_artifact(previous, folder, name, digest):
+    """Verify the bytes used in this run. Never link or modify the saved reference."""
+    dest = folder / name
+    shutil.copy2(artifact(previous, name), dest)
+    if file_sha(dest) != digest:
+        dest.unlink()
+        raise ValueError(f'Upstream {name} differs from the recorded digest')
+
+
+def build(output, cc, fc, libs, reuse_upstream=None):
     """Use the original make target unchanged, with the observer objects appended to LIB."""
     original = reference()
     verify_sources(original)
-    folder = fresh_directory(output)
-    source = folder / 'source'
-    shutil.copytree(original / 'source', source)
+    folder = working_directory(output, reuse_upstream)
+    source = original / 'source'
+    if not reuse_upstream:
+        source = shutil.copytree(source, folder / 'source')
     env = single_worker_environment(folder)
     link = compile_observers(cc, source, folder, env)
-    # -B also relinks when the distribution includes a previously built executable.
-    execute(['make', '-f', 'makefile', '-B', 'openmx', f'CC={cc} -I./elpa-2018.05.001',
-             f'FC={fc} -I./elpa-2018.05.001', 'LIB=' + shlex.join(link) + ' ' + libs],
-            cwd=source, env=env)
-    (source / 'openmx').rename(folder / 'upstream')
+    receipt = dict(cc=cc, fc=fc, libs=libs, context=reference_context(env), sources=source_digest(),
+                   observer_objects={key: file_sha(folder / f'{key}.o') for key in OBSERVERS})
+    if reuse_upstream:
+        previous = checked_record(reuse_upstream, 'build.json', receipt)
+        copy_artifact(reuse_upstream, folder, 'upstream', previous.get('binaries', {}).get('upstream'))
+    else:
+        # -B also relinks when the distribution includes a previously built executable.
+        execute(['make', '-f', 'makefile', '-B', 'openmx', f'CC={cc} -I./elpa-2018.05.001',
+                 f'FC={fc} -I./elpa-2018.05.001', 'LIB=' + shlex.join(link) + ' ' + libs],
+                cwd=source, env=env)
+        (source / 'openmx').rename(folder / 'upstream')
     target = folder / 'target'
     env.update(CARGO_PROFILE_RELEASE_LTO='off', CARGO_PROFILE_RELEASE_CODEGEN_UNITS='256')
     cargo('rustc', '--release', '--target-dir', target, '--features', 'source-program',
@@ -181,21 +229,29 @@ def build(output, cc, fc, libs):
     shutil.copy2(target / 'release' / 'openmx', folder / 'rust')
     settings = ('MPICC', 'OPENMX_SOURCE_LIB_DIRS', 'OPENMX_SOURCE_NUMERICAL_LIBS', 'RUSTFLAGS',
                 'CARGO_PROFILE_RELEASE_LTO', 'CARGO_PROFILE_RELEASE_CODEGEN_UNITS', 'CARGO_PROFILE_RELEASE_OPT_LEVEL')
-    receipt = dict(cc=cc, fc=fc, libs=libs, rust_settings={key: env.get(key) for key in settings},
-                   observer_objects={key: file_sha(folder / f'{key}.o') for key in OBSERVERS},
+    receipt.update(upstream_reused=bool(reuse_upstream), rust_settings={key: env.get(key) for key in settings},
                    binaries={name: file_sha(folder / name) for name in ('upstream', 'rust')})
     (folder / 'build.json').write_text(json.dumps(receipt, indent=2) + '\n')
 
 
-def observe(executable, folder, name, content):
+def observe(executable, folder, name, content, saved=None):
     folder.mkdir(mode=0o700)
+    snapshots = {label: f'{label}.snapshot' for label in OBSERVERS}
+    files = ['run.log', *snapshots.values()]
+    if name in files:
+        raise ValueError('Input name would overwrite an observation')
     (folder / name).write_bytes(content)
-    env = single_worker_environment(folder)
-    env.pop('OPENMX_INPUT_STOP', None)
-    for label in OBSERVERS:
-        env[f'OPENMX_{label.upper()}_SNAPSHOT'] = str(folder / f'{label}.snapshot')
-    with (folder / 'run.log').open('xb') as log:
-        execute([executable, name, '-nt', '1'], cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT)
+    if saved is None:
+        env = single_worker_environment(folder)
+        env.pop('OPENMX_INPUT_STOP', None)
+        for label, filename in snapshots.items():
+            env[f'OPENMX_{label.upper()}_SNAPSHOT'] = str(folder / filename)
+        with (folder / 'run.log').open('xb') as log:
+            execute([executable, name, '-nt', '1'], cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT)
+    else:
+        previous, recorded = saved
+        for filename in files:
+            copy_artifact(previous, folder, filename, recorded.get(filename))
     with (folder / 'run.log').open('rb') as log:
         if not any(b'The calculation was normally finished.' in line for line in log):
             raise ValueError(f'No normal termination in {folder.name}')
@@ -221,10 +277,10 @@ def observe(executable, folder, name, content):
         raise ValueError('Expected single-rank input with atoms')
     if paths != {b'filepath': folder, b'DATA.PATH': (folder.parent / 'DFT_DATA19').resolve()}:
         raise ValueError('Unexpected data or output directory in input snapshot')
-    return file_sha(snapshot)
+    return saved[1] if saved is not None else {filename: file_sha(folder / filename) for filename in files}
 
 
-def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1):
+def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upstream=None):
     """Run trusted inputs that use ../DFT_DATA19 and write into their current directory."""
     check_tolerances(atol, rtol)
     if not inputs or workers < 1:
@@ -243,10 +299,15 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1):
     data = reference() / 'DFT_DATA19'
     if not all((data / name).is_dir() and any((data / name).iterdir()) for name in ('VPS', 'PAO')):
         raise ValueError('Expected the VPS and PAO directories in the reference database')
-    folder = fresh_directory(output)
-    report = dict(upstream=digests[0], rust=digests[1], atol=atol, rtol=rtol, steps=steps,
-                  ranks=1, threads=1, case_workers=workers, comparator=file_sha(TOOLS / 'compare_scf.py'),
+    folder = working_directory(output, reuse_upstream)
+    report = dict(upstream=digests[0], steps=steps, ranks=1, threads=1,
+                  context=reference_context(single_worker_environment(folder)), sources=source_digest(),
                   data={str(p.relative_to(data)): file_sha(p) for p in sorted(data.rglob('*')) if p.is_file()})
+    if reuse_upstream:
+        checked_record(reuse_upstream, 'configuration.json', report)
+        saved_rows = [json.loads(line) for line in artifact(reuse_upstream, 'results.jsonl').read_bytes().splitlines()]
+    report.update(rust=digests[1], atol=atol, rtol=rtol, case_workers=workers,
+                  comparator=file_sha(TOOLS / 'compare_scf.py'), upstream_reused=bool(reuse_upstream))
     (folder / 'configuration.json').write_text(json.dumps(report, indent=2) + '\n')
 
     def compare_case(item):
@@ -259,11 +320,18 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1):
             runs = [case / 'upstream', case / 'rust']
             content = path.read_bytes()
             row['input_sha256'] = sha(content)
-            observed = [observe(binary, dest, path.name, content)
-                        for binary, dest in zip(binaries, runs)]
-            if observed[0] != observed[1]:
+            saved = None
+            if reuse_upstream:
+                prior = saved_rows[i - 1] if i <= len(saved_rows) else {}
+                if not prior.get('upstream_files') or any(prior.get(k) != v for k, v in row.items()):
+                    raise ValueError('Missing or different upstream case')
+                saved = private_directory(reuse_upstream / str(i) / 'upstream'), prior['upstream_files']
+            files = observe(binaries[0], runs[0], path.name, content, saved)
+            row['upstream_files'] = files
+            candidate = observe(binaries[1], runs[1], path.name, content)
+            if files['input.snapshot'] != candidate['input.snapshot']:
                 raise ValueError('Input snapshots differ')
-            row['snapshot_sha256'] = observed[0]
+            row['snapshot_sha256'] = files['input.snapshot']
             summary = compare(*(dest / 'scf.snapshot' for dest in runs), atol, rtol, expected_threads=1)
             if summary['md_steps'] != steps:
                 raise ValueError('Unexpected number of completed MD steps')
@@ -312,6 +380,9 @@ def main():
     batch.add_argument('--steps', type=int, required=True, help='expected MD steps for each input')
     batch.add_argument('--workers', type=int, default=1, help='independent cases to run at once in an allocation')
     batch.add_argument('inputs', nargs='+', type=Path)
+    for command in (compile_pair, batch):
+        command.add_argument('--reuse-upstream', type=Path,
+                             help='reuse the checked OpenMX side of a previous pair (build) or batch (run)')
     tolerance_options(batch)
     options = vars(parser.parse_args())
     try:
