@@ -6,6 +6,7 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from unit_connection import (ELPA_WORKER_ENTRIES, NO_RESULT, PACKAGE, PORT_SHARED_PROGRAM_UNITS, PRIVATE, PROGRAM,
@@ -477,7 +478,7 @@ class Targets(unittest.TestCase):
     def test_every_unit_of_the_program_crate_is_generated_by_one_target(self):
         paths = []
         for target in regenerate.targets():
-            files = [path for path, _ in target.units.values()]
+            files = [path for _, _, path in target.products()]
             if target.name == 'kSpin':
                 # Only the four C sources with two object recipes have two inputs for one Rust file.
                 self.assertEqual((len(files), len(set(files))), (19, 15))
@@ -495,11 +496,56 @@ class Targets(unittest.TestCase):
         self.assertEqual(program - by_hand, {path for path in paths if path.startswith(PROGRAM + '/')})
 
     def test_ordered_plan_and_distinct_source_directories(self):
-        requests = list(regenerate.generation_plan(regenerate.targets()))
+        targets = regenerate.targets()
+        requests = list(regenerate.generation_plan(targets))
         self.assertEqual(len(requests), 376)
         self.assertEqual(len({target.units[key][0] for target, key in requests}), 372)
+        products = list(regenerate.product_plan(targets))
+        self.assertEqual(len(products), 377)
+        self.assertEqual(len({path for _, _, _, path in products}), 373)
         mpao = {regenerate.source_of(target.units[key]) for target, key in requests if key == 'mpao'}
         self.assertEqual(mpao, {'source/mpao.c', 'DFT_DATA19/PAO/mpao.c'})
+
+    def test_header_must_match_the_inventory_and_have_its_own_output(self):
+        target, = regenerate.chosen(['jx'])
+        for source, path in [('source/missing.h', 'runtime/jx/jx_total_mem.rs'), ('source/jx.h', 'runtime/jx/jx.rs')]:
+            target.headers = {source: path}
+            with self.assertRaises(ValueError):
+                list(regenerate.generation_plan([target]))
+
+    def test_jx_header_is_compared_and_installed_without_a_frontend_request(self):
+        target, = regenerate.chosen(['jx_total_mem'])
+        header, path = 'source/jx_total_mem.h', 'runtime/jx/jx_total_mem.rs'
+        self.assertEqual(target.headers, {header: path})
+        requests = list(regenerate.generation_plan([target]))
+        self.assertEqual(len(requests), 8)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            checkout = root / 'checkout'
+            run = SimpleNamespace(output=root, tool=Mock())
+            folder = target.folder(root, 'connected')
+            (checkout / path).parent.mkdir(parents=True)
+            (folder / path).parent.mkdir(parents=True)
+            for _, key in requests:
+                record = target.folder(root, 'raw') / key / 'generation.json'
+                record.parent.mkdir(parents=True)
+                record.write_text(json.dumps(dict(units=[dict(status='generated')])))
+                (folder / target.units[key][0]).touch()
+                (checkout / target.units[key][0]).touch()
+            (checkout / path).write_text('old')
+            self.assertIn('did not write ' + path, regenerate.Run.connect(run, target))
+            (folder / path).write_text('new')
+            made = regenerate.Run.connect(run, target)
+            (folder / path).with_name('extra.rs').touch()
+            self.assertIn('unexpected output', regenerate.Run.connect(run, target))
+            changes = {}
+            with patch.object(regenerate, 'PACKAGE', checkout):
+                rows = list(regenerate.Run.compare(run, target, made, changes))
+                self.assertEqual([row['path'] for row in rows if row.get('header') == header], [path])
+                self.assertEqual(list(changes), [path])
+                self.assertEqual((checkout / path).read_text(), 'old')
+                regenerate.install(changes)
+                self.assertEqual((checkout / path).read_text(), 'new')
 
     def test_names_select_groups_and_units(self):
         names = ['kSpin', 'polB', 'abc_col-v3', 'Force', 'Unfolding_Bands.c']

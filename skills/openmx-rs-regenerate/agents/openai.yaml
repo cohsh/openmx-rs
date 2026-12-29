@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenMX Rust Regeneration"
+  short_description: "Regenerate and compare translated Rust sources"
+  default_prompt: "Use $openmx-rs-regenerate to inspect the Force generation group and compare its output."

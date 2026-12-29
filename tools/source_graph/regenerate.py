@@ -59,17 +59,25 @@ UTILITIES = {
 class Target:
     """The units that one call of a connector joins."""
 
-    def __init__(self, group, name, units, connector, *options, formatted=False):
+    def __init__(self, group, name, units, connector, *options, formatted=False, headers=()):
         self.group, self.name = group, name
         self.units = units  # {folder below raw/<group>/<target>: (file of the repository, options of port_input.py)}
         self.connector, self.options = connector, options
         self.formatted = formatted  # the connector runs rustfmt itself
+        self.headers = dict(headers)  # header -> Rust file written directly by this connector
 
     def folder(self, output, kind):
         return output / kind / self.group / self.name
 
+    def products(self):
+        """One mapping per frontend request or header-derived file, in connector order."""
+        for key, unit in self.units.items():
+            yield key, source_of(unit), unit[0]
+        for source, path in self.headers.items():
+            yield Path(path).stem, source, path
+
     def names(self):
-        return {Path(path).stem for path, _ in self.units.values()}
+        return {Path(path).stem for _, _, path in self.products()}
 
 
 def units(folder, names, *options):
@@ -101,7 +109,8 @@ def targets():
         Target('postprocess', 'cif2omx', {**units('runtime/postprocess', ['cif2omx'], '--define', 'CIF2OPENMX_MAIN'),
                                           **units('runtime/postprocess', ['example_cif2omx'])},
                'cif2omx_identifiers.py', formatted=True),
-        Target('jx', 'jx', units('runtime/jx', connect_jx.UNITS), 'connect_jx.py', formatted=True),
+        Target('jx', 'jx', units(connect_jx.FOLDER, connect_jx.UNITS), 'connect_jx.py',
+               formatted=True, headers=connect_jx.HEADERS),
         Target('analysis', 'analysis', units('runtime/analysis', analysis_connect.UNITS), 'analysis_connect.py',
                formatted=True),
         Target('standalone_tools', 'standalone_tools',
@@ -154,19 +163,26 @@ def destination(name):
     return path
 
 
-def generation_plan(selected):
+def product_plan(selected):
     """Verify the order, source mapping and ownership of every requested product."""
     _, pairs = input_index()
     owners = {}
     for target in selected:
         if not Path(__file__).with_name(target.connector).is_file():
             raise ValueError(f'unknown connector {target.connector}')
-        for key, unit in target.units.items():
-            path = unit[0]
-            source = source_of(unit)
+        for key, source, path in target.products():
+            if source in target.headers and (not source.endswith('.h') or key in target.units or path in owners):
+                raise ValueError(f'invalid header product for {key}')
             if ((source, path) not in pairs or '..' in Path(key).parts or Path(key).is_absolute()
                     or owners.setdefault(path, target) is not target):
                 raise ValueError(f'invalid source or duplicate destination for {key}')
+            yield target, key, source, path
+
+
+def generation_plan(selected):
+    """Only C inputs go through port_input.py and produce a raw generation record."""
+    for target, key, source, _ in product_plan(selected):
+        if source not in target.headers:
             yield target, key
 
 
@@ -218,7 +234,7 @@ class Run:
             self.tool(folder / 'connect.log', target.connector, '--generation',
                       *(raw / key / 'generation.json' for key in target.units), '--output', folder, *target.options)
             made = {str(file.relative_to(folder)): file for file in sorted((folder / 'runtime').rglob('*.rs'))}
-            requested = {path for path, _ in target.units.values()}
+            requested = {path for _, _, path in target.products()}
             if set(made) - requested or any(p != p.resolve(strict=True) for p in made.values()):
                 raise RuntimeError(f'unexpected output from {target.connector}')
             missing = requested - set(made)
@@ -229,6 +245,25 @@ class Run:
             return made
         except (RuntimeError, subprocess.CalledProcessError) as error:
             return str(error)
+
+    def compare(self, target, made, changes):
+        """Compare each output once, retaining both rows for shared kSpin products."""
+        for key, source, path in target.products():
+            row = dict(group=target.group, target=target.name, unit=key)
+            if source in target.headers:
+                row['header'] = source
+            else:
+                generated = target.folder(self.output, 'raw') / key / 'generation.json'
+                unit, = json.loads(generated.read_bytes())['units']
+                row.update(options=list(target.units[key][1]), generation=unit['status'],
+                           error=unit.get('error'), raw_sha256=unit.get('generated_sha256'),
+                           raw_before_scopes_sha256=unit.get('generated_before_sha256'))
+            if path in made:
+                file = made.pop(path)
+                row.update(compared(self.output, path, file))
+                if not row['same']:
+                    changes[path] = (file, row)
+            yield row
 
 
 def compared(output, path, file):
@@ -260,12 +295,11 @@ def main():
     if args.list or args.verify_inputs:
         if args.output or args.names or args.workers is not None:
             parser.error('use the inspection option alone')
-        plan = list(generation_plan(targets()))
         if args.list:
-            for target, key in plan:
-                unit = target.units[key]
-                print(target.group, target.name, key, source_of(unit), unit[0], sep='\t')
+            for target, key, source, path in list(product_plan(targets())):
+                print(target.group, target.name, key, source, path, sep='\t')
         else:
+            plan = list(generation_plan(targets()))
             count = verify_sources(reference())
             print(count, 'source files verified,', len(plan), 'translation requests')
         return
@@ -277,8 +311,9 @@ def main():
     if args.workers < 1:
         parser.error('worker count must be positive')
     work = list(generation_plan(selected))
-    for target, key in work:
-        destination(target.units[key][0])
+    for target in selected:
+        for _, _, path in target.products():
+            destination(path)
     verify_sources(reference())
     run = Run(new_output_directory(args.output))
     size = lambda target, key: (run.reference / source_of(target.units[key])).stat().st_size
@@ -294,20 +329,7 @@ def main():
             print('FAILED', target.group, target.name, made[:600], flush=True)
             failed.append(target.name)
             made = {}
-        # Preserve both generation records when two configurations share one product file.
-        for key, (path, options) in target.units.items():
-            row = dict(group=target.group, target=target.name, unit=key)
-            generated = target.folder(run.output, 'raw') / key / 'generation.json'
-            unit, = json.loads(generated.read_bytes())['units']
-            row.update(options=list(options), generation=unit['status'],
-                       error=unit.get('error'), raw_sha256=unit.get('generated_sha256'),
-                       raw_before_scopes_sha256=unit.get('generated_before_sha256'))
-            if path in made:
-                file = made.pop(path)
-                row.update(compared(run.output, path, file))
-                if not row['same']:
-                    changes[path] = (file, row)
-            rows.append(row)
+        rows.extend(run.compare(target, made, changes))
     files = [row for row in rows if 'same' in row]
     different = [row['path'] for row in files if not row['same']]
     verify_sources(run.reference)
