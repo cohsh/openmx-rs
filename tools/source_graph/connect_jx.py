@@ -13,7 +13,7 @@ from site_environment import upstream_bytes
 from jx_kernels_restore import SOURCE_SHA256 as KERNELS, restore as restore_kernel
 from jx_tools_identifiers import restore as restore_tools
 from unit_connection import (Crate, arguments, first_owner, generated_units, generation_record, original_source,
-                             restore_array_macros, restore_mpi_handles, reused_unit, typed_tree, write_connection)
+                             restore_array_macros, restore_mpi_handles, reused_readers, typed_tree, write_connection)
 
 FOLDER = 'runtime/jx'
 MEMORY_HEADER = 'source/jx_total_mem.h'
@@ -60,7 +60,7 @@ def main():
     args = arguments(__doc__)
     rows = generated_units(args.generation, UNITS)
     crate = Crate(args, FOLDER, (*UNITS, MEMORY_UNIT))
-    reused = dict(read_scfout=reused_unit('read_scfout'), Inputtools=reused_unit('Inputtools'))
+    reused = reused_readers()
     owners = {variable: name for name, row in reused.items() for variable in row['owned_globals']}
     assert len(owners) == sum(len(row['owned_globals']) for row in reused.values())
     owned = {'jx_config': CONFIG_GLOBALS, 'jx_LNO': LNO_GLOBALS, MEMORY_UNIT: ('total_mem',)}

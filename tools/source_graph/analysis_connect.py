@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from analysis_identifiers import restore
-from unit_connection import Crate, arguments, generated_units, reused_unit, write_connection
+from unit_connection import Crate, arguments, generated_units, reused_readers, write_connection
 
 UNITS = ('polB', 'calB', 'Z2FH', 'esp', 'analysis_cwf_col', 'analysis_cwf_noncol')
 READER_UNITS = ('polB', 'calB', 'Z2FH')
@@ -25,8 +25,7 @@ def main():
     args = arguments(__doc__)
     rows = generated_units(args.generation, UNITS)
     crate = Crate(args, 'runtime/analysis', UNITS)
-    reused = dict(read_scfout=reused_unit('read_scfout'), Inputtools=reused_unit('Inputtools'))
-    assert not reused['Inputtools']['owned_globals']
+    reused = reused_readers()
     records = dict(crate.executables(rows, restore, reused['read_scfout'], READER_UNITS, PROBED_UNITS))
     write_connection(args.output, units=records, reused=reused, numerical_acceptance=False)
 

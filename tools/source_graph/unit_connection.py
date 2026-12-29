@@ -275,6 +275,15 @@ def reused_unit(name, **notes):
     return dict(path=REUSED_UNITS[name], sha256=sha(data), owned_globals=EXPORTED_STATIC.findall(data.decode()), **notes)
 
 
+def reused_readers(**notes):
+    """Report both shared readers and check that only read_scfout exports storage."""
+    names = ('read_scfout', 'Inputtools')
+    assert notes.keys() <= set(names)
+    readers = {name: reused_unit(name, **notes.get(name, {})) for name in names}
+    assert not readers['Inputtools']['owned_globals']
+    return readers
+
+
 def connect_globals(text, owner):
     """Leave every exported global with one owner.
 

@@ -15,7 +15,7 @@ from unit_connection import (ELPA_WORKER_ENTRIES, NO_RESULT, PACKAGE, PORT_SHARE
                              dropped_scope, failing_boundaries, first_owner, generated_units, module_name, notice, opaque_types,
                              owners_in, program_files, refuse_program_units, require_single_worker, restore_array_macros,
                              restore_common_extents, restore_discarded_results, restore_keyword_names,
-                             restore_loop_destinations, restore_prototype_parameters, restore_scope, unused_constants,
+                             restore_loop_destinations, restore_prototype_parameters, restore_scope, reused_readers, unused_constants,
                              verify_array_macros, verify_constants)
 import abc_col_connect
 import abc_col_identifiers
@@ -87,6 +87,14 @@ class Owners(unittest.TestCase):
 
 
 class SharedProgramUnits(unittest.TestCase):
+    def test_reader_metadata_preserves_ownership_and_target_notes(self):
+        readers = reused_readers(Inputtools=dict(users=['dc']))
+        self.assertEqual(readers['Inputtools']['path'], PORT_SHARED_PROGRAM_UNITS['Inputtools'])
+        self.assertEqual(readers['Inputtools']['users'], ['dc'])
+        self.assertEqual(readers['Inputtools']['owned_globals'], [])
+        self.assertIn('atomnum', readers['read_scfout']['owned_globals'])
+        self.assertNotIn('users', readers['read_scfout'])
+
     def test_replaced_units_have_no_existing_owner_in_either_folder(self):
         raw, built = program_files()
         raw.remove(PACKAGE / 'runtime/source/src/Dr_RadialF.rs')

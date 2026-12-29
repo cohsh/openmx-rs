@@ -14,7 +14,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from standalone_tools_identifiers import restore
-from unit_connection import Crate, arguments, generated_units, reused_unit, write_connection
+from unit_connection import Crate, arguments, generated_units, reused_readers, write_connection
 
 UNITS = ('1d_periodic_well', 'check_lead', 'BentNT', 'chi_symmetry', 'rot', 'find_Emin', 'find_Emin0',
          'find_Emin2', 'find_Emin_withS', 'dc', 'TRAN_Read')
@@ -36,9 +36,7 @@ def main():
     rows = generated_units(args.generation, UNITS, gaps=('dc',))
     generations = {row['name']: str(path) for path in args.generation for row in json.loads(path.read_bytes())['units']}
     crate = Crate(args, 'runtime/standalone_tools', UNITS)
-    reused = dict(read_scfout=reused_unit('read_scfout', users=list(READER_UNITS)),
-                  Inputtools=reused_unit('Inputtools', users=['check_lead', 'dc']))
-    assert not reused['Inputtools']['owned_globals']
+    reused = reused_readers(read_scfout=dict(users=list(READER_UNITS)), Inputtools=dict(users=['check_lead', 'dc']))
     gaps = {name: row['details']['unrestored'] for name, row in rows.items()}
     connected = crate.executables(rows, lambda name, *texts: restore(name, *texts, gaps[name]), reused['read_scfout'],
                                   READER_UNITS, PROBED_UNITS, ALLOW)
