@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenMX Rust Verification"
+  short_description: "Check regressions and compare OpenMX SCF traces"
+  default_prompt: "Use $openmx-rs-verify to check a candidate against the upstream calculation."

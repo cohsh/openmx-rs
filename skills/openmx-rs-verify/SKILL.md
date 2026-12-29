@@ -1,0 +1,65 @@
+---
+name: openmx-rs-verify
+description: Run focused openmx-rs regressions, build independently observed OpenMX and Rust executables, compare SCF iterations and forces, or diagnose a numerical discrepancy.
+---
+
+# Verify a Rust port against OpenMX
+
+Use Python 3.12 or later from the repository root. Follow [BUILD.md](../../BUILD.md)
+for the Linux toolchain, library settings and archive checksums. Use only the
+identified CPU release with its patch and data obtained under the applicable
+terms. Keep the upstream tree read-only and all build artifacts, inputs,
+snapshots and logs outside the checkout.
+
+## Choose the check
+
+- Identify the behavior and affected targets with `$openmx-rs-plan`. Run
+  `python3 -IB tools/regression.py check` for the focused Cargo tests. For a
+  utility or an isolated routine, use its existing driver in `tests/` with
+  each implementation and compare all observable outputs, including errors.
+- For a self-consistent calculation, start with one MPI process and one
+  thread. Use trusted, self-contained inputs with output in the current
+  directory and data in `../DFT_DATA19`. Select inputs that exercise the
+  affected code. Check which forces and stress components are actually
+  computed. Solver 12 has no final event in this observer format.
+- Set `OPENMX_REFERENCE` to the absolute path of the pristine patched tree,
+  including `work` and `DFT_DATA19`. Set `OUTPUT_PARENT` to a separate absolute
+  directory owned by the current user with mode 0700. Choose unused output
+  names. Set `CC`, `FC` and `LIB` to the upstream makefile's compiler commands
+  and link flags for the same Open MPI and numerical libraries as Rust.
+  Use C common symbols (`-fcommon`), disable link-time optimization and use
+  a linker supporting GNU `--wrap`. Record tool versions and build settings.
+
+## Run and inspect a pair
+
+Choose finite, nonnegative `ATOL` and `RTOL` before running. Every floating
+field in native units must satisfy
+`abs(rust - upstream) <= ATOL + RTOL * abs(upstream)`. The input snapshots
+must match byte for byte. Use separate batches for different criteria
+or expected MD lengths. For example, run the one-step methane case with
+
+```sh
+python3 -IB tools/regression.py build "$OUTPUT_PARENT/pair" --cc="$CC" --fc="$FC" --libs="$LIB"
+python3 -IB tools/regression.py run "$OUTPUT_PARENT/batch" "$OPENMX_REFERENCE/work/Methane.dat" \
+  --upstream "$OUTPUT_PARENT/pair/upstream" --rust "$OUTPUT_PARENT/pair/rust" \
+  --steps 1 --atol "$ATOL" --rtol "$RTOL"
+```
+
+Pass more input paths together after the first input to run a batch. Match
+the binary digests in `build.json` and `configuration.json`. Check every row
+of `results.jsonl`. A failed case gives the batch a nonzero exit status.
+Inspect its numbered directories for both run logs and the first divergent
+field. Missing observations, non-finite values, incomplete steps, a different
+iteration sequence or failure to converge invalidate the comparison.
+Replay an SCF comparison with the same limits using
+
+```sh
+python3 -IB tools/compare_scf.py "$OUTPUT_PARENT/batch/1/upstream/scf.snapshot" \
+  "$OUTPUT_PARENT/batch/1/rust/scf.snapshot" --atol "$ATOL" --rtol "$RTOL"
+```
+
+Replay alone cannot establish input identity, normal exit or the requested
+step count. Report the tested revision, configuration, input and data
+digests, criteria, observed differences and remaining gaps. Keep the
+reference independent. Only a documented whole-unit comparison supports
+a verified entry in `$openmx-rs-progress`.

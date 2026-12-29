@@ -19,6 +19,8 @@ The executable is `target/release/openmx`. Other binaries have their own feature
 
 ## Focused checks
 
+Run `python3 -IB tools/regression.py check` to check Cargo metadata and run both commands below.
+
 ```sh
 cargo test --locked --offline --test Port_link
 cargo test --locked --offline --features source-program --test source_public -- --test-threads=1
@@ -35,6 +37,10 @@ The optional `liberi` feature of `runtime/source` expects external bindings at `
 Obtain inputs, basis sets and pseudopotentials independently under the applicable terms. Set the input paths for the installation and use a fresh working directory. Start with a single MPI process and one OpenMP thread. Some translated regions require one worker. Only use a trusted input and a dedicated working directory since utilities can modify files.
 
 Record the exact input and data checksums, reference release, compiler and library versions, process and thread counts, and convergence settings when comparing results. Check that both calculations converged before comparing energies, forces and other observables. No performance or numerical agreement is claimed for this draft.
+
+### Comparing full calculations
+
+The [verification guide](skills/openmx-rs-verify/SKILL.md) describes the paired build and batch commands. The build uses the upstream CPU makefile in a separate directory and links both binaries with the same input and SCF observers. Ordinary Cargo builds omit these observers. The comparison checks the input snapshot, SCF events and final quantities including energy components, atomic forces and stress. A successful run applies only to the inputs, configuration and observables exercised. Review the coverage of each affected unit separately.
 
 ## Upstream source identification
 

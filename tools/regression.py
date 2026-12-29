@@ -1,0 +1,174 @@
+"""Build and compare independent OpenMX and Rust executables with the same observers."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+
+TOOLS = Path(__file__).resolve().parent
+sys.path[:0] = [str(TOOLS), str(TOOLS / 'source_graph')]
+from command_archive import file_sha, require_assertions, sha
+from compare_scf import check_tolerances, compare, finite_double, tolerance_options
+from site_environment import PACKAGE, cargo, fresh_directory, reference, single_worker_environment, verify_sources
+
+OBSERVERS = {'input': 'readfile', 'scf': 'outputfile1'}
+
+
+def execute(command, **kwargs):
+    subprocess.run(command, check=True, **kwargs)
+
+
+def checks():
+    cargo('metadata', '--format-version', '1', '--no-deps', stdout=subprocess.DEVNULL)
+    cargo('test', '--test', 'Port_link')
+    cargo('test', '--features', 'source-program', '--test', 'source_public', '--', '--test-threads=1')
+
+
+def build(output, cc, fc, libs):
+    """Use the original make target unchanged, with the observer objects appended to LIB."""
+    original = reference()
+    verify_sources(original)
+    folder = fresh_directory(output)
+    source = folder / 'source'
+    shutil.copytree(original / 'source', source)
+    env = single_worker_environment(folder)
+    link = []
+    for label, symbol in OBSERVERS.items():
+        obj = folder / f'{label}.o'
+        execute([*shlex.split(cc), '-fcommon', '-I.', '-Ielpa-2018.05.001', '-c',
+                 PACKAGE / 'tests' / f'methane_{label}_observer.c', '-o', obj], env=env, cwd=source)
+        link.extend([str(obj), f'-Wl,--wrap={symbol}'])
+    # -B also relinks when the distribution includes a previously built executable.
+    execute(['make', '-f', 'makefile', '-B', 'openmx', f'CC={cc} -I./elpa-2018.05.001',
+             f'FC={fc} -I./elpa-2018.05.001', 'LIB=' + shlex.join(link) + ' ' + libs],
+            cwd=source, env=env)
+    (source / 'openmx').rename(folder / 'upstream')
+    target = folder / 'target'
+    env.update(CARGO_PROFILE_RELEASE_LTO='off', CARGO_PROFILE_RELEASE_CODEGEN_UNITS='256')
+    cargo('rustc', '--release', '--target-dir', target, '--features', 'source-program',
+          '--bin', 'openmx', '--', *[f'-Clink-arg={arg}' for arg in link], env=env)
+    shutil.copy2(target / 'release' / 'openmx', folder / 'rust')
+    settings = ('MPICC', 'OPENMX_SOURCE_LIB_DIRS', 'OPENMX_SOURCE_NUMERICAL_LIBS', 'RUSTFLAGS',
+                'CARGO_PROFILE_RELEASE_LTO', 'CARGO_PROFILE_RELEASE_CODEGEN_UNITS')
+    receipt = dict(cc=cc, fc=fc, libs=libs, rust_settings={key: env.get(key) for key in settings},
+                   observer_objects={key: file_sha(folder / f'{key}.o') for key in OBSERVERS},
+                   binaries={name: file_sha(folder / name) for name in ('upstream', 'rust')})
+    (folder / 'build.json').write_text(json.dumps(receipt, indent=2) + '\n')
+
+
+def observe(executable, folder, name, content):
+    folder.mkdir(mode=0o700)
+    (folder / name).write_bytes(content)
+    env = single_worker_environment(folder)
+    env.pop('OPENMX_INPUT_STOP', None)
+    for label in OBSERVERS:
+        env[f'OPENMX_{label.upper()}_SNAPSHOT'] = str(folder / f'{label}.snapshot')
+    with (folder / 'run.log').open('xb') as log:
+        execute([executable, name, '-nt', '1'], cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT)
+    with (folder / 'run.log').open('rb') as log:
+        if not any(b'The calculation was normally finished.' in line for line in log):
+            raise ValueError(f'No normal termination in {folder.name}')
+    snapshot = folder / 'input.snapshot'
+    with snapshot.open('rb') as stream:
+        first = next(stream, b'')
+        paths = {}
+        count = 0
+        for line in stream:
+            if line.startswith(b'END '):
+                if count and line == f'END {count}\n'.encode() and not stream.read(1):
+                    break
+                raise ValueError('Inconsistent input snapshot length')
+            if re.fullmatch(rb'[0-9a-f]{16}\n', line):
+                finite_double(line.decode('ascii'))
+                count += 1
+            elif line.startswith((b'S filepath ', b'S DATA.PATH ')):
+                _, key, value = line.rstrip(b'\n').split(b' ', 2)
+                paths[key] = (folder / os.fsdecode(value)).resolve(strict=True)
+        else:
+            raise ValueError(f'Incomplete input observation in {folder.name}')
+    if not re.fullmatch(rb'I atomnum [1-9][0-9]*\n', first):
+        raise ValueError('Expected single-rank input with atoms')
+    if paths != {b'filepath': folder, b'DATA.PATH': (folder.parent / 'DFT_DATA19').resolve()}:
+        raise ValueError('Unexpected data or output directory in input snapshot')
+    return file_sha(snapshot)
+
+
+def run(output, upstream, rust, inputs, atol, rtol, steps):
+    """Run trusted inputs that use ../DFT_DATA19 and write into their current directory."""
+    check_tolerances(atol, rtol)
+    binaries = [path.resolve(strict=True) for path in (upstream, rust)]
+    digests = [file_sha(path) for path in binaries]
+    if len(set(digests)) != 2 or steps < 1:
+        raise ValueError('Use distinct binaries and a positive expected MD step count')
+    for binary, label, digest in zip(binaries, ('upstream', 'rust'), digests):
+        receipt = binary.parent / 'build.json'
+        if receipt.exists() and json.loads(receipt.read_bytes()).get('binaries', {}).get(label) != digest:
+            raise ValueError(f'{label} differs from the build record')
+    data = reference() / 'DFT_DATA19'
+    if not all((data / name).is_dir() and any((data / name).iterdir()) for name in ('VPS', 'PAO')):
+        raise ValueError('Expected the VPS and PAO directories in the reference database')
+    folder = fresh_directory(output)
+    report = dict(upstream=digests[0], rust=digests[1], atol=atol, rtol=rtol, steps=steps,
+                  ranks=1, threads=1, comparator=file_sha(TOOLS / 'compare_scf.py'),
+                  data={str(p.relative_to(data)): file_sha(p) for p in sorted(data.rglob('*')) if p.is_file()})
+    (folder / 'configuration.json').write_text(json.dumps(report, indent=2) + '\n')
+    failed = []
+    with (folder / 'results.jsonl').open('x', encoding='utf-8') as results:
+        for i, path in enumerate(inputs, 1):
+            case = folder / str(i)
+            case.mkdir(mode=0o700)
+            (case / 'DFT_DATA19').symlink_to(data, target_is_directory=True)
+            runs = [case / 'upstream', case / 'rust']
+            row = dict(case=i, input=path.name)
+            try:
+                content = path.read_bytes()
+                row['input_sha256'] = sha(content)
+                observed = [observe(binary, dest, path.name, content)
+                            for binary, dest in zip(binaries, runs)]
+                if observed[0] != observed[1]:
+                    raise ValueError('Input snapshots differ')
+                row['snapshot_sha256'] = observed[0]
+                summary = compare(*(dest / 'scf.snapshot' for dest in runs), atol, rtol, expected_threads=1)
+                if summary['md_steps'] != steps:
+                    raise ValueError('Unexpected number of completed MD steps')
+                row.update(summary)
+            except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+                row['error'] = str(exc)
+                failed.append(i)
+            print(json.dumps(row), file=results, flush=True)
+    if failed:
+        raise ValueError(f'Failed cases {failed}. See {results.name}')
+    print(f'{len(inputs)} cases matched. See {results.name}')
+
+
+def main():
+    require_assertions()
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(required=True)
+    commands.add_parser('check', help='run the focused Cargo checks').set_defaults(action=checks)
+    compile_pair = commands.add_parser('build', help='build an observed pair outside the source trees')
+    compile_pair.set_defaults(action=build)
+    compile_pair.add_argument('output', type=Path)
+    for option in ('cc', 'fc', 'libs'):
+        compile_pair.add_argument('--' + option, required=True)
+    batch = commands.add_parser('run', help='compare a batch of single-rank, single-thread cases')
+    batch.set_defaults(action=run)
+    batch.add_argument('output', type=Path)
+    batch.add_argument('--upstream', type=Path, required=True)
+    batch.add_argument('--rust', type=Path, required=True)
+    batch.add_argument('--steps', type=int, required=True, help='expected MD steps for each input')
+    batch.add_argument('inputs', nargs='+', type=Path)
+    tolerance_options(batch)
+    options = vars(parser.parse_args())
+    try:
+        options.pop('action')(**options)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        parser.error(str(error))
+
+
+if __name__ == '__main__':
+    main()
