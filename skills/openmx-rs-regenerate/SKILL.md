@@ -34,6 +34,9 @@ design a regression. Keep the pinned reference unchanged.
 Follow the [generation guide](../../tools/source_graph/README.md) for the
 reference, tools, allocation and private output locations. Use fresh output
 directories and the same inputs and settings for each comparison.
+Reuse the [checked tool build](../../tools/source_graph/generator_toolchain/README.md#reuse-a-build)
+across review status updates. Pass the combined selectors from a single plan
+to one command so that each connector runs once when its inputs are ready.
 
 ```sh
 python3 -IB tools/source_graph/regenerate.py --verify-inputs

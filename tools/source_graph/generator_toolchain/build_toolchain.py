@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from command_archive import file_sha, new_output
 from site_environment import (C2RUST_PATCH, C2RUST_VERSION, SOURCES, TOOL_INPUT, cargo, reference,
-                              require_step, runs, setting, tool_inputs, verify_sources)
+                              require_step, runs, setting, source_digest, tool_inputs, verify_sources)
 
 
 def input_crate(folder, name, digest, dest):
@@ -81,6 +81,7 @@ def main():
     parser.add_argument('--program', type=Path, required=True, help='unstripped original openmx executable')
     args = parser.parse_args()
     require_step()
+    digest = source_digest()
     verify_sources(reference())
     root = runs()
     if any(root.iterdir()):
@@ -118,9 +119,9 @@ def main():
         package_command(verb, HERE / 'parsers', 'parser-target')
     for name in ('binding-parser-v4', 'raw-borrow-spans-v2'):
         binaries[name] = describe(root / 'parser-target/debug' / name)
-    if fingerprints != tool_inputs():
+    if fingerprints != tool_inputs() or digest != source_digest():
         raise ValueError('tool sources changed during the build')
-    report = dict(binaries=binaries, sources=file_sha(SOURCES), tool_inputs=fingerprints)
+    report = dict(binaries=binaries, sources=file_sha(SOURCES), source_digest=digest, tool_inputs=fingerprints)
     with os.fdopen(new_output(root / 'tools.json'), 'w') as out:
         json.dump(report, out, indent=2)
         out.write('\n')

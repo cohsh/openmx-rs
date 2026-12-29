@@ -1,8 +1,10 @@
 """Locations and source checks shared by the generator and its tool builder."""
 from functools import lru_cache
+from io import StringIO
 from pathlib import Path
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -10,7 +12,7 @@ from command_archive import file_sha, require_assertions, sha
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from update_progress import read_inventory
+from update_progress import group_units, source_rows
 
 PACKAGE = HERE.parents[1]
 SOURCES = PACKAGE / 'SOURCES.tsv'
@@ -120,16 +122,34 @@ def source_file(name):
 
 
 @lru_cache(maxsize=1)
-def input_index():
+def _source_inventory(content):
+    """Validate one snapshot for both the generation index and the build receipts."""
+    reader = source_rows(StringIO(content.decode('utf-8'), newline=''))
+    columns = reader.fieldnames
+    if not columns or len(columns) != len(set(columns)):
+        raise ValueError('missing or duplicate source inventory columns')
+    rows = list(reader)
     pins, pairs = {}, set()
-    with SOURCES.open(encoding='utf-8', newline='') as stream:
-        for name, rows in read_inventory(stream).items():
-            if source_file(name):
-                pairs.update((name, row['local_file']) for row in rows)
-                pins[name] = rows[0]['upstream_sha256']
+    for name, mappings in group_units(rows).items():
+        if source_file(name):
+            pairs.update((name, row['local_file']) for row in mappings)
+            pins[name] = mappings[0]['upstream_sha256']
     if not pins:
         raise ValueError('empty source inventory')
-    return pins, pairs
+
+    # Keep the original order even when mappings for one source are interleaved.
+    values = [[value for key, value in row.items() if key != 'port_status'] for row in rows]
+    return (pins, pairs), sha(json.dumps([columns, values], separators=(',', ':')).encode())
+
+
+@lru_cache(maxsize=1)
+def input_index():
+    return _source_inventory(SOURCES.read_bytes())[0]
+
+
+def source_digest():
+    """Hash every inventory column and all values except the validated review status."""
+    return _source_inventory(SOURCES.read_bytes())[1]
 
 
 def upstream_bytes(root, name):
@@ -177,7 +197,8 @@ def receipt(folder):
     if path.is_symlink() or not path.is_file():
         raise ValueError('missing tool receipt')
     data = json.loads(path.read_bytes())
-    if data['sources'] != file_sha(SOURCES) or data['tool_inputs'] != tool_inputs():
+    if (not re.fullmatch('[a-f0-9]{64}', data.get('sources', '')) or data.get('source_digest') != source_digest()
+            or data.get('tool_inputs') != tool_inputs()):
         raise ValueError('tool receipt is out of date')
     return data
 

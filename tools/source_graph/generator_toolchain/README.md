@@ -37,6 +37,12 @@ python3 -IB tools/source_graph/generator_toolchain/build_toolchain.py \
 
 The builder checks the archives and applies the patch in the work directory. It redirects the locked transpiler to the patched local package. It builds the compiler and its companion, tests and builds both parsers, and writes `tools.json` with the local binary paths and checksums. Keep that receipt and build tree private. If the build fails, inspect its output and use a new empty directory for a retry.
 
+## Reuse a build
+
+Keep `OPENMX_RUNS` and the tool environment unchanged between comparisons. The `sources` field in `tools.json` records the complete checksum of the original inventory at build time. The `source_digest` field covers its column names and ordered rows, excluding only validated `port_status` values. Updating review status alone leaves the toolchain usable. Source checksums, mappings, the tool recipe, parser sources and binaries are still checked.
+
+Rebuild in a new empty directory when the inputs change or an older receipt lacks `source_digest`. Keep the previous build intact until its active jobs finish.
+
 ## Reproduction check
 
 With Rust 1.98.1 and LLVM and Clang 18.1.8, the offline build completed and all 15 parser tests passed. Run the [generation comparison](../README.md) separately from the build. Use a fresh output directory under a private parent.
