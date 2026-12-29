@@ -123,7 +123,7 @@ def build(output, cc, fc, libs):
           '--bin', 'openmx', '--', *[f'-Clink-arg={arg}' for arg in link], env=env)
     shutil.copy2(target / 'release' / 'openmx', folder / 'rust')
     settings = ('MPICC', 'OPENMX_SOURCE_LIB_DIRS', 'OPENMX_SOURCE_NUMERICAL_LIBS', 'RUSTFLAGS',
-                'CARGO_PROFILE_RELEASE_LTO', 'CARGO_PROFILE_RELEASE_CODEGEN_UNITS')
+                'CARGO_PROFILE_RELEASE_LTO', 'CARGO_PROFILE_RELEASE_CODEGEN_UNITS', 'CARGO_PROFILE_RELEASE_OPT_LEVEL')
     receipt = dict(cc=cc, fc=fc, libs=libs, rust_settings={key: env.get(key) for key in settings},
                    observer_objects={key: file_sha(folder / f'{key}.o') for key in OBSERVERS},
                    binaries={name: file_sha(folder / name) for name in ('upstream', 'rust')})

@@ -161,8 +161,11 @@ class Regression(unittest.TestCase):
             else:
                 args[-1].write_bytes(b'observer')
 
-        with patch.object(regression, 'verify_sources'), patch.object(subprocess, 'run', side_effect=compile_command):
+        with (patch.object(regression, 'verify_sources'), patch.object(subprocess, 'run', side_effect=compile_command),
+              patch.dict(os.environ, CARGO_PROFILE_RELEASE_OPT_LEVEL='0')):
             regression.build(self.output, 'mpicc', 'mpifort', '-lm')
+        receipt = json.loads((self.output / 'build.json').read_bytes())
+        self.assertEqual(receipt['rust_settings']['CARGO_PROFILE_RELEASE_OPT_LEVEL'], '0')
         for key, symbol in regression.OBSERVERS.items():
             for line in commands[-2:]:
                 self.assertIn(str(self.output / f'{key}.o'), ' '.join(line))
