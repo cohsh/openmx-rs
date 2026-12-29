@@ -13,7 +13,8 @@ TOOLS = Path(__file__).resolve().parent
 sys.path[:0] = [str(TOOLS), str(TOOLS / 'source_graph')]
 from command_archive import file_sha, require_assertions, sha
 from compare_scf import check_tolerances, compare, finite_double, tolerance_options
-from site_environment import PACKAGE, cargo, fresh_directory, reference, single_worker_environment, verify_sources
+from site_environment import (PACKAGE, cargo, fresh_directory, input_index, reference, single_worker_environment,
+                              upstream_bytes, verify_sources)
 
 OBSERVERS = {'input': 'readfile', 'scf': 'outputfile1'}
 
@@ -35,6 +36,57 @@ def tool_checks():
     execute([*python, TOOLS / 'update_progress.py', '--check'], cwd=PACKAGE)
     for directory in (TOOLS, TOOLS / 'source_graph'):
         execute([*python, '-m', 'unittest', 'discover', '-s', directory, '-p', 'test_*.py'], cwd=PACKAGE)
+
+
+def inputtools(output, cc, kspin=False):
+    """Exercise the shared reader against each pinned original with the existing kSpin driver."""
+    original = reference()
+    names = ('source/Inputtools.c', 'source/Inputtools_kSpin.c')
+    for name in names:
+        upstream_bytes(original, name)
+    _, pairs = input_index()
+    matches = [(name, path) for name, path in pairs if name in names]
+    sources = {path for _, path in matches}
+    if len(sources) != 1 or len(matches) != len(names):
+        raise ValueError('Expected one shared Inputtools module')
+    module = PACKAGE / sources.pop()
+    folder = fresh_directory(output)
+    env = single_worker_environment(folder)
+    compiler = shlex.split(cc)
+    driver = folder / 'driver.o'
+    execute([*compiler, '-DPORT_INPUTTOOLS_MAIN', '-c', PACKAGE / 'tests/Port_kSpin_helpers.c',
+             '-o', driver], env=env, cwd=folder)
+    library = folder / 'reader.a'
+    execute(['rustc', '--edition=2021', '--crate-type=staticlib', '-C', 'linker=gcc', module,
+             '-o', library], env=env, cwd=folder)
+    candidates = [*(original / name for name in names), library]
+    if kspin:
+        target = folder / 'target'
+        for manifest, name in [('Cargo.toml', 'openmx_kspin'), ('SIGMAEK/Cargo.toml', 'openmx_kspin_sigmaek')]:
+            cargo('rustc', '--manifest-path', PACKAGE / 'runtime/kSpin' / manifest, '--target-dir', target,
+                  '--lib', '--crate-type', 'staticlib', env=env)
+            candidates.append(target / 'debug' / f'lib{name}.a')
+    results = {}
+    for source in candidates:
+        work = folder / source.stem
+        work.mkdir(mode=0o700)
+        program = work / 'probe'
+        execute([*compiler, driver, source, '-Wl,--gc-sections', '-lm', '-ldl', '-lpthread', '-o', program],
+                env=env, cwd=work)
+        observation = work / 'observations.txt'
+        with observation.open('xb') as log:
+            execute([program], env=env, cwd=work, stdout=log, stderr=subprocess.STDOUT)
+        data = observation.read_bytes()
+        # Count driver records only. Both implementations also print diagnostic messages.
+        counts = [sum(row.startswith(prefix) for row in data.splitlines())
+                  for prefix in (b'I input_', b'S input_', b'F input_')]
+        if (not data.startswith(b'CASE input_open 1\n') or counts != [46, 6, 13]
+                or not data.endswith(b'I input_open_nested 13 0\nEND Port_inputtools\n')):
+            raise ValueError(f'Incomplete input reader run for {source.name}')
+        results[source.name] = file_sha(observation)
+    print(json.dumps(results, sort_keys=True))
+    if len(set(results.values())) != 1:
+        raise ValueError('Input reader observations differ')
 
 
 def compile_observers(cc, source, folder, env):
@@ -166,6 +218,11 @@ def main():
     commands.add_parser('check', help='run the focused Cargo checks').set_defaults(action=checks)
     commands.add_parser('check-tools', help='validate the porting tools and source inventory').set_defaults(
         action=tool_checks)
+    reader = commands.add_parser('inputtools', help='compare the shared input reader to both C originals')
+    reader.set_defaults(action=inputtools)
+    reader.add_argument('output', type=Path)
+    reader.add_argument('--cc', default='gcc')
+    reader.add_argument('--kspin', action='store_true', help='also test both kSpin library configurations')
     compile_pair = commands.add_parser('build', help='build an observed pair outside the source trees')
     compile_pair.set_defaults(action=build)
     compile_pair.add_argument('output', type=Path)

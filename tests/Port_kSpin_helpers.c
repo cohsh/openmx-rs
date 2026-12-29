@@ -6,7 +6,8 @@
  * either implementation. With PORT_KSPIN_CIRCULAR the kSpin link set is used
  * (Tools_Search's func_Newton, Circular_Search); without it the plain
  * FermiLoop set (FermiLoop.c's own func_Newton). Define
- * PORT_KSPIN_HELPERS_MAIN for the original-C executable.
+ * PORT_KSPIN_HELPERS_MAIN for the original-C executable. Define
+ * PORT_INPUTTOOLS_MAIN to run just the input reader cases without MPI.
  *
  * argv: <SCFOUT> <Circular_Search input>. Circular_Search receives the
  * orbital tables that the disabled original kSpin main prepared before its
@@ -16,6 +17,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef PORT_INPUTTOOLS_MAIN
 #include <mpi.h>
 #include "Port_kSpin_former_main.h"
 
@@ -47,6 +49,7 @@ double scaleVector(double *v, double *v1, double *v2);
 void vectorize(double scale, double *v1, double *v2, double *v, int n);
 void func_Brent(double *k1, double E1, double *k2, double E2, double *k3, double *E3,
                 double EF, int l, int loopMAX);
+#endif
 int input_open(const char *fname);
 int input_close();
 int input_errorCount();
@@ -93,6 +96,7 @@ static void Port_double(const char *Port_label, int Port_i, int Port_j, double P
   Port_printf("F %s %d %d %a\n", Port_label, Port_i, Port_j, Port_value);
 }
 
+#ifndef PORT_INPUTTOOLS_MAIN
 /* Port_block: the first row and column are decoupled, so the Householder
    column below the diagonal vanishes (|ac[2][1]| <= ABSTOL, uu = 0). */
 static void Port_eigen_hh(int Port_n, int Port_EVmax, int Port_ev_flag, int Port_block)
@@ -185,6 +189,8 @@ static void Port_brent(const char *Port_label, double E1, double E2, double EF, 
   Port_double("Brent_E3", 0, 0, E3);
 }
 
+#endif
+
 /* Original Inputtools_kSpin domain: success, missing value, invalid value and
  * default for every reader, the block finder, the error count and the nest
  * limit (left open at the end: its overflowing open does not set fp). */
@@ -235,8 +241,7 @@ static void Port_inputtools(void)
   static const char *Port_vector_keys[] = {"ok", "short", "absent"};
 
   Port_file = fopen("Port_inputtools.dat", "w");
-  fputs(Port_input_text, Port_file);
-  fclose(Port_file);
+  if (!Port_file || fputs(Port_input_text, Port_file) == EOF || fclose(Port_file)) exit(91);
   for (i = 0; i < 3; i++) {
     Port_choices[i] = Port_choice_names[i];
     Port_word_pointers[i] = Port_words[i];
@@ -302,6 +307,14 @@ static void Port_inputtools(void)
   fflush(stdout);
 }
 
+#ifdef PORT_INPUTTOOLS_MAIN
+int main(void)
+{
+  Port_inputtools();
+  puts("END Port_inputtools");
+  return fflush(stdout) || ferror(stdout);
+}
+#else
 int Port_kSpin_helpers(int argc, char *argv[])
 {
   int i, j, k, n, n2, ii, ij, ik, myrank;
@@ -455,4 +468,5 @@ int main(int argc, char *argv[])
   MPI_Finalize();
   return Port_code;
 }
+#endif
 #endif

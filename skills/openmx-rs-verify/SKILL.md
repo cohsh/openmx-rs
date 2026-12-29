@@ -34,6 +34,21 @@ snapshots and logs outside the checkout.
   Use C common symbols (`-fcommon`), disable link-time optimization and use
   a linker supporting GNU `--wrap`. Record tool versions and build settings.
 
+## Check the shared input reader
+
+With the same upstream root and output parent, use
+
+```sh
+python3 -IB tools/regression.py inputtools "$OUTPUT_PARENT/readers" --kspin
+```
+
+The existing kSpin test driver exercises parsing, default values, malformed
+inputs, block boundaries, nesting and error handling. It compares the full
+observation stream byte for byte across both C originals, the shared Rust
+module and the plain and SIGMAEK kSpin libraries. Omit `--kspin` to check
+only the isolated reader without Cargo or MPI. This check does not cover
+the main program's file wrappers or the kSpin numerical routines.
+
 ## Run and inspect a pair
 
 Choose finite, nonnegative `ATOL` and `RTOL` before running. Every floating

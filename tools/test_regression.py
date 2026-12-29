@@ -13,6 +13,8 @@ import regression
 from test_compare_scf import SNAPSHOT
 
 INPUT = b'I atomnum 2\nS filepath ./\nS DATA.PATH ../DFT_DATA19\nV scf.criterion 1\n3ff0000000000000\nEND 1\n'
+READER = (b'CASE input_open 1\n' + b'I input_int ok 1 1\n' * 45 + b'S input_string ok 1 word\n' * 6
+          + b'F input_double 0 0 0x1p+0\n' * 13 + b'I input_open_nested 13 0\nEND Port_inputtools\n')
 
 
 class Regression(unittest.TestCase):
@@ -109,6 +111,37 @@ class Regression(unittest.TestCase):
         self.assertIn('Port_link', commands[1])
         self.assertIn('source_public', commands[2])
         self.assertIn('--test-threads=1', commands[2])
+
+    def test_reader_probe_checks_originals_and_both_kspin_libraries(self):
+        results = []
+        builds = []
+
+        def simulate(args, **options):
+            if args[0] == 'cargo':
+                builds.append(args[args.index('--manifest-path') + 1].relative_to(regression.PACKAGE))
+            elif len(args) == 1:
+                results.append(options['cwd'].name)
+                options['stdout'].write(READER)
+
+        with patch.object(regression, 'upstream_bytes') as checked, patch.object(subprocess, 'run', side_effect=simulate):
+            regression.inputtools(self.output, 'gcc', kspin=True)
+        self.assertEqual([call.args[1] for call in checked.call_args_list],
+                         ['source/Inputtools.c', 'source/Inputtools_kSpin.c'])
+        self.assertEqual([str(p) for p in builds], ['runtime/kSpin/Cargo.toml', 'runtime/kSpin/SIGMAEK/Cargo.toml'])
+        self.assertEqual(results, ['Inputtools', 'Inputtools_kSpin', 'reader', 'libopenmx_kspin',
+                                   'libopenmx_kspin_sigmaek'])
+
+    def test_reader_probe_rejects_different_or_incomplete_observations(self):
+        def simulate(args, **options):
+            if len(args) == 1:
+                options['stdout'].write(stream.replace(b'word', options['cwd'].name.encode()))
+
+        with patch.object(regression, 'upstream_bytes'), patch.object(regression, 'execute', side_effect=simulate):
+            for i, (stream, error) in enumerate([(READER, 'observations differ'),
+                                                 (b'END Port_inputtools\n', 'Incomplete'),
+                                                 (READER.replace(b'F input_', b''), 'Incomplete')]):
+                with self.subTest(case=i), self.assertRaisesRegex(ValueError, error):
+                    regression.inputtools(self.output.parent / str(i), 'gcc')
 
     def test_both_builds_link_the_same_observers(self):
         (self.reference / 'source').mkdir()
