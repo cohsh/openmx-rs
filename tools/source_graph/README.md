@@ -2,6 +2,8 @@
 
 The translated Rust files and their conversion rules are maintained together. Building the Rust program uses the files in the source tree directly. Generation is a separate maintenance operation.
 
+For an unsupported C construct or an unexplained difference, follow the [C to Rust workflow](../../skills/openmx-rs-regenerate/SKILL.md). The [translation examples](../../skills/openmx-rs-regenerate/references/translation-rules.md) connect each stage to the relevant rules and regression tests.
+
 The plan covers 26 targets and 372 distinct Rust files. The C frontend handles 375 translation requests for 371 files because four kSpin files each use two preprocessing configurations. The jx connector produces one additional file directly from a header. The plan covers part of the port. Other files include handwritten code, support modules, Fortran translations and tests. A matching plan by itself gives no assurance of equivalent output or numerical agreement.
 
 ## Inspect the plan

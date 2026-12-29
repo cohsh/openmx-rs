@@ -1,6 +1,6 @@
 ---
 name: openmx-rs-verify
-description: Run focused openmx-rs regressions, build independently observed OpenMX and Rust executables, compare SCF iterations and forces, or diagnose a numerical discrepancy.
+description: Run openmx-rs regressions for input readers and C99 complex arithmetic, build observed OpenMX and Rust executables, compare SCF iterations and forces, or diagnose a numerical discrepancy.
 ---
 
 # Verify a Rust port against OpenMX
@@ -54,6 +54,29 @@ module, both kSpin configurations and the main program library. The
 `--program` option exercises the file wrappers in `runtime/source/native.rs`.
 Use either option separately or omit both for an isolated reader check
 without Cargo or MPI. The driver does not exercise the numerical routines.
+
+## Check complex arithmetic
+
+Use this check for changes to complex expression translation or the Rust
+helpers. Set `OPENMX_REFERENCE` and `OUTPUT_PARENT` as above. In an allocated
+PBS job or Slurm step, set `CLANG_PATH` to the absolute path of Clang and
+provide GCC and rustc on `PATH`. Run
+
+```sh
+python3 -IB tools/regression.py complex "$OUTPUT_PARENT/complex"
+```
+
+GCC compiles the original C99 fixture and the copy prepared by the
+translator with `-O2 -ffp-contract=off`. The copy calls the Rust arithmetic
+helpers. The driver checks the result bits, including signed zero, and
+accepts two NaNs regardless of sign or payload. Require a successful exit,
+a nonzero case count and zero mismatches. Inspect `observations.txt` for
+the operands and form index of a mismatch. Trace that form through
+`complex-lowering.json` to the helper.
+
+This isolates the translation of complex arithmetic. The test does not run
+C2Rust or an OpenMX calculation. Check affected units separately with
+`$openmx-rs-regenerate` and the corresponding numerical comparison.
 
 ## Run and inspect a pair
 

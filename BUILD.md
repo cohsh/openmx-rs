@@ -28,6 +28,8 @@ cargo test --locked --offline --features source-program --test source_public -- 
 
 These checks cover link configuration and selected public routines. Additional C and Fortran files in `tests/` are comparison drivers. Some require upstream sources, compile-time definitions, or external fixtures. They do not form a standalone regression suite. Probe-only examples may require a separate C driver at link time.
 
+The [complex arithmetic regression](skills/openmx-rs-verify/SKILL.md#check-complex-arithmetic) compares C99 expressions with the same expressions lowered to calls to Rust helpers. At revision `b548bea`, the driver found zero mismatches in 4,194,304 input combinations, each with 42 complex and eight real results. The test used Clang 18.0.0 for the syntax trees, GCC 8.5.0 for both C variants and Rust 1.98.1 for the helpers. It covers the fixture and its arithmetic rules only.
+
 The x87 fixture `tests/Port_binary80.txt` is included for the Rust unit tests. Its C producer and invocation are in `tests/Port_binary80.c`. The optional `PORT_DIIS_PROGRAM` configuration of the C comparison driver requires a generated `Port_diis_allocation_plan.h` for a particular set of cases. That configuration is outside the checks above and its case generator is not included.
 
 The optional `liberi` feature of `runtime/source` expects external bindings at `PORT_LIBERI_BINDINGS` and matching libraries. No bindings or libraries are included. The main program's default feature selection leaves this option disabled. Avoid enabling every feature at once. Some features exist for individual test configurations.

@@ -1,4 +1,4 @@
 interface:
-  display_name: "OpenMX Rust Regeneration"
-  short_description: "Regenerate and compare translated Rust sources"
-  default_prompt: "Use $openmx-rs-regenerate to inspect the Force generation group and compare its output."
+  display_name: "OpenMX C to Rust"
+  short_description: "Diagnose C translation rules and regenerate Rust"
+  default_prompt: "Use $openmx-rs-regenerate to trace a C translation failure, fix its rule and compare the regenerated Rust files."

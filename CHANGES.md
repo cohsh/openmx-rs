@@ -2,6 +2,8 @@
 
 ## 2026-12-29
 
+The C to Rust workflow now identifies frontend and connector options and diagnostic files for each planned translation. A regression command exercises the translator's complex arithmetic rules with the existing C99 fixture and Rust helpers.
+
 The porting tools now trace source dependencies, check the jx header output, compare observed SCF calculations and update all inventory mappings of a reviewed unit together. Both test observers use the same snapshot file helper. Four bundled guides document the workflow.
 
 The kSpin targets now use the shared Rust translation of `Inputtools.c`. The two upstream input readers differ only in comments and whitespace. The kSpin helper driver can exercise both originals and the shared reader independently of the numerical routines.

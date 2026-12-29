@@ -50,7 +50,7 @@ Run the tools from the repository root with Python 3.12 or later. The guides wor
 | Guide | Starting point |
 | --- | --- |
 | [Choose a unit and inspect dependencies](skills/openmx-rs-plan/SKILL.md) | `python3 -IB tools/source_graph/port_plan.py source/DFT.c` |
-| [Regenerate translated sources](skills/openmx-rs-regenerate/SKILL.md) | `python3 -IB tools/source_graph/regenerate.py --list` |
+| [Translate C to Rust and diagnose generation errors](skills/openmx-rs-regenerate/SKILL.md) | `python3 -IB tools/source_graph/regenerate.py --list` |
 | [Test and compare with OpenMX](skills/openmx-rs-verify/SKILL.md) | `python3 -IB tools/regression.py check` |
 | [Record reviews and refresh the chart](skills/openmx-rs-progress/SKILL.md) | `python3 -IB tools/update_progress.py --check` |
 
