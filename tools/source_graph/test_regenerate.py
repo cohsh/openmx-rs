@@ -1,14 +1,37 @@
-"""Diagnostics must preserve the original byte comparison and diff."""
+"""Connector scheduling and byte comparison diagnostics."""
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import regenerate
+
+
+class Scheduling(unittest.TestCase):
+    def test_ready_connector_runs_before_the_next_request_in_the_same_group(self):
+        pair, single = regenerate.chosen(['DosMain', 'cohp'])
+        work = [(pair, 'Tetrahedron_Blochl'), (single, 'cohp'), (pair, 'DosMain')]
+        run = Mock()
+        run.connect.side_effect = ['cohp failed', {}]
+        # A synchronous map fixes the order without depending on worker timing.
+        results = regenerate.Run.generate_and_connect(run, Mock(map=map), [pair, single], work)
+        self.assertEqual(run.mock_calls, [
+            call.generate(pair, 'Tetrahedron_Blochl'), call.generate(single, 'cohp'),
+            call.connect(single), call.generate(pair, 'DosMain'), call.connect(pair)])
+        self.assertEqual(results, [{}, 'cohp failed'])
+
+    def test_failed_last_variant_prevents_connection_of_shared_outputs(self):
+        selected = regenerate.chosen(['kSpin'])
+        work = list(regenerate.generation_plan(selected))
+        run = Mock()
+        run.generate.side_effect = [None] * (len(work) - 1) + [RuntimeError('frontend failed')]
+        with self.assertRaisesRegex(RuntimeError, 'frontend failed'):
+            regenerate.Run.generate_and_connect(run, Mock(map=map), selected, work)
+        run.connect.assert_not_called()
 
 
 class Comparison(unittest.TestCase):

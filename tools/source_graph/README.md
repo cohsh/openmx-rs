@@ -35,6 +35,8 @@ python3 -IB tools/source_graph/regenerate.py "$OUTPUT_PARENT/one" Force --worker
 python3 -IB tools/source_graph/regenerate.py "$OUTPUT_PARENT/full" all
 ```
 
+The frontend and connectors share the `--workers` limit. Each connector starts as soon as its own frontend requests have finished, including both kSpin variants where required. The comparison still follows the plan order.
+
 The default operation compares files byte for byte. An unsuccessful connector or any difference makes this check fail. Inspect `summary.json` and `diff` in the chosen output directory. The intermediate files in `raw` and `connected` can contain absolute paths and upstream source. Keep these directories outside the package.
 
 When a change is intentional, update the conversion rule first. Use `--write` only with a clean source tree and an independent recovery copy. A group can produce multiple files. The writer checks all requested connectors and destinations before replacing individual files. A disk error or interruption can still leave a partially updated group. Repeat the comparison without `--write` in a fresh output directory, inspect the changed sources, and repeat the build and independent numerical checks in [BUILD.md](../../BUILD.md). Keep local build details and the complete output directory out of any distribution.

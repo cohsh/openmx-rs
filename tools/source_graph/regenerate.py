@@ -19,6 +19,7 @@ checkout instead: this is how a changed connector or restoration changes the pro
 """
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Lock
 import argparse
 import difflib
 import json
@@ -241,6 +242,24 @@ class Run:
         self.tool(target.frontend_log(key, self.output), 'port_input.py', '--output', folder,
                   *target.frontend_options(key), Path(target.units[key][0]).stem)
 
+    def generate_and_connect(self, pool, selected, work):
+        """Run each connector in the worker that finishes its last frontend request."""
+        # Count both kSpin variants even when they supply the same Rust file.
+        remaining = {target: len(target.units) for target in selected}
+        lock = Lock()
+
+        def process(request):
+            target, key = request
+            self.generate(target, key)
+            with lock:
+                remaining[target] -= 1
+                if remaining[target]:
+                    return None
+            return target, self.connect(target)
+
+        results = dict(pair for pair in pool.map(process, work) if pair is not None)
+        return [results[target] for target in selected]
+
     def connect(self, target):
         """The files that the connector makes, by their path in the repository, or the reason why it failed."""
         log = target.connect_log(self.output)
@@ -322,7 +341,7 @@ def main():
     actions.add_argument('--write', action='store_true', help='install only after every requested connector succeeds')
     parser.add_argument('output', type=Path, nargs='?')
     parser.add_argument('names', nargs='*')
-    parser.add_argument('--workers', type=int, default=None, help='units generated at one time')
+    parser.add_argument('--workers', type=int, default=None, help='maximum concurrent frontend and connector tasks')
     args = parser.parse_args()
     if args.list or args.verify_inputs:
         if args.output or args.names or args.workers is not None:
@@ -352,9 +371,8 @@ def main():
     work.sort(key=lambda item: -size(*item))
     print(len(work), 'units to generate,', args.workers, 'at a time', flush=True)
     with ThreadPoolExecutor(args.workers) as pool:
-        list(pool.map(lambda item: run.generate(*item), work))
-        print('largest process', resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss // 1024, 'MiB', flush=True)
-        results = list(pool.map(run.connect, selected))
+        results = run.generate_and_connect(pool, selected, work)
+    print('largest process', resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss // 1024, 'MiB', flush=True)
     rows, failed, changes = [], [], {}
     for target, made in zip(selected, results):
         if isinstance(made, str):
