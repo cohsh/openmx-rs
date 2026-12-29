@@ -172,6 +172,7 @@ class Regression(unittest.TestCase):
             for line in commands[-2:]:
                 self.assertIn(str(self.output / f'{key}.o'), ' '.join(line))
                 self.assertIn(f'--wrap={symbol}', ' '.join(line))
+                self.assertIn(f'--undefined={symbol}', ' '.join(line))
         self.assertIn('--offline', commands[-1])
         self.assertIn('--locked', commands[-1])
 

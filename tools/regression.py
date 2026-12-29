@@ -99,7 +99,9 @@ def compile_observers(cc, source, folder, env):
         obj = folder / f'{label}.o'
         execute([*shlex.split(cc), '-fcommon', '-fPIC', '-I.', '-Ielpa-2018.05.001', '-c',
                  PACKAGE / 'tests' / f'methane_{label}_observer.c', '-o', obj], env=env, cwd=source)
-        link.extend([str(obj), f'-Wl,--wrap={symbol}'])
+        # Cargo places the observers after the Rust archive. Pull in the real
+        # function even when its only reference comes from a later wrapper.
+        link.extend([str(obj), f'-Wl,--wrap={symbol}', f'-Wl,--undefined={symbol}'])
     return link
 
 
