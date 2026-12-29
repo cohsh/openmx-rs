@@ -166,6 +166,8 @@ class Regression(unittest.TestCase):
             regression.build(self.output, 'mpicc', 'mpifort', '-lm')
         receipt = json.loads((self.output / 'build.json').read_bytes())
         self.assertEqual(receipt['rust_settings']['CARGO_PROFILE_RELEASE_OPT_LEVEL'], '0')
+        for command in commands[:-2]:
+            self.assertIn('-fPIC', command)
         for key, symbol in regression.OBSERVERS.items():
             for line in commands[-2:]:
                 self.assertIn(str(self.output / f'{key}.o'), ' '.join(line))

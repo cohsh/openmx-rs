@@ -97,7 +97,7 @@ def compile_observers(cc, source, folder, env):
     link = []
     for label, symbol in OBSERVERS.items():
         obj = folder / f'{label}.o'
-        execute([*shlex.split(cc), '-fcommon', '-I.', '-Ielpa-2018.05.001', '-c',
+        execute([*shlex.split(cc), '-fcommon', '-fPIC', '-I.', '-Ielpa-2018.05.001', '-c',
                  PACKAGE / 'tests' / f'methane_{label}_observer.c', '-o', obj], env=env, cwd=source)
         link.extend([str(obj), f'-Wl,--wrap={symbol}'])
     return link

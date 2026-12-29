@@ -33,9 +33,11 @@ snapshots and logs outside the checkout.
   and link flags for the same Open MPI and numerical libraries as Rust.
   Use C common symbols (`-fcommon`), disable link-time optimization and use
   a linker supporting GNU `--wrap`. Record tool versions and build settings.
-  For an unoptimized comparison use `-O0` in both compiler commands and
-  export `CARGO_PROFILE_RELEASE_OPT_LEVEL=0` before building. Treat each
-  optimization level as a separate test configuration.
+  For an unoptimized GCC comparison, use `-O0` in both compiler commands
+  and export `CARGO_PROFILE_RELEASE_OPT_LEVEL=0` before building. Include
+  `-std=gnu11 -fgnu89-inline` in `CC` so GCC emits the upstream definition of
+  `Spherical_Bessel2`. Treat each optimization level as a separate test
+  configuration.
 
 ## Check the shared input reader
 
