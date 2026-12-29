@@ -36,11 +36,19 @@ The optional `liberi` feature of `runtime/source` expects external bindings at `
 
 Obtain inputs, basis sets and pseudopotentials independently under the applicable terms. Set the input paths for the installation and use a fresh working directory. Start with a single MPI process and one OpenMP thread. Some translated regions require one worker. Only use a trusted input and a dedicated working directory since utilities can modify files.
 
-Record the exact input and data checksums, reference release, compiler and library versions, process and thread counts, and convergence settings when comparing results. Check that both calculations converged before comparing energies, forces and other observables. No performance or numerical agreement is claimed for this draft.
+Record the exact input and data checksums, reference release, compiler and library versions, process and thread counts, and convergence settings when comparing results. Check that both calculations converged before comparing energies, forces and other observables.
 
 ### Comparing full calculations
 
 The [verification guide](skills/openmx-rs-verify/SKILL.md) describes the paired build and batch commands. The build uses the upstream CPU makefile in a separate directory and links both binaries with the same input and SCF observers. Ordinary Cargo builds omit these observers. The comparison checks the input snapshot, SCF events and final quantities including energy components, atomic forces and stress. A successful run applies only to the inputs, configuration and observables exercised. Review the coverage of each affected unit separately.
+
+### Methane regression
+
+At revision `e6ff859`, the paired run compared the Rust port with OpenMX 4.0 CPU plus the 4.0.1 patch. It used the unmodified `work/Methane.dat` from the CPU archive below, the corresponding C and H basis sets and PBE19 pseudopotentials, the cluster solver, one MPI process and one OpenMP thread.
+
+The upstream build used GCC and GNU Fortran 8.5.0. The port used Rust 1.98.1. Both used optimization level 0, Open MPI 4.1.8, FFTW 3.3.10 and sequential oneMKL 2024.1.
+
+Both programs completed one step and converged in 13 SCF iterations with `scf.criterion` set to `1e-10` Hartree. With absolute and relative tolerances both set to `1e-10`, the maximum absolute difference across 1,312 observed values was zero. The input and SCF snapshots each matched byte for byte. This case covers a spin-unpolarized molecule. Optimized builds, parallel runs and other solvers require separate comparisons.
 
 ## Upstream source identification
 
