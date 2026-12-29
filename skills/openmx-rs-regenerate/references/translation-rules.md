@@ -22,6 +22,11 @@ shared file once. The jx header has no raw record. The exact exchange
 `exx` parser failure involving `r#self` and restores that binding. Investigate
 any other failure on its own evidence. Keep rejection checks in place.
 
+When a row has `renumbered_scopes`, only the numbers of that many unique,
+unreferenced `'port_c_scope_N` definitions differ. Check the frontend flags,
+headers and statement identities in the typed tree. The comparison still
+fails. Keep the original diff and hashes for review.
+
 ## Choose a rule and a regression
 
 **Unsupported syntax.** Reduce the failure to the smallest declaration or

@@ -21,8 +21,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kSpin_coverage import OBJECTS
 from kSpin_identifiers import restore
 from identifier_audit import Original, Registry, audit_file, cpp_active, shared_macros, strip_c
-from source_text import (block_end, braces, function_span, line_offsets, matches, place, replaced, replacements,
-                         substituted, tokens)
+from source_text import (align_scope_ids, block_end, braces, function_span, line_offsets, matches, place, replaced,
+                         replacements, substituted, tokens)
 from unit_connection import (EXPORTED_STATIC, NULL_DEFINITION, PACKAGE, Crate, arguments, generated_text,
                              generated_units, generation_record, notice, original_source, reused_readers, rustfmt, sha,
                              typed_tree, write_connection)
@@ -189,17 +189,6 @@ def extract(name, text, variant):
     return text
 
 
-def scope_ids(text):
-    """Only unreferenced definitions can be renumbered, each with one original statement identity."""
-    labels = {}
-    for at, token in tokens(text):
-        if token.startswith("'port_c_scope_"):
-            assert re.fullmatch(r"'port_c_scope_\d+", token) and text.startswith(': {', at + len(token)), token
-            assert token not in labels, token
-            labels[token] = at
-    return labels
-
-
 def sigma_layout(name, text, accepted):
     """Undo only documented presentation differences from the -DSIGMAEK translation of the same unit."""
     unused = ['sprintf', 'MPI_Init', 'MPI_Finalize', 'read_scfout', 'free_scfout']
@@ -221,10 +210,8 @@ def sigma_layout(name, text, accepted):
     actual, expected = (re.findall(static, value, re.M) for value in (text, accepted))
     assert actual and sorted(actual) == sorted(expected), name
     text = replaced(text, ''.join(actual), ''.join(expected))
-    shared, other = scope_ids(text), scope_ids(accepted)
-    assert len(shared) == len(other) == SCOPES[name], name
-    mapping = dict(zip(shared, other))
-    text = replacements(text, [(at, at + len(label), label, mapping[label]) for label, at in shared.items()])
+    text, mapping = align_scope_ids(text, accepted)
+    assert len(mapping) == SCOPES[name], name
     return text, dict(unused=unused, scope_ids=mapping, globals=len(actual))
 
 

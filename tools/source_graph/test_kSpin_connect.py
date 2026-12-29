@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kSpin_connect as kSpin
-from source_text import replaced
+from source_text import replaced, scope_ids
 
 
 class ConditionalSources(unittest.TestCase):
@@ -26,7 +26,7 @@ class ConditionalSources(unittest.TestCase):
                 self.assertNotIn('fn main(', sigma)
                 self.assertNotIn('MPI_Init(&', sigma)
                 self.assertNotIn('fn func_Newton(', sigma)
-                self.assertEqual(len(kSpin.scope_ids(sigma)), count)
+                self.assertEqual(len(scope_ids(sigma)), count)
 
     def test_changed_cfg_identifier_literal_or_comment_cannot_pass_the_byte_check(self):
         text = (self.folder / 'MulPOnly.rs').read_text()
@@ -45,7 +45,7 @@ class ConditionalSources(unittest.TestCase):
         label = "'port_c_scope_7"
         for text in (f"{label}: {{ break {label}; }}", f"{label}: {{}} {label}: {{}}"):
             with self.assertRaises(AssertionError):
-                kSpin.scope_ids(text)
+                scope_ids(text)
 
     def test_old_copy_and_switch_in_an_unconditional_module_are_refused(self):
         with TemporaryDirectory() as directory:

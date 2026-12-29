@@ -2,7 +2,7 @@
 
 The generation tools take line/column positions, edits, block ends and tokens
 from here only. The lexical rules are those of the identifier audit; a literal
-is the token '0', as in its rust_tokens. The lexer of Rust also reads the
+is the lexeme '0', as in its rust_tokens. The lexer of Rust also reads the
 bodies of the original C functions.
 """
 from bisect import bisect_right
@@ -29,7 +29,7 @@ def line_offsets(text):
 def position(text, span, end=False):
     """Offset of the begin or the end of a span of the binding parsers or of the typed C tree.
 
-    The parsers' end is exclusive. The C tree's end is where the last token starts.
+    The parsers' end is exclusive. The C tree's end is where the last lexeme starts.
     """
     side = 'end_' if end else 'begin_' if 'begin_line' in span else ''
     return line_offsets(text)[span[side + 'line'] - 1] + span[side + 'column'] - 1
@@ -79,7 +79,7 @@ def substituted(pattern, after, text, count=1):
 
 
 def tokens(text, start=0):
-    """(offset, token) of the text from start on, without white space and comments."""
+    """(offset, lexeme) of the text from start on, without white space and comments."""
     at = start
     while at < len(text):
         match = TOKEN.match(text, at)
@@ -104,13 +104,33 @@ def tokens(text, start=0):
             at = match.end()
 
 
+def scope_ids(text):
+    """Only unreferenced definitions can be renumbered, each with one original statement identity."""
+    labels = {}
+    for at, lexeme in tokens(text):
+        if lexeme.startswith("'port_c_scope_"):
+            assert re.fullmatch(r"'port_c_scope_\d+", lexeme) and text.startswith(': {', at + len(lexeme)), lexeme
+            assert lexeme not in labels, lexeme
+            labels[lexeme] = at
+    return labels
+
+
+def align_scope_ids(text, reference):
+    """Pair unique C scope definitions in source order, preserving every other character."""
+    labels, other = scope_ids(text), scope_ids(reference)
+    assert len(labels) == len(other), 'different scope counts'
+    mapping = dict(zip(labels, other))
+    edits = [(at, at + len(label), label, mapping[label]) for label, at in labels.items()]
+    return replacements(text, edits), mapping
+
+
 def braces(text):
     """Offset of the closing brace of every opening brace of the text."""
     pairs, stack = {}, []
-    for at, token in tokens(text):
-        if token == '{':
+    for at, lexeme in tokens(text):
+        if lexeme == '{':
             stack.append(at)
-        elif token == '}':
+        elif lexeme == '}':
             assert stack, 'unopened brace'
             pairs[stack.pop()] = at
     assert not stack, 'unterminated brace'
@@ -120,8 +140,8 @@ def braces(text):
 def block_end(text, start, *, inside=None):
     """Offset just after the closing bracket. Start at the opening bracket, or within it if inside gives its kind."""
     opening, depth = (text[start], 0) if inside is None else (inside, 1)
-    for at, token in tokens(text, start):
-        depth += (token == opening) - (token == OPEN[opening])
+    for at, lexeme in tokens(text, start):
+        depth += (lexeme == opening) - (lexeme == OPEN[opening])
         if not depth:
             return at + 1
     raise AssertionError('unterminated ' + opening)
@@ -136,12 +156,12 @@ def scope_block(text, scope):
 def finish_declaration(text, start):
     """Offset just after the `;` that ends the item or statement at start."""
     closing = []
-    for at, token in tokens(text, start):
-        if token in OPEN:
-            closing.append(OPEN[token])
-        elif token in CLOSE:
-            assert closing.pop() == token, 'brackets of different kinds'
-        elif token == ';' and not closing:
+    for at, lexeme in tokens(text, start):
+        if lexeme in OPEN:
+            closing.append(OPEN[lexeme])
+        elif lexeme in CLOSE:
+            assert closing.pop() == lexeme, 'brackets of different kinds'
+        elif lexeme == ';' and not closing:
             return at + 1
     raise AssertionError('unterminated declaration')
 
@@ -160,7 +180,7 @@ def function_span(text, name):
 
 
 def tokens_pattern(text):
-    """Pattern of one generated token sequence, for any white space and trailing comma."""
+    """Pattern of one generated lexeme sequence, for any white space and trailing comma."""
     pieces = re.findall(r'::|->|\+=|[A-Za-z_]\w*|\d+(?:\.\d+)?(?:f64)?|\S', text)
     return r'\s*'.join(r'(?:,\s*)?\)' if piece == ')' else re.escape(piece) for piece in pieces)
 

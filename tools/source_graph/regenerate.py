@@ -31,6 +31,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from site_environment import (input_index, new_output_directory, reference, require_generation, runs, verify_sources)
 from command_archive import file_sha, require_assertions
+from source_text import align_scope_ids
 from unit_connection import PACKAGE, PROGRAM, rustfmt, sha
 import abc_col_connect
 import analysis_connect
@@ -280,18 +281,35 @@ class Run:
             yield row
 
 
+def renumbered_scopes(old, new):
+    """Count changed labels only if renumbering alone explains the complete byte difference."""
+    try:
+        aligned, mapping = align_scope_ids(new, old)
+    except AssertionError:
+        # A reference, repeated label or different scope count rules out this diagnosis.
+        return 0
+    return sum(a != b for a, b in mapping.items()) if aligned == old else 0
+
+
 def compared(output, path, file):
     """The made file beside the one of the checkout. The difference goes to diff/."""
     old, new = destination(path).read_bytes(), file.read_bytes()
     row = dict(path=path, sha256=sha(new), committed_sha256=sha(old), same=new == old)
     if new != old:
-        lines = list(difflib.unified_diff(old.decode().splitlines(True), new.decode().splitlines(True),
+        before, after = old.decode(), new.decode()
+        lines = list(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
                                           'committed/' + path, 'made/' + path))
-        row['changed_lines'] = sum(line[0] in '+-' for line in lines[2:])
+        changed = [line for line in lines[2:] if line[0] in '+-']
+        row['changed_lines'] = len(changed)
+        if all("'port_c_scope_" in line for line in changed):
+            count = renumbered_scopes(before, after)
+            if count:
+                row['renumbered_scopes'] = count
         difference = output / 'diff' / (path.replace('/', '_') + '.diff')
         difference.parent.mkdir(exist_ok=True)
         difference.write_text(''.join(lines))
-        print('DIFFERENT', path, row['changed_lines'], 'lines', flush=True)
+        detail = f" ({row['renumbered_scopes']} renumbered scopes only)" if 'renumbered_scopes' in row else ''
+        print('DIFFERENT', path, f"{len(changed)} lines{detail}", flush=True)
     return row
 
 
