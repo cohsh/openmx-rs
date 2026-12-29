@@ -2,6 +2,8 @@
 
 ## 2026-12-29
 
+The porting tools now trace source dependencies, check the jx header output, compare observed SCF calculations and update all inventory mappings of a reviewed unit together. Both test observers use the same snapshot file helper. Four bundled guides document the workflow.
+
 This source review draft adapts OpenMX 4.0 with the 4.0.1 CPU patch. The port translates C, Fortran and selected utility programs into Rust, reorganizes the executable entry points as Cargo targets, and uses Rust build scripts to configure external numerical libraries.
 
 The source mapping is in [SOURCES.tsv](SOURCES.tsv). The C API header is an unchanged upstream file. The Fortran interface provides declarations for the Rust implementation. The test files contain additional driver code. The build utility translates the targets and rules of the upstream `source/makefile` to Cargo. The reference used during translation differs from the official CPU release in one block of compiler and linker settings and comments. The remainder of the file is byte-identical, including the target and dependency lists. The official release supplies the checksum recorded in [SOURCES.tsv](SOURCES.tsv).

@@ -43,19 +43,25 @@ For a numerical comparison, use the same input and atomic data in two separate d
 - [Source regeneration](tools/source_graph/README.md) describes the conversion rules, C2Rust patch and Rust parsers. The generation plan covers part of the port. A full regeneration of this snapshot has not been verified.
 - [Changes from upstream](CHANGES.md) records modifications and dates. The numerical code retains raw interfaces, shared state and original indexing conventions.
 
-<details>
-<summary>Updating the progress chart</summary>
+## Porting workflow
 
-Update the status and line count in [SOURCES.tsv](SOURCES.tsv) for every row that shares the same upstream path. The supported values of `port_status` are `differential_verified`, `ported_unverified`, `partially_ported` and `unported`. The `upstream_lines` count includes a final line without a newline.
+Run the tools from the repository root with Python 3.12 or later. The guides work independently of any agent.
 
-Use Python 3.12 or later. Replace `YYYY-MM-DD` with the date of the source review. The second command checks for stale figures without running numerical tests.
+| Guide | Starting point |
+| --- | --- |
+| [Choose a unit and inspect dependencies](skills/openmx-rs-plan/SKILL.md) | `python3 -IB tools/source_graph/port_plan.py source/DFT.c` |
+| [Regenerate translated sources](skills/openmx-rs-regenerate/SKILL.md) | `python3 -IB tools/source_graph/regenerate.py --list` |
+| [Test and compare with OpenMX](skills/openmx-rs-verify/SKILL.md) | `python3 -IB tools/regression.py check` |
+| [Record reviews and refresh the chart](skills/openmx-rs-progress/SKILL.md) | `python3 -IB tools/update_progress.py --check` |
+
+To enable the four skills in Codex, create checkout-local links and verify them with
 
 ```sh
-python3 -IB tools/update_progress.py --write YYYY-MM-DD
-python3 -IB tools/update_progress.py --check
+python3 -IB tools/register_skills.py
+python3 -IB tools/register_skills.py --check
 ```
 
-</details>
+Keep the local links under `.agents/skills/` out of commits. Base changes on this public port and the identified upstream sources. Preserve third-party notices, document changes in English and keep external data and raw test results outside the repository.
 
 ## License
 
