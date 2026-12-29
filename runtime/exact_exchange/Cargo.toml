@@ -1,0 +1,28 @@
+[package]
+name = "openmx-exact-exchange"
+version = "0.0.1"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+build = "build.rs"
+
+[workspace]
+
+[lib]
+path = "lib.rs"
+
+[[bin]]
+name = "ker_cp_decomp"
+path = "../../src/bin/ker_cp_decomp.rs"
+
+[[bin]]
+name = "ker_cp_decomp2"
+path = "../../src/bin/ker_cp_decomp2.rs"
+
+[[bin]]
+name = "ker_cp_decomp3"
+path = "../../src/bin/ker_cp_decomp3.rs"
+
+[[bin]]
+name = "lebedev_euler_xyz"
+path = "../../src/bin/lebedev_euler_xyz.rs"

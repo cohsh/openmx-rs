@@ -1,0 +1,56 @@
+[package]
+name="openmx-source"
+version="0.0.1"
+edition="2021"
+license = "GPL-3.0-only"
+publish=false
+build="build.rs"
+
+[workspace]
+
+[lib]
+path="lib.rs"
+crate-type=["rlib","staticlib"]
+
+[features]
+# Compatibility feature names preserve existing build selections.
+default=["native"]
+native=[]
+program=["native"]
+
+# Optional unsafe forwarding probe; absent from default production builds.
+port-test-probes=[]
+
+# exx_step1.c/exx_step2.c need LIBERI (eri.h), which the reference does not
+# contain: PORT_LIBERI_BINDINGS names Rust bindings of an external LIBERI,
+# linked by the integrator. Without it EXX_Step1/EXX_Step2 fail explicitly.
+liberi=[]
+
+# Test-only: compile Expand_ReCoulomb_Kernel (uncompilable in the reference)
+# with its undeclared names as external objects supplied by the test.
+port-test-rec-coulomb=[]
+
+# Library variants that the original makefile does not build and that no
+# original source calls. The reference cannot compile TRAN_Band either, so it
+# has a test feature like that of Expand_ReCoulomb_Kernel.
+source-variants=[]
+port-test-tran-band=[]
+
+# The first two examples link C fixtures that only the comparison tools compile
+# and pass as link arguments, so a plain `cargo test --features port-test-probes`
+# fails at their link step. Test the probe configuration with `--lib` and
+# `--doc`; `cargo clippy --all-targets` type-checks the examples.
+[[example]]
+name="elpa2018_fixture"
+path="examples/elpa2018_fixture.rs"
+required-features=["port-test-probes"]
+
+[[example]]
+name="TRAN_Check_Region_fixture"
+path="examples/TRAN_Check_Region_fixture.rs"
+required-features=["port-test-probes"]
+
+[[example]]
+name="elpa_precision_fixture"
+path="examples/elpa_precision_fixture.rs"
+required-features=["port-test-probes"]

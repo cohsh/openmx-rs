@@ -1,0 +1,117 @@
+// Test-only bridge: the shared C caller tests/Port_atomic_data_helpers.c
+// receives the original-name Rust functions and globals of one atomic-data
+// unit. No helper body is implemented here.
+#![allow(non_snake_case)]
+use core::ffi::{c_char, c_void};
+use openmx_postprocess as Port_units;
+
+#[repr(C)]
+struct Port_parser {
+    string_tolower: *const c_void,
+    input_open: *const c_void,
+    input_close: *const c_void,
+    input_cmpstring: *const c_void,
+    input_errorCount: *const c_void,
+    input_logical: *const c_void,
+    input_int: *const c_void,
+    input_double: *const c_void,
+    input_string: *const c_void,
+    input_string2int: *const c_void,
+    input_stringv: *const c_void,
+    input_doublev: *const c_void,
+    input_intv: *const c_void,
+    input_find: *const c_void,
+    input_last: *const c_void,
+    mystrcasestr: *const c_void,
+}
+
+#[repr(C)]
+struct Port_pdb {
+    Set_Names: *const c_void,
+    pdb2pao: *const c_void,
+    substr: *const c_void,
+    strcpy2: *const c_void,
+    Name_Residues: *mut c_void,
+    NameAtoms: *mut c_void,
+    Num_Atoms: *mut c_void,
+}
+
+unsafe extern "C" {
+    fn Port_atomic_data_parser(
+        Port_table: *const Port_parser,
+        Port_main_file: *const c_char,
+        Port_nested_file: *const c_char,
+        Port_missing_file: *const c_char,
+    );
+    fn Port_atomic_data_pdb(Port_table: *const Port_pdb);
+}
+
+macro_rules! Port_parser_table {
+    ($lower:expr, $($unit:ident)::+) => {
+        Port_parser {
+            string_tolower: $lower,
+            input_open: $($unit)::+::input_open as *const c_void,
+            input_close: $($unit)::+::input_close as *const c_void,
+            input_cmpstring: $($unit)::+::input_cmpstring as *const c_void,
+            input_errorCount: $($unit)::+::input_errorCount as *const c_void,
+            input_logical: $($unit)::+::input_logical as *const c_void,
+            input_int: $($unit)::+::input_int as *const c_void,
+            input_double: $($unit)::+::input_double as *const c_void,
+            input_string: $($unit)::+::input_string as *const c_void,
+            input_string2int: $($unit)::+::input_string2int as *const c_void,
+            input_stringv: $($unit)::+::input_stringv as *const c_void,
+            input_doublev: $($unit)::+::input_doublev as *const c_void,
+            input_intv: $($unit)::+::input_intv as *const c_void,
+            input_find: $($unit)::+::input_find as *const c_void,
+            input_last: $($unit)::+::input_last as *const c_void,
+            mystrcasestr: $($unit)::+::mystrcasestr as *const c_void,
+        }
+    };
+}
+
+fn main() {
+    let Port_args: Vec<std::ffi::CString> = std::env::args()
+        .map(|Port_arg| std::ffi::CString::new(Port_arg).unwrap())
+        .collect();
+    let Port_unit = Port_args[1].to_str().unwrap();
+    unsafe {
+        if Port_unit == "pdb2pao" {
+            assert_eq!(Port_args.len(), 2);
+            let Port_table = Port_pdb {
+                Set_Names: Port_units::pdb2pao::Set_Names as *const c_void,
+                pdb2pao: Port_units::pdb2pao::pdb2pao as *const c_void,
+                substr: Port_units::pdb2pao::substr as *const c_void,
+                strcpy2: Port_units::pdb2pao::strcpy2 as *const c_void,
+                Name_Residues: (&raw mut Port_units::pdb2pao::CGlobals::Name_Residues).cast(),
+                NameAtoms: (&raw mut Port_units::pdb2pao::CGlobals::NameAtoms).cast(),
+                Num_Atoms: (&raw mut Port_units::pdb2pao::CGlobals::Num_Atoms).cast(),
+            };
+            Port_atomic_data_pdb(&Port_table);
+            return;
+        }
+        assert_eq!(Port_args.len(), 5);
+        let Port_table = match Port_unit {
+            "expao" => Port_parser_table!(
+                Port_units::expao::string_tolower as *const c_void,
+                Port_units::expao
+            ),
+            "mpao" => Port_parser_table!(
+                Port_units::mpao::string_tolower as *const c_void,
+                Port_units::mpao
+            ),
+            "DFT_DATA19_PAO_mpao" => Port_parser_table!(
+                Port_units::DFT_DATA19::PAO::mpao::string_tolower as *const c_void,
+                Port_units::DFT_DATA19::PAO::mpao
+            ),
+            // gen_defile.c defines no string_tolower.
+            "gen_defile" => Port_parser_table!(core::ptr::null(), Port_units::gen_defile),
+            _ => panic!("unknown atomic-data unit"),
+        };
+        Port_atomic_data_parser(
+            &Port_table,
+            Port_args[2].as_ptr(),
+            Port_args[3].as_ptr(),
+            Port_args[4].as_ptr(),
+        );
+    }
+}

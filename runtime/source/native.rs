@@ -1,0 +1,194 @@
+//! Native system connection for the original-source raw ABI.
+//!
+//! This module contains no OpenMX numerical formula. Original numerical
+//! callees remain Rust functions in their original source modules.
+#![deny(unsafe_op_in_unsafe_fn)]
+use crate::port_boundary::{Port_unported, Port_unported_after};
+use crate::src::FT_VNA::{MPI_Comm, MPI_Datatype, FILE};
+use core::ffi::{c_char, c_double, c_int, c_long, c_ulong, c_void};
+
+unsafe extern "C" {
+    fn malloc(size: usize) -> *mut c_void;
+    fn free(pointer: *mut c_void);
+    fn rand() -> c_int;
+    fn pow(Port_x: c_double, Port_y: c_double) -> c_double;
+    fn fopen(path: *const c_char, mode: *const c_char) -> *mut FILE;
+    fn fclose(file: *mut FILE) -> c_int;
+    fn fread(pointer: *mut c_void, size: c_ulong, count: c_ulong, file: *mut FILE) -> c_ulong;
+    fn fwrite(pointer: *const c_void, size: c_ulong, count: c_ulong, file: *mut FILE) -> c_ulong;
+    fn MPI_Init_thread(
+        argc: *mut c_int,
+        argv: *mut *mut *mut c_char,
+        Port_required: c_int,
+        Port_provided: *mut c_int,
+    ) -> c_int;
+    fn MPI_Abort(comm: MPI_Comm, Port_errorcode: c_int) -> c_int;
+    #[link_name = "ompi_mpi_comm_world"]
+    static mut PORT_MPI_COMM_WORLD: c_void;
+    fn MPI_Barrier(comm: MPI_Comm) -> c_int;
+    fn MPI_Comm_rank(comm: MPI_Comm, rank: *mut c_int) -> c_int;
+    fn MPI_Comm_size(comm: MPI_Comm, size: *mut c_int) -> c_int;
+    fn MPI_Bcast(
+        pointer: *mut c_void,
+        count: c_int,
+        datatype: MPI_Datatype,
+        root: c_int,
+        comm: MPI_Comm,
+    ) -> c_int;
+}
+
+/// Initialize native MPI for the original ELPA OpenMP worker calls.
+/// Communication uses single/master regions, while MPI_Wtime may run concurrently.
+/// # Safety
+/// MPI has not been initialized; argc/argv satisfy the native MPI_Init contract.
+#[no_mangle]
+pub unsafe extern "C" fn port_MPI_Init(argc: *mut c_int, argv: *mut *mut *mut c_char) -> c_int {
+    // This native ABI is Open MPI, whose mpi.h assigns MULTIPLE the value 3.
+    const PORT_MPI_THREAD_MULTIPLE: c_int = 3;
+    let mut Port_provided = 0;
+    let Port_ierr =
+        unsafe { MPI_Init_thread(argc, argv, PORT_MPI_THREAD_MULTIPLE, &mut Port_provided) };
+    if Port_ierr != 0 {
+        Port_unported(&format!("MPI_Init_thread failed: {Port_ierr}"));
+    }
+    if Port_provided < PORT_MPI_THREAD_MULTIPLE {
+        Port_unported_after(
+            &format!("MPI thread support {Port_provided} is below MPI_THREAD_MULTIPLE"),
+            |Port_status| unsafe {
+                MPI_Abort((&raw mut PORT_MPI_COMM_WORLD).cast(), Port_status);
+            },
+        );
+    }
+    Port_ierr
+}
+
+/// The same start for an original Fortran main program, whose MPI_Init has no
+/// argument but the error code. Open MPI's own binding passes these to C.
+/// # Safety
+/// MPI has not been initialized; ierr is null or points to writable storage.
+#[no_mangle]
+pub unsafe extern "C" fn port_MPI_Init_f08(ierr: *mut c_int) {
+    let (mut argc, mut argv) = (0, core::ptr::null_mut());
+    let Port_ierr = unsafe { port_MPI_Init(&mut argc, &mut argv) };
+    if !ierr.is_null() {
+        unsafe { *ierr = Port_ierr };
+    }
+}
+
+/// # Safety
+/// The allocator request and every later use/free obey the native C contract.
+#[no_mangle]
+pub unsafe extern "C" fn port_malloc(size: usize) -> *mut c_void {
+    unsafe { malloc(size) }
+}
+/// # Safety
+/// The pointer is null or a still-live allocation from the matching allocator.
+#[no_mangle]
+pub unsafe extern "C" fn port_free(pointer: *mut c_void) {
+    unsafe { free(pointer) }
+}
+/// # Safety
+/// No external code concurrently changes the process C random generator state.
+#[no_mangle]
+pub unsafe extern "C" fn port_rand() -> c_int {
+    unsafe { rand() }
+}
+/// Preserve Set_XC_Grid's native libm calls, including integer exponents.
+/// LLVM otherwise folds some calls to multiplication after loop unrolling;
+/// that changes the interpolation matrix by one ULP on the GaAs RFC path.
+/// The volatile function-pointer load prevents that intrinsic substitution.
+/// # Safety
+/// The arguments meet the original source's native libm pow contract.
+#[no_mangle]
+#[inline(never)]
+pub unsafe extern "C" fn port_Set_XC_Grid_pow(Port_x: c_double, Port_y: c_double) -> c_double {
+    let Port_function: unsafe extern "C" fn(c_double, c_double) -> c_double = pow;
+    let Port_function = unsafe { core::ptr::read_volatile(&Port_function) };
+    unsafe { Port_function(Port_x, Port_y) }
+}
+/// # Safety
+/// Both pointers are live NUL-terminated C strings accepted by native fopen.
+#[no_mangle]
+pub unsafe extern "C" fn port_fopen(path: *const c_char, mode: *const c_char) -> *mut FILE {
+    unsafe { fopen(path, mode) }
+}
+/// # Safety
+/// The FILE pointer is live and closing it obeys all outstanding-use contracts.
+#[no_mangle]
+pub unsafe extern "C" fn port_fclose(file: *mut FILE) -> c_int {
+    unsafe { fclose(file) }
+}
+/// # Safety
+/// FILE and the full writable pointer extent meet the native fread contract.
+#[no_mangle]
+pub unsafe extern "C" fn port_fread(
+    pointer: *mut c_void,
+    size: c_ulong,
+    count: c_ulong,
+    file: *mut FILE,
+) -> c_ulong {
+    unsafe { fread(pointer, size, count, file) }
+}
+/// # Safety
+/// FILE and every read byte in the pointer extent meet native fwrite's contract.
+#[no_mangle]
+pub unsafe extern "C" fn port_fwrite(
+    pointer: *const c_void,
+    size: c_ulong,
+    count: c_ulong,
+    file: *mut FILE,
+) -> c_ulong {
+    unsafe { fwrite(pointer, size, count, file) }
+}
+/// # Safety
+/// MPI is live, the communicator is valid, and all ranks follow a compatible protocol.
+#[no_mangle]
+pub unsafe extern "C" fn port_MPI_Barrier(comm: MPI_Comm) -> c_int {
+    unsafe { MPI_Barrier(comm) }
+}
+/// # Safety
+/// MPI/communicator are live; rank points to writable aligned C int storage.
+#[no_mangle]
+pub unsafe extern "C" fn port_MPI_Comm_rank(comm: MPI_Comm, rank: *mut c_int) -> c_int {
+    unsafe { MPI_Comm_rank(comm, rank) }
+}
+/// # Safety
+/// MPI/communicator are live; size points to writable aligned C int storage.
+#[no_mangle]
+pub unsafe extern "C" fn port_MPI_Comm_size(comm: MPI_Comm, size: *mut c_int) -> c_int {
+    unsafe { MPI_Comm_size(comm, size) }
+}
+/// # Safety
+/// MPI/handles, datatype, buffer, root, rank metadata and protocol all satisfy MPI_Bcast.
+#[no_mangle]
+pub unsafe extern "C" fn port_MPI_Bcast(
+    pointer: *mut c_void,
+    count: c_int,
+    datatype: MPI_Datatype,
+    root: c_int,
+    comm: MPI_Comm,
+) -> c_int {
+    unsafe { MPI_Bcast(pointer, count, datatype, root, comm) }
+}
+
+/// Native connection to the original Rust clock implementation.
+/// # Safety
+/// t is writable/aligned for one double and no conflicting access occurs.
+#[no_mangle]
+pub unsafe extern "C" fn port_dtime(t: *mut c_double) {
+    unsafe { crate::src::dtime::dtime(t) }
+}
+/// Native connection to the original Rust PrintMemory implementation.
+/// # Safety
+/// The crate raw-global contract and PrintMemory's reached string/FILE accesses hold.
+#[no_mangle]
+pub unsafe extern "C" fn port_PrintMemory(name: *mut c_char, size0: c_long, mode: *mut c_char) {
+    unsafe { crate::src::PrintMemory::PrintMemory(name, size0, mode) }
+}
+/// Original C symbol needed by source callers; the body remains openmx_common::rnd.
+/// # Safety
+/// The source RNG/global/thread contract holds for the entire call.
+#[no_mangle]
+pub unsafe extern "C" fn rnd(width: c_double) -> c_double {
+    unsafe { crate::src::openmx_common::rnd(width) }
+}

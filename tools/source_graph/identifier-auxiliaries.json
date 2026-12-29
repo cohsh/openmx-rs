@@ -1,0 +1,38 @@
+{
+  "names": [
+    {
+      "glob": "runtime/kSpin/*",
+      "name": "CGlobals"
+    }
+  ],
+  "system_names": [
+    "d_ino",
+    "d_off",
+    "d_reclen",
+    "d_type",
+    "clock_t",
+    "time_t",
+    "tms_cutime",
+    "tms_cstime",
+    "gp_offset",
+    "fp_offset",
+    "overflow_arg_area",
+    "reg_save_area",
+    "st_dev",
+    "st_ino",
+    "st_nlink",
+    "st_mode",
+    "st_uid",
+    "st_gid",
+    "st_rdev",
+    "st_size",
+    "st_blksize",
+    "st_blocks",
+    "st_atim",
+    "st_mtim",
+    "st_ctim",
+    "timespec",
+    "tv_sec",
+    "tv_nsec"
+  ]
+}

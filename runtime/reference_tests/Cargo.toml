@@ -1,0 +1,112 @@
+[package]
+name = "openmx-reference-tests"
+version = "0.0.1"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+build = "build.rs"
+
+[workspace]
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+# The ELPA drivers link the original-name bundled ELPA port.
+openmx-source = { path = "../source", optional = true, default-features = false }
+
+[features]
+port-elpa = ["dep:openmx-source", "openmx-source/program"]
+port-test-probes = []
+
+[[bin]]
+name = "Bench_MatMul"
+path = "../../src/bin/Bench_MatMul.rs"
+
+[[bin]]
+name = "Mio_tester"
+path = "../../src/bin/Mio_tester.rs"
+
+[[bin]]
+name = "Mio_tester2"
+path = "../../src/bin/Mio_tester2.rs"
+
+[[bin]]
+name = "io_tester"
+path = "../../src/bin/io_tester.rs"
+
+[[bin]]
+name = "mpi_multi_world"
+path = "../../src/bin/mpi_multi_world.rs"
+
+[[bin]]
+name = "mpi_multi_world2"
+path = "../../src/bin/mpi_multi_world2.rs"
+
+[[bin]]
+name = "mpi_non_blocking"
+path = "../../src/bin/mpi_non_blocking.rs"
+
+[[bin]]
+name = "rmmpi"
+path = "../../src/bin/rmmpi.rs"
+
+[[bin]]
+name = "test_cp"
+path = "../../src/bin/test_cp.rs"
+
+[[bin]]
+name = "test_mpi"
+path = "../../src/bin/test_mpi.rs"
+
+[[bin]]
+name = "test_mpi2"
+path = "../../src/bin/test_mpi2.rs"
+
+[[bin]]
+name = "test_mpi3"
+path = "../../src/bin/test_mpi3.rs"
+
+[[bin]]
+name = "test_mpi4"
+path = "../../src/bin/test_mpi4.rs"
+
+[[bin]]
+name = "test_openmp"
+path = "../../src/bin/test_openmp.rs"
+
+[[bin]]
+name = "test_openmp2"
+path = "../../src/bin/test_openmp2.rs"
+
+[[bin]]
+name = "test_openmp3"
+path = "../../src/bin/test_openmp3.rs"
+
+[[bin]]
+name = "test_pdgemm"
+path = "../../src/bin/test_pdgemm.rs"
+
+[[bin]]
+name = "test_pdgemm2"
+path = "../../src/bin/test_pdgemm2.rs"
+
+[[bin]]
+name = "elpa_col"
+path = "../../src/bin/elpa_col.rs"
+required-features = ["port-elpa"]
+
+[[bin]]
+name = "elpa_noncol"
+path = "../../src/bin/elpa_noncol.rs"
+required-features = ["port-elpa"]
+
+[[example]]
+name = "Port_reference_tests_Timetool"
+path = "examples/Port_reference_tests_Timetool.rs"
+required-features = ["port-test-probes"]
+
+[[example]]
+name = "Port_reference_tests_elpa_helpers"
+path = "examples/Port_reference_tests_elpa_helpers.rs"
+required-features = ["port-test-probes", "port-elpa"]

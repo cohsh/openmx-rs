@@ -1,0 +1,20 @@
+[package]
+name = "openmx-abc-col"
+version = "0.0.1"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+build = "build.rs"
+
+[workspace]
+
+[lib]
+path = "lib.rs"
+
+[features]
+port-test-probes = []
+
+[[example]]
+name = "Port_abc_col_helpers"
+path = "examples/Port_abc_col_helpers.rs"
+required-features = ["port-test-probes"]

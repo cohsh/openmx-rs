@@ -1,0 +1,44 @@
+[package]
+name = "openmx-kspin"
+version = "0.0.1"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+build = "build.rs"
+
+[workspace]
+
+[lib]
+path = "lib.rs"
+
+[features]
+port-test-probes = []
+
+[[bin]]
+name = "BandDispersion"
+path = "../../src/bin/BandDispersion.rs"
+
+[[bin]]
+name = "MulPCalc"
+path = "../../src/bin/MulPCalc.rs"
+
+[[bin]]
+name = "ADenBand"
+path = "../../src/bin/ADenBand.rs"
+
+[[bin]]
+name = "FermiLoop"
+path = "../../src/bin/FermiLoop.rs"
+
+[[bin]]
+name = "GridCalc"
+path = "../../src/bin/GridCalc.rs"
+
+[[bin]]
+name = "MulPOnly"
+path = "../../src/bin/MulPOnly.rs"
+
+[[example]]
+name = "Port_kSpin_helpers"
+path = "examples/Port_kSpin_helpers.rs"
+required-features = ["port-test-probes"]

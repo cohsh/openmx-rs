@@ -1,0 +1,52 @@
+# Build and verification
+
+## Platform
+
+Use Linux on x86-64 and a stable Rust toolchain supporting edition 2024. The main executable needs Open MPI including the Fortran 2008 bindings, FFTW3, ScaLAPACK with BLACS, LAPACK, BLAS, the GNU Fortran and OpenMP runtimes, and libm. Install compatible development packages for the same MPI implementation. A separate Python embedding target requires the Python 3.12 development library.
+
+The shared [link settings](runtime/Port_link.rs) query `mpicc --showme:link`. Set `MPICC` to a single executable name if necessary. Set `OPENMX_SOURCE_LIB_DIRS` to additional library directories separated by colons. `OPENMX_SOURCE_NUMERICAL_LIBS` replaces the list of numerical libraries with comma-separated linker names. The default ScaLAPACK list is `scalapack-openmpi,lapack,blas`. The compiler wrapper and libraries must come from a trusted installation.
+
+## Build the main program
+
+From the source root on the supported platform, run
+
+```sh
+cargo metadata --locked --offline --format-version 1 --no-deps
+cargo build --locked --offline --release --features source-program --bin openmx
+```
+
+The executable is `target/release/openmx`. Other binaries have their own feature requirements in [TARGETS.md](TARGETS.md). Some names differ from the upstream script names to satisfy Cargo's target naming rules.
+
+## Focused checks
+
+```sh
+cargo test --locked --offline --test Port_link
+cargo test --locked --offline --features source-program --test source_public -- --test-threads=1
+```
+
+These checks cover link configuration and selected public routines. Additional C and Fortran files in `tests/` are comparison drivers. Some require upstream sources, compile-time definitions, or external fixtures. They do not form a standalone regression suite. Probe-only examples may require a separate C driver at link time.
+
+The x87 fixture `tests/Port_binary80.txt` is included for the Rust unit tests. Its C producer and invocation are in `tests/Port_binary80.c`. The optional `PORT_DIIS_PROGRAM` configuration of the C comparison driver requires a generated `Port_diis_allocation_plan.h` for a particular set of cases. That configuration is outside the checks above and its case generator is not included.
+
+The optional `liberi` feature of `runtime/source` expects external bindings at `PORT_LIBERI_BINDINGS` and matching libraries. No bindings or libraries are included. The main program's default feature selection leaves this option disabled. Avoid enabling every feature at once. Some features exist for individual test configurations.
+
+## Running
+
+Obtain inputs, basis sets and pseudopotentials independently under the applicable terms. Set the input paths for the installation and use a fresh working directory. Start with a single MPI process and one OpenMP thread. Some translated regions require one worker. Only use a trusted input and a dedicated working directory since utilities can modify files.
+
+Record the exact input and data checksums, reference release, compiler and library versions, process and thread counts, and convergence settings when comparing results. Check that both calculations converged before comparing energies, forces and other observables. No performance or numerical agreement is claimed for this draft.
+
+## Upstream source identification
+
+Use the [OpenMX 4.0 CPU archive](https://www.openmx-square.org/openmx4.0.tar.gz) and the [4.0.1 patch](https://www.openmx-square.org/bugfixed/26May08/patch4.0.1.tar.gz). These are the SHA-256 checksums of the archives used for the source inventory.
+
+```text
+8d5338faf70885f276352bbd2826cdfed2ffd08f33eca58752666d79a7d0c3bf  openmx4.0.tar.gz
+c5312eeee13e17e0123beeb4eb2379bcf7c7cafa1815b1dcf6846452f9620bef  patch4.0.1.tar.gz
+```
+
+Following the upstream [patch instructions](https://www.openmx-square.org/bugfixed/26May08/README.txt), the reference tree uses the patched `source/Band_DFT_Dosout.c`, `source/Mulliken_Charge.c` and `work/GaAs.dat`. The archive checksums identify these inputs. They do not authenticate their authors. The `source/makefile` checksum identifies the official CPU distribution. The Rust build utility uses Cargo and the environment described above. The original translation reference used different compiler and linker settings. Record the actual compiler, flags, preprocessor definitions and linked libraries when comparing results.
+
+## Regenerating the translated sources
+
+The ordinary build uses the supplied Rust sources. To inspect the translation plan, prepare the patched compiler and parser tools, or regenerate the covered units, follow the [generation guide](tools/source_graph/README.md). Keep the upstream tree, compiler cache and intermediate output outside this source tree. Verify each intentional change with both the generation comparison and the appropriate numerical tests.

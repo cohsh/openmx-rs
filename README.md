@@ -1,0 +1,64 @@
+# openmx-rs
+
+An unofficial Rust port of the [OpenMX](https://www.openmx-square.org/) 4.0 CPU code with the [4.0.1 patch](https://www.openmx-square.org/bugfixed/26May08/README.txt). The `openmx` executable runs electronic structure calculations. This independent project also provides analysis tools, file converters and the source translator.
+
+**Pre-release.** Some features remain incomplete. Unsupported code paths can terminate a calculation. Check results against the upstream program before relying on them.
+
+## Porting progress
+
+<!-- porting-progress:start -->
+
+**16.47%** of upstream lines (91,488 of 555,529) belong to source units recorded as fully checked against OpenMX.
+
+![Verified against OpenMX, 143 units, 91,488 lines (16.47%). Ported, awaiting checks, 57 units, 52,093 lines (9.38%). Partially ported, 299 units, 411,948 lines (74.15%). Not started, 0 units, 0 lines (0.00%).](porting-progress.svg)
+
+A Rust counterpart exists for all 499 tracked units (100.00% by upstream line count). This includes partial ports.
+
+Inventory as of 2026-12-29.
+
+<!-- porting-progress:end -->
+
+Each [upstream file](SOURCES.tsv) counts once, including headers and scripts. Its weight is its original line count, including comments, blank lines and data tables. A file counts as verified only if the porting record shows a whole-unit comparison against OpenMX for the tested inputs and configuration.
+
+For example, `cif2omx.c` has passed its comparison with OpenMX. The self-consistent field (SCF) loop in `DFT.c`, force calculations in `Force.c` and output routines in `OutData.c` remain partial. These figures measure source coverage. They do not predict the fraction of supported calculations or the effort remaining.
+
+## Build and check
+
+Use Linux on x86-64 with a Rust toolchain supporting edition 2024. The main program requires Open MPI with Fortran 2008 bindings, FFTW3, ScaLAPACK with BLACS, LAPACK, BLAS and the GNU Fortran and OpenMP runtimes. Check the [link settings and prerequisites](BUILD.md) before building.
+
+```sh
+cargo build --locked --offline --features source-program --bin openmx
+cargo test --locked --offline --test Port_link
+cargo test --locked --offline --features source-program --test source_public -- --test-threads=1
+```
+
+The first command builds `target/debug/openmx` directly from the supplied Rust sources. For a first run, use `work/Methane.dat` from the upstream CPU distribution. Obtain the matching basis sets and pseudopotentials separately, check the input's data path and run the executable with `Methane.dat -nt 1` in a fresh directory. Start with one MPI process and one OpenMP thread.
+
+For a numerical comparison, use the same input and atomic data in two separate directories. Check SCF convergence before comparing total energies and the force on each atom. Parallel configurations require separate validation.
+
+## Repository guide
+
+- [Build and verification](BUILD.md) covers optimized builds, test scope and optional dependencies.
+- [Executable targets](TARGETS.md) lists each program, Cargo feature and entry point.
+- [Source regeneration](tools/source_graph/README.md) describes the conversion rules, C2Rust patch and Rust parsers. The generation plan covers part of the port. A full regeneration of this snapshot has not been verified.
+- [Changes from upstream](CHANGES.md) records modifications and dates. The numerical code retains raw interfaces, shared state and original indexing conventions.
+
+<details>
+<summary>Updating the progress chart</summary>
+
+Update the status and line count in [SOURCES.tsv](SOURCES.tsv) for every row that shares the same upstream path. The supported values of `port_status` are `differential_verified`, `ported_unverified`, `partially_ported` and `unported`. The `upstream_lines` count includes a final line without a newline.
+
+Use Python 3.12 or later. Replace `YYYY-MM-DD` with the date of the source review. The second command checks for stale figures without running numerical tests.
+
+```sh
+python3 -IB tools/update_progress.py --write YYYY-MM-DD
+python3 -IB tools/update_progress.py --check
+```
+
+</details>
+
+## License
+
+The openmx-rs project as a whole and its original contributions are licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`).
+
+Third-party components retain their own copyright notices and license terms. See [NOTICE.md](NOTICE.md) for those terms and [CHANGES.md](CHANGES.md) for the modifications and their dates.

@@ -1,0 +1,17 @@
+[package]
+name = "openmx-scripts-build"
+version = "0.0.1"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+build = "build.rs"
+
+[workspace]
+
+[lib]
+path = "lib.rs"
+
+[features]
+# Test-only: MX_TRAP2.sh runs the rm of its racing pair
+# `rm X.energyup & touch X.energyup &` first (see work/MX_TRAP2.sh.rs).
+port-test-probes = []

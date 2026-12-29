@@ -1,0 +1,24 @@
+[package]
+name = "openmx-kspin-sigmaek"
+version = "0.0.1"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+build = "../build.rs"
+
+[workspace]
+
+[lib]
+path = "../lib.rs"
+
+[features]
+port-test-probes = []
+
+[[bin]]
+name = "kSpin"
+path = "../../../src/bin/kSpin.rs"
+
+[[example]]
+name = "Port_kSpin_helpers"
+path = "../examples/Port_kSpin_helpers.rs"
+required-features = ["port-test-probes"]

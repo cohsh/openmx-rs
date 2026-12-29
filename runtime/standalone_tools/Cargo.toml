@@ -1,0 +1,60 @@
+[package]
+name = "openmx-standalone-tools"
+version = "0.0.1"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+build = "build.rs"
+
+[workspace]
+
+[lib]
+path = "lib.rs"
+
+[features]
+port-test-probes = []
+
+[[bin]]
+name = "1d_periodic_well"
+path = "../../src/bin/1d_periodic_well.rs"
+
+[[bin]]
+name = "check_lead"
+path = "../../src/bin/check_lead.rs"
+
+[[bin]]
+name = "BentNT"
+path = "../../src/bin/BentNT.rs"
+
+[[bin]]
+name = "chi_symmetry"
+path = "../../src/bin/chi_symmetry.rs"
+
+[[bin]]
+name = "rot"
+path = "../../src/bin/rot.rs"
+
+[[bin]]
+name = "find_Emin"
+path = "../../src/bin/find_Emin.rs"
+
+[[bin]]
+name = "find_Emin0"
+path = "../../src/bin/find_Emin0.rs"
+
+[[bin]]
+name = "find_Emin2"
+path = "../../src/bin/find_Emin2.rs"
+
+[[bin]]
+name = "find_Emin_withS"
+path = "../../src/bin/find_Emin_withS.rs"
+
+[[bin]]
+name = "dc"
+path = "../../src/bin/dc.rs"
+
+[[example]]
+name = "Port_standalone_tools_helpers"
+path = "examples/Port_standalone_tools_helpers.rs"
+required-features = ["port-test-probes"]

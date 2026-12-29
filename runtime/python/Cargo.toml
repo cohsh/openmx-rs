@@ -1,0 +1,21 @@
+[package]
+name = "pyopenmx-api"
+version = "0.0.1"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+build = "build.rs"
+
+[workspace]
+
+[lib]
+name = "pyopenmx_api"
+path = "lib.rs"
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+[features]
+embed = []
+loader = []
+
+[dependencies]
+openmx-source = { path = "../source", default-features = false, features = ["native", "program"] }

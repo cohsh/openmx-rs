@@ -1,0 +1,25 @@
+# Changes from upstream
+
+## 2026-12-29
+
+This source review draft adapts OpenMX 4.0 with the 4.0.1 CPU patch. The port translates C, Fortran and selected utility programs into Rust, reorganizes the executable entry points as Cargo targets, and uses Rust build scripts to configure external numerical libraries.
+
+The source mapping is in [SOURCES.tsv](SOURCES.tsv). The C API header is an unchanged upstream file. The Fortran interface provides declarations for the Rust implementation. The test files contain additional driver code. The build utility translates the targets and rules of the upstream `source/makefile` to Cargo. The reference used during translation differs from the official CPU release in one block of compiler and linker settings and comments. The remainder of the file is byte-identical, including the target and dependency lists. The official release supplies the checksum recorded in [SOURCES.tsv](SOURCES.tsv).
+
+The translated program and supporting libraries are modified works. The dates above identify this revision of the source draft. The review also restored attribution, clarified version statements, and updated documentation and comments. This revision does not change numerical operations or target selection.
+
+## Conversion tools in this revision
+
+This draft includes the existing OpenMX conversion rules and parser sources. The C2Rust patch adapts version 0.22.1 to expose declaration information and preserve source scopes. The tool preparation and regeneration commands now read explicit locations, upstream checksums and a minimal set of translation inputs. The identifier scanner shares the implementation of type and generic parameter parsing. The comment formatter uses a portable library location in the zero_fermi build example and a common description for translated source variants. The Rust program and its tests are unchanged from the earlier source review draft.
+
+## Additional attribution
+
+This revision identifies the package containing the original source checker, the ELPA1 version, the Elk routines corresponding to the Bessel functions and the source distributions examined for exchange, correlation and dispersion. [NOTICE.md](NOTICE.md) distinguishes those comparisons from confirmed source versions. The revision retains the upstream notices, numerical tables and executable code.
+
+## Compute allocations
+
+Tool preparation and regeneration now recognize PBS jobs whose node file lists the current host. Slurm jobs still require a job step. The new tests cover missing scheduler metadata, unavailable node files and host mismatches.
+
+## Project license
+
+On 2026-12-29, the project adopted [GNU GPL version 3 only](LICENSE) (`GPL-3.0-only`) for the work as a whole and for its original contributions. The existing [third-party notices](NOTICE.md) and the license terms of the individual components remain in effect.

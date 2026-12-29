@@ -1,0 +1,88 @@
+[package]
+name = "openmx-postprocess"
+version = "0.0.1"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+build = "build.rs"
+
+[workspace]
+
+[lib]
+path = "lib.rs"
+
+[[bin]]
+name = "bandgnu13"
+path = "../../src/bin/bandgnu13.rs"
+
+[[bin]]
+name = "frac2xyz"
+path = "../../src/bin/frac2xyz.rs"
+
+[[bin]]
+name = "unit2xyz"
+path = "../../src/bin/unit2xyz.rs"
+
+[[bin]]
+name = "gcube2oned"
+path = "../../src/bin/gcube2oned.rs"
+
+[[bin]]
+name = "add_gcube"
+path = "../../src/bin/add_gcube.rs"
+
+[[bin]]
+name = "diff_gcube"
+path = "../../src/bin/diff_gcube.rs"
+
+[[bin]]
+name = "iprod_gcube"
+path = "../../src/bin/iprod_gcube.rs"
+
+[[bin]]
+name = "diff_geo"
+path = "../../src/bin/diff_geo.rs"
+
+[[bin]]
+name = "cif2omx"
+path = "../../src/bin/cif2omx.rs"
+
+[[bin]]
+name = "example_cif2omx"
+path = "../../src/bin/example_cif2omx.rs"
+
+[[bin]]
+name = "spectra"
+path = "../../src/bin/spectra.rs"
+
+[[bin]]
+name = "intensity_map"
+path = "../../src/bin/intensity_map.rs"
+
+[[bin]]
+name = "tp"
+path = "../../src/bin/tp.rs"
+
+[[bin]]
+name = "zero_fermi"
+path = "../../src/bin/zero_fermi.rs"
+
+[[bin]]
+name = "expao"
+path = "../../src/bin/expao.rs"
+
+[[bin]]
+name = "mpao"
+path = "../../src/bin/mpao.rs"
+
+[[bin]]
+name = "gen_defile"
+path = "../../src/bin/gen_defile.rs"
+
+[[bin]]
+name = "pdb2pao"
+path = "../../src/bin/pdb2pao.rs"
+
+[[bin]]
+name = "DFT_DATA19_PAO_mpao"
+path = "../../src/bin/DFT_DATA19/PAO/mpao.rs"

@@ -1,0 +1,520 @@
+[package]
+name = "openmx-rs"
+version = "0.0.1"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+description = "Unofficial, incomplete Rust port of the OpenMX CPU code"
+
+[lib]
+name = "openmx_rs"
+path = "src/lib.rs"
+
+[[bin]]
+name = "openmx"
+path = "src/main.rs"
+required-features = ["source-program"]
+
+[dependencies]
+openmx-source = { path = "runtime/source", optional = true, default-features = false }
+openmx-postprocess = { path = "runtime/postprocess", optional = true }
+openmx-dos = { path = "runtime/dos", optional = true }
+openmx-jx = { path = "runtime/jx", optional = true }
+openmx-exact-exchange = { path = "runtime/exact_exchange", optional = true }
+openmx-kspin = { path = "runtime/kSpin", optional = true }
+openmx-kspin-sigmaek = { path = "runtime/kSpin/SIGMAEK", optional = true }
+openmx-analysis = { path = "runtime/analysis", optional = true }
+openmx-reference-tests = { path = "runtime/reference_tests", optional = true }
+openmx-standalone-tools = { path = "runtime/standalone_tools", optional = true }
+openmx-abc-col = { path = "runtime/abc_col", optional = true }
+openmx-scripts-build = { path = "runtime/scripts_build", optional = true }
+pyopenmx-api = { path = "runtime/python", optional = true, features = ["embed"] }
+
+[features]
+# Compatibility feature names preserve existing build selections.
+source-native = []
+source-test-probes = ["dep:openmx-source", "openmx-source/port-test-probes"]
+source-program = ["source-native", "dep:openmx-source", "openmx-source/native", "openmx-source/program"]
+source-python-example = ["dep:pyopenmx-api"]
+source-postprocess = ["dep:openmx-postprocess"]
+source-dos = ["dep:openmx-dos"]
+source-jx = ["dep:openmx-jx"]
+source-exact-exchange = ["dep:openmx-exact-exchange"]
+source-kSpin = ["dep:openmx-kspin", "dep:openmx-kspin-sigmaek"]
+source-analysis = ["dep:openmx-analysis"]
+source-reference-tests = ["dep:openmx-reference-tests"]
+source-reference-tests-elpa = ["source-reference-tests", "openmx-reference-tests/port-elpa"]
+source-standalone-tools = ["dep:openmx-standalone-tools"]
+source-abc_col = ["dep:openmx-abc-col"]
+# The bundled scripts and the makefile. A target name has no `.`, so filA1_py is filA1.py.
+source-scripts-build = ["dep:openmx-scripts-build"]
+
+[[bin]]
+name = "jx"
+path = "src/bin/jx.rs"
+required-features = ["source-jx"]
+
+[[bin]]
+name = "DosMain"
+path = "src/bin/DosMain.rs"
+required-features = ["source-dos"]
+
+[[bin]]
+name = "cohp"
+path = "src/bin/cohp.rs"
+required-features = ["source-dos"]
+
+[[bin]]
+name = "OpticalConductivityMain"
+path = "src/bin/OpticalConductivityMain.rs"
+required-features = ["source-dos"]
+
+[[bin]]
+name = "bin2txt"
+path = "src/bin/bin2txt.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "cube2xsf"
+path = "src/bin/cube2xsf.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "analysis_example"
+path = "src/bin/analysis_example.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "md2axsf"
+path = "src/bin/md2axsf.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "bandgnu13"
+path = "src/bin/bandgnu13.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "example_openmx_api"
+path = "src/bin/example_openmx_api.rs"
+required-features = ["source-program"]
+
+[[bin]]
+name = "example_openmx_api_py"
+path = "src/bin/example_openmx_api_py.rs"
+required-features = ["source-python-example"]
+
+[[bin]]
+name = "frac2xyz"
+path = "src/bin/frac2xyz.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "unit2xyz"
+path = "src/bin/unit2xyz.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "gcube2oned"
+path = "src/bin/gcube2oned.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "example_openmx_api_f08"
+path = "src/bin/example_openmx_api_f08.rs"
+required-features = ["source-program"]
+
+[[bin]]
+name = "add_gcube"
+path = "src/bin/add_gcube.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "diff_gcube"
+path = "src/bin/diff_gcube.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "iprod_gcube"
+path = "src/bin/iprod_gcube.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "diff_geo"
+path = "src/bin/diff_geo.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "cif2omx"
+path = "src/bin/cif2omx.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "example_cif2omx"
+path = "src/bin/example_cif2omx.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "spectra"
+path = "src/bin/spectra.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "intensity_map"
+path = "src/bin/intensity_map.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "tp"
+path = "src/bin/tp.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "zero_fermi"
+path = "src/bin/zero_fermi.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "expao"
+path = "src/bin/expao.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "mpao"
+path = "src/bin/mpao.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "gen_defile"
+path = "src/bin/gen_defile.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "pdb2pao"
+path = "src/bin/pdb2pao.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "DFT_DATA19_PAO_mpao"
+path = "src/bin/DFT_DATA19/PAO/mpao.rs"
+required-features = ["source-postprocess"]
+
+[[bin]]
+name = "kSpin"
+path = "src/bin/kSpin.rs"
+required-features = ["source-kSpin"]
+
+[[bin]]
+name = "BandDispersion"
+path = "src/bin/BandDispersion.rs"
+required-features = ["source-kSpin"]
+
+[[bin]]
+name = "MulPCalc"
+path = "src/bin/MulPCalc.rs"
+required-features = ["source-kSpin"]
+
+[[bin]]
+name = "ADenBand"
+path = "src/bin/ADenBand.rs"
+required-features = ["source-kSpin"]
+
+[[bin]]
+name = "FermiLoop"
+path = "src/bin/FermiLoop.rs"
+required-features = ["source-kSpin"]
+
+[[bin]]
+name = "GridCalc"
+path = "src/bin/GridCalc.rs"
+required-features = ["source-kSpin"]
+
+[[bin]]
+name = "MulPOnly"
+path = "src/bin/MulPOnly.rs"
+required-features = ["source-kSpin"]
+
+[[bin]]
+name = "polB"
+path = "src/bin/polB.rs"
+required-features = ["source-analysis"]
+
+[[bin]]
+name = "calB"
+path = "src/bin/calB.rs"
+required-features = ["source-analysis"]
+
+[[bin]]
+name = "Z2FH"
+path = "src/bin/Z2FH.rs"
+required-features = ["source-analysis"]
+
+[[bin]]
+name = "esp"
+path = "src/bin/esp.rs"
+required-features = ["source-analysis"]
+
+[[bin]]
+name = "analysis_cwf_col"
+path = "src/bin/analysis_cwf_col.rs"
+required-features = ["source-analysis"]
+
+[[bin]]
+name = "analysis_cwf_noncol"
+path = "src/bin/analysis_cwf_noncol.rs"
+required-features = ["source-analysis"]
+
+[[bin]]
+name = "Bench_MatMul"
+path = "src/bin/Bench_MatMul.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "Mio_tester"
+path = "src/bin/Mio_tester.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "Mio_tester2"
+path = "src/bin/Mio_tester2.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "io_tester"
+path = "src/bin/io_tester.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "mpi_multi_world"
+path = "src/bin/mpi_multi_world.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "mpi_multi_world2"
+path = "src/bin/mpi_multi_world2.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "mpi_non_blocking"
+path = "src/bin/mpi_non_blocking.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "rmmpi"
+path = "src/bin/rmmpi.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "test_cp"
+path = "src/bin/test_cp.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "test_mpi"
+path = "src/bin/test_mpi.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "test_mpi2"
+path = "src/bin/test_mpi2.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "test_mpi3"
+path = "src/bin/test_mpi3.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "test_mpi4"
+path = "src/bin/test_mpi4.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "test_openmp"
+path = "src/bin/test_openmp.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "test_openmp2"
+path = "src/bin/test_openmp2.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "test_openmp3"
+path = "src/bin/test_openmp3.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "test_pdgemm"
+path = "src/bin/test_pdgemm.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "test_pdgemm2"
+path = "src/bin/test_pdgemm2.rs"
+required-features = ["source-reference-tests"]
+
+[[bin]]
+name = "elpa_col"
+path = "src/bin/elpa_col.rs"
+required-features = ["source-reference-tests-elpa"]
+
+[[bin]]
+name = "elpa_noncol"
+path = "src/bin/elpa_noncol.rs"
+required-features = ["source-reference-tests-elpa"]
+
+[[bin]]
+name = "1d_periodic_well"
+path = "src/bin/1d_periodic_well.rs"
+required-features = ["source-standalone-tools"]
+
+[[bin]]
+name = "check_lead"
+path = "src/bin/check_lead.rs"
+required-features = ["source-standalone-tools"]
+
+[[bin]]
+name = "BentNT"
+path = "src/bin/BentNT.rs"
+required-features = ["source-standalone-tools"]
+
+[[bin]]
+name = "chi_symmetry"
+path = "src/bin/chi_symmetry.rs"
+required-features = ["source-standalone-tools"]
+
+[[bin]]
+name = "rot"
+path = "src/bin/rot.rs"
+required-features = ["source-standalone-tools"]
+
+[[bin]]
+name = "find_Emin"
+path = "src/bin/find_Emin.rs"
+required-features = ["source-standalone-tools"]
+
+[[bin]]
+name = "find_Emin0"
+path = "src/bin/find_Emin0.rs"
+required-features = ["source-standalone-tools"]
+
+[[bin]]
+name = "find_Emin2"
+path = "src/bin/find_Emin2.rs"
+required-features = ["source-standalone-tools"]
+
+[[bin]]
+name = "find_Emin_withS"
+path = "src/bin/find_Emin_withS.rs"
+required-features = ["source-standalone-tools"]
+
+[[bin]]
+name = "dc"
+path = "src/bin/dc.rs"
+required-features = ["source-standalone-tools"]
+
+[[bin]]
+name = "ker_cp_decomp"
+path = "src/bin/ker_cp_decomp.rs"
+required-features = ["source-exact-exchange"]
+
+[[bin]]
+name = "ker_cp_decomp2"
+path = "src/bin/ker_cp_decomp2.rs"
+required-features = ["source-exact-exchange"]
+
+[[bin]]
+name = "ker_cp_decomp3"
+path = "src/bin/ker_cp_decomp3.rs"
+required-features = ["source-exact-exchange"]
+
+[[bin]]
+name = "lebedev_euler_xyz"
+path = "src/bin/lebedev_euler_xyz.rs"
+required-features = ["source-exact-exchange"]
+
+[[bin]]
+name = "abc_col-v1"
+path = "src/bin/abc_col-v1.rs"
+required-features = ["source-abc_col"]
+
+[[bin]]
+name = "abc_col-v2"
+path = "src/bin/abc_col-v2.rs"
+required-features = ["source-abc_col"]
+
+[[bin]]
+name = "abc_col-v3"
+path = "src/bin/abc_col-v3.rs"
+required-features = ["source-abc_col"]
+
+[[bin]]
+name = "abc_col-v4"
+path = "src/bin/abc_col-v4.rs"
+required-features = ["source-abc_col"]
+
+[[bin]]
+name = "abc_col-v5"
+path = "src/bin/abc_col-v5.rs"
+required-features = ["source-abc_col"]
+
+[[bin]]
+name = "abc_col-v6"
+path = "src/bin/abc_col-v6.rs"
+required-features = ["source-abc_col"]
+
+[[bin]]
+name = "filA1_py"
+path = "src/bin/filA1.py.rs"
+required-features = ["source-scripts-build"]
+
+[[bin]]
+name = "filA3_py"
+path = "src/bin/filA3.py.rs"
+required-features = ["source-scripts-build"]
+
+[[bin]]
+name = "run_dat"
+path = "src/bin/run.dat.rs"
+required-features = ["source-scripts-build"]
+
+[[bin]]
+name = "sep_mpi"
+path = "src/bin/sep_mpi.rs"
+required-features = ["source-scripts-build"]
+
+[[bin]]
+name = "sep_mpi_prl"
+path = "src/bin/sep_mpi.prl.rs"
+required-features = ["source-scripts-build"]
+
+[[bin]]
+name = "w2u"
+path = "src/bin/w2u.rs"
+required-features = ["source-scripts-build"]
+
+[[bin]]
+name = "w2u_prl"
+path = "src/bin/w2u.prl.rs"
+required-features = ["source-scripts-build"]
+
+[[bin]]
+name = "makefile"
+path = "src/bin/makefile.rs"
+required-features = ["source-scripts-build"]
+
+[[bin]]
+name = "MX_TRAP_sh"
+path = "src/bin/work/MX_TRAP.sh.rs"
+required-features = ["source-scripts-build"]
+
+[[bin]]
+name = "MX_TRAP2_sh"
+path = "src/bin/work/MX_TRAP2.sh.rs"
+required-features = ["source-scripts-build"]
+
+[[bin]]
+name = "calc_RCP_sh"
+path = "src/bin/work/calc_RCP.sh.rs"
+required-features = ["source-scripts-build"]

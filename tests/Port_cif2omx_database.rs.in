@@ -1,0 +1,150 @@
+// Appended inside a test module containing the unchanged, pinned cif2omx.rs.
+// Observe private tables without widening the product module's visibility.
+use self::CGlobals::{DB_spacegroup, DB_voperation_xyz, PTABLE, g_basis_db};
+
+unsafe extern "C" {
+    #[link_name = "printf"]
+    fn Port_printf(Port_format: *const core::ffi::c_char, ...) -> core::ffi::c_int;
+}
+
+pub unsafe fn Port_database() {
+    Port_printf(c"SPACEGROUPS %zu\n".as_ptr(), DB_spacegroup.len());
+    for Port_i in 0..DB_spacegroup.len() {
+        let Port_s = &DB_spacegroup[Port_i];
+        Port_printf(
+            c"SG %zu %d|%s|%s|%s|%s|%d\n".as_ptr(),
+            Port_i,
+            Port_s.number,
+            Port_s.HM,
+            Port_s.Hall,
+            Port_s.shape,
+            Port_s.center,
+            Port_s.uniq,
+        );
+    }
+    Port_printf(c"OPERATIONS %zu\n".as_ptr(), DB_voperation_xyz.len());
+    for Port_i in 0..DB_voperation_xyz.len() {
+        let Port_op = &DB_voperation_xyz[Port_i];
+        Port_printf(c"OP %zu %s|%d\n".as_ptr(), Port_i, Port_op.Hall, Port_op.nops);
+        for Port_j in 0..Port_op.nops {
+            Port_printf(
+                c"XYZ %zu %d %s\n".as_ptr(),
+                Port_i,
+                Port_j,
+                *Port_op.ops.add(Port_j as usize),
+            );
+        }
+    }
+    Port_printf(c"ELEMENTS %zu\n".as_ptr(), PTABLE.len());
+    for Port_i in 0..PTABLE.len() {
+        Port_printf(c"ELEMENT %zu %s\n".as_ptr(), Port_i, PTABLE[Port_i]);
+    }
+    Port_printf(c"BASES %zu\n".as_ptr(), g_basis_db.len());
+    for Port_i in 0..g_basis_db.len() {
+        let Port_basis = &g_basis_db[Port_i];
+        Port_printf(
+            c"BASIS %zu %s %016llx|%s|%s|%s\n".as_ptr(),
+            Port_i,
+            Port_basis.vps,
+            Port_basis.valence.to_bits() as core::ffi::c_ulonglong,
+            Port_basis.quick,
+            Port_basis.standard,
+            Port_basis.precise,
+        );
+    }
+}
+
+unsafe fn Port_matrix(Port_label: &core::ffi::CStr, Port_tv: &[[f64; 3]; 3]) {
+    Port_printf(c"MATRIX %s".as_ptr(), Port_label.as_ptr());
+    for Port_row in Port_tv {
+        for Port_value in Port_row {
+            Port_printf(c" %016llx".as_ptr(), Port_value.to_bits() as core::ffi::c_ulonglong);
+        }
+    }
+    Port_printf(c"\n".as_ptr());
+}
+
+unsafe fn Port_bravais_type(Port_label: &core::ffi::CStr, Port_b: &BravaisType) {
+    Port_printf(c"BRAVAIS %s %d|%s|%s|".as_ptr(), Port_label.as_ptr(),
+                Port_b.id, Port_b.name.as_ptr(), Port_b.name2.as_ptr());
+    for Port_value in [Port_b.a, Port_b.b, Port_b.c, Port_b.alpha,
+                       Port_b.beta, Port_b.gamma, Port_b.sina, Port_b.cosa] {
+        Port_printf(c" %016llx".as_ptr(), Port_value.to_bits() as core::ffi::c_ulonglong);
+    }
+    Port_printf(c"\n".as_ptr());
+}
+
+unsafe fn Port_path(Port_label: &core::ffi::CStr, Port_b: &BravaisType,
+                    Port_exch: &[[f64; 3]; 3], Port_orig: &[[f64; 3]; 3]) {
+    let mut Port_result = core::mem::MaybeUninit::<BandPath>::uninit();
+    let Port_rc = make_brillouin_path(Port_b, Port_exch.as_ptr(), Port_orig.as_ptr(), Port_result.as_mut_ptr());
+    // Non-null bravais/path always calls the original band_path_init, including NONE.
+    let Port_result = Port_result.assume_init();
+    Port_printf(c"PATH %s %d %d\n".as_ptr(), Port_label.as_ptr(), Port_rc, Port_result.nseg);
+    for Port_i in 0..Port_result.nseg {
+        let Port_seg = &Port_result.seg[Port_i as usize];
+        Port_printf(c"SEG %d %s|%s|".as_ptr(), Port_i, Port_seg.labelS.as_ptr(), Port_seg.labelE.as_ptr());
+        for Port_value in Port_seg.ks.into_iter().chain(Port_seg.ke) {
+            Port_printf(c" %016llx".as_ptr(), Port_value.to_bits() as core::ffi::c_ulonglong);
+        }
+        Port_printf(c"\n".as_ptr());
+    }
+}
+
+pub unsafe fn Port_bravais(Port_filename: &str) {
+    let Port_transforms = [
+        [[1.0,0.0,0.0],[0.0,1.0,0.0],[0.0,0.0,1.0]],
+        [[0.0,0.5,0.5],[0.5,0.0,0.5],[0.5,0.5,0.0]],
+        [[-0.5,0.5,0.5],[0.5,-0.5,0.5],[0.5,0.5,-0.5]],
+        [[0.5,-0.5,0.0],[0.5,0.5,0.0],[0.0,0.0,1.0]],
+        [[0.5,0.5,0.0],[-0.5,0.5,0.0],[0.0,0.0,1.0]],
+    ];
+    for Port_line in std::fs::read_to_string(Port_filename).unwrap().lines() {
+        let Port_fields: Vec<_> = Port_line.split_whitespace().collect();
+        assert_eq!(Port_fields.len(), 8);
+        let Port_case = std::ffi::CString::new(Port_fields[0]).unwrap();
+        let Port_mode = std::ffi::CString::new(Port_fields[1]).unwrap();
+        let Port_values: Vec<f64> = Port_fields[2..].iter().map(|Port_x| Port_x.parse().unwrap()).collect();
+        let mut Port_cell: Cell = core::mem::zeroed();
+        Port_cell.a = Port_values[0]; Port_cell.b = Port_values[1]; Port_cell.c = Port_values[2];
+        Port_cell.alpha = Port_values[3]; Port_cell.beta = Port_values[4]; Port_cell.gamma = Port_values[5];
+        Port_printf(c"LATTICE %s %s".as_ptr(), Port_case.as_ptr(), Port_mode.as_ptr());
+        for Port_value in Port_values {
+            Port_printf(c" %016llx".as_ptr(), Port_value.to_bits() as core::ffi::c_ulonglong);
+        }
+        Port_printf(c"\n".as_ptr());
+        Port_cell.has_lengths = 1; Port_cell.has_angles = 1;
+        assert_eq!(build_tv_from_lengths_angles(&mut Port_cell), 1);
+        Port_matrix(c"conventional", &Port_cell.tv);
+        let mut Port_tv = [[0.0; 3]; 3];
+        if Port_fields[1] == "R" {
+            compute_reciprocal_no2pi(Port_cell.tv.as_ptr(), Port_tv.as_mut_ptr());
+        } else {
+            let Port_index = ["P", "F", "I", "C", "M"].iter().position(|Port_value| *Port_value == Port_fields[1]).unwrap();
+            let Port_coeff = &Port_transforms[Port_index];
+            for Port_i in 0..3 {
+                for Port_j in 0..3 {
+                    Port_tv[Port_i][Port_j] = Port_coeff[Port_i][0]*Port_cell.tv[0][Port_j]
+                                            +Port_coeff[Port_i][1]*Port_cell.tv[1][Port_j]
+                                            +Port_coeff[Port_i][2]*Port_cell.tv[2][Port_j];
+                }
+            }
+        }
+        Port_matrix(c"primitive", &Port_tv);
+        let Port_direct = find_bravais(Port_tv.as_ptr(), 1.0e-4);
+        Port_bravais_type(c"direct", &Port_direct);
+        Port_path(c"direct", &Port_direct, &Port_tv, &Port_tv);
+        let mut Port_best = core::mem::MaybeUninit::<BravaisType>::uninit();
+        let mut Port_selected = core::mem::MaybeUninit::<[[f64; 3]; 3]>::uninit();
+        let Port_rc = find_best_bravais_for_tv(Port_tv.as_ptr(), Port_best.as_mut_ptr(), Port_selected.as_mut_ptr().cast());
+        Port_printf(c"BEST %d\n".as_ptr(), Port_rc);
+        if Port_rc != 0 {
+            let Port_best = Port_best.assume_init();
+            let Port_selected = Port_selected.assume_init();
+            Port_bravais_type(c"best", &Port_best);
+            Port_matrix(c"selected", &Port_selected);
+            Port_path(c"best", &Port_best, &Port_selected, &Port_tv);
+        }
+        Port_printf(c"DONE\n".as_ptr());
+    }
+}

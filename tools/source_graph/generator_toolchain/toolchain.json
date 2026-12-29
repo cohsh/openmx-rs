@@ -1,0 +1,34 @@
+{
+  "changes": {
+    "c2rust-transpile/src/c_ast/mod.rs": {
+      "after": "6a2c84e3e304c7f335e97831baeffbc644335d36e022cdb346946ad45afd9129",
+      "before": "f9f8792969c4775fb34d424576c85f096fe28d3995cee7c170470b077c03652a"
+    },
+    "c2rust-transpile/src/cfg/mod.rs": {
+      "after": "38104d6245241b84cea3ccddc8b515d059a4845d2e7730aef2264c86c708a08a",
+      "before": "9f283b7b2c780269774ff40aae5a0a7f2fd2c2957d6146cb376d864f718bdded"
+    },
+    "c2rust-transpile/src/renamer.rs": {
+      "after": "a6fe36b35ee6766c94cb3bd9be8171e8468364f79c1e52db9f16be40ad8b9095",
+      "before": "7c75b5025d198f9a6815a0f5c7215d3d61f0df33916bf7d7f566a0cbda1ff01d"
+    },
+    "c2rust-transpile/src/translator/mod.rs": {
+      "after": "ee070386df0a59efa5289d28a3dbc61b4660c0a16a4da8cbf6688d74c916d08d",
+      "before": "8595f70c1612749dfad503c2dd5dfab684bcf4c95c0d4f85952cb5b923205564"
+    },
+    "c2rust/Cargo.toml": {
+      "after": "9813d80bfe31c37373f7ecfa038c2e9a218f0bbd2bf2231d3a20f1ffadc93313",
+      "before": "e95253f41040bb2913bd3df6e0aa0cb6fafe0172fc28fad919fb9d98229fde44"
+    }
+  },
+  "crate": {
+    "sha256": "e331f411600da65f3ed67033048cf1fcc203d7655974cf5bd6410da8bc653f3b",
+    "url": "https://static.crates.io/crates/c2rust/c2rust-0.22.1.crate"
+  },
+  "patch_sha256": "340c25eb2e2a027ee69bcf13c2363bd36dcd8debdafb1d8e2e11361cc8b8315c",
+  "tinycbor": {
+    "commit": "d393c16f3eb30d0c47e6f9d92db62272f0ec4dc7",
+    "url": "https://github.com/intel/tinycbor.git"
+  },
+  "transpile_crate_sha256": "a03afc6ca93f6b559d83ef564549ff48e2ff37b90bf9a7363bf50076ce401616"
+}

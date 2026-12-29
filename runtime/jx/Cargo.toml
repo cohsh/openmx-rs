@@ -1,0 +1,24 @@
+[package]
+name = "openmx-jx"
+version = "0.0.1"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+build = "build.rs"
+
+[workspace]
+
+[lib]
+path = "lib.rs"
+
+[features]
+port-test-probes = []
+
+[[bin]]
+name = "jx"
+path = "../../src/bin/jx.rs"
+
+[[example]]
+name = "Port_jx_helpers"
+path = "examples/Port_jx_helpers.rs"
+required-features = ["port-test-probes"]

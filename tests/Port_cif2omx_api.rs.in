@@ -1,0 +1,52 @@
+// Test-only bridge: the same external C caller receives the original-name
+// Rust API functions and observes the original header's C layout.
+#![allow(non_snake_case)]
+use core::ffi::{c_char, c_int};
+use openmx_postprocess::cif2omx::{self as Port_cif, AtomOut, CIF2OMX_Options, CIF_Result, FILE};
+
+unsafe extern "C" {
+    #[link_name = "printf"]
+    fn Port_printf(Port_format: *const c_char, ...) -> c_int;
+    fn Port_cif2omx(
+        Port_argc: c_int,
+        Port_argv: *mut *mut c_char,
+        Port_init: unsafe extern "C" fn(*mut CIF2OMX_Options),
+        Port_convert: unsafe extern "C" fn(
+            *mut FILE,
+            *mut FILE,
+            *mut CIF_Result,
+            *const CIF2OMX_Options,
+        ) -> c_int,
+        Port_free: unsafe extern "C" fn(*mut CIF_Result),
+    ) -> c_int;
+}
+
+fn main() {
+    let Port_args: Vec<_> = std::env::args()
+        .map(|Port_arg| std::ffi::CString::new(Port_arg).unwrap())
+        .collect();
+    let mut Port_argv: Vec<_> = Port_args
+        .iter()
+        .map(|Port_arg| Port_arg.as_ptr().cast_mut())
+        .collect();
+    Port_argv.push(core::ptr::null_mut());
+    let Port_status = unsafe {
+        Port_printf(
+            c"LAYOUT %zu %zu %zu %zu %zu %zu\n".as_ptr(),
+            core::mem::size_of::<AtomOut>(),
+            core::mem::align_of::<AtomOut>(),
+            core::mem::size_of::<CIF_Result>(),
+            core::mem::align_of::<CIF_Result>(),
+            core::mem::size_of::<CIF2OMX_Options>(),
+            core::mem::align_of::<CIF2OMX_Options>(),
+        );
+        Port_cif2omx(
+            Port_args.len() as c_int,
+            Port_argv.as_mut_ptr(),
+            Port_cif::cif2omx_options_init,
+            Port_cif::cif_fp_to_openmx_opt,
+            Port_cif::cif_result_free,
+        )
+    };
+    std::process::exit(Port_status);
+}

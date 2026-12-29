@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 832 232" width="832" height="232" role="img" aria-labelledby="title desc">
+  <title id="title">OpenMX porting status by upstream line count, 2026-12-29</title>
+  <desc id="desc">Verified against OpenMX, 143 units, 91,488 lines (16.47%). Ported, awaiting checks, 57 units, 52,093 lines (9.38%). Partially ported, 299 units, 411,948 lines (74.15%). Not started, 0 units, 0 lines (0.00%).</desc>
+  <rect x="0.5" y="0.5" width="831" height="231" rx="8" fill="#ffffff" stroke="#d1d9e0"/>
+  <g font-family="system-ui, sans-serif" font-size="15" fill="#1f2937" style="font-variant-numeric:tabular-nums">
+  <g fill="#475569" font-size="14" font-weight="600">
+    <text x="20" y="31">Source status</text>
+    <text x="284" y="31" text-anchor="end">Units</text>
+    <text x="402" y="31" text-anchor="end">Lines</text>
+    <text x="430" y="31">Share of upstream lines</text>
+    <text x="811" y="31" text-anchor="end">0 to 100%</text>
+  </g>
+  <path stroke="#dce3ea" d="M1 49H831"/>
+  <g transform="translate(0 75)">
+    <text x="20" y="5">Verified against OpenMX</text>
+    <text x="284" y="5" text-anchor="end">143</text>
+    <text x="402" y="5" text-anchor="end">91,488</text>
+    <rect x="430" y="-7" width="284" height="14" rx="3" fill="#e8edf2"/>
+    <rect x="430" y="-7" width="46.771" height="14" rx="3" fill="#087d72"/>
+    <text x="811" y="5" text-anchor="end" font-weight="600">16.47%</text>
+  </g>
+  <g transform="translate(0 119)">
+    <text x="20" y="5">Ported, awaiting checks</text>
+    <text x="284" y="5" text-anchor="end">57</text>
+    <text x="402" y="5" text-anchor="end">52,093</text>
+    <rect x="430" y="-7" width="284" height="14" rx="3" fill="#e8edf2"/>
+    <rect x="430" y="-7" width="26.631" height="14" rx="3" fill="#326ab0"/>
+    <text x="811" y="5" text-anchor="end" font-weight="600">9.38%</text>
+  </g>
+  <g transform="translate(0 163)">
+    <text x="20" y="5">Partially ported</text>
+    <text x="284" y="5" text-anchor="end">299</text>
+    <text x="402" y="5" text-anchor="end">411,948</text>
+    <rect x="430" y="-7" width="284" height="14" rx="3" fill="#e8edf2"/>
+    <rect x="430" y="-7" width="210.598" height="14" rx="3" fill="#ab610c"/>
+    <text x="811" y="5" text-anchor="end" font-weight="600">74.15%</text>
+  </g>
+  <g transform="translate(0 207)">
+    <text x="20" y="5">Not started</text>
+    <text x="284" y="5" text-anchor="end">0</text>
+    <text x="402" y="5" text-anchor="end">0</text>
+    <rect x="430" y="-7" width="284" height="14" rx="3" fill="#e8edf2"/>
+    <rect x="430" y="-7" width="0.000" height="14" rx="3" fill="#737c88"/>
+    <text x="811" y="5" text-anchor="end" font-weight="600">0.00%</text>
+  </g>
+  </g>
+</svg>

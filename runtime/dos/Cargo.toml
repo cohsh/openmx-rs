@@ -1,0 +1,24 @@
+[package]
+name = "openmx-dos"
+version = "0.0.1"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+build = "build.rs"
+
+[workspace]
+
+[lib]
+path = "lib.rs"
+
+[[bin]]
+name = "DosMain"
+path = "../../src/bin/DosMain.rs"
+
+[[bin]]
+name = "cohp"
+path = "../../src/bin/cohp.rs"
+
+[[bin]]
+name = "OpticalConductivityMain"
+path = "../../src/bin/OpticalConductivityMain.rs"

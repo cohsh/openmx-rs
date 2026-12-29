@@ -1,0 +1,44 @@
+[package]
+name = "openmx-analysis"
+version = "0.0.1"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+build = "build.rs"
+
+[workspace]
+
+[lib]
+path = "lib.rs"
+
+[features]
+port-test-probes = []
+
+[[bin]]
+name = "polB"
+path = "../../src/bin/polB.rs"
+
+[[bin]]
+name = "calB"
+path = "../../src/bin/calB.rs"
+
+[[bin]]
+name = "Z2FH"
+path = "../../src/bin/Z2FH.rs"
+
+[[bin]]
+name = "esp"
+path = "../../src/bin/esp.rs"
+
+[[bin]]
+name = "analysis_cwf_col"
+path = "../../src/bin/analysis_cwf_col.rs"
+
+[[bin]]
+name = "analysis_cwf_noncol"
+path = "../../src/bin/analysis_cwf_noncol.rs"
+
+[[example]]
+name = "Port_analysis_helpers"
+path = "examples/Port_analysis_helpers.rs"
+required-features = ["port-test-probes"]
