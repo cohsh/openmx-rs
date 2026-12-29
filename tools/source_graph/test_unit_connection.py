@@ -489,7 +489,7 @@ class Targets(unittest.TestCase):
             files = [path for _, _, path in target.products()]
             if target.name == 'kSpin':
                 # Only the four C sources with two object recipes have two inputs for one Rust file.
-                self.assertEqual((len(files), len(set(files))), (19, 15))
+                self.assertEqual((len(files), len(set(files))), (18, 14))
                 for name in ('BandDispersion', 'FermiLoop', 'GridCalc', 'MulPOnly', 'kSpin'):
                     path = f'runtime/kSpin/{name}.rs'
                     if name != 'kSpin':
@@ -506,11 +506,11 @@ class Targets(unittest.TestCase):
     def test_ordered_plan_and_distinct_source_directories(self):
         targets = regenerate.targets()
         requests = list(regenerate.generation_plan(targets))
-        self.assertEqual(len(requests), 376)
-        self.assertEqual(len({target.units[key][0] for target, key in requests}), 372)
+        self.assertEqual(len(requests), 375)
+        self.assertEqual(len({target.units[key][0] for target, key in requests}), 371)
         products = list(regenerate.product_plan(targets))
-        self.assertEqual(len(products), 377)
-        self.assertEqual(len({path for _, _, _, path in products}), 373)
+        self.assertEqual(len(products), 376)
+        self.assertEqual(len({path for _, _, _, path in products}), 372)
         mpao = {regenerate.source_of(target.units[key]) for target, key in requests if key == 'mpao'}
         self.assertEqual(mpao, {'source/mpao.c', 'DFT_DATA19/PAO/mpao.c'})
 

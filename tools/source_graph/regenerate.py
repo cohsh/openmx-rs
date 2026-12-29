@@ -132,7 +132,8 @@ def targets():
 
 def chosen(names):
     """The targets with these names."""
-    everything, names = targets(), set(names)
+    everything = targets()
+    names = {kSpin_connect.SHARED.get(name, name) for name in names}
     unknown = names - {'all'}.union(*({target.group} | target.names() for target in everything))
     if unknown:
         raise SystemExit(f'no group or unit has the name {", ".join(sorted(unknown))}')

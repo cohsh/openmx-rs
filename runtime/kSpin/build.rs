@@ -9,6 +9,7 @@ fn main() {
     // port_kspin_link selects the modules and observer symbols in the kSpin link set.
     Port_link::Port_link(&Port_link::Port_profile {
         Port_libraries: &[Port_MPI, Port_LAPACK, Port_m],
+        Port_check_cfg: &["port_system_boundary"],
         Port_package_cfg: &[
             ("openmx-kspin", &[]),
             ("openmx-kspin-sigmaek", &["SIGMAEK", "port_kspin_link"]),

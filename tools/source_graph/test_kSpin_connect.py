@@ -52,8 +52,8 @@ class ConditionalSources(unittest.TestCase):
             folder = Path(directory)
             old = folder / 'SIGMAEK' / 'examples'
             old.mkdir(parents=True)
-            for path in (old / 'old.rs', folder / 'Tools_BandCalc.rs'):
-                path.write_text(kSpin.SIGMA_CFG if path.parent == folder else '')
+            for path in (old / 'old.rs', folder / 'Tools_BandCalc.rs', folder / 'Inputtools_kSpin.rs'):
+                path.write_text(kSpin.SIGMA_CFG if path.stem == 'Tools_BandCalc' else '')
                 with self.assertRaises(AssertionError):
                     kSpin.check_layout(folder)
                 path.unlink()

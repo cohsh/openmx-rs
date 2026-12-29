@@ -36,6 +36,15 @@ class PortPlan(unittest.TestCase):
         self.assertEqual(plan['selectors'], ['mpao'])
         self.assertEqual(plan['additional_inputs'], ['source/expao.c', 'source/gen_defile.c', 'source/mpao.c'])
 
+    def test_shared_input_reader_has_one_generation_request(self):
+        path = 'runtime/source/program/Inputtools.rs'
+        report = self.inspect('source/Inputtools_kSpin.c')
+        self.assertEqual(report['local_files'], [path])
+        self.assertIn('source/Inputtools.c', report['shared_inputs'][path])
+        self.assertEqual(report['regeneration']['selectors'], ['Inputtools'])
+        target, = port_plan.regenerate.chosen(['Inputtools_kSpin'])
+        self.assertEqual(target.units, {'Inputtools': (path, ())})
+
     def test_both_preprocessing_conditions_are_visible(self):
         report = self.inspect('source/FermiLoop.c')
         cases = {item['unit'] for item in report['regeneration']['requests'] if item['input'] == 'source/FermiLoop.c'}

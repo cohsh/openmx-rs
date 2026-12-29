@@ -2,7 +2,7 @@
 
 The translated Rust files and their conversion rules are maintained together. Building the Rust program uses the files in the source tree directly. Generation is a separate maintenance operation.
 
-The plan covers 26 targets and 373 distinct Rust files. The C frontend handles 376 translation requests for 372 files because four kSpin files each use two preprocessing configurations. The jx connector produces one additional file directly from a header. The plan covers part of the port. Other files include handwritten code, support modules, Fortran translations and tests. A matching plan by itself gives no assurance of equivalent output or numerical agreement.
+The plan covers 26 targets and 372 distinct Rust files. The C frontend handles 375 translation requests for 371 files because four kSpin files each use two preprocessing configurations. The jx connector produces one additional file directly from a header. The plan covers part of the port. Other files include handwritten code, support modules, Fortran translations and tests. A matching plan by itself gives no assurance of equivalent output or numerical agreement.
 
 ## Inspect the plan
 
@@ -12,7 +12,9 @@ From the package root, use Python 3.12 or later with assertions enabled.
 python3 -IB tools/source_graph/regenerate.py --list
 ```
 
-The 377 rows give the group, target, unit, input path and Rust path. The plan checks every pair against [SOURCES.tsv](../../SOURCES.tsv). [program-order.txt](program-order.txt) supplies the order of the 247 main program units. The first definition of a shared global determines ownership. Keep this order when changing a connector.
+The 376 rows give the group, target, unit, input path and Rust path. The plan checks every pair against [SOURCES.tsv](../../SOURCES.tsv). [program-order.txt](program-order.txt) supplies the order of the 247 main program units. The first definition of a shared global determines ownership. Keep this order when changing a connector.
+
+Selecting `Inputtools_kSpin` selects the program unit `Inputtools`. Both kSpin configurations use the same Rust reader. Check the standalone reader against both originals with the [verification guide](../../skills/openmx-rs-verify/SKILL.md).
 
 Selecting `jx_total_mem` runs the entire jx connector, including its eight C inputs. The connector reads `source/jx_total_mem.h` and writes `runtime/jx/jx_total_mem.rs`. This output participates in comparison and updates. Its row in `summary.json` records the input path in the `header` field. There is no raw frontend record for this row.
 

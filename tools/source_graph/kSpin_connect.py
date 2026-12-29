@@ -24,12 +24,14 @@ from identifier_audit import Original, Registry, audit_file, cpp_active, shared_
 from source_text import (block_end, braces, function_span, line_offsets, matches, place, replaced, replacements,
                          substituted, tokens)
 from unit_connection import (EXPORTED_STATIC, NULL_DEFINITION, PACKAGE, Crate, arguments, generated_text,
-                             generated_units, generation_record, notice, original_source, reused_unit, rustfmt, sha,
+                             generated_units, generation_record, notice, original_source, reused_readers, rustfmt, sha,
                              typed_tree, write_connection)
 
 FOLDER = 'runtime/kSpin'
 # Use the original object recipes. Global ownership is fixed before joining any unit.
-PLAIN = tuple(Path(source).stem for source, variant in OBJECTS.values() if variant == 'plain')
+SHARED = {'Inputtools_kSpin': 'Inputtools'}
+PLAIN = tuple(Path(source).stem for obj, (source, variant) in OBJECTS.items()
+              if variant == 'plain' and obj not in SHARED)
 SIGMAEK = {Path(source).stem: obj + '.o' for obj, (source, variant) in OBJECTS.items() if variant == 'SIGMAEK'}
 
 # Each active #ifndef SIGMAEK: C directive line -> inclusive lines of the accepted plain object.
@@ -229,6 +231,7 @@ def sigma_layout(name, text, accepted):
 def check_layout(folder):
     """Only the four translated sources use the C switch. lib.rs transcribes it on the two function heads."""
     old = list((folder / 'SIGMAEK').rglob('*.rs'))
+    old.extend(folder / f'{name}.rs' for name in SHARED if (folder / f'{name}.rs').exists())
     assert not old, old
     for path in folder.rglob('*.rs'):
         text = path.read_text()
@@ -294,8 +297,8 @@ def main():
     variants = {variant: generated_units(files[variant], units, gaps=('FermiLoop',))
                 for variant, units in (('plain', PLAIN), ('SIGMAEK', SIGMAEK))}
     header = (args.reference / 'source/Tools_BandCalc.h').read_text()
-    reader = reused_unit('read_scfout')
-    owners = dict.fromkeys(reader['owned_globals'], 'read_scfout')
+    reused = reused_readers(**{unit: dict(original_object=obj) for obj, unit in SHARED.items()})
+    owners = dict.fromkeys(reused['read_scfout']['owned_globals'], 'read_scfout')
     header_globals = [name for name in EXPORTED_STATIC.findall(generated_text(variants['plain']['Tools_BandCalc']))
                       if name not in owners]
     assert len(header_globals) == 38, len(header_globals)
@@ -340,7 +343,7 @@ def main():
     assert sorted(owned) == sorted(header_globals)
     check_layout(target)
     write_connection(
-        args.output, units=records, owners=owners, reused=dict(read_scfout=reader),
+        args.output, units=records, owners=owners, reused=reused,
         targets={'openmx-kspin': 'six standalone programs, four of which link SigmaEK.o',
                  'openmx-kspin-sigmaek': 'kSpin, -DSIGMAEK on ' + ' '.join(SIGMAEK.values())},
         numerical_acceptance=False)

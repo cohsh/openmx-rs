@@ -45,6 +45,8 @@ pub mod Eigen_HH;
 pub mod FermiLoop;
 pub mod GetOrbital;
 pub mod GridCalc;
+// Inputtools_kSpin.c and Inputtools.c differ only in comments and whitespace.
+#[path = "../source/program/Inputtools.rs"]
 pub mod Inputtools_kSpin;
 #[cfg(not(port_kspin_link))]
 pub mod MulPCalc;

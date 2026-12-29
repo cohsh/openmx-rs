@@ -4,8 +4,8 @@ The original-name frontend emits every original function, binding, scope and
 numerical expression. It expands some macro uses; this module names them again
 at their actual active use sites and checks every count against the pinned
 original under the same build condition (with or without -DSIGMAEK):
-MPI constants, the PRINTFF macro, NULL comparisons, asize10 extents and the
-Inputtools array extents; Tools_BandCalc defines all Tools_BandCalc.h macros.
+MPI constants, the PRINTFF macro, NULL comparisons and asize10 extents.
+Tools_BandCalc defines all Tools_BandCalc.h macros.
 Frontend artifacts are undone without changing processing: the K&R
 function-pointer call in kSpin's main (now the C ABI call of the stored
 pointer), the -DSIGMAEK `mode=(int(*)())X` casts and the missing for-body
@@ -19,7 +19,7 @@ from source_text import (block_end, finish_declaration, matches, original_tokens
                          tokens_pattern)
 from identifier_audit import rust_tokens
 from unit_connection import (MPI_HANDLES, NULL_DEFINITION, PRINTFF_RULES, check_macros, definition_pattern, dropped_scope,
-                             restore_array_macros, restore_mpi_handles, restore_scope, typed_nodes, unused_constants)
+                             restore_mpi_handles, restore_scope, typed_nodes, unused_constants)
 
 
 # The constants of Tools_BandCalc.h.
@@ -81,11 +81,6 @@ def restore_printff(text, tokens, constants, original, nodes):
 def restore_null(name, text, tokens, constants):
     """Name the original NULL comparisons lowered to is_null()."""
     uses = tokens.count('NULL')
-    if name == 'Inputtools_kSpin':
-        # Keep the accepted Inputtools connection (array macros only).
-        constants['NULL'] = dict(original_uses=uses, restored_uses=0,
-                                 policy='identical to the accepted source/Inputtools.c connection')
-        return text
     if name == 'Tools_BandCalc':
         assert uses == 1 and len(re.findall(r'\bNULL\b', text)) == 2
         assert 'gettimeofday(&raw mut timev, NULL);' in text
@@ -240,10 +235,6 @@ def restore(name, variant, text, original, header, details, typed):
     text = restore_printff(text, tokens, constants, original, nodes)
     text = restore_null(name, text, tokens, constants)
     text = restore_asize10(name, text, tokens, constants)
-    if name == 'Inputtools_kSpin':
-        text, arrays = restore_array_macros(
-            text, original, {'MAXNEST': 14, 'BUFSIZE': 4096, 'SIZE_LOGICAL_DEFAULT': 10})
-        constants['arrays'] = arrays
     if name == 'Tools_BandCalc':
         text = restore_header_definitions(text, header, constants)
     if name == 'FermiLoop':
