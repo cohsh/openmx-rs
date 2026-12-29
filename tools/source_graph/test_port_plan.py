@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import port_plan
@@ -35,6 +35,8 @@ class PortPlan(unittest.TestCase):
         plan = report['regeneration']
         self.assertEqual(plan['selectors'], ['mpao'])
         self.assertEqual(plan['additional_inputs'], ['source/expao.c', 'source/gen_defile.c', 'source/mpao.c'])
+        pao, = [row for row in plan['requests'] if row['input'] == report['upstream_file']]
+        self.assertEqual(pao['frontend_options'], ['--serial-openmp', '--source-directory', 'DFT_DATA19/PAO'])
 
     def test_shared_input_reader_has_one_generation_request(self):
         path = 'runtime/source/program/Inputtools.rs'
@@ -47,8 +49,13 @@ class PortPlan(unittest.TestCase):
 
     def test_both_preprocessing_conditions_are_visible(self):
         report = self.inspect('source/FermiLoop.c')
-        cases = {item['unit'] for item in report['regeneration']['requests'] if item['input'] == 'source/FermiLoop.c'}
-        self.assertEqual(cases, {'FermiLoop', 'SIGMAEK/FermiLoop'})
+        cases = {row['unit']: row for row in report['regeneration']['requests'] if row['input'] == 'source/FermiLoop.c'}
+        self.assertEqual(set(cases), {'FermiLoop', 'SIGMAEK/FermiLoop'})
+        self.assertEqual(cases['FermiLoop']['frontend_options'], ['--serial-openmp'])
+        sigma = cases['SIGMAEK/FermiLoop']
+        self.assertEqual(sigma['frontend_options'], ['--serial-openmp', '--define', 'SIGMAEK'])
+        self.assertEqual(sigma['generation_record'], 'raw/kSpin/kSpin/SIGMAEK/FermiLoop/generation.json')
+        self.assertEqual(sigma['frontend_log'], 'raw/kSpin/kSpin/SIGMAEK/FermiLoop.log')
 
     def test_header_product_selects_its_connector(self):
         name = 'source/jx_total_mem.h'
@@ -57,7 +64,33 @@ class PortPlan(unittest.TestCase):
         header, = [row for row in plan['requests'] if row['input'] == name]
         self.assertTrue(header['from_header'])
         self.assertEqual(header['output'], 'runtime/jx/jx_total_mem.rs')
+        self.assertEqual(header['connect_log'], 'connected/jx/jx/connect.log')
+        self.assertFalse({'frontend_options', 'generation_record', 'frontend_log'}.intersection(header))
         self.assertIn('source/jx_config.c', plan['additional_inputs'])
+
+    def test_diagnostics_match_tool_invocations(self):
+        for source in ('Force.c', 'FermiLoop.c', 'frac2xyz.c', 'jx_total_mem.h', 'Unfolding_Bands.c.c'):
+            with self.subTest(source=source):
+                plan = self.inspect('source/' + source)['regeneration']
+                target, = port_plan.regenerate.chosen(plan['selectors'])
+                run = Mock(output=Path('output'))
+                records = []
+                for row in plan['requests']:
+                    if row['from_header']:
+                        continue
+                    records.append(run.output / row['generation_record'])
+                    port_plan.regenerate.Run.generate(run, target, row['unit'])
+                    run.tool.assert_called_with(run.output / row['frontend_log'], 'port_input.py',
+                                                '--output', records[-1].parent, *row['frontend_options'],
+                                                Path(row['input']).stem)
+                # Stop at the connector invocation, before inspecting any output files.
+                run.tool.side_effect = InterruptedError
+                with self.assertRaises(InterruptedError):
+                    port_plan.regenerate.Run.connect(run, target)
+                for row in plan['requests']:
+                    log = run.output / row['connect_log']
+                    run.tool.assert_called_with(log, row['connector'], '--generation', *records,
+                                                '--output', log.parent, *row['connector_options'])
 
     def test_declarations_literals_and_comments_are_not_calls(self):
         text = 'fn read(); // read()\nlet s = "read()"; obj.read();\nread(CGlobals::value); read();'

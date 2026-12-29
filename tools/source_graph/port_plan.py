@@ -22,8 +22,14 @@ def regeneration(upstream, paths):
     requests = []
     if selectors:
         for target, key, source, path in regenerate.product_plan(regenerate.chosen(selectors)):
-            requests.append(dict(group=target.group, target=target.name, connector=target.connector,
-                                 unit=key, input=source, output=path, from_header=source in target.headers))
+            request = dict(group=target.group, target=target.name, connector=target.connector,
+                           unit=key, input=source, output=path, from_header=source in target.headers,
+                           connector_options=list(target.options), connect_log=target.connect_log().as_posix())
+            if not request['from_header']:
+                request.update(frontend_options=list(target.frontend_options(key)),
+                               frontend_log=target.frontend_log(key).as_posix(),
+                               generation_record=target.generation_path(key).as_posix())
+            requests.append(request)
     return dict(selectors=selectors, requests=requests,
                 additional_inputs=sorted({row['input'] for row in requests} - {upstream}))
 

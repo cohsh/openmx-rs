@@ -69,6 +69,19 @@ class Target:
     def folder(self, output, kind):
         return output / kind / self.group / self.name
 
+    def frontend_options(self, key):
+        return ('--serial-openmp', *self.units[key][1])
+
+    def generation_path(self, key, output=Path()):
+        return self.folder(output, 'raw') / key / 'generation.json'
+
+    def frontend_log(self, key, output=Path()):
+        folder = self.generation_path(key, output).parent
+        return folder.with_name(folder.name + '.log')
+
+    def connect_log(self, output=Path()):
+        return self.folder(output, 'connected') / 'connect.log'
+
     def products(self):
         """One mapping per frontend request or header-derived file, in connector order."""
         for key, unit in self.units.items():
@@ -223,17 +236,17 @@ class Run:
             raise RuntimeError(f'{name} ended with {code}, see {log}: {last}')
 
     def generate(self, target, key):
-        path, options = target.units[key]
-        folder = target.folder(self.output, 'raw') / key
-        self.tool(folder.with_name(folder.name + '.log'), 'port_input.py', '--output', folder, '--serial-openmp',
-                  *options, Path(path).stem)
+        folder = target.generation_path(key, self.output).parent
+        self.tool(target.frontend_log(key, self.output), 'port_input.py', '--output', folder,
+                  *target.frontend_options(key), Path(target.units[key][0]).stem)
 
     def connect(self, target):
         """The files that the connector makes, by their path in the repository, or the reason why it failed."""
-        folder, raw = target.folder(self.output, 'connected'), target.folder(self.output, 'raw')
+        log = target.connect_log(self.output)
+        folder = log.parent
         try:
-            self.tool(folder / 'connect.log', target.connector, '--generation',
-                      *(raw / key / 'generation.json' for key in target.units), '--output', folder, *target.options)
+            records = [target.generation_path(key, self.output) for key in target.units]
+            self.tool(log, target.connector, '--generation', *records, '--output', folder, *target.options)
             made = {str(file.relative_to(folder)): file for file in sorted((folder / 'runtime').rglob('*.rs'))}
             requested = {path for _, _, path in target.products()}
             if set(made) - requested or any(p != p.resolve(strict=True) for p in made.values()):
@@ -254,7 +267,7 @@ class Run:
             if source in target.headers:
                 row['header'] = source
             else:
-                generated = target.folder(self.output, 'raw') / key / 'generation.json'
+                generated = target.generation_path(key, self.output)
                 unit, = json.loads(generated.read_bytes())['units']
                 row.update(options=list(target.units[key][1]), generation=unit['status'],
                            error=unit.get('error'), raw_sha256=unit.get('generated_sha256'),
