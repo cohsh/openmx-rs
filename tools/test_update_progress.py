@@ -1,0 +1,87 @@
+"""Exercise progress checks and explicit reviews in a synthetic project."""
+from datetime import date
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from update_progress import CHART, END, START, summarize, update
+
+
+REVIEW = date(2025, 4, 1)
+SHARED = 'source/shared.h'
+OTHER = 'source/other/shared.h'
+INVENTORY = (
+    'upstream_file\tupstream_sha256\tlocal_file\trelationship\tupstream_lines\tport_status\n'
+    f'{SHARED}\t{"a" * 64}\truntime/a.rs\ttranslated\t3\tpartially_ported\n'
+    f'{OTHER}\t{"b" * 64}\truntime/b.rs\ttranslated\t7\tported_unverified\n'
+    f'{SHARED}\t{"a" * 64}\truntime/c.rs\ttranslated\t3\tpartially_ported\n'
+)
+
+
+class UpdateProgress(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=Path.home())))
+        self.inventory = self.root / 'SOURCES.tsv'
+        self.readme = self.root / 'README.md'
+        self.chart = self.root / CHART
+        self.inventory.write_text(INVENTORY)
+        self.readme.write_text(f'Before\n{START}\nInventory as of 2025-03-31.\n{END}\nAfter\n')
+
+    def snapshot(self):
+        return {path.name: path.read_bytes() for path in self.root.iterdir()}
+
+    def assert_rejected(self, error, *args):
+        before = self.snapshot()
+        with self.assertRaises(error):
+            update(self.root, *args)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_check_detects_stale_files_without_writing(self):
+        self.assert_rejected(SystemExit)
+        for path in (self.readme, self.chart):
+            with self.subTest(file=path.name):
+                update(self.root, REVIEW)
+                path.write_text(path.read_text().replace('0.00%', '1.00%', 1))
+                self.assert_rejected(SystemExit)
+
+    def test_refresh_never_promotes_units(self):
+        summary = update(self.root, REVIEW)
+        self.assertEqual(self.inventory.read_text(), INVENTORY)
+        text = self.readme.read_text()
+        self.assertTrue(text.startswith(f'Before\n{START}'))
+        self.assertTrue(text.endswith(f'{END}\nAfter\n'))
+        self.assertIn('(0 of 10)', text)
+        self.assertIn(str(REVIEW), self.chart.read_text())
+        before = self.snapshot()
+        self.assertEqual(update(self.root), summary)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_review_updates_all_mappings_and_counts_each_path_once(self):
+        update(self.root, REVIEW, [(SHARED, 'differential_verified')])
+        self.assertEqual(self.inventory.read_text(), INVENTORY.replace('partially_ported', 'differential_verified'))
+        with self.inventory.open() as stream:
+            totals, count, lines = summarize(stream)
+        self.assertEqual((count, lines), (2, 10))
+        self.assertEqual(totals['differential_verified'], [1, 3])
+        self.assertEqual(totals['ported_unverified'], [1, 7])
+        self.assertIn('30.00%', self.readme.read_text())
+        update(self.root)
+
+    def test_invalid_or_conflicting_reviews_leave_files_unchanged(self):
+        review = (SHARED, 'ported_unverified')
+        for stamp, reviews in [(None, [review]), (REVIEW, [review, ('shared.h', 'unported')]),
+                               (REVIEW, [review, (OTHER, 'unknown')]), (REVIEW, [review, (SHARED, 'unported')])]:
+            with self.subTest(reviews=reviews):
+                self.assert_rejected(ValueError, stamp, reviews)
+
+    def test_review_cannot_mask_inconsistent_mappings(self):
+        for old, new in [('a' * 64, 'c' * 64), ('\t3\t', '\t4\t'), ('partially_ported', 'ported_unverified')]:
+            with self.subTest(field=old):
+                self.inventory.write_text(INVENTORY.replace(old, new, 1))
+                self.assert_rejected(ValueError, REVIEW, [(SHARED, 'ported_unverified')])
+
+
+if __name__ == '__main__':
+    unittest.main()

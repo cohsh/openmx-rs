@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenMX Rust Progress"
+  short_description: "Audit source status and refresh the progress chart"
+  default_prompt: "Use $openmx-rs-progress to check the inventory and report source coverage."
