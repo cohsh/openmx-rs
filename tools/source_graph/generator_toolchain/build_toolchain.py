@@ -11,12 +11,13 @@ import tomllib
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from command_archive import file_sha, new_output
-from site_environment import SOURCES, TOOL_INPUT, cargo, reference, require_step, runs, setting, tool_inputs, verify_sources
+from site_environment import (C2RUST_PATCH, C2RUST_VERSION, SOURCES, TOOL_INPUT, cargo, reference,
+                              require_step, runs, setting, tool_inputs, verify_sources)
 
 
 def input_crate(folder, name, digest, dest):
     """Extract ordinary files from one verified package, preserving its release directory."""
-    release = name + '-0.22.1'
+    release = f'{name}-{C2RUST_VERSION}'
     path = folder / (release + '.crate')
     if file_sha(path) != digest:
         raise ValueError(f'unexpected package contents for {release}')
@@ -33,12 +34,11 @@ def input_crate(folder, name, digest, dest):
 
 
 def patch(root, cfg):
-    change = HERE / 'c2rust-0.22.1.patch'
-    if file_sha(change) != cfg['patch_sha256']:
+    if file_sha(C2RUST_PATCH) != cfg['patch_sha256']:
         raise ValueError('unexpected patch digest')
     for state in ('before', 'after'):
         if state == 'after':
-            subprocess.run(['patch', '-p1', '--batch', '--fuzz=0', '-i', change], cwd=root, check=True)
+            subprocess.run(['patch', '-p1', '--batch', '--fuzz=0', '-i', C2RUST_PATCH], cwd=root, check=True)
         for path, expected in cfg['changes'].items():
             if file_sha(root / path) != expected[state]:
                 raise ValueError(f'{state} patch mismatch for {path}')
@@ -49,7 +49,7 @@ def redirect_transpiler(lock, checksum):
     original = lock.read_text()
     expected = tomllib.loads(original)
     package, = (p for p in expected['package'] if p['name'] == 'c2rust-transpile')
-    if (package['version'] != '0.22.1' or package['checksum'] != checksum
+    if (package['version'] != C2RUST_VERSION or package['checksum'] != checksum
             or not package['source'].startswith('registry+')):
         raise ValueError('unexpected transpiler lock entry')
     sections = original.split('[[package]]')

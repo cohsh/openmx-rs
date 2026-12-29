@@ -15,6 +15,8 @@ from update_progress import read_inventory
 PACKAGE = HERE.parents[1]
 SOURCES = PACKAGE / 'SOURCES.tsv'
 TOOL_INPUT = HERE / 'generator_toolchain/toolchain.json'
+C2RUST_VERSION = '0.22.1'
+C2RUST_PATCH = TOOL_INPUT.with_name(f'c2rust-{C2RUST_VERSION}.patch')
 
 
 def allocated_step(environment, hostname):
@@ -160,7 +162,7 @@ def verify_sources(root):
 def tool_inputs():
     """Identify the exact recipe and parser sources used to build the binaries."""
     root = TOOL_INPUT.parent
-    files = [TOOL_INPUT, root / 'build_toolchain.py', root / 'c2rust-0.22.1.patch',
+    files = [TOOL_INPUT, root / 'build_toolchain.py', C2RUST_PATCH,
              root / 'parsers/Cargo.toml', root / 'parsers/Cargo.lock',
              *sorted((root / 'parsers/src').rglob('*.rs'))]
     if any(p.resolve(strict=True) != p for p in files):
