@@ -319,7 +319,7 @@ class Regression(unittest.TestCase):
                 with self.subTest(case=i), self.assertRaisesRegex(ValueError, error):
                     regression.inputtools(self.output.parent / str(i), 'gcc')
 
-    def simulated_build(self):
+    def simulated_build(self, **settings):
         (self.reference / 'source').mkdir()
         commands = []
 
@@ -330,16 +330,47 @@ class Regression(unittest.TestCase):
                 (options['cwd'] / 'openmx').write_bytes(b'original')
             elif args[0] == 'cargo':
                 binary = Path(args[args.index('--target-dir') + 1]) / 'release/openmx'
-                binary.parent.mkdir(parents=True)
+                binary.parent.mkdir(parents=True, exist_ok=True)
                 binary.write_bytes(b'candidate')
+                message = dict(reason='compiler-artifact', target=dict(name='openmx'), fresh=False,
+                               executable=str(binary))
+                options['stdout'].write(json.dumps(message).encode())
             else:
                 args[-1].write_bytes(b'observer')
 
         self.enterContext(patch.object(regression, 'verify_sources'))
         self.enterContext(patch.object(subprocess, 'run', side_effect=compile_command))
         self.enterContext(patch.dict(os.environ, CARGO_PROFILE_RELEASE_OPT_LEVEL='0'))
-        regression.build(self.output, 'mpicc', 'mpifort', '-lm')
+        regression.build(self.output, 'mpicc', 'mpifort', '-lm', **settings)
         return commands
+
+    def test_parallel_build_requires_both_compilers_to_succeed_before_recording_the_pair(self):
+        with patch.object(regression, 'require_step') as step, patch.object(regression, 'ThreadPoolExecutor') as pool:
+            submitted = pool.return_value.__enter__.return_value.submit
+            submitted.return_value.result.side_effect = RuntimeError('make failed')
+            with self.assertRaisesRegex(RuntimeError, 'make failed'):
+                self.simulated_build(parallel=True)
+            step.assert_called_once_with()
+            submitted.assert_called_once()
+            submitted.return_value.result.assert_called_once_with()
+        self.assertTrue((self.output / 'rust').is_file())
+        self.assertFalse((self.output / 'build.json').exists())
+
+    def test_external_target_is_private_and_must_report_a_new_link(self):
+        target = self.root / 'cargo'
+        target.mkdir(mode=0o700)
+        self.simulated_build(target_dir=target)
+        self.assertTrue(json.loads((self.output / 'build.json').read_bytes())['external_target'])
+        self.assertFalse((target / 'release/openmx').samefile(self.output / 'rust'))
+        next_pair = self.output.with_name('next')
+        with patch.object(regression, 'cargo'), self.assertRaisesRegex(ValueError, 'newly linked'):
+            regression.build(next_pair, 'mpicc', 'mpifort', '-lm', self.output, target_dir=target)
+        self.assertFalse((next_pair / 'build.json').exists())
+        with regression.cargo_target(self.output, target, None):
+            with self.assertRaises(BlockingIOError), regression.cargo_target(next_pair, target, None):
+                self.fail('Concurrent writers acquired the same target')
+        with self.assertRaises(ValueError), regression.cargo_target(next_pair, self.output, self.output):
+            self.fail('Reused an earlier pair as a Cargo target')
 
     def test_reuse_build_checks_observers_and_skips_only_upstream_make(self):
         commands = self.simulated_build()

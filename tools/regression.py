@@ -1,6 +1,8 @@
 """Build and compare independent OpenMX and Rust executables with the same observers."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 import argparse
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -201,8 +203,28 @@ def copy_artifact(previous, folder, name, digest):
         raise ValueError(f'Upstream {name} differs from the recorded digest')
 
 
-def build(output, cc, fc, libs, reuse_upstream=None):
+@contextmanager
+def cargo_target(folder, target_dir, previous):
+    """Hold a private Cargo target through the copy of the final executable."""
+    if target_dir is None:
+        yield folder / 'target'
+        return
+    target = private_directory(target_dir)
+    for root in (folder, previous):
+        if root and (target.is_relative_to(root) or root.is_relative_to(target)):
+            raise ValueError('Keep the Cargo target separate from build outputs')
+    fd = os.open(target / '.openmx-rs-build.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield target
+    finally:
+        os.close(fd)
+
+
+def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=None):
     """Use the original make target unchanged, with the observer objects appended to LIB."""
+    if parallel:
+        require_step()
     original = reference()
     verify_sources(original)
     folder = working_directory(output, reuse_upstream)
@@ -216,20 +238,46 @@ def build(output, cc, fc, libs, reuse_upstream=None):
     if reuse_upstream:
         previous = checked_record(reuse_upstream, 'build.json', receipt)
         copy_artifact(reuse_upstream, folder, 'upstream', previous.get('binaries', {}).get('upstream'))
-    else:
+
+    def compile_upstream():
         # -B also relinks when the distribution includes a previously built executable.
         execute(['make', '-f', 'makefile', '-B', 'openmx', f'CC={cc} -I./elpa-2018.05.001',
                  f'FC={fc} -I./elpa-2018.05.001', 'LIB=' + shlex.join(link) + ' ' + libs],
                 cwd=source, env=env)
         (source / 'openmx').rename(folder / 'upstream')
-    target = folder / 'target'
-    env.update(CARGO_PROFILE_RELEASE_LTO='off', CARGO_PROFILE_RELEASE_CODEGEN_UNITS='256')
-    cargo('rustc', '--release', '--target-dir', target, '--features', 'source-program',
-          '--bin', 'openmx', '--', *[f'-Clink-arg={arg}' for arg in link], env=env)
-    shutil.copy2(target / 'release' / 'openmx', folder / 'rust')
+
+    rust_env = dict(env, CARGO_PROFILE_RELEASE_LTO='off', CARGO_PROFILE_RELEASE_CODEGEN_UNITS='256')
+
+    def compile_rust():
+        # Reuse Cargo dependencies, but require a new link with this pair's observer objects.
+        with (folder / 'cargo.jsonl').open('x+b') as messages:
+            cargo('rustc', '--release', '--target-dir', target, '--features', 'source-program',
+                  '--bin', 'openmx', '--message-format=json-render-diagnostics', '--',
+                  *[f'-Clink-arg={arg}' for arg in link], env=rust_env, stdout=messages)
+            messages.seek(0)
+            binaries = [record['executable'] for record in map(json.loads, messages)
+                        if record.get('reason') == 'compiler-artifact' and record.get('executable')
+                        and record.get('fresh') is False and record['target']['name'] == 'openmx']
+        if len(binaries) != 1:
+            raise ValueError('Expected one newly linked openmx executable from Cargo')
+        shutil.copy2(artifact(target, Path(binaries[0]).relative_to(target)), folder / 'rust')
+
+    concurrent = parallel and reuse_upstream is None
+    with cargo_target(folder, target_dir, reuse_upstream) as target:
+        if concurrent:
+            with ThreadPoolExecutor(2) as pool:
+                original_build = pool.submit(compile_upstream)
+                compile_rust()
+                original_build.result()
+        else:
+            if not reuse_upstream:
+                compile_upstream()
+            compile_rust()
     settings = ('MPICC', 'OPENMX_SOURCE_LIB_DIRS', 'OPENMX_SOURCE_NUMERICAL_LIBS', 'RUSTFLAGS',
-                'CARGO_PROFILE_RELEASE_LTO', 'CARGO_PROFILE_RELEASE_CODEGEN_UNITS', 'CARGO_PROFILE_RELEASE_OPT_LEVEL')
-    receipt.update(upstream_reused=bool(reuse_upstream), rust_settings={key: env.get(key) for key in settings},
+                'CARGO_PROFILE_RELEASE_LTO', 'CARGO_PROFILE_RELEASE_CODEGEN_UNITS', 'CARGO_PROFILE_RELEASE_OPT_LEVEL',
+                'CARGO_INCREMENTAL')
+    receipt.update(upstream_reused=bool(reuse_upstream), parallel=concurrent, external_target=bool(target_dir),
+                   rust_settings={key: rust_env.get(key) for key in settings},
                    binaries={name: file_sha(folder / name) for name in ('upstream', 'rust')})
     (folder / 'build.json').write_text(json.dumps(receipt, indent=2) + '\n')
 
@@ -370,6 +418,8 @@ def main():
     compile_pair = commands.add_parser('build', help='build an observed pair outside the source trees')
     compile_pair.set_defaults(action=build)
     compile_pair.add_argument('output', type=Path)
+    compile_pair.add_argument('--parallel', action='store_true', help='build OpenMX and Rust concurrently in an allocation')
+    compile_pair.add_argument('--target-dir', type=Path, help='existing private Cargo target for repeated development builds')
     for option in ('cc', 'fc', 'libs'):
         compile_pair.add_argument('--' + option, required=True)
     batch = commands.add_parser('run', help='compare a batch of single-rank, single-thread cases')

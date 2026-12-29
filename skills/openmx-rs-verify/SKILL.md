@@ -39,6 +39,24 @@ snapshots and logs outside the checkout.
   `Spherical_Bessel2`. Treat each optimization level as a separate test
   configuration.
 
+## Choose a build for the next change
+
+- For a new reference on an allocated node with enough memory for both
+  builds, add `--parallel` to `build`. The two compilers share the same
+  observer objects. The upstream make target keeps its existing ordering.
+- For repeated builds from a single checkout, create an empty, dedicated
+  Cargo target directory with mode `0700` outside the source trees and
+  pair directories. Pass its absolute path with `--target-dir` to each
+  `build` command, starting with the first build. To use incremental Rust
+  compilation, set `CARGO_INCREMENTAL=1` consistently for the series.
+  Cargo decides which dependencies to rebuild. The runner requires a
+  fresh link for the executable with the current pair's observers.
+- Use a separate target per active job. The runner locks the target until
+  the executable is copied. Keep the checkout and toolchain stable and
+  use normal file modification times. Start fresh after restoring a source
+  snapshot, switching toolchains or replacing libraries. Omit `--target-dir`
+  for an isolated build.
+
 ## Check the shared input reader
 
 With the same upstream root and output parent, use
@@ -135,7 +153,8 @@ python3 -IB tools/regression.py run "$OUTPUT_PARENT/next-batch" "$OPENMX_REFEREN
 
 - `build` checks the reference sources, build arguments and hashes of
   freshly compiled observers before copying the verified OpenMX binary.
-  Cargo builds the current Rust executable.
+  Cargo builds the current Rust executable. With a saved reference,
+  `--parallel` has no second build to start.
 - `run` checks the OpenMX binary, data inventory, step count, input names
   and contents, and hashes of the original log and snapshots. It checks
   normal termination and input completeness again, runs Rust and compares
