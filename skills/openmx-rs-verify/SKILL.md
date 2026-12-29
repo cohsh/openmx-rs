@@ -13,6 +13,10 @@ snapshots and logs outside the checkout.
 
 ## Choose the check
 
+- For changes to porting tools, set `OPENMX_REFERENCE` as described below
+  and use `python3 -IB tools/regression.py check-tools` with a private
+  temporary directory. This checks the source hashes and progress figures
+  and runs the Python suites.
 - Identify the behavior and affected targets with `$openmx-rs-plan`. Run
   `python3 -IB tools/regression.py check` for the focused Cargo tests. For a
   utility or an isolated routine, use its existing driver in `tests/` with

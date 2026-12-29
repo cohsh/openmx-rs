@@ -37,10 +37,10 @@ When a change is intentional, update the conversion rule first. Use `--write` on
 
 ## Tests
 
-Use the prepared reference tree and a private temporary directory in the computation environment. The following command discovers the focused Python tests, including original identifiers, conditional branches, OpenMP regions, source positions and the generation plan. The tool preparation step also runs the parser crate tests.
+Use the prepared reference tree and a private temporary directory in the computation environment. The following command verifies source hashes and progress figures and runs the Python tests for both the porting tools and the translator. These include original identifiers, conditional branches, OpenMP regions, source positions and the generation plan. The tool preparation step also runs the parser crate tests.
 
 ```sh
-TMPDIR="$OPENMX_RUNS/tmp" python3 -IB -m unittest discover -s tools/source_graph -p 'test_*.py'
+TMPDIR="$OPENMX_RUNS/tmp" python3 -IB tools/regression.py check-tools
 ```
 
 ## Implementation notes

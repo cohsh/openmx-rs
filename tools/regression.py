@@ -28,6 +28,25 @@ def checks():
     cargo('test', '--features', 'source-program', '--test', 'source_public', '--', '--test-threads=1')
 
 
+def tool_checks():
+    """Validate the inventory and discover both Python test suites."""
+    verify_sources(reference())
+    python = [sys.executable, '-IB']
+    execute([*python, TOOLS / 'update_progress.py', '--check'], cwd=PACKAGE)
+    for directory in (TOOLS, TOOLS / 'source_graph'):
+        execute([*python, '-m', 'unittest', 'discover', '-s', directory, '-p', 'test_*.py'], cwd=PACKAGE)
+
+
+def compile_observers(cc, source, folder, env):
+    link = []
+    for label, symbol in OBSERVERS.items():
+        obj = folder / f'{label}.o'
+        execute([*shlex.split(cc), '-fcommon', '-I.', '-Ielpa-2018.05.001', '-c',
+                 PACKAGE / 'tests' / f'methane_{label}_observer.c', '-o', obj], env=env, cwd=source)
+        link.extend([str(obj), f'-Wl,--wrap={symbol}'])
+    return link
+
+
 def build(output, cc, fc, libs):
     """Use the original make target unchanged, with the observer objects appended to LIB."""
     original = reference()
@@ -36,12 +55,7 @@ def build(output, cc, fc, libs):
     source = folder / 'source'
     shutil.copytree(original / 'source', source)
     env = single_worker_environment(folder)
-    link = []
-    for label, symbol in OBSERVERS.items():
-        obj = folder / f'{label}.o'
-        execute([*shlex.split(cc), '-fcommon', '-I.', '-Ielpa-2018.05.001', '-c',
-                 PACKAGE / 'tests' / f'methane_{label}_observer.c', '-o', obj], env=env, cwd=source)
-        link.extend([str(obj), f'-Wl,--wrap={symbol}'])
+    link = compile_observers(cc, source, folder, env)
     # -B also relinks when the distribution includes a previously built executable.
     execute(['make', '-f', 'makefile', '-B', 'openmx', f'CC={cc} -I./elpa-2018.05.001',
              f'FC={fc} -I./elpa-2018.05.001', 'LIB=' + shlex.join(link) + ' ' + libs],
@@ -150,6 +164,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True)
     commands.add_parser('check', help='run the focused Cargo checks').set_defaults(action=checks)
+    commands.add_parser('check-tools', help='validate the porting tools and source inventory').set_defaults(
+        action=tool_checks)
     compile_pair = commands.add_parser('build', help='build an observed pair outside the source trees')
     compile_pair.set_defaults(action=build)
     compile_pair.add_argument('output', type=Path)
