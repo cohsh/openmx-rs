@@ -1,13 +1,17 @@
 """Locations and source checks shared by the generator and its tool builder."""
 from functools import lru_cache
 from pathlib import Path
-import csv
 import json
 import os
+import subprocess
+import sys
 
 from command_archive import file_sha, require_assertions, sha
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from update_progress import read_inventory
+
 PACKAGE = HERE.parents[1]
 SOURCES = PACKAGE / 'SOURCES.tsv'
 TOOL_INPUT = HERE / 'generator_toolchain/toolchain.json'
@@ -85,10 +89,14 @@ def require_generation():
 
 def new_output_directory(path):
     """Create a fresh private sibling of other runs, outside both source trees."""
+    return fresh_directory(path, runs())
+
+
+def fresh_directory(path, *excluded):
     folder = path.absolute()
     private_directory(folder.parent)
-    if folder.is_relative_to(runs()) or folder.name in ('', '.', '..'):
-        raise ValueError('use a fresh output directory outside OPENMX_RUNS')
+    if any(folder.is_relative_to(root) for root in excluded) or folder.name in ('', '.', '..'):
+        raise ValueError('use a fresh output directory outside existing work areas')
     folder.mkdir(mode=0o700)
     return private_directory(folder)
 
@@ -106,19 +114,17 @@ def check_arguments(args):
 def source_file(name):
     p = Path(name)
     return (p.parts[:1] == ('source',) and p.suffix.lower() in ('.c', '.h', '.cpp', '.f', '.f90')
-            or name == 'DFT_DATA19/PAO/mpao.c')
+            or name in ('DFT_DATA19/PAO/mpao.c', 'source/makefile'))
 
 
 @lru_cache(maxsize=1)
 def input_index():
     pins, pairs = {}, set()
     with SOURCES.open(encoding='utf-8', newline='') as stream:
-        for row in csv.DictReader(stream, delimiter='\t'):
-            name, digest = row['upstream_file'], row['upstream_sha256']
+        for name, rows in read_inventory(stream).items():
             if source_file(name):
-                pairs.add((name, row['local_file']))
-                if '..' in Path(name).parts or pins.setdefault(name, digest) != digest:
-                    raise ValueError(f'ambiguous upstream entry for {name}')
+                pairs.update((name, row['local_file']) for row in rows)
+                pins[name] = rows[0]['upstream_sha256']
     if not pins:
         raise ValueError('empty source inventory')
     return pins, pairs
@@ -184,12 +190,22 @@ def binary(name, folder):
     return path
 
 
+def cargo(verb, *arguments, cwd=PACKAGE, **options):
+    """Use the checked-in lockfile and local dependencies for every Cargo command."""
+    subprocess.run(['cargo', verb, '--locked', '--offline', *arguments], check=True, cwd=cwd, **options)
+
+
+def single_worker_environment(tempdir):
+    return {k: v for k, v in os.environ.items() if k != 'LD_PRELOAD'} | dict(
+        TMPDIR=str(tempdir), LC_ALL='C', PYTHONDONTWRITEBYTECODE='1', OMP_NUM_THREADS='1',
+        OMP_DYNAMIC='FALSE', OPENBLAS_NUM_THREADS='1', MKL_NUM_THREADS='1', BLIS_NUM_THREADS='1',
+        GOTO_NUM_THREADS='1')
+
+
 def step_environment(folder):
     require_step()
     clang = binary('clang', folder)
     binary('c2rust-transpile', folder)
-    return {k: v for k, v in os.environ.items() if k != 'LD_PRELOAD'} | dict(
-        CLANG_PATH=str(clang), LC_ALL='C', PYTHONDONTWRITEBYTECODE='1', OMP_NUM_THREADS='1',
-        OMP_DYNAMIC='FALSE', OPENBLAS_NUM_THREADS='1', MKL_NUM_THREADS='1', BLIS_NUM_THREADS='1',
-        GOTO_NUM_THREADS='1', C2RUST_PORT_DECL_MAP='1', C2RUST_PORT_PRESERVE_SCOPES='1')
+    return single_worker_environment(private_directory(folder / 'tmp')) | dict(
+        CLANG_PATH=str(clang), C2RUST_PORT_DECL_MAP='1', C2RUST_PORT_PRESERVE_SCOPES='1')
 

@@ -11,7 +11,7 @@ import tomllib
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from command_archive import file_sha, new_output
-from site_environment import SOURCES, TOOL_INPUT, reference, require_step, runs, setting, tool_inputs, verify_sources
+from site_environment import SOURCES, TOOL_INPUT, cargo, reference, require_step, runs, setting, tool_inputs, verify_sources
 
 
 def input_crate(folder, name, digest, dest):
@@ -105,17 +105,17 @@ def main():
                        GIT_CONFIG_KEY_0=f'url.{mirror.as_uri()}.insteadOf', GIT_CONFIG_VALUE_0=native['url'])
     environment.pop('LD_PRELOAD', None)
 
-    def cargo(verb, package, output, *flags):
-        subprocess.run(['cargo', verb, '--offline', '--locked', '--manifest-path', package / 'Cargo.toml',
-                        '--target-dir', root / output, *flags], cwd=root, env=environment, check=True)
+    def package_command(verb, package, output, *flags):
+        cargo(verb, '--manifest-path', package / 'Cargo.toml', '--target-dir', root / output,
+              *flags, cwd=root, env=environment)
 
     # The path override changes the lock entry of exactly one package.
     redirect_transpiler(root / 'c2rust/Cargo.lock', cfg['transpile_crate_sha256'])
-    cargo('build', root / 'c2rust', 'compiler-target', '--release', '--bin', 'c2rust', '--bin', 'c2rust-transpile')
+    package_command('build', root / 'c2rust', 'compiler-target', '--release', '--bin', 'c2rust', '--bin', 'c2rust-transpile')
     for name in ('c2rust', 'c2rust-transpile'):
         binaries[name] = describe(root / 'compiler-target/release' / name)
     for verb in ('test', 'build'):
-        cargo(verb, HERE / 'parsers', 'parser-target')
+        package_command(verb, HERE / 'parsers', 'parser-target')
     for name in ('binding-parser-v4', 'raw-borrow-spans-v2'):
         binaries[name] = describe(root / 'parser-target/debug' / name)
     if fingerprints != tool_inputs():
