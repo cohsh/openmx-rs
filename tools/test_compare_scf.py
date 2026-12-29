@@ -1,0 +1,89 @@
+"""Synthetic single-rank snapshots for the SCF comparator."""
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from compare_scf import compare
+
+
+ONE = '3ff0000000000000'
+PROFILE = 'PROFILE 1 1 2 0 0 2\n'
+
+
+def values(name, indices):
+    return ''.join(f'F {name} {i} {ONE}\n' for i in indices)
+
+
+# Two atoms with one orbital each and only the on-site density blocks.
+STATE = (values('energy', [0]) + values('residual', [0, 1]) + values('eigenvalue', [0])
+         + 'SHAPE 2 2 2\n' + values('eigenvalue', [1, 2]) + values('charge', [2, 3, 4, 5, 0, 1, 6])
+         + 'ATOM 1 1 1 0\nNEIGHBOR 0 1 1\n' + values('density', [0])
+         + 'ATOM 2 2 1 0\nNEIGHBOR 0 2 1\n' + values('density', [1]))
+STEP = ('EVENT 1 1 1 1 1\n' + STATE + 'EVENT 1 1 1 1 2\n' + STATE
+        + 'EVENT 2 1 0 0 2\nCONVERGED 1\n' + STATE + values('geometry', range(9))
+        + ''.join(values('geometry', [i + 9]) + values('force', [i]) for i in range(6))
+        + values('stress', range(9)) + values('energy', range(1, 19)) + 'END 2 93\n')
+SNAPSHOT = PROFILE + STEP
+
+
+class CompareSCF(unittest.TestCase):
+    def setUp(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory(dir=Path.home())))
+        self.reference = folder / 'reference'
+        self.candidate = folder / 'candidate'
+        self.reference.write_text(SNAPSHOT)
+
+    def test_multiple_steps(self):
+        second = STEP.replace('EVENT 1 1 ', 'EVENT 1 2 ').replace('EVENT 2 1 ', 'EVENT 2 2 ')
+        for path in (self.reference, self.candidate):
+            path.write_text(SNAPSHOT + second)
+        self.assertEqual(compare(self.reference, self.candidate, 0, 0),
+                         dict(md_steps=2, scf_iterations=4, values=186, max_abs_error=0))
+
+    def test_first_difference_and_combined_tolerance(self):
+        for name, i in [('residual', 1), ('density', 1), ('eigenvalue', 2), ('force', 5), ('energy', 16)]:
+            with self.subTest(name=name):
+                field = values(name, [i])
+                self.candidate.write_text(SNAPSHOT.replace(field, field.replace(ONE, '3ff8000000000000'), 1))
+                with self.assertRaisesRegex(ValueError, name):
+                    compare(self.reference, self.candidate, 0.25, 0.2)
+                self.assertEqual(compare(self.reference, self.candidate, 0.25, 0.25)['max_abs_error'], 0.5)
+
+    def test_matching_but_invalid_streams(self):
+        cases = ['', PROFILE, SNAPSHOT[:-1], SNAPSHOT + STEP, SNAPSHOT + 'garbage\n',
+                 SNAPSHOT.replace('PROFILE 1', 'PROFILE 2'), SNAPSHOT.replace('CONVERGED 1', 'CONVERGED 0'),
+                 SNAPSHOT.replace('EVENT 1 1 1 1 2', 'EVENT 1 1 1 1 3'),
+                 SNAPSHOT.replace('SHAPE 2 2 2', 'SHAPE 2 1 2'), SNAPSHOT.replace('ATOM 2 2', 'ATOM 2 1'),
+                 SNAPSHOT.replace('NEIGHBOR 0 2', 'NEIGHBOR 0 1'), SNAPSHOT.replace('END 2 93', 'END 2 92'),
+                 SNAPSHOT.replace(values('force', [4]), '').replace('END 2 93', 'END 2 92'),
+                 SNAPSHOT.replace(ONE, '7ff8000000000000', 1), SNAPSHOT.replace(ONE, '7ff0000000000000', 1)]
+        for i, text in enumerate(cases):
+            with self.subTest(case=i), self.assertRaises(ValueError):
+                self.reference.write_text(text)
+                self.candidate.write_text(text)
+                compare(self.reference, self.candidate, 0, 0)
+
+    def test_different_lengths_and_metadata(self):
+        for text in (SNAPSHOT[:-12], SNAPSHOT.replace('PROFILE 1 1', 'PROFILE 1 2')):
+            self.candidate.write_text(text)
+            with self.assertRaises(ValueError):
+                compare(self.reference, self.candidate, 0, 0)
+
+    def test_absent_or_same_file(self):
+        with self.assertRaises(ValueError):
+            compare(self.reference, self.candidate, 0, 0)
+        self.candidate.hardlink_to(self.reference)
+        with self.assertRaises(ValueError):
+            compare(self.reference, self.candidate, 0, 0)
+
+    def test_invalid_tolerances(self):
+        self.candidate.write_text(SNAPSHOT)
+        for atol, rtol in [(-1, 0), (0, float('nan')), (float('inf'), 0)]:
+            with self.assertRaises(ValueError):
+                compare(self.reference, self.candidate, atol, rtol)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -9,6 +9,7 @@
 #include <string.h>
 #include "openmx_common.h"
 #include "mpi.h"
+#include "methane_observer.h"
 
 /* series_compare enables this external-MPI adaptation only for its explicit
  * multiworker C profile. The default one-worker C link retains MPI_Init.
@@ -32,31 +33,12 @@ int __wrap_MPI_Init(int *Port_argc, char ***Port_argv) {
   return Port_result;
 }
 
-static FILE *port_stream;
-static size_t port_values;
-static FILE *port_open_stream(const char *path, int rank, int size) {
-  if (size==1) return fopen(path,"w");
-  int length=snprintf(NULL,0,"%s.rank%d",path,rank);
-  if (length<0) exit(91);
-  char *name=malloc((size_t)length+1);
-  if (!name) exit(91);
-  snprintf(name,(size_t)length+1,"%s.rank%d",path,rank);
-  FILE *stream=fopen(name,"w");
-  free(name);
-  return stream;
-}
-static void port_double(double value) {
-  uint64_t bits;
-  memcpy(&bits, &value, sizeof(bits));
-  fprintf(port_stream, "%016" PRIx64 "\n", bits);
-  port_values++;
-}
 static void port_integer(const char *name, int value) {
   fprintf(port_stream, "I %s %d\n", name, value);
 }
 static void port_vector(const char *name, const double *values, int count) {
   fprintf(port_stream, "V %s %d\n", name, count);
-  for (int i=0; i<count; i++) port_double(values[i]);
+  for (int i=0; i<count; i++) port_binary64(values[i]);
 }
 
 double __real_readfile(char *argv[]);
@@ -88,7 +70,7 @@ double __wrap_readfile(char *argv[]) {
   for(int i=1;i<=atomnum;i++) {
     fprintf(port_stream,"A %d %d\n",i,WhatSpecies[i]);
     port_vector("Gxyz",&Gxyz[i][1],3);
-    port_double(InitN_USpin[i]); port_double(InitN_DSpin[i]);
+    port_binary64(InitN_USpin[i]); port_binary64(InitN_DSpin[i]);
   }
   for(int i=1;i<=Matomnum;i++) fprintf(port_stream,"M %d %d\n",i,M2G[i]);
   port_vector("NormK",NormK,Ngrid_NormK);
@@ -96,7 +78,7 @@ double __wrap_readfile(char *argv[]) {
   for(int spe=0;spe<SpeciesNum;spe++) {
     int np=Spe_Num_Mesh_PAO[spe],nv=Spe_Num_Mesh_VPS[spe];
     fprintf(port_stream,"SPECIES %d %s %d %d %d %d %d\n",spe,SpeName[spe],np,nv,Spe_MaxL_Basis[spe],Spe_Num_RVPS[spe],Spe_Total_CNO[spe]);
-    port_double(Spe_Atom_Cut1[spe]); port_double(Spe_Core_Charge[spe]);
+    port_binary64(Spe_Atom_Cut1[spe]); port_binary64(Spe_Core_Charge[spe]);
     port_vector("PAO.R",Spe_PAO_RV[spe],np);
     port_vector("PAO.X",Spe_PAO_XV[spe],np);
     port_vector("PAO.rho",Spe_Atomic_Den[spe],np);
@@ -114,7 +96,7 @@ double __wrap_readfile(char *argv[]) {
     /* This goal is spin off; observe the actual scalar projector component. */
     for(int L=1;L<=Spe_Num_RVPS[spe];L++) {
       port_integer("VPS.L",Spe_VPS_List[spe][L]);
-      port_double(Spe_VNLE[0][spe][L]);
+      port_binary64(Spe_VNLE[0][spe][L]);
       port_vector("VNL",Spe_VNL[0][spe][L],nv);
       port_vector("FT.NLP",Spe_NLRF_Bessel[0][spe][L],Ngrid_NormK);
     }
