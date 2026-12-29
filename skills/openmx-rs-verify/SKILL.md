@@ -39,15 +39,16 @@ snapshots and logs outside the checkout.
 With the same upstream root and output parent, use
 
 ```sh
-python3 -IB tools/regression.py inputtools "$OUTPUT_PARENT/readers" --kspin
+python3 -IB tools/regression.py inputtools "$OUTPUT_PARENT/readers" --kspin --program
 ```
 
 The existing kSpin test driver exercises parsing, default values, malformed
 inputs, block boundaries, nesting and error handling. It compares the full
 observation stream byte for byte across both C originals, the shared Rust
-module and the plain and SIGMAEK kSpin libraries. Omit `--kspin` to check
-only the isolated reader without Cargo or MPI. This check does not cover
-the main program's file wrappers or the kSpin numerical routines.
+module, both kSpin configurations and the main program library. The
+`--program` option exercises the file wrappers in `runtime/source/native.rs`.
+Use either option separately or omit both for an isolated reader check
+without Cargo or MPI. The driver does not exercise the numerical routines.
 
 ## Run and inspect a pair
 

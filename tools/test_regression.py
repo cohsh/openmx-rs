@@ -112,24 +112,26 @@ class Regression(unittest.TestCase):
         self.assertIn('source_public', commands[2])
         self.assertIn('--test-threads=1', commands[2])
 
-    def test_reader_probe_checks_originals_and_both_kspin_libraries(self):
+    def test_reader_probe_checks_program_and_kspin_libraries_against_originals(self):
         results = []
         builds = []
 
         def simulate(args, **options):
             if args[0] == 'cargo':
                 builds.append(args[args.index('--manifest-path') + 1].relative_to(regression.PACKAGE))
+                self.assertEqual('program' in args, builds[-1].parent.name == 'source')
             elif len(args) == 1:
                 results.append(options['cwd'].name)
                 options['stdout'].write(READER)
 
         with patch.object(regression, 'upstream_bytes') as checked, patch.object(subprocess, 'run', side_effect=simulate):
-            regression.inputtools(self.output, 'gcc', kspin=True)
+            regression.inputtools(self.output, 'gcc', kspin=True, program=True)
         self.assertEqual([call.args[1] for call in checked.call_args_list],
                          ['source/Inputtools.c', 'source/Inputtools_kSpin.c'])
-        self.assertEqual([str(p) for p in builds], ['runtime/kSpin/Cargo.toml', 'runtime/kSpin/SIGMAEK/Cargo.toml'])
+        self.assertEqual([str(p) for p in builds], ['runtime/kSpin/Cargo.toml', 'runtime/kSpin/SIGMAEK/Cargo.toml',
+                                                   'runtime/source/Cargo.toml'])
         self.assertEqual(results, ['Inputtools', 'Inputtools_kSpin', 'reader', 'libopenmx_kspin',
-                                   'libopenmx_kspin_sigmaek'])
+                                   'libopenmx_kspin_sigmaek', 'libopenmx_source'])
 
     def test_reader_probe_rejects_different_or_incomplete_observations(self):
         def simulate(args, **options):

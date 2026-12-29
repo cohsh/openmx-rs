@@ -38,7 +38,7 @@ def tool_checks():
         execute([*python, '-m', 'unittest', 'discover', '-s', directory, '-p', 'test_*.py'], cwd=PACKAGE)
 
 
-def inputtools(output, cc, kspin=False):
+def inputtools(output, cc, kspin=False, program=False):
     """Exercise the shared reader against each pinned original with the existing kSpin driver."""
     original = reference()
     names = ('source/Inputtools.c', 'source/Inputtools_kSpin.c')
@@ -60,22 +60,26 @@ def inputtools(output, cc, kspin=False):
     execute(['rustc', '--edition=2021', '--crate-type=staticlib', '-C', 'linker=gcc', module,
              '-o', library], env=env, cwd=folder)
     candidates = [*(original / name for name in names), library]
+    packages = []
     if kspin:
-        target = folder / 'target'
-        for manifest, name in [('Cargo.toml', 'openmx_kspin'), ('SIGMAEK/Cargo.toml', 'openmx_kspin_sigmaek')]:
-            cargo('rustc', '--manifest-path', PACKAGE / 'runtime/kSpin' / manifest, '--target-dir', target,
-                  '--lib', '--crate-type', 'staticlib', env=env)
-            candidates.append(target / 'debug' / f'lib{name}.a')
+        packages.extend([('kSpin', 'openmx_kspin', ()), ('kSpin/SIGMAEK', 'openmx_kspin_sigmaek', ())])
+    if program:
+        packages.append(('source', 'openmx_source', ('--features', 'program')))
+    target = folder / 'target'
+    for directory, name, features in packages:
+        cargo('rustc', '--manifest-path', PACKAGE / 'runtime' / directory / 'Cargo.toml', '--target-dir', target,
+              '--lib', '--crate-type', 'staticlib', *features, env=env)
+        candidates.append(target / 'debug' / f'lib{name}.a')
     results = {}
     for source in candidates:
         work = folder / source.stem
         work.mkdir(mode=0o700)
-        program = work / 'probe'
-        execute([*compiler, driver, source, '-Wl,--gc-sections', '-lm', '-ldl', '-lpthread', '-o', program],
+        probe = work / 'probe'
+        execute([*compiler, driver, source, '-Wl,--gc-sections', '-lm', '-ldl', '-lpthread', '-o', probe],
                 env=env, cwd=work)
         observation = work / 'observations.txt'
         with observation.open('xb') as log:
-            execute([program], env=env, cwd=work, stdout=log, stderr=subprocess.STDOUT)
+            execute([probe], env=env, cwd=work, stdout=log, stderr=subprocess.STDOUT)
         data = observation.read_bytes()
         # Count driver records only. Both implementations also print diagnostic messages.
         counts = [sum(row.startswith(prefix) for row in data.splitlines())
@@ -223,6 +227,7 @@ def main():
     reader.add_argument('output', type=Path)
     reader.add_argument('--cc', default='gcc')
     reader.add_argument('--kspin', action='store_true', help='also test both kSpin library configurations')
+    reader.add_argument('--program', action='store_true', help='also test the program library and its file wrappers')
     compile_pair = commands.add_parser('build', help='build an observed pair outside the source trees')
     compile_pair.set_defaults(action=build)
     compile_pair.add_argument('output', type=Path)
