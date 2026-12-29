@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenMX Rust Port Planning"
+  short_description: "Trace an upstream unit and its Rust dependencies"
+  default_prompt: "Use $openmx-rs-plan to select the next porting task on the SCF path."
