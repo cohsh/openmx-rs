@@ -16,11 +16,15 @@ def values(name, indices):
     return ''.join(f'F {name} {i} {ONE}\n' for i in indices)
 
 
-# Two atoms with one orbital each and only the on-site density blocks.
+def density(first_index):
+    """Two atoms with one orbital each and only the on-site density blocks."""
+    return ('ATOM 1 1 1 0\nNEIGHBOR 0 1 1\n' + values('density', [first_index])
+            + 'ATOM 2 2 1 0\nNEIGHBOR 0 2 1\n' + values('density', [first_index + 1]))
+
+
 STATE = (values('energy', [0]) + values('residual', [0, 1]) + values('eigenvalue', [0])
          + 'SHAPE 2 2 2\n' + values('eigenvalue', [1, 2]) + values('charge', [2, 3, 4, 5, 0, 1, 6])
-         + 'ATOM 1 1 1 0\nNEIGHBOR 0 1 1\n' + values('density', [0])
-         + 'ATOM 2 2 1 0\nNEIGHBOR 0 2 1\n' + values('density', [1]))
+         + density(0))
 STEP = ('EVENT 1 1 1 1 1\n' + STATE + 'EVENT 1 1 1 1 2\n' + STATE
         + 'EVENT 2 1 0 0 2\nCONVERGED 1\n' + STATE + values('geometry', range(9))
         + ''.join(values('geometry', [i + 9]) + values('force', [i]) for i in range(6))
@@ -41,6 +45,23 @@ class CompareSCF(unittest.TestCase):
             path.write_text(SNAPSHOT + second)
         self.assertEqual(compare(self.reference, self.candidate, 0, 0),
                          dict(md_steps=2, scf_iterations=4, values=186, max_abs_error=0))
+
+    def test_collinear_and_noncollinear_density_records(self):
+        for spin, extra_levels, tags, count in [
+                (1, [4, 5], ['SPIN 1'], 105),
+                (3, [3, 4], ['SPIN 1', 'SPIN 2', 'SPIN 3', 'IMAG 0', 'IMAG 1'], 129)]:
+            blocks = ''.join(tag + '\n' + density(i * 2) for i, tag in enumerate(tags, 1))
+            extra = values('eigenvalue', extra_levels)
+            state = STATE.replace('F charge 2', extra + 'F charge 2') + blocks
+            step = STEP.replace(STATE, state).replace('END 2 93', f'END 2 {count}')
+            stream = f'PROFILE 1 1 2 {spin} 0 2\n' + step
+            with self.subTest(spin=spin):
+                self.reference.write_text(stream)
+                self.candidate.write_text(stream)
+                self.assertEqual(compare(self.reference, self.candidate, 0, 0)['values'], count)
+                self.candidate.write_text(stream.replace(tags[-1], 'SPIN 0'))
+                with self.assertRaisesRegex(ValueError, 'records differ'):
+                    compare(self.reference, self.candidate, 0, 0)
 
     def test_first_difference_and_combined_tolerance(self):
         for name, i in [('residual', 1), ('density', 1), ('eigenvalue', 2), ('force', 5), ('energy', 16)]:

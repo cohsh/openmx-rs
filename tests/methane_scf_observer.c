@@ -66,8 +66,12 @@ void __wrap_outputfile1(int f_switch,int MD_iter,int orbitalOpt_iter,
   port_double("charge",0,up);port_double("charge",1,down);
   port_double("charge",2*atomnum+2,up+down);
   int index=0;
-  for (int spin=0;spin<=SpinP_switch;spin++) {
-    if (spin) fprintf(port_stream,"SPIN %d\n",spin);
+  /* The two imaginary components follow the four real noncollinear blocks. */
+  int channels=SpinP_switch==3 ? 6 : SpinP_switch+1;
+  for (int channel=0;channel<channels;channel++) {
+    double ****matrix=channel<4 ? DM[0][channel] : iDM[0][channel-4];
+    if (channel>=4) fprintf(port_stream,"IMAG %d\n",channel-4);
+    else if (channel) fprintf(port_stream,"SPIN %d\n",channel);
     for (int MA_AN=1;MA_AN<=Matomnum;MA_AN++) {
       int GA_AN=M2G[MA_AN],tnoA=Spe_Total_CNO[WhatSpecies[GA_AN]];
       fprintf(port_stream,"ATOM %d %d %d %d\n",MA_AN,GA_AN,tnoA,FNAN[GA_AN]);
@@ -75,25 +79,10 @@ void __wrap_outputfile1(int f_switch,int MD_iter,int orbitalOpt_iter,
         int GB_AN=natn[GA_AN][LB_AN],tnoB=Spe_Total_CNO[WhatSpecies[GB_AN]];
         fprintf(port_stream,"NEIGHBOR %d %d %d\n",LB_AN,GB_AN,tnoB);
         for (int i=0;i<tnoA;i++) for (int j=0;j<tnoB;j++)
-          port_double("density",index++,DM[0][spin][MA_AN][LB_AN][i][j]);
+          port_double("density",index++,matrix[MA_AN][LB_AN][i][j]);
       }
     }
   }
-  /* Noncollinear spin: the two imaginary density components as well. */
-  if (SpinP_switch==3)
-    for (int k=0;k<2;k++) {
-      fprintf(port_stream,"IMAG %d\n",k);
-      for (int MA_AN=1;MA_AN<=Matomnum;MA_AN++) {
-        int GA_AN=M2G[MA_AN],tnoA=Spe_Total_CNO[WhatSpecies[GA_AN]];
-        fprintf(port_stream,"ATOM %d %d %d %d\n",MA_AN,GA_AN,tnoA,FNAN[GA_AN]);
-        for (int LB_AN=0;LB_AN<=FNAN[GA_AN];LB_AN++) {
-          int GB_AN=natn[GA_AN][LB_AN],tnoB=Spe_Total_CNO[WhatSpecies[GB_AN]];
-          fprintf(port_stream,"NEIGHBOR %d %d %d\n",LB_AN,GB_AN,tnoB);
-          for (int i=0;i<tnoA;i++) for (int j=0;j<tnoB;j++)
-            port_double("density",index++,iDM[0][k][MA_AN][LB_AN][i][j]);
-        }
-      }
-    }
   if (f_switch==2) {
     if (rank==Host_ID) {
     /* This MD step's cell, coordinates, forces and stress (DFT computes Force and
