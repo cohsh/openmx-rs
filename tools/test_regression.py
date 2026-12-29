@@ -1,4 +1,5 @@
 """Exercise the comparison workflow without external compilers or OpenMX binaries."""
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -111,6 +112,85 @@ class Regression(unittest.TestCase):
         self.assertIn('Port_link', commands[1])
         self.assertIn('source_public', commands[2])
         self.assertIn('--test-threads=1', commands[2])
+
+    def complex_fixture(self, helpers=('Port_cneg',)):
+        self.enterContext(patch.object(regression, 'require_step'))
+        self.enterContext(patch.dict(os.environ, CLANG_PATH=str(self.root / 'clang')))
+        return self.enterContext(patch('complex_lowering.lower', return_value=(b'lowered', dict(helpers=helpers))))
+
+    def test_complex_probe_requires_absolute_clang(self):
+        with patch.object(regression, 'require_step'), patch.dict(os.environ, CLANG_PATH='clang'):
+            with self.assertRaisesRegex(SystemExit, 'CLANG_PATH'):
+                regression.complex_check(self.output)
+        self.assertFalse(self.output.exists())
+
+    def test_complex_probe_rejects_unlowered_expressions_before_compiling(self):
+        lower = self.complex_fixture()
+        residual = dict(inner=[dict(loc=dict(offset=1), kind='DeclRefExpr', type=dict(qualType='_Complex double'))])
+        trees = [subprocess.CompletedProcess([], 0, json.dumps(tree).encode(), b'')
+                 for tree in [dict(inner=[]), residual]]
+        with patch.object(subprocess, 'run', side_effect=trees) as clang:
+            with self.assertRaisesRegex(ValueError, 'Unlowered complex expressions'):
+                regression.complex_check(self.output)
+        self.assertEqual(lower.call_count, 1)
+        for call in clang.call_args_list:
+            self.assertEqual(call.args[0][0], os.environ['CLANG_PATH'])
+            self.assertIn('-ast-dump=json', call.args[0])
+        self.assertEqual(clang.call_args_list[-1].args[0][-1].read_bytes(), b'lowered')
+
+    def test_complex_probe_rejects_an_unused_library(self):
+        self.complex_fixture(helpers=())
+        with patch('port_input.Frontend.syntax', return_value={}):
+            with self.assertRaisesRegex(ValueError, 'did not exercise'):
+                regression.complex_check(self.output)
+
+    def test_complex_probe_requires_a_complete_success_record(self):
+        self.complex_fixture()
+        self.enterContext(patch('port_input.Frontend.syntax', return_value={}))
+        self.enterContext(patch.object(regression, 'execute'))
+        record = self.root / 'observations.txt'
+        self.enterContext(patch.object(regression, 'run_probe', return_value=record))
+        valid = b'CASES 13 FORMS 2 REALS 1 MISMATCHES 0\n'
+        for index, data in enumerate([b'', valid[:-1], valid.replace(b'13', b'0'), valid.replace(b'0', b'1'),
+                                      valid + valid]):
+            with self.subTest(data=data):
+                record.write_bytes(data)
+                with self.assertRaisesRegex(ValueError, 'observations.txt'):
+                    regression.complex_check(self.output.with_name(f'invalid-{index}'))
+        record.write_bytes(valid)
+        with patch('sys.stdout', new_callable=StringIO) as out:
+            regression.complex_check(self.output)
+        self.assertEqual(out.getvalue().encode(), valid)
+
+    def test_complex_probe_compiles_both_forms_and_preserves_driver_failure(self):
+        self.complex_fixture()
+        commands = []
+
+        def simulate(args, **options):
+            commands.append(args)
+            self.assertTrue(options['check'])
+            if len(args) == 1:
+                options['stdout'].write(b'MISMATCH\n')
+                raise subprocess.CalledProcessError(1, args)
+
+        errors = self.enterContext(patch('sys.stderr', new_callable=StringIO))
+        with patch('port_input.Frontend.syntax', return_value={}), patch.object(
+                subprocess, 'run', side_effect=simulate):
+            with self.assertRaises(subprocess.CalledProcessError):
+                regression.complex_check(self.output)
+        original, lowered, rust, link, _ = commands
+        self.assertIn(regression.PACKAGE / 'tests/complex_lowering_fixture.c', original)
+        self.assertIn(self.output / 'lowered.c', lowered)
+        for command, name in [(original, 'C99'), (lowered, 'lowered')]:
+            self.assertEqual(command[:4], ['gcc', '-std=gnu11', '-O2', '-ffp-contract=off'])
+            self.assertIn(f'-Dport_complex_forms=port_complex_forms_{name}', command)
+        self.assertIn('-O', rust)
+        self.assertIn(regression.PACKAGE / 'runtime/source/port_complex.rs', rust)
+        self.assertIn(regression.PACKAGE / 'tests/complex_lowering_driver.c', link)
+        for command in (original, lowered, rust):
+            self.assertIn(command[-1], link)
+        self.assertEqual((self.output / 'observations.txt').read_bytes(), b'MISMATCH\n')
+        self.assertIn(str(self.output / 'observations.txt'), errors.getvalue())
 
     def test_reader_probe_checks_program_and_kspin_libraries_against_originals(self):
         results = []

@@ -13,8 +13,8 @@ TOOLS = Path(__file__).resolve().parent
 sys.path[:0] = [str(TOOLS), str(TOOLS / 'source_graph')]
 from command_archive import file_sha, require_assertions, sha
 from compare_scf import check_tolerances, compare, finite_double, tolerance_options
-from site_environment import (PACKAGE, cargo, fresh_directory, input_index, reference, single_worker_environment,
-                              upstream_bytes, verify_sources)
+from site_environment import (PACKAGE, cargo, fresh_directory, input_index, reference, require_step, setting,
+                              single_worker_environment, upstream_bytes, verify_sources)
 
 OBSERVERS = {'input': 'readfile', 'scf': 'outputfile1'}
 
@@ -38,6 +38,66 @@ def tool_checks():
         execute([*python, '-m', 'unittest', 'discover', '-s', directory, '-p', 'test_*.py'], cwd=PACKAGE)
 
 
+def static_library(module, library, env, *flags):
+    execute(['rustc', '--edition=2021', '--crate-type=staticlib', '-C', 'linker=gcc', *flags, module,
+             '-o', library], env=env, cwd=library.parent)
+
+
+def run_probe(compiler, inputs, folder, env):
+    """Link a C driver against the selected objects and keep its diagnostics even on failure."""
+    probe = folder / 'probe'
+    execute([*compiler, *inputs, '-Wl,--gc-sections', '-lm', '-ldl', '-lpthread', '-o', probe],
+            env=env, cwd=folder)
+    observation = folder / 'observations.txt'
+    try:
+        with observation.open('xb') as log:
+            execute([probe], env=env, cwd=folder, stdout=log, stderr=subprocess.STDOUT)
+    except subprocess.CalledProcessError:
+        print(f'See {observation} for probe diagnostics', file=sys.stderr)
+        raise
+    return observation
+
+
+def complex_check(output):
+    """Compare GCC's C99 expressions to their lowered forms calling the Rust helpers."""
+    require_step()
+    clang = setting('CLANG_PATH')
+    import complex_lowering
+    from port_input import Frontend
+
+    folder = fresh_directory(output)
+    env = single_worker_environment(folder)
+    env['CLANG_PATH'] = str(clang)
+    frontend = Frontend(folder, env)
+    fixture = PACKAGE / 'tests/complex_lowering_fixture.c'
+    lowered = folder / 'lowered.c'
+    flags = ['-std=gnu11']
+    try:
+        copy, report = frontend.lower_complex(fixture, flags, fixture.read_bytes(), folder)
+        if not report['helpers']:
+            raise ValueError('The complex fixture did not exercise any Rust helpers')
+        lowered.write_bytes(copy)
+        frontend.syntax(lowered, flags, lowered=True)
+    except (RuntimeError, complex_lowering.Unsupported) as error:
+        raise ValueError(str(error)) from error
+
+    compiler = ['gcc', *flags, '-O2', '-ffp-contract=off']
+    objects = []
+    for name, source in [('C99', fixture), ('lowered', lowered)]:
+        obj = folder / f'{name}.o'
+        execute([*compiler, f'-Dport_complex_forms=port_complex_forms_{name}', '-c', source, '-o', obj],
+                env=env, cwd=folder)
+        objects.append(obj)
+    library = folder / 'port_complex.a'
+    static_library(PACKAGE / 'runtime/source/port_complex.rs', library, env, '-O')
+    driver = PACKAGE / 'tests/complex_lowering_driver.c'
+    observation = run_probe(compiler, [driver, *objects, library], folder, env)
+    data = observation.read_bytes()
+    if not re.fullmatch(rb'CASES [1-9][0-9]* FORMS [1-9][0-9]* REALS [1-9][0-9]* MISMATCHES 0\n', data):
+        raise ValueError(f'Invalid complex driver result in {observation}')
+    print(data.decode('ascii'), end='')
+
+
 def inputtools(output, cc, kspin=False, program=False):
     """Exercise the shared reader against each pinned original with the existing kSpin driver."""
     original = reference()
@@ -57,8 +117,7 @@ def inputtools(output, cc, kspin=False, program=False):
     execute([*compiler, '-DPORT_INPUTTOOLS_MAIN', '-c', PACKAGE / 'tests/Port_kSpin_helpers.c',
              '-o', driver], env=env, cwd=folder)
     library = folder / 'reader.a'
-    execute(['rustc', '--edition=2021', '--crate-type=staticlib', '-C', 'linker=gcc', module,
-             '-o', library], env=env, cwd=folder)
+    static_library(module, library, env)
     candidates = [*(original / name for name in names), library]
     packages = []
     if kspin:
@@ -74,12 +133,7 @@ def inputtools(output, cc, kspin=False, program=False):
     for source in candidates:
         work = folder / source.stem
         work.mkdir(mode=0o700)
-        probe = work / 'probe'
-        execute([*compiler, driver, source, '-Wl,--gc-sections', '-lm', '-ldl', '-lpthread', '-o', probe],
-                env=env, cwd=work)
-        observation = work / 'observations.txt'
-        with observation.open('xb') as log:
-            execute([probe], env=env, cwd=work, stdout=log, stderr=subprocess.STDOUT)
+        observation = run_probe(compiler, [driver, source], work, env)
         data = observation.read_bytes()
         # Count driver records only. Both implementations also print diagnostic messages.
         counts = [sum(row.startswith(prefix) for row in data.splitlines())
@@ -224,6 +278,9 @@ def main():
     commands.add_parser('check', help='run the focused Cargo checks').set_defaults(action=checks)
     commands.add_parser('check-tools', help='validate the porting tools and source inventory').set_defaults(
         action=tool_checks)
+    complex_probe = commands.add_parser('complex', help='compare C99 complex expressions and their Rust helpers')
+    complex_probe.set_defaults(action=complex_check)
+    complex_probe.add_argument('output', type=Path)
     reader = commands.add_parser('inputtools', help='compare the shared input reader to both C originals')
     reader.set_defaults(action=inputtools)
     reader.add_argument('output', type=Path)

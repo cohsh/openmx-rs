@@ -41,6 +41,33 @@ WITHOUT_RESULT = {'diff_geo': DIFF_GEO_FALLTHROUGH,
                   **dict.fromkeys(ABC_COL[2:], ('rval', 'rval_gg'))}
 
 
+class Frontend:
+    """Run the translator and its C fixtures with the same Clang AST and lowering rules."""
+
+    def __init__(self, out, env):
+        self.out, self.env = out, env
+
+    def execute(self, *command):
+        result = subprocess.run(command, cwd=self.out, env=self.env, stdin=subprocess.DEVNULL, capture_output=True)
+        if result.returncode:
+            raise RuntimeError(f'{Path(command[0]).name} failed: {result.stderr[-2000:]!r}')
+        return result.stdout.decode(), result.stderr.decode()
+
+    def syntax(self, path, flags, *, lowered=False):
+        stdout, _ = self.execute(self.env['CLANG_PATH'], *flags, '-fsyntax-only', '-Xclang', '-ast-dump=json', path)
+        tree = json.loads(stdout)
+        if lowered:
+            residual = complex_lowering.residual(tree)
+            if residual:
+                raise ValueError(f'Unlowered complex expressions: {residual[:20]}')
+        return tree
+
+    def lower_complex(self, source, flags, data, folder):
+        copy, report = complex_lowering.lower(self.syntax(source, flags), data)
+        (folder / 'complex-lowering.json').write_text(json.dumps(report, indent=1) + '\n')
+        return copy, report
+
+
 def main():
     args = arguments(
         __doc__,
@@ -64,16 +91,8 @@ def main():
     if not (fftw / 'include/fftw3.h').is_file():
         raise ValueError('expected include/fftw3.h in OPENMX_FFTW')
 
-    def execute(*command):
-        result = subprocess.run(command, cwd=out, env=env, stdin=subprocess.DEVNULL, capture_output=True)
-        if result.returncode:
-            raise RuntimeError(f'{Path(command[0]).name} failed: {result.stderr[-2000:]!r}')
-        return result.stdout.decode(), result.stderr.decode()
-
-    def syntax(path, flags):
-        """Clang's syntax tree of a C file."""
-        stdout, _ = execute(env['CLANG_PATH'], *flags, '-fsyntax-only', '-Xclang', '-ast-dump=json', path)
-        return json.loads(stdout)
+    frontend = Frontend(out, env)
+    execute = frontend.execute
 
     def inventory(path):
         """What the binding parser finds in a Rust file."""
@@ -178,7 +197,7 @@ def main():
                     # into the shared variable (omp_reduction.py); the serial
                     # translation copy keeps that association.
                     assert name not in COMPLEX_ARITHMETIC
-                    copy, reductions = omp_reduction.lower(syntax(source, unit_flags), data)
+                    copy, reductions = omp_reduction.lower(frontend.syntax(source, unit_flags), data)
                     translate(copy)
                     (folder / 'omp-reduction.json').write_text(json.dumps(reductions, indent=1) + '\n')
                     row['openmp_reduction_lowering'] = dict(reductions=reductions['reductions'],
@@ -187,9 +206,8 @@ def main():
                     # C99 complex arithmetic becomes calls with the original
                     # build's rules (complex_lowering.py) in a translation copy;
                     # the fixed reference is never edited.
-                    copy, lowering = complex_lowering.lower(syntax(source, unit_flags), data)
+                    copy, lowering = frontend.lower_complex(source, unit_flags, data, folder)
                     translate(copy)
-                    (folder / 'complex-lowering.json').write_text(json.dumps(lowering, indent=1) + '\n')
                     row['language_lowering'] = dict(C99_complex_storage='dcomplex (two binary64 fields)',
                         complex_arithmetic='runtime/source/port_complex.rs helpers with the GCC C99 rules',
                         expressions=len(lowering['expressions']), helpers=lowering['helpers'],
@@ -221,9 +239,7 @@ def main():
                         component_projections='dcomplex.r/i' if name == 'OutData' else None,
                         type_replacements=data.count(b'double complex'),
                         translation_copy_sha256=sha(active_data), C_layout_static_asserts=True)
-                tree = syntax(translation_source, unit_flags)
-                if name in COMPLEX_ARITHMETIC:
-                    assert not complex_lowering.residual(tree), complex_lowering.residual(tree)[:20]
+                tree = frontend.syntax(translation_source, unit_flags, lowered=name in COMPLEX_ARITHMETIC)
                 original = original_inventory(tree, translation_source)
                 nodes = {n['id']: n for n in walk(tree) if n.get('id')}
                 functions = []
