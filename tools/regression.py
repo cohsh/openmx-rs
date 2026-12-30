@@ -865,6 +865,7 @@ def main(argv=None):
     from trap_probes import trap_probes
     trap = commands.add_parser('trap-probes', help='compare the two transport converters with the CPU scripts')
     trap.add_argument('output', type=Path)
+    trap.add_argument('--workers', type=int, default=1, help='independent conversions to run at once in an allocation')
     trap.set_defaults(action=trap_probes)
     from gcov_report import coverage
     measured = commands.add_parser('coverage', help='measure C execution for previously compared batches')

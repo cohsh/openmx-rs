@@ -1,10 +1,12 @@
 """Compare the two BoltzTraP converters with the CPU distribution's Bash scripts."""
 import os
 from itertools import product
+import json
 import re
 import subprocess
 
 import regression
+from source_text import replaced, substituted
 from update_progress import read_inventory
 
 
@@ -105,7 +107,34 @@ class EnergyRace(ValueError):
     """The original converter left two inputs for its single energy file."""
 
 
-def observe(folder, command, source, second, spin, points, atoms):
+# The shell announces the source line of each command on a descriptor apart from the compared streams.
+PS4 = '+ port-xtrace ${BASH_SOURCE} ${LINENO} '
+
+
+def command_lines(text):
+    """Number the commands of a script made of one-line commands and plain `if` and `for` blocks."""
+    lines = set()
+    for number, row in enumerate(text.split(b'\n'), 1):
+        row = row.strip()
+        if not row or row.startswith(b'#') or re.fullmatch(rb'(?:then|else|fi|do|done[ \t]*&?)[ \t]*(?:#.*)?', row):
+            continue
+        # A traced line number identifies a command only if the whole command is on that line.
+        if (row.endswith(b'\\') or b'<<' in row or row.count(b'(') != row.count(b')')
+                or any(row.count(quote) % 2 for quote in (b"'", b'"', b'`'))
+                or re.match(rb'(?:elif|while|until|case|esac|select|function|time|coproc)(?![\w=])'
+                            rb'|[{}()!]|\[\[|\w+[ \t]*\(\)', row)):
+            raise ValueError(f'Unsupported shell construct at line {number}')
+        lines.add(number)
+    return lines
+
+
+def traced_lines(data, script):
+    """Collect the script lines announced by the shell. Concurrent workers may interleave long records."""
+    path = os.fsencode(script)
+    return {int(line) for source, line in re.findall(rb'port-xtrace (\S+) ([0-9]+) ', data) if source == path}
+
+
+def observe(folder, command, source, second, spin, points, atoms, trace=None):
     """Run a checked script or its Rust executable in its own fresh directory."""
     work = regression.fresh_directory(folder)
     # The original uses unquoted paths, wildcard copies and recursive removal.
@@ -113,10 +142,14 @@ def observe(folder, command, source, second, spin, points, atoms):
     if not re.fullmatch(r'/[A-Za-z0-9_./-]+', str(work)):
         raise ValueError('Use a simple absolute directory for the Bash converters')
     env = dict(PATH='/usr/bin:/bin', LC_ALL='C', HOME=str(work), TMPDIR=str(work))
+    options = {}
+    if trace is not None:
+        env.update(BASH_XTRACEFD=str(trace), PS4=PS4)
+        options['pass_fds'] = [trace]
     (work / 'sample.out').write_bytes(source)
     reject = spin == 'invalid'
     result = subprocess.run(command, cwd=work, env=env, input=b'invalid\n' if reject else b'sample.out\n',
-                            capture_output=True)
+                            capture_output=True, **options)
     for label, data in [('stdout', result.stdout), ('stderr', result.stderr)]:
         (folder.parent / f'{folder.name}.{label}').write_bytes(data)
     if result.returncode != int(reject):
@@ -153,48 +186,111 @@ source "$0"
 '''
 
 
+def original(folder, script, args, trace=False):
+    """Run the reviewed script. If its known race leaves two inputs, replay it with the touch finished first."""
+    labels = ('traced', 'traced-touch-first') if trace else ('upstream', 'touch-first')
+    shell = [*BASH, '-x'] if trace else BASH
+
+    def attempt(label, *command):
+        if not trace:
+            return observe(folder / label, [*shell, *command], *args), None
+        record = folder / f'{label}.xtrace'
+        with record.open('xb') as stream:
+            result = observe(folder / label, [*shell, *command], *args, trace=stream.fileno())
+        lines = traced_lines(record.read_bytes(), script)
+        if not lines:
+            raise ValueError(f'Missing shell trace in {folder}')
+        return result, lines
+
+    try:
+        return *attempt(labels[0], script), None
+    except EnergyRace as error:
+        gate = folder / 'touch-finished'
+        os.mkfifo(gate, 0o600)
+        try:
+            return *attempt(labels[1], '-c', TOUCH_FIRST, script, gate), str(error)
+        finally:
+            gate.unlink()
+
+
 def compare_case(row, folder, script, binary, source, spin, points, atoms):
     """Keep a failed original schedule distinct from a usable transport conversion."""
     second = script.name == 'MX_TRAP2.sh'
     args = source, second, spin, points, atoms
-    try:
-        upstream = observe(folder / 'upstream', [*BASH, script], *args)
-    except EnergyRace as error:
-        row['original_race'] = str(error)
-        gate = folder / 'touch-finished'
-        os.mkfifo(gate, 0o600)
-        try:
-            upstream = observe(folder / 'touch-first', [*BASH, '-c', TOUCH_FIRST, script, gate], *args)
-        finally:
-            gate.unlink()
+    upstream, _, race = original(folder, script, args)
+    if race:
+        row['original_race'] = race
     candidate = observe(folder / 'rust', [binary], *args)
-    for name, original, rust in zip(('files', 'messages', 'workers', 'diagnostics'), upstream, candidate, strict=True):
-        if original != rust:
+    for name, expected, rust in zip(('files', 'messages', 'workers', 'diagnostics'), upstream, candidate, strict=True):
+        if expected != rust:
             raise ValueError(f'Different converter {name} in {folder}')
     row.update(products=upstream[0], worker_records=len(upstream[2]))
+    # Only a traced replay that reproduces the compared run can report executed lines.
+    replay, lines, _ = original(folder, script, args, trace=True)
+    if replay != upstream:
+        raise ValueError(f'Traced replay differs from the original run in {folder}')
+    row['lines'] = sorted(lines)
+
+
+def coverage(folder, scripts):
+    """Describe which commands the matched cases executed. No outcome changes SOURCES.tsv."""
+    from port2rust_pin import core
+
+    rows = [json.loads(line) for line in (folder / 'results.jsonl').read_bytes().splitlines()]
+    report = {}
+    for script in scripts:
+        required = command_lines((folder / script).read_bytes())
+        result = core.execution_coverage(required, [(row['case'], 'error' not in row, row.get('lines', ()))
+                                                    for row in rows if row['script'] == script])
+        report[script] = dict(total=len(required), hit=len(result['covered']), complete=result['complete'],
+                              missing=sorted(required - result['covered']), failed=sorted(result['failed']),
+                              failed_only=sorted(result['failed_only']), unexpected=sorted(result['unexpected']))
+        print(f"{script}: {report[script]['hit']} of {len(required)} command lines traced")
+    (folder / 'coverage.json').write_text(json.dumps(report, sort_keys=True) + '\n')
 
 
 def examples(folder):
-    """Use the three shipped band outputs and short variants for optional script paths."""
+    """Use the three shipped band outputs and variants that reach the optional paths of each spin branch."""
     cases = {name: ((folder / (name + '.out')).read_bytes(), spin, points, atoms)
              for name, (_, spin, points, atoms) in EXAMPLES.items()}
+
+    def default_temperature(data):
+        return substituted(rb'^scf\.ElectronicTemperature.*\n', b'', data)
+
+    def named_vectors(data):
+        """Append the lattice as `a1 =` rows and comment out the temperature."""
+        rows = data.split(b'<Atoms.UnitVectors', 1)[1].splitlines()[1:4]
+        lattice = b''.join(b'a%d = %s\n' % (i, row) for i, row in enumerate(rows, 1))
+        return replaced(data, b'scf.ElectronicTemperature', b'# scf.ElectronicTemperature') + lattice
+
+    def other_unit(data):
+        """Exchange the unit of the lattice vectors and leave the temperature to the default."""
+        units = {b'Ang': b'AU', b'AU': b'Ang'}
+        return default_temperature(substituted(rb'^(Atoms\.UnitVectors\.Unit[ \t]+)(Ang|AU)\b',
+                                               lambda m: m[1] + units[m[2]], data))
+
     # Retain the first 18 points to exercise the odd last index of the NC branch.
     data, spin, _, atoms = cases['GaAs']
     short = data.split(b'   kloop=18\n', 1)[0]
-    vectors = short.split(b'<Atoms.UnitVectors', 1)[1].splitlines()[1:4]
-    lattice = b''.join(b'a%d = %s\n' % (i, row) for i, row in enumerate(vectors, 1))
-    cases['odd'] = short.replace(b'scf.ElectronicTemperature', b'# scf.ElectronicTemperature') + lattice, spin, 9, atoms
+    cases['odd'] = named_vectors(short), spin, 9, atoms
+    cases['odd-unit'] = other_unit(short), spin, 9, atoms
+    for name in ('Crys-MnO', 'Graphite4'):
+        data, spin, points, atoms = cases[name]
+        cases[name + '-vectors'] = named_vectors(data), spin, points, atoms
+        cases[name + '-unit'] = other_unit(data), spin, points, atoms
     data, spin, points, atoms = cases['Graphite4']
-    cases['default'] = re.sub(rb'(?m)^scf\.ElectronicTemperature.*\n', b'', data), spin, points, atoms
+    cases['default'] = default_temperature(data), spin, points, atoms
     cases['reject'] = data, 'invalid', 0, 0
     return cases
 
 
-def trap_probes(output):
+def trap_probes(output, workers=1):
     """Build both converters with a shared Cargo target and compare their complete file sets."""
     from port2rust_pin import PIN
 
     regression.require_step()
+    if workers < 1:
+        raise ValueError('Expected a positive worker count')
     folder = regression.fresh_directory(output)
     scripts = checked_inputs(folder)
     inputs = examples(folder)
@@ -209,9 +305,12 @@ def trap_probes(output):
     def check(row, item):
         script, case = item
         binary = binaries[script]
-        directory = regression.fresh_directory(folder / str(row['case']))
         row.update(script=script, script_sha256=scripts[script], binary_sha256=regression.file_sha(binary),
                    example=case, input_sha256=regression.sha(inputs[case][0]), port2rust_sha256=PIN)
+        directory = regression.fresh_directory(folder / str(row['case']))
         compare_case(row, directory, folder / script, binary, *inputs[case])
 
-    regression.batch_results(folder, enumerate(product(scripts, inputs), 1), check)
+    try:
+        regression.batch_results(folder, enumerate(product(scripts, inputs), 1), check, workers=workers)
+    finally:
+        coverage(folder, scripts)
