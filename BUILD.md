@@ -58,6 +58,20 @@ Both programs completed one step and converged in 13 SCF iterations with `scf.cr
 
 At `da15f2b` with Port2Rust 0.3.0, the same methane case again gave 13 iterations and zero maximum absolute difference across 1,312 values. Both snapshots matched between OpenMX and Rust. The input reader also produced identical observations across the two C originals and the four Rust configurations in the [reader check](skills/openmx-rs-verify/SKILL.md#check-the-shared-input-reader).
 
+### Five CPU cases
+
+At `4003ed2`, the [CPU suite](skills/openmx-rs-verify/SKILL.md#compare-five-cpu-cases) used Port2Rust 0.3.2 and the unoptimized single-rank, single-thread configuration above. The run reused the verified OpenMX executable and observations and built and ran the Rust executable again. Both the absolute and relative tolerances were `1e-10`. All five input and SCF snapshot pairs matched byte for byte.
+
+| Input | Calculation | SCF iterations | Observed values | Maximum absolute difference |
+| --- | --- | ---: | ---: | ---: |
+| Methane | Cluster | 13 | 1,312 | 0 |
+| Diamond | Band, 7 × 7 × 7 grid | 12 | 540,653 | 0 |
+| Methane with DFT-D3 | ZERO damping | 13 | 1,312 | 0 |
+| Methane with DFT-D3 | BJ damping | 13 | 1,312 | 0 |
+| Methyl radical | Spin-polarized cluster | 16 | 2,219 | 0 |
+
+For diamond, a separate byte comparison also matched the band energies, both density-of-states files and all three Fermi-surface files. The SCF observer does not record individual band eigenvalues. These results apply to the inputs above and do not establish whole-unit coverage of either solver.
+
 ### DFT-D3 initialization
 
 The [source comparison](skills/openmx-rs-verify/SKILL.md#check-common-functions-and-dft-d3-tables) on 2026-12-30 used the patched CPU release on x86-64 with GCC 8.5.0, Rust 1.98.1, optimization level 0 and one Open MPI rank. Both functions in `DFTD3vdW_init.c` matched their Rust counterparts in name, argument names and order. The C and Rust observation streams matched byte for byte.
