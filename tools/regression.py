@@ -337,6 +337,8 @@ def check_cases(inputs, atol, rtol, steps, workers):
 
 def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upstream=None):
     """Run trusted inputs that use ../DFT_DATA19 and write into their current directory."""
+    from port2rust_pin import PIN
+
     check_cases(inputs, atol, rtol, steps, workers)
     if workers > 1:
         require_step()
@@ -360,7 +362,8 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
         checked_record(reuse_upstream, 'configuration.json', report)
         saved_rows = [json.loads(line) for line in artifact(reuse_upstream, 'results.jsonl').read_bytes().splitlines()]
     report.update(rust=digests[1], atol=atol, rtol=rtol, case_workers=workers,
-                  comparator=file_sha(TOOLS / 'compare_scf.py'), upstream_reused=bool(reuse_upstream))
+                  comparator=file_sha(TOOLS / 'compare_scf.py'), port2rust_sha256=PIN,
+                  upstream_reused=bool(reuse_upstream))
     (folder / 'configuration.json').write_text(json.dumps(report, indent=2) + '\n')
 
     def compare_case(item):

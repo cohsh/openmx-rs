@@ -3,9 +3,11 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from compare_scf import compare
+from compare_scf import compare, finite_double
+from port2rust_pin import core
 
 
 ONE = '3ff0000000000000'
@@ -71,6 +73,35 @@ class CompareSCF(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, name):
                     compare(self.reference, self.candidate, 0.25, 0.2)
                 self.assertEqual(compare(self.reference, self.candidate, 0.25, 0.25)['max_abs_error'], 0.5)
+
+    def test_shared_rule_preserves_word_order_and_signed_zero_policy(self):
+        self.reference.write_text(SNAPSHOT.replace(ONE, '8000000000000000', 1))
+        self.candidate.write_text(SNAPSHOT.replace(ONE, '0000000000000000', 1))
+        with patch.object(core, 'compare_f64', wraps=core.compare_f64) as compare_word:
+            summary = compare(self.reference, self.candidate, 0.25, 0.125)
+        self.assertEqual(summary['max_abs_error'], 0)
+        self.assertEqual(compare_word.call_count, 93)
+        first = compare_word.call_args_list[0]
+        self.assertEqual(first.args, (1 << 63, 0))
+        rule = first.kwargs['rule']
+        self.assertEqual(rule, core.Rule('absolute_relative', atol=0.25, rtol=0.125))
+        for call in compare_word.call_args_list:
+            self.assertIs(call.kwargs['rule'], rule)
+            self.assertIs(call.kwargs['exact_zero'], False)
+
+    def test_first_bad_field_preserves_diagnostics(self):
+        largest = sys.float_info.max
+        for original, rust, reason in [
+                (ONE, '7ff0000000000000', r'non-finite energy\[0\]'),
+                ('7ff8000000000000', 'invalid', r'non-finite energy\[0\]'),
+                ('7fefffffffffffff', 'ffefffffffffffff', r'energy\[0\] differs, reference .*?, candidate -')]:
+            with self.subTest(original=original, rust=rust):
+                self.reference.write_text(SNAPSHOT.replace(ONE, original, 1))
+                self.candidate.write_text(SNAPSHOT.replace(ONE, rust, 1))
+                with self.assertRaisesRegex(ValueError, '^Line 3: ' + reason):
+                    compare(self.reference, self.candidate, largest, largest)
+        with self.assertRaisesRegex(ValueError, 'non-finite value'):
+            finite_double('7ff0000000000000\n')
 
     def test_matching_but_invalid_streams(self):
         cases = ['', PROFILE, SNAPSHOT[:-1], SNAPSHOT + STEP, SNAPSHOT + 'garbage\n',

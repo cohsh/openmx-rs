@@ -6,16 +6,27 @@ tolerances are required. This checks the observed steps, not input provenance
 or the requested MD length. Solver 12 lacks a final event in this format.
 """
 import argparse
+from functools import cache
 import json
 import math
 from pathlib import Path
 import re
-import struct
+import sys
+
+if __name__ == '__main__':
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+
+@cache
+def _core():
+    """Load the pinned comparison library only for commands that use it."""
+    from port2rust_pin import core
+    return core
 
 
 def finite_double(bits):
     """Decode the hexadecimal binary64 representation used by both observers."""
-    number, = struct.unpack('>d', bytes.fromhex(bits))
+    number = _core().decode_f64(int(bits, 16))
     if not math.isfinite(number):
         raise ValueError('non-finite value')
     return number
@@ -24,15 +35,18 @@ def finite_double(bits):
 class _Comparison:
     """Consume both streams together using one copy of the observer grammar."""
 
-    def __init__(self, reference, candidate, atol, rtol):
+    def __init__(self, reference, candidate, rule):
         self.reference, self.candidate = reference, candidate
-        self.atol, self.rtol = atol, rtol
+        self.core, self.rule = _core(), rule
         self.line = self.values = 0
         self.max_error = 0.0
 
+    def fail(self, reason):
+        raise ValueError(f'Line {self.line}: {reason}')
+
     def require(self, condition, reason):
         if not condition:
-            raise ValueError(f'Line {self.line}: {reason}')
+            self.fail(reason)
 
     def row(self, optional=False):
         self.line += 1
@@ -54,19 +68,21 @@ class _Comparison:
 
     def value(self, name, index):
         prefix = ['F', name, str(index)]
-        numbers = []
+        words = []
         for fields in self.row():
-            self.require(len(fields) == 4 and fields[:3] == prefix
-                         and re.fullmatch('[0-9a-f]{16}', fields[3]), f'expected {name}[{index}]')
-            try:
-                numbers.append(finite_double(fields[3]))
-            except ValueError as error:
-                raise ValueError(f'Line {self.line}: non-finite {name}[{index}]') from error
-        ref, actual = numbers
-        error = abs(actual - ref)
-        self.require(math.isfinite(error) and error <= self.atol + self.rtol * abs(ref),
-                     f'{name}[{index}] differs, reference {ref}, candidate {actual}')
-        self.max_error = max(error, self.max_error)
+            if len(fields) != 4 or fields[:3] != prefix or not re.fullmatch('[0-9a-f]{16}', fields[3]):
+                # An invalid reference takes precedence over a malformed candidate.
+                if words and not math.isfinite(self.core.decode_f64(words[0])):
+                    self.fail(f'non-finite {name}[{index}]')
+                self.fail(f'expected {name}[{index}]')
+            words.append(int(fields[3], 16))
+        result = self.core.compare_f64(*words, rule=self.rule, exact_zero=False)
+        if not result.passed:
+            if result.status == 'nonfinite_input':
+                self.fail(f'non-finite {name}[{index}]')
+            ref, actual = map(self.core.decode_f64, words)
+            self.fail(f'{name}[{index}] differs, reference {ref}, candidate {actual}')
+        self.max_error = max(result.error, self.max_error)
         self.values += 1
 
     def density(self, atoms, orbitals, spin):
@@ -152,18 +168,17 @@ class _Comparison:
 
 
 def check_tolerances(atol, rtol):
-    if not all(math.isfinite(x) and x >= 0 for x in (atol, rtol)):
-        raise ValueError('Tolerances must be finite and nonnegative')
+    return _core().Rule('absolute_relative', atol=atol, rtol=rtol)
 
 
 def compare(reference: Path, candidate: Path, atol: float, rtol: float, *, expected_threads=None) -> dict:
     """Return a summary or raise ValueError at the first invalid record or difference."""
-    check_tolerances(atol, rtol)
+    rule = check_tolerances(atol, rtol)
     try:
         if not reference.is_file() or not candidate.is_file() or reference.samefile(candidate):
             raise ValueError('Expected two distinct regular snapshot files')
         with reference.open(encoding='ascii') as a, candidate.open(encoding='ascii') as b:
-            return _Comparison(a, b, atol, rtol).run(expected_threads)
+            return _Comparison(a, b, rule).run(expected_threads)
     except OSError as exc:
         raise ValueError(f'Cannot read SCF snapshots: {exc}') from exc
 

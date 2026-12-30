@@ -4,8 +4,10 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from port2rust_pin import core
 from update_progress import CHART, END, START, summarize, update
 
 
@@ -61,13 +63,20 @@ class UpdateProgress(unittest.TestCase):
     def test_review_updates_all_mappings_and_counts_each_path_once(self):
         update(self.root, REVIEW, [(SHARED, 'differential_verified')])
         self.assertEqual(self.inventory.read_text(), INVENTORY.replace('partially_ported', 'differential_verified'))
-        with self.inventory.open() as stream:
+        with self.inventory.open() as stream, patch.object(core, 'tally', wraps=core.tally) as tally:
             totals, count, lines = summarize(stream)
+        tally.assert_called_once()
         self.assertEqual((count, lines), (2, 10))
-        self.assertEqual(totals['differential_verified'], [1, 3])
-        self.assertEqual(totals['ported_unverified'], [1, 7])
+        self.assertEqual(totals, dict(differential_verified=[1, 3], ported_unverified=[1, 7],
+                                      partially_ported=[0, 0], unported=[0, 0]))
         self.assertIn('30.00%', self.readme.read_text())
         update(self.root)
+
+    def test_unported_units_keep_their_weight_and_zero_total_is_invalid(self):
+        summary = update(self.root, REVIEW, [(SHARED, 'unported')])
+        self.assertIn('1 of 2 tracked units (70.00%', summary)
+        self.inventory.write_text(INVENTORY.replace('\t3\t', '\t0\t').replace('\t7\t', '\t0\t'))
+        self.assert_rejected(ValueError, REVIEW)
 
     def test_invalid_or_conflicting_reviews_leave_files_unchanged(self):
         review = (SHARED, 'ported_unverified')

@@ -5,6 +5,8 @@ description: Select the next openmx-rs porting task or trace an upstream file to
 
 # Plan an OpenMX porting task
 
+Use the [shared Port2Rust workflow](../../README.md#port2rust-development-dependency) for work selection and the project planner for source ownership and selector expansion.
+
 Run the read-only planner from the repository root with Python 3.12 or later.
 It uses the checked-in sources and needs no OpenMX installation.
 

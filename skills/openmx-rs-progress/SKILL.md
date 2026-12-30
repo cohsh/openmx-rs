@@ -5,6 +5,8 @@ description: Check OpenMX Rust source coverage, record reviewed unit statuses in
 
 # OpenMX Rust progress
 
+Use the [Port2Rust tool environment and shared guide](../../README.md#port2rust-development-dependency) with these project-specific checks.
+
 ## Inspect coverage
 
 Run from the repository root with Python 3.12 or later. For a status request, use read-only commands.

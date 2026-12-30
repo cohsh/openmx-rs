@@ -1,5 +1,7 @@
 # Build and verification
 
+Use the [pinned Port2Rust environment](README.md#port2rust-development-dependency) for the Python porting and verification tools.
+
 ## Platform
 
 Use Linux on x86-64 and a stable Rust toolchain supporting edition 2024. The main executable needs Open MPI including the Fortran 2008 bindings, FFTW3, ScaLAPACK with BLACS, LAPACK, BLAS, the GNU Fortran and OpenMP runtimes, and libm. Install compatible development packages for the same MPI implementation. A separate Python embedding target requires the Python 3.12 development library.

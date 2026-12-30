@@ -17,9 +17,7 @@ summary.json one row for every file.
 The exit code is 0 when every file is the one of the checkout. With --write the files that differ are copied into the
 checkout instead: this is how a changed connector or restoration changes the product. Then run it again without --write.
 """
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from threading import Lock
 import argparse
 import difflib
 import json
@@ -242,22 +240,12 @@ class Run:
         self.tool(target.frontend_log(key, self.output), 'port_input.py', '--output', folder,
                   *target.frontend_options(key), Path(target.units[key][0]).stem)
 
-    def generate_and_connect(self, pool, selected, work):
-        """Run each connector in the worker that finishes its last frontend request."""
-        # Count both kSpin variants even when they supply the same Rust file.
-        remaining = {target: len(target.units) for target in selected}
-        lock = Lock()
+    def generate_and_connect(self, workers, selected, work):
+        """Keep both kSpin variants as requests and compare targets in plan order."""
+        from port2rust_pin import core
 
-        def process(request):
-            target, key = request
-            self.generate(target, key)
-            with lock:
-                remaining[target] -= 1
-                if remaining[target]:
-                    return None
-            return target, self.connect(target)
-
-        results = dict(pair for pair in pool.map(process, work) if pair is not None)
+        requests = {target: list(target.units) for target in selected}
+        results = core.connect_ready(requests, work, self.generate, self.connect, workers=workers)
         return [results[target] for target in selected]
 
     def connect(self, target):
@@ -356,6 +344,8 @@ def main():
         return
     if args.output is None or not args.names:
         parser.error('specify OUTPUT and at least one group or unit')
+    from port2rust_pin import PIN
+
     step, selected = require_generation(), chosen(args.names)
     if args.workers is None:
         args.workers = int(os.environ.get('SLURM_CPUS_PER_TASK', len(os.sched_getaffinity(0))))
@@ -370,8 +360,7 @@ def main():
     size = lambda target, key: (run.reference / source_of(target.units[key])).stat().st_size
     work.sort(key=lambda item: -size(*item))
     print(len(work), 'units to generate,', args.workers, 'at a time', flush=True)
-    with ThreadPoolExecutor(args.workers) as pool:
-        results = run.generate_and_connect(pool, selected, work)
+    results = run.generate_and_connect(args.workers, selected, work)
     print('largest process', resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss // 1024, 'MiB', flush=True)
     rows, failed, changes = [], [], {}
     for target, made in zip(selected, results):
@@ -386,7 +375,8 @@ def main():
     writing = args.write and not failed
     if writing:
         install(changes)
-    summary = dict(**step, connectors_failed=failed, files_different=different, written=writing, rows=rows)
+    summary = dict(**step, port2rust_sha256=PIN, connectors_failed=failed, files_different=different,
+                   written=writing, rows=rows)
     (run.output / 'summary.json').write_text(json.dumps(summary, indent=1) + '\n')
     for group in [*dict.fromkeys(row['group'] for row in rows), 'all']:
         same = [row['same'] for row in files if group in (row['group'], 'all')]

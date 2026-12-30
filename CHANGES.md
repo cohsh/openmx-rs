@@ -2,6 +2,8 @@
 
 ## 2026-12-30
 
+The porting tools now use the pinned Port2Rust library for binary64 comparisons, source counts and connector scheduling. The observer grammar, original input checks, translation rules and status decisions remain here.
+
 The [paired comparison workflow](skills/openmx-rs-verify/SKILL.md#build-and-compare-in-one-allocation) now runs both builds and a batch in one allocation and records their elapsed times. It supports concurrent builds, a dedicated Cargo target and explicit reuse of checked OpenMX artifacts. Each invocation links the current Rust binary and compares its observations again.
 
 Each generator connector can start as soon as its inputs are ready. The tool receipt now distinguishes changes in source mappings from review status updates.

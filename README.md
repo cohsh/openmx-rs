@@ -43,6 +43,12 @@ For a numerical comparison, use the same input and atomic data in two separate d
 - [Source regeneration](tools/source_graph/README.md) describes the conversion rules, C2Rust patch and Rust parsers. The generation plan covers part of the port. A full regeneration of this snapshot has not been verified.
 - [Changes from upstream](CHANGES.md) records modifications and dates. The numerical code retains raw interfaces, shared state and original indexing conventions.
 
+## Port2Rust development dependency
+
+Use Python 3.12 or later in a dedicated tool environment for SCF comparisons, progress summaries and scheduling generated targets. Follow the [offline setup](https://github.com/cohsh/port2rust/blob/3392890e471910055e6f8a13eebe545bb19eeac3/docs/dependency.md) using [Port2Rust 0.2.0](https://github.com/cohsh/port2rust/tree/3392890e471910055e6f8a13eebe545bb19eeac3) and the archive SHA-256 in [the pin](tools/port2rust_pin.py). Activate the prepared environment before running the Python tools. A missing or mismatched archive stops the affected check. Ordinary Cargo builds and program execution do not need this dependency.
+
+Use the [shared porting guide](https://github.com/cohsh/port2rust/blob/3392890e471910055e6f8a13eebe545bb19eeac3/skills/port2rust/SKILL.md) with the project guides below. Keep shared algorithms in Port2Rust. Update the pin and check compatibility when adopting a new version.
+
 ## Porting workflow
 
 Run the tools from the repository root with Python 3.12 or later. The guides work independently of any agent.

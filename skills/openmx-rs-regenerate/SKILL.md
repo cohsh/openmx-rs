@@ -5,6 +5,8 @@ description: Translate OpenMX C to Rust, diagnose unsupported C constructs or mi
 
 # Translate OpenMX C to Rust
 
+Use the [Port2Rust tool environment and shared guide](../../README.md#port2rust-development-dependency) with these project-specific checks.
+
 Keep each translation rule in the generator so that a fresh run reproduces the
 reviewed Rust files. Ordinary Cargo builds use the checked-in Rust sources.
 

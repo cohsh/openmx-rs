@@ -5,6 +5,8 @@ description: Run openmx-rs regressions for input readers and C99 complex arithme
 
 # Verify a Rust port against OpenMX
 
+Use the [Port2Rust tool environment and shared guide](../../README.md#port2rust-development-dependency) with these project-specific checks.
+
 Use Python 3.12 or later from the repository root. Follow [BUILD.md](../../BUILD.md)
 for the Linux toolchain, library settings and archive checksums. Use only the
 identified CPU release with its patch and data obtained under the applicable

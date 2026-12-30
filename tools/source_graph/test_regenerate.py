@@ -17,8 +17,8 @@ class Scheduling(unittest.TestCase):
         work = [(pair, 'Tetrahedron_Blochl'), (single, 'cohp'), (pair, 'DosMain')]
         run = Mock()
         run.connect.side_effect = ['cohp failed', {}]
-        # A synchronous map fixes the order without depending on worker timing.
-        results = regenerate.Run.generate_and_connect(run, Mock(map=map), [pair, single], work)
+        # A single worker fixes the order without depending on worker timing.
+        results = regenerate.Run.generate_and_connect(run, 1, [pair, single], work)
         self.assertEqual(run.mock_calls, [
             call.generate(pair, 'Tetrahedron_Blochl'), call.generate(single, 'cohp'),
             call.connect(single), call.generate(pair, 'DosMain'), call.connect(pair)])
@@ -30,7 +30,7 @@ class Scheduling(unittest.TestCase):
         run = Mock()
         run.generate.side_effect = [None] * (len(work) - 1) + [RuntimeError('frontend failed')]
         with self.assertRaisesRegex(RuntimeError, 'frontend failed'):
-            regenerate.Run.generate_and_connect(run, Mock(map=map), selected, work)
+            regenerate.Run.generate_and_connect(run, 1, selected, work)
         run.connect.assert_not_called()
 
 

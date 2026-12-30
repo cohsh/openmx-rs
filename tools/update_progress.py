@@ -5,8 +5,12 @@ import datetime
 import io
 from pathlib import Path
 import re
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+if __name__ == '__main__':
+    sys.path.insert(0, str(ROOT / 'tools'))
+
 CHART = 'porting-progress.svg'
 START = '<!-- porting-progress:start -->'
 END = '<!-- porting-progress:end -->'
@@ -46,12 +50,11 @@ def group_units(rows):
 
 def summarize(stream):
     """Count an upstream path once, even if it maps to several implementations."""
+    from port2rust_pin import core
+
     units = read_inventory(stream)
-    totals = {key: [0, 0] for key in STATES}
-    for rows in units.values():
-        state, count = rows[0]['port_status'], int(rows[0]['upstream_lines'])
-        totals[state][0] += 1
-        totals[state][1] += count
+    counts = core.tally((rows[0]['port_status'], int(rows[0]['upstream_lines'])) for rows in units.values())
+    totals = {state: list(counts.get(state, (0, 0))) for state in STATES}
     total = sum(lines for _, lines in totals.values())
     if not total:
         raise ValueError('Empty upstream inventory')
