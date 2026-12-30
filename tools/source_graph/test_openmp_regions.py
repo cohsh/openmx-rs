@@ -5,7 +5,8 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from openmp_regions import c_spelling, plain, restore, serialized, team, tested_call, through_pointer
+from Band_DFT_Dosout_openmp import ordered_scopes
+from openmp_regions import Unit, c_spelling, plain, restore, serialized, team, tested_call, through_pointer
 from source_text import replaced
 
 ORIGINAL = '''#include "openmx_common.h"
@@ -134,6 +135,23 @@ def restored(original=ORIGINAL, text=GENERATED, **table):
 
 
 class SmallUnit(unittest.TestCase):
+    def test_dosout_scopes_follow_unique_typed_blocks_in_source_order(self):
+        def scopes(text, nodes):
+            unit = Unit('Small', text, ORIGINAL, '', dict(nodes=nodes))
+            return ordered_scopes(unit, [8, 17])
+
+        def compound(number, line):
+            return [['stmt', number], dict(kind_debug='Compound([])', source=SOURCE,
+                                           span=dict(begin_line=line, end_line=line), children=[])]
+
+        first, second = "'port_c_scope_91: { a(); }", "'port_c_scope_43: { b(); }"
+        nodes = [compound(91, 9), compound(43, 18)]
+        self.assertEqual(scopes(first + second, nodes), [91, 43])
+        for text, tree in [(second + first, nodes), (first + second, nodes + [compound(34, 9)]),
+                           (first, nodes), (first + second, [compound(91, 10), compound(43, 18)])]:
+            with self.subTest(text=text), self.assertRaises(AssertionError):
+                scopes(text, tree)
+
     def test_regions_branches_and_names_come_back(self):
         text, record = restored()
         text = ' '.join(text.split())
