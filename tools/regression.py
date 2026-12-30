@@ -458,42 +458,49 @@ def cargo_target(folder, target_dir, previous):
         os.close(fd)
 
 
-def make_upstream(source, dest, cc, fc, libs, link, env):
-    """Build the distribution target."""
-    # -B also relinks when the distribution includes a previously built executable.
-    execute(['make', '-f', 'makefile', '-B', 'openmx',
+def make_upstream(source, dest, cc, fc, libs, link, env, *, rebuild=True):
+    """Build the distribution target. Relink only with objects from this same comparison."""
+    execute(['make', '-f', 'makefile', *(['-B'] if rebuild else []), 'openmx',
              f'CC={cc} -I./elpa-2018.05.001', f'FC={fc} -I./elpa-2018.05.001',
              'LIB=' + shlex.join(link) + ' ' + libs], cwd=source, env=env)
     (source / 'openmx').rename(dest)
 
 
-def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=None):
+def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=None, *, probe=None, objects=None):
     """Use the original make target unchanged, with the observer objects appended to LIB."""
-    if parallel:
+    if parallel or probe:
         require_step()
+    if objects and (not probe or reuse_upstream):
+        raise ValueError('Only the current team comparison can reuse its own build objects')
     original = reference()
     verify_sources(original)
     folder = working_directory(output, reuse_upstream)
-    source = original / 'source'
-    if not reuse_upstream:
+    source = objects or original / 'source'
+    if not reuse_upstream and not objects:
         source = shutil.copytree(source, folder / 'source')
     env = single_worker_environment(folder)
-    link = compile_observers(cc, source, folder, env)
+    if probe:
+        from team_probes import link_probe as team_link
+        link, rust_link = (team_link(probe, source, cc, folder, env, rust) for rust in (False, True))
+        labels = ('probe-upstream', 'probe-rust')
+    else:
+        link = rust_link = compile_observers(cc, source, folder, env)
+        labels = OBSERVERS
     receipt = dict(cc=cc, fc=fc, libs=libs, context=reference_context(env), sources=source_digest(),
-                   observer_objects={key: file_sha(folder / f'{key}.o') for key in OBSERVERS})
+                   observer_objects={key: file_sha(folder / f'{key}.o') for key in labels}, probe=probe)
     if reuse_upstream:
         previous = checked_record(reuse_upstream, 'build.json', receipt)
         copy_artifact(reuse_upstream, folder, 'upstream', previous.get('binaries', {}).get('upstream'))
 
     def compile_upstream():
-        make_upstream(source, folder / 'upstream', cc, fc, libs, link, env)
+        make_upstream(source, folder / 'upstream', cc, fc, libs, link, env, rebuild=not objects)
 
     rust_env = dict(env, CARGO_PROFILE_RELEASE_LTO='off', CARGO_PROFILE_RELEASE_CODEGEN_UNITS='256')
 
     def compile_rust():
         # Reuse Cargo dependencies, but require a new link with this pair's observer objects.
         binary = cargo_product(folder, target, rust_env, 'openmx', '--release', '--features', 'source-program',
-                               '--bin', 'openmx', link=link)
+                               '--bin', 'openmx', link=rust_link)
         shutil.copy2(binary, folder / 'rust')
 
     concurrent = parallel and reuse_upstream is None
@@ -514,6 +521,32 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
                    rust_settings={key: rust_env.get(key) for key in settings},
                    binaries={name: file_sha(folder / name) for name in ('upstream', 'rust')})
     (folder / 'build.json').write_text(json.dumps(receipt, indent=2) + '\n')
+
+
+def teams(output, inputs, cc, fc, libs, names, threads, workers, target_dir=None):
+    """Reuse the original objects and the Cargo target across separately linked observers."""
+    import team_probes
+
+    require_step()
+    if not inputs or not names or not set(names) <= set(team_probes.NAMES):
+        raise ValueError('Select at least one team probe and input')
+    team_probes.validate_threads(names, threads)
+    folder = fresh_directory(output)
+    target = target_dir or folder / 'target'
+    if not target_dir:
+        target.mkdir(mode=0o700)
+    objects = None
+
+    def compare_team(row, name):
+        nonlocal objects
+        pair = folder / f'{name}-pair'
+        build(pair, cc, fc, libs, parallel=True, target_dir=target, probe=name, objects=objects)
+        if objects is None:
+            objects = pair / 'source'
+        team_probes.run(pair, folder / name, inputs, name, threads, workers)
+        row['comparisons'] = len(inputs) * len(threads)
+
+    batch_results(folder, ((name, name) for name in dict.fromkeys(names)), compare_team, key='probe')
 
 
 def case_directory(folder, i, data):
@@ -860,6 +893,14 @@ def main(argv=None):
     units.set_defaults(action=source_local)
     units.add_argument('output', type=Path)
     units.add_argument('units', nargs='+', choices=('common', 'd3'))
+    from team_probes import DEFAULT_NAMES, NAMES
+    team = commands.add_parser('teams', help='compare the selected OpenMP routines after a real input prefix')
+    team.set_defaults(action=teams)
+    team.add_argument('output', type=Path)
+    team.add_argument('inputs', nargs='+', type=Path)
+    team.add_argument('--names', nargs='+', choices=NAMES, default=DEFAULT_NAMES)
+    team.add_argument('--threads', nargs='+', type=int, choices=(1, 2, 4), default=(1, 2, 4))
+    team.add_argument('--workers', type=int, default=1)
     compile_pair = commands.add_parser('build', help='build an observed pair outside the source trees')
     compile_pair.set_defaults(action=build)
     batch = commands.add_parser('run', help='compare a batch of single-rank, single-thread cases')
@@ -870,12 +911,12 @@ def main(argv=None):
         command.add_argument('output', type=Path)
         command.add_argument('--reuse-upstream', type=Path,
                              help='reuse checked OpenMX artifacts from an earlier output of this command')
-    for command in (compile_pair, combined, local, units):
+    for command in (compile_pair, combined, local, units, team):
         command.add_argument('--target-dir', type=Path, help='existing private Cargo target for development builds')
         command.add_argument('--cc', required=True)
-    for command in (compile_pair, combined, local):
+    for command in (compile_pair, combined, local, team):
         command.add_argument('--fc', required=True)
-    for command in (compile_pair, combined, units):
+    for command in (compile_pair, combined, units, team):
         command.add_argument('--libs', required=True)
     for command in (compile_pair, combined):
         command.add_argument('--parallel', action='store_true', help='build OpenMX and Rust concurrently in an allocation')
