@@ -530,7 +530,7 @@ def launch(executable, folder, name, content, env, threads):
         execute([executable, name, '-nt', str(threads)], cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT)
 
 
-def observe(executable, folder, name, content, saved=None, *, optimization=False):
+def observe(executable, folder, name, content, saved=None, *, counters=None, optimization=False):
     folder.mkdir(mode=0o700)
     snapshots = {label: f'{label}.snapshot' for label in OBSERVERS if optimization or label != 'md'}
     files = ['run.log', *snapshots.values()]
@@ -538,6 +538,9 @@ def observe(executable, folder, name, content, saved=None, *, optimization=False
         raise ValueError('Input name would overwrite an observation')
     if saved is None:
         env = single_worker_environment(folder)
+        if counters is not None:
+            counters.mkdir(mode=0o700)
+            env.update(GCOV_PREFIX=str(counters), GCOV_PREFIX_STRIP='0')
         for label, filename in snapshots.items():
             env[f'OPENMX_{label.upper()}_SNAPSHOT'] = str(folder / filename)
         launch(executable, folder, name, content, env, 1)
@@ -831,6 +834,13 @@ def main(argv=None):
     inputs = commands.add_parser('mechanics', help='prepare stress and geometry optimization inputs')
     inputs.add_argument('output', type=Path)
     inputs.set_defaults(action=mechanics)
+    from gcov_report import coverage
+    measured = commands.add_parser('coverage', help='measure C execution for previously compared batches')
+    measured.set_defaults(action=coverage)
+    measured.add_argument('output', type=Path)
+    measured.add_argument('pair', type=Path)
+    measured.add_argument('batches', nargs='+', type=Path)
+    measured.add_argument('--workers', type=int, default=1)
     commands.add_parser('check', help='run the focused Cargo checks').set_defaults(action=checks)
     commands.add_parser('check-tools', help='validate the porting tools and source inventory').set_defaults(
         action=tool_checks)
