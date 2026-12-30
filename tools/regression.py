@@ -867,6 +867,10 @@ def main(argv=None):
     inputs = commands.add_parser('mechanics', help='prepare stress and geometry optimization inputs')
     inputs.add_argument('output', type=Path)
     inputs.set_defaults(action=mechanics)
+    from trap_probes import trap_probes
+    trap = commands.add_parser('trap-probes', help='compare the two transport converters with the CPU scripts')
+    trap.add_argument('output', type=Path)
+    trap.set_defaults(action=trap_probes)
     from gcov_report import coverage
     measured = commands.add_parser('coverage', help='measure C execution for previously compared batches')
     measured.set_defaults(action=coverage)
