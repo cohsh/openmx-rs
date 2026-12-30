@@ -1,6 +1,6 @@
 ---
 name: openmx-rs-progress
-description: Check OpenMX Rust source coverage, record reviewed unit statuses in SOURCES.tsv, and refresh the README and progress chart.
+description: Check OpenMX Rust source coverage, record reviewed unit statuses in SOURCES.tsv, and refresh the README progress table.
 ---
 
 # OpenMX Rust progress
@@ -16,7 +16,7 @@ python3 -IB tools/update_progress.py --check
 python3 -IB tools/source_graph/port_plan.py --status ported_unverified
 ```
 
-Report the inventory date, verified lines over total upstream lines, and the share with a Rust counterpart including partial ports. Each exact `upstream_file` counts once, even when it maps to several Rust files. Report tested features and configurations separately. The chart cannot predict remaining effort.
+Report the inventory date, verified lines over total upstream lines, and the share with a Rust counterpart including partial ports. Each exact `upstream_file` counts once, even when it maps to several Rust files. Report tested features and configurations separately. The table cannot predict remaining effort.
 
 ## Record a review
 
@@ -33,4 +33,4 @@ python3 -IB tools/update_progress.py --write "$review_date" --set-status "$upstr
 python3 -IB tools/update_progress.py --check
 ```
 
-Repeat `--set-status` in the same command for additional decisions. Omit it to refresh only the figures and date. Inspect the changes to `SOURCES.tsv`, `README.md`, and `porting-progress.svg`. Confirm that all mappings of each reviewed path agree and that unrelated rows, source hashes, and line counts remain unchanged.
+Repeat `--set-status` in the same command for additional decisions. Omit it to refresh only the figures and date. Inspect the changes to `SOURCES.tsv` and the generated table in `README.md`. Confirm that all mappings of each reviewed path agree and that unrelated rows, source hashes, and line counts remain unchanged.

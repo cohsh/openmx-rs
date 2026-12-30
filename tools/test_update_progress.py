@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from port2rust_pin import core
-from update_progress import CHART, END, START, summarize, update
+from update_progress import END, START, summarize, update
 
 
 REVIEW = date(2025, 4, 1)
@@ -27,7 +27,6 @@ class UpdateProgress(unittest.TestCase):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=Path.home())))
         self.inventory = self.root / 'SOURCES.tsv'
         self.readme = self.root / 'README.md'
-        self.chart = self.root / CHART
         self.inventory.write_text(INVENTORY)
         self.readme.write_text(f'Before\n{START}\nInventory as of 2025-03-31.\n{END}\nAfter\n')
 
@@ -40,12 +39,12 @@ class UpdateProgress(unittest.TestCase):
             update(self.root, *args)
         self.assertEqual(self.snapshot(), before)
 
-    def test_check_detects_stale_files_without_writing(self):
+    def test_check_detects_stale_table_and_summary_without_writing(self):
         self.assert_rejected(SystemExit)
-        for path in (self.readme, self.chart):
-            with self.subTest(file=path.name):
+        for original in ('**0.00%**', '| 30.00% |'):
+            with self.subTest(field=original):
                 update(self.root, REVIEW)
-                path.write_text(path.read_text().replace('0.00%', '1.00%', 1))
+                self.readme.write_text(self.readme.read_text().replace(original, '1.00%', 1))
                 self.assert_rejected(SystemExit)
 
     def test_refresh_never_promotes_units(self):
@@ -55,7 +54,10 @@ class UpdateProgress(unittest.TestCase):
         self.assertTrue(text.startswith(f'Before\n{START}'))
         self.assertTrue(text.endswith(f'{END}\nAfter\n'))
         self.assertIn('(0 of 10)', text)
-        self.assertIn(str(REVIEW), self.chart.read_text())
+        self.assertIn(str(REVIEW), text)
+        self.assertIn('| Partially ported | 1 | 3 | 30.00% |', text)
+        self.assertIn('| Verified against OpenMX | 0 | 0 | 0.00% |', text)
+        self.assertEqual(set(self.snapshot()), {'README.md', 'SOURCES.tsv'})
         before = self.snapshot()
         self.assertEqual(update(self.root), summary)
         self.assertEqual(self.snapshot(), before)

@@ -2,6 +2,8 @@
 
 ## 2026-12-30
 
+The progress tool now writes the source counts and percentages directly into a Markdown table in the README. The inventory remains the single source for all figures.
+
 The [local ELPA comparison](skills/openmx-rs-verify/SKILL.md#check-local-elpa-routines) now runs the existing grid and Householder probes together. The fixed-size kernel selector checks its index range. Library probes and observed program builds select artifacts reported by the current Cargo invocation.
 
 The porting tools now use the pinned Port2Rust library for binary64 comparisons, source counts and connector scheduling. The observer grammar, original input checks, translation rules and status decisions remain here.

@@ -8,13 +8,18 @@ An unofficial Rust port of the [OpenMX](https://www.openmx-square.org/) 4.0 CPU 
 
 <!-- porting-progress:start -->
 
-**16.47%** of upstream lines (91,488 of 555,529) belong to source units recorded as fully checked against OpenMX.
+**16.51%** of upstream lines (91,698 of 555,529) belong to source units recorded as fully checked against OpenMX.
 
-![Verified against OpenMX, 143 units, 91,488 lines (16.47%). Ported, awaiting checks, 57 units, 52,093 lines (9.38%). Partially ported, 299 units, 411,948 lines (74.15%). Not started, 0 units, 0 lines (0.00%).](porting-progress.svg)
+| Source status | Units | Upstream lines | Share of lines |
+| --- | ---: | ---: | ---: |
+| Verified against OpenMX | 146 | 91,698 | 16.51% |
+| Ported, awaiting checks | 54 | 51,883 | 9.34% |
+| Partially ported | 299 | 411,948 | 74.15% |
+| Not started | 0 | 0 | 0.00% |
 
 A Rust counterpart exists for all 499 tracked units (100.00% by upstream line count). This includes partial ports.
 
-Inventory as of 2026-12-29.
+Inventory as of 2026-12-30.
 
 <!-- porting-progress:end -->
 
@@ -58,7 +63,7 @@ Run the tools from the repository root with Python 3.12 or later. The guides wor
 | [Choose a unit and inspect dependencies](skills/openmx-rs-plan/SKILL.md) | `python3 -IB tools/source_graph/port_plan.py source/DFT.c` |
 | [Translate C to Rust and diagnose generation errors](skills/openmx-rs-regenerate/SKILL.md) | `python3 -IB tools/source_graph/regenerate.py --list` |
 | [Test and compare with OpenMX](skills/openmx-rs-verify/SKILL.md) | `python3 -IB tools/regression.py check` |
-| [Record reviews and refresh the chart](skills/openmx-rs-progress/SKILL.md) | `python3 -IB tools/update_progress.py --check` |
+| [Record reviews and refresh the table](skills/openmx-rs-progress/SKILL.md) | `python3 -IB tools/update_progress.py --check` |
 
 To enable the four skills in Codex, create checkout-local links and verify them with
 

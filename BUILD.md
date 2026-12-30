@@ -56,6 +56,17 @@ The upstream build used GCC and GNU Fortran 8.5.0. The port used Rust 1.98.1. Bo
 
 Both programs completed one step and converged in 13 SCF iterations with `scf.criterion` set to `1e-10` Hartree. With absolute and relative tolerances both set to `1e-10`, the maximum absolute difference across 1,312 observed values was zero. The input and SCF snapshots each matched byte for byte. This case covers a spin-unpolarized molecule. Optimized builds, parallel runs and other solvers require separate comparisons.
 
+At `da15f2b` with Port2Rust 0.3.0, the same methane case again gave 13 iterations and zero maximum absolute difference across 1,312 values. Both snapshots matched between OpenMX and Rust. The input reader also produced identical observations across the two C originals and the four Rust configurations in the [reader check](skills/openmx-rs-verify/SKILL.md#check-the-shared-input-reader).
+
+### Local ELPA comparison
+
+At `da15f2b`, the [local ELPA check](skills/openmx-rs-verify/SKILL.md#check-local-elpa-routines) compared the bundled ELPA 2018.05.001 sources in the patched CPU release with the Rust library. The x86-64 build used GCC and GNU Fortran 8.5.0 with `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0 and the GNU Fortran ABI.
+
+- `map_global_to_local.F90` returned identical ownership flags and both local indices for 65,016 calls across 108 grid cases. These include nonowners and block sizes 1, 2, 3 and 16.
+- `real.F90` and `complex.F90` selected the double-precision kernels with `USE_ASSUMED_SIZE`. The 312 Householder cases covered `nb` values 2, 3, 5 and 8, row counts from 0 through 24 and direct calls to the fixed complex kernels for 4, 8 and 12 rows. Every element of the output arrays, including padding, matched in hexadecimal notation.
+
+The full streams matched byte for byte on both a clean build and a repeat using the same Cargo target. These three units account for 210 upstream lines. The included templates retain their partial status. This check does not cover other precision settings or distributed execution.
+
 ## Upstream source identification
 
 Use the [OpenMX 4.0 CPU archive](https://www.openmx-square.org/openmx4.0.tar.gz) and the [4.0.1 patch](https://www.openmx-square.org/bugfixed/26May08/patch4.0.1.tar.gz). These are the SHA-256 checksums of the archives used for the source inventory.
