@@ -46,7 +46,7 @@ extern "C" {
         ik: *mut ::core::ffi::c_int,
     );
     fn Complex(re: ::core::ffi::c_double, im: ::core::ffi::c_double) -> dcomplex;
-    fn FermiFunc(
+    fn port_FermiFunc_scalar(
         x: ::core::ffi::c_double,
         spin: ::core::ffi::c_int,
         orb: ::core::ffi::c_int,
@@ -2358,7 +2358,7 @@ pub unsafe extern "C" fn Band_DFT_Col_DMmu(
                                                         if x_cut <= x {
                                                             x = x_cut;
                                                         }
-                                                        FermiF = FermiFunc(
+                                                        FermiF = port_FermiFunc_scalar(
                                                             x, spin, l, &raw mut l, &raw mut x,
                                                         );
                                                         Num_State += FermiF
@@ -2439,7 +2439,7 @@ pub unsafe extern "C" fn Band_DFT_Col_DMmu(
                                                         if x_cut <= x {
                                                             x = x_cut;
                                                         }
-                                                        FermiF = FermiFunc(
+                                                        FermiF = port_FermiFunc_scalar(
                                                             x, spin, l, &raw mut l, &raw mut x,
                                                         );
                                                         Num_State += FermiF
@@ -2512,7 +2512,7 @@ pub unsafe extern "C" fn Band_DFT_Col_DMmu(
                                                         if x_cut <= x {
                                                             x = x_cut;
                                                         }
-                                                        FermiF = FermiFunc(
+                                                        FermiF = port_FermiFunc_scalar(
                                                             x, spin, l, &raw mut l, &raw mut x,
                                                         );
                                                         Num_State += FermiF
@@ -2595,7 +2595,7 @@ pub unsafe extern "C" fn Band_DFT_Col_DMmu(
                         if x_cut <= x {
                             x = x_cut;
                         }
-                        FermiF = FermiFunc(x, spin, k, &raw mut k, &raw mut x);
+                        FermiF = port_FermiFunc_scalar(x, spin, k, &raw mut k, &raw mut x);
                         tmp1 = sqrt(kw * FermiF);
                         'port_c_scope_19929: {
                             i1 = 1 as ::core::ffi::c_int;
@@ -3662,7 +3662,7 @@ pub unsafe extern "C" fn Band_DFT_Col_DMmu(
                                                     x = x_cut;
                                                 }
                                                 FermiF =
-                                                    FermiFunc(x, spin, k, &raw mut k, &raw mut x);
+                                                    port_FermiFunc_scalar(x, spin, k, &raw mut k, &raw mut x);
                                                 tmp1 = sqrt(kw * FermiF);
                                             }
                                         }
@@ -3756,14 +3756,14 @@ pub unsafe extern "C" fn Band_DFT_Col_DMmu(
                                                 if x_cut <= x_upper {
                                                     x_upper = x_cut;
                                                 }
-                                                FermiF_lower = FermiFunc(
+                                                FermiF_lower = port_FermiFunc_scalar(
                                                     x_lower,
                                                     spin,
                                                     k,
                                                     &raw mut k,
                                                     &raw mut x_lower,
                                                 );
-                                                FermiF_upper = FermiFunc(
+                                                FermiF_upper = port_FermiFunc_scalar(
                                                     x_upper,
                                                     spin,
                                                     k,

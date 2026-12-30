@@ -2,6 +2,10 @@
 
 ## 2026-12-30
 
+`FermiFunc` now processes all three entries per requested orbital in the supplied arrays, preserving the original order of repeated matches. The noncollinear entry shares the occupation filter and skips its spin test. The program connector routes calls with two scalar addresses to `port_FermiFunc_scalar`, which bounds the same calculation to the one available element and skips the unused midpoint read. The public five-argument ABI and its parameter names remain unchanged.
+
+The band DOS connector identifies its 17 OpenMP blocks by the original pragma and typed statement positions. It checks the order and loop strides against the generated Rust blocks. This allows statement numbers to change with the compiler environment.
+
 The [CPU comparison suite](skills/openmx-rs-verify/SKILL.md#compare-five-cpu-cases) now checks molecular, spin-polarized and periodic calculations together. The source probes compare common functions and DFT-D3 tables in separate executables and share the Rust build. Both workflows keep individual results and report batch failures.
 
 The progress tool now writes the source counts and percentages directly into a Markdown table in the README. The inventory remains the single source for all figures.

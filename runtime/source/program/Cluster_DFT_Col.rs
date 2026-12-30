@@ -165,7 +165,7 @@ extern "C" {
         out0: ::core::ffi::c_double,
         out1: ::core::ffi::c_double,
     ) -> ::core::ffi::c_double;
-    fn FermiFunc(
+    fn port_FermiFunc_scalar(
         x: ::core::ffi::c_double,
         spin: ::core::ffi::c_int,
         orb: ::core::ffi::c_int,
@@ -1782,7 +1782,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col(
                                     if max_x <= x {
                                         x = max_x;
                                     }
-                                    FermiF = FermiFunc(x, spin, i1, &raw mut po, &raw mut x);
+                                    FermiF = port_FermiFunc_scalar(x, spin, i1, &raw mut po, &raw mut x);
                                     *Eele0.offset(spin as isize) +=
                                         *(*ko.offset(spin as isize)).offset(i1 as isize) * FermiF;
                                 }
@@ -3481,7 +3481,7 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear(
                     if max_x <= x {
                         x = max_x;
                     }
-                    FermiF = FermiFunc(x, spin, k, &raw mut po, &raw mut x);
+                    FermiF = port_FermiFunc_scalar(x, spin, k, &raw mut po, &raw mut x);
                     *FF.offset(k as isize) = FermiF;
                     if CGlobals::cal_partial_charge != 0 {
                         'port_c_scope_25537: {
@@ -3501,7 +3501,7 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear(
                             if max_x <= x2 {
                                 x2 = max_x;
                             }
-                            FermiF2 = FermiFunc(x2, spin, k, &raw mut po, &raw mut x);
+                            FermiF2 = port_FermiFunc_scalar(x2, spin, k, &raw mut po, &raw mut x);
                             diffF = fabs(FermiF - FermiF2);
                             *dFF.offset(k as isize) = diffF;
                         }

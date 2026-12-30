@@ -91,7 +91,7 @@ extern "C" {
         spin: ::core::ffi::c_int,
         myworld1: ::core::ffi::c_int,
     );
-    fn FermiFunc(
+    fn port_FermiFunc_scalar(
         x: ::core::ffi::c_double,
         spin: ::core::ffi::c_int,
         orb: ::core::ffi::c_int,
@@ -1601,7 +1601,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                                     if max_x <= x {
                                         x = max_x;
                                     }
-                                    FermiF = FermiFunc(x, spin, i1, &raw mut po, &raw mut x);
+                                    FermiF = port_FermiFunc_scalar(x, spin, i1, &raw mut po, &raw mut x);
                                     *Eele0.offset(spin as isize) +=
                                         *(*ko.offset(spin as isize)).offset(i1 as isize) * FermiF;
                                 }
@@ -1940,7 +1940,7 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
                     if max_x <= x {
                         x = max_x;
                     }
-                    FermiF = FermiFunc(x, spin, k, &raw mut po, &raw mut x);
+                    FermiF = port_FermiFunc_scalar(x, spin, k, &raw mut po, &raw mut x);
                     *FF.offset(k as isize) = FermiF;
                 }
                 k += 1;

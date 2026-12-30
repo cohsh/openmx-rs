@@ -17,6 +17,31 @@ fn public_cross_product_preserves_sequential_same_array_alias() {
 }
 
 #[test]
+fn fermi_arrays_apply_every_match_and_scalar_calls_read_only_the_first_slot() {
+    let _owner = SOURCE_TEST_COORDINATOR.lock().unwrap();
+    use source::openmx_common::{port_FermiFunc_scalar, port_globals, FermiFunc};
+    let mut index = [3, 7, 7];
+    let mut popn = [0.5; 3];
+    // All three slots are defined. At x = 0 each matching half-filled slot halves the result.
+    let values = unsafe {
+        let globals = port_globals();
+        let occupation = globals.empty_occupation_flag.replace(0);
+        let states = globals.empty_states_flag.replace(1);
+        let count = globals.empty_states_orbitals_num.replace(1);
+        let values = (
+            FermiFunc(0.0, 0, 7, index.as_mut_ptr(), popn.as_mut_ptr()),
+            port_FermiFunc_scalar(0.0, 0, 7, index.as_mut_ptr(), popn.as_mut_ptr()),
+            port_FermiFunc_scalar(0.0, 0, 3, index.as_mut_ptr(), popn.as_mut_ptr()),
+        );
+        globals.empty_states_orbitals_num.write(count);
+        globals.empty_states_flag.write(states);
+        globals.empty_occupation_flag.write(occupation);
+        values
+    };
+    assert_eq!(values, (0.125, 0.5, 0.25));
+}
+
+#[test]
 fn public_complex_functions_use_original_value_layout() {
     let _owner = SOURCE_TEST_COORDINATOR.lock().unwrap();
     // Pure original value arguments require no global payload configuration.

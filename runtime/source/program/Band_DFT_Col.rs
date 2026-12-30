@@ -131,7 +131,7 @@ extern "C" {
         out1: ::core::ffi::c_double,
     ) -> ::core::ffi::c_double;
     fn Complex(re: ::core::ffi::c_double, im: ::core::ffi::c_double) -> dcomplex;
-    fn FermiFunc(
+    fn port_FermiFunc_scalar(
         x: ::core::ffi::c_double,
         spin: ::core::ffi::c_int,
         orb: ::core::ffi::c_int,
@@ -2735,7 +2735,7 @@ pub unsafe extern "C" fn Band_DFT_Col(
                                                         if x_cut <= x {
                                                             x = x_cut;
                                                         }
-                                                        FermiF = FermiFunc(
+                                                        FermiF = port_FermiFunc_scalar(
                                                             x, spin, l, &raw mut l, &raw mut x,
                                                         );
                                                         Num_State += FermiF
@@ -2817,7 +2817,7 @@ pub unsafe extern "C" fn Band_DFT_Col(
                                                         if x_cut <= x {
                                                             x = x_cut;
                                                         }
-                                                        FermiF = FermiFunc(
+                                                        FermiF = port_FermiFunc_scalar(
                                                             x, spin, l, &raw mut l, &raw mut x,
                                                         );
                                                         Num_State += FermiF
@@ -2890,7 +2890,7 @@ pub unsafe extern "C" fn Band_DFT_Col(
                                                         if x_cut <= x {
                                                             x = x_cut;
                                                         }
-                                                        FermiF = FermiFunc(
+                                                        FermiF = port_FermiFunc_scalar(
                                                             x, spin, l, &raw mut l, &raw mut x,
                                                         );
                                                         Num_State += FermiF
@@ -2969,7 +2969,7 @@ pub unsafe extern "C" fn Band_DFT_Col(
                                         if x_cut <= x {
                                             x = x_cut;
                                         }
-                                        FermiF = FermiFunc(x, spin, l, &raw mut l, &raw mut x);
+                                        FermiF = port_FermiFunc_scalar(x, spin, l, &raw mut l, &raw mut x);
                                         *Eele0.offset(spin as isize) += FermiF
                                             * *(*(*EIGEN.offset(spin as isize))
                                                 .offset(kloop as isize))
@@ -3090,7 +3090,7 @@ pub unsafe extern "C" fn Band_DFT_Col(
                         if x_cut <= x {
                             x = x_cut;
                         }
-                        FermiF = FermiFunc(x, spin, k, &raw mut k, &raw mut x);
+                        FermiF = port_FermiFunc_scalar(x, spin, k, &raw mut k, &raw mut x);
                         tmp1 = sqrt(kw * FermiF);
                         'port_c_scope_19967: {
                             i1 = 1 as ::core::ffi::c_int;
@@ -4332,7 +4332,7 @@ pub unsafe extern "C" fn Band_DFT_Col(
                                         if x_cut <= x {
                                             x = x_cut;
                                         }
-                                        FermiF = FermiFunc(x, spin, k, &raw mut k, &raw mut x);
+                                        FermiF = port_FermiFunc_scalar(x, spin, k, &raw mut k, &raw mut x);
                                         tmp1 = sqrt(kw * FermiF);
                                         'port_c_scope_14896: {
                                             i1 = 1 as ::core::ffi::c_int;

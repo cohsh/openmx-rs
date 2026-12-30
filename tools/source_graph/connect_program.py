@@ -11,6 +11,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import openmp_regions
+from source_text import replacements, tokens
 from unit_connection import (ARRAY_MACROS, FOREIGN_FUNCTION, HELPER, PACKAGE, PROGRAM, Crate, arguments, connect_native,
                              common_extents, failing_boundaries, first_owner, generated_units,
                              original_source, owners_in, program_files, program_functions, provided_functions,
@@ -24,6 +25,30 @@ MULTIWORKER_UNITS = (
     'Band_DFT_kpath_LNO', 'Band_DFT_MO', 'Band_DFT_Dosout', 'Band_DFT_NonCol_Optical', 'Cluster_DFT_Optical',
     'Cluster_DFT_Optical_ScaLAPACK', 'Set_CoreHoleMatrix', 'Set_XMCD_penalty', 'Voronoi_Charge', 'Band_DFT_NonCol_GB',
     'Cluster_DFT_ON2', 'Divide_Conquer', 'Generate_Wannier', 'Krylov', 'NBO_Krylov', 'Unfolding_Bands')
+
+
+def bind_scalar_fermi(text):
+    """Route only the original calls with two scalar addresses to the bounded Rust entry."""
+    name = 'FermiFunc'
+    if not re.search(r'\bFermiFunc\b', text):
+        return text
+    words = list(tokens(text))
+    declarations, calls = [], []
+    for i, (at, word) in enumerate(words):
+        if word != name:
+            continue
+        assert words[i+1][1] == '(', 'unexpected indirect FermiFunc use'
+        if words[i-1][1] == 'fn':
+            declarations.append(at)
+            continue
+        end = text.index(')', at)
+        assert re.fullmatch(r'FermiFunc\(\s*\w+,\s*spin,\s*\w+,\s*&raw mut \w+,\s*&raw mut \w+,?\s*',
+                            text[at:end]), 'expected scalar FermiFunc arguments'
+        calls.append(at)
+    if not calls:
+        return text
+    assert len(declarations) == 1
+    return replacements(text, [(at, at + len(name), name, 'port_FermiFunc_scalar') for at in declarations + calls])
 
 
 def main():
@@ -84,7 +109,10 @@ def main():
             path.write_text(text)
             connected_scopes = dict(adaptation=adaptation,
                 proof=scopes.verify(path, row['generated_path'], source, crate.binding_parser))
-        files[name] = text
+        files[name] = bind_scalar_fermi(text)
+        if files[name] != text:
+            record['scalar_arguments'] = dict(original='FermiFunc', entry='port_FermiFunc_scalar',
+                                              parameters=['index', 'popn'])
         notes[name] = dict(record, generation=row, shared_globals=held['shared'],
                            explicit_single_worker_guard=serial_guard,
                            connected_numeric_macros=numeric_macros,

@@ -155,6 +155,22 @@ class Steps(unittest.TestCase):
         self.assertEqual(shared, '    #[cfg_attr(port_system_boundary, link_name = "port_free")]\n'
                                  '    fn free(p: *mut c_void);\n    fn exit(n: c_int);\n')
 
+    def test_only_scalar_callers_bind_the_bounded_fermi_entry(self):
+        from connect_program import bind_scalar_fermi
+
+        declaration = 'extern "C" {\n    fn FermiFunc(x: f64, spin: i32, orb: i32, index: *mut i32, popn: *mut f64) -> f64;\n}\n'
+        calls = 'FermiFunc(x, spin, k, &raw mut k, &raw mut x); FermiFunc_NC(x, k);'
+        original = declaration + calls
+        self.assertEqual(bind_scalar_fermi(original), original.replace('FermiFunc(', 'port_FermiFunc_scalar('))
+        self.assertEqual(bind_scalar_fermi(declaration), declaration)
+        with self.assertRaises(AssertionError):
+            bind_scalar_fermi(original.replace('&raw mut k', 'indices'))
+        for unit, calls in [('Band_DFT_Col', 6), ('Band_DFT_Col_DMmu', 7), ('Band_DFT_Dosout', 4),
+                            ('Cluster_DFT_Col', 3), ('Cluster_DFT_Col_DMmu', 3), ('Cluster_DFT_Col_LNO', 2)]:
+            actual = (PACKAGE / PROGRAM / f'{unit}.rs').read_text()
+            self.assertEqual(actual.count('port_FermiFunc_scalar('), calls + 1)
+            self.assertNotIn('FermiFunc(', actual)
+
     def test_a_main_that_runs_elpa_threads_starts_mpi_for_them(self):
         text = '    fn MPI_Init(argc: *mut c_int) -> c_int;\n    fn {}(n: c_int) -> f64;\n'
         for entry in ELPA_WORKER_ENTRIES:

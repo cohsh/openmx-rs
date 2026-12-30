@@ -1463,95 +1463,89 @@ pub unsafe extern "C" fn string_tolower(
     }
     return buf;
 }
-/// The elements of `index` and `popn` that FermiFunc reads. Every call of the original passes the
-/// address of one `int` and of one `double` (`&l,&x`), but the function goes through
-/// empty_states_orbitals_num*3 elements of each, so the original compares `orb` with whatever its
-/// compiler placed behind those two variables. Here nothing behind the first one matches.
-const PORT_FERMI_ELEMENTS: ::core::ffi::c_int = 1;
+// Collinear and noncollinear occupations differ only in the spin filter here.
+// A noncollinear caller does not supply the spin array.
+unsafe fn Port_fermi_occupation(x: f64, spin: Option<i32>, orb: i32) -> f64 {
+    let mut FermiF = 1.0 / (1.0 + exp(x));
+    if CGlobals::empty_occupation_flag == 1 {
+        for q in 0..CGlobals::empty_occupation_num {
+            if spin.is_none_or(|spin| spin == *CGlobals::empty_occupation_spin.offset(q as isize))
+                && orb == *CGlobals::empty_occupation_orbital.offset(q as isize)
+            {
+                FermiF = 0.0;
+            }
+        }
+    }
+    FermiF
+}
+
+unsafe fn Port_fermi_collinear(
+    x: f64,
+    spin: i32,
+    orb: i32,
+    index: *mut i32,
+    popn: *mut f64,
+    Port_scalar: bool,
+) -> f64 {
+    let mut FermiF = Port_fermi_occupation(x, Some(spin), orb);
+    if CGlobals::empty_states_flag == 1 {
+        let Port_n = CGlobals::empty_states_orbitals_num;
+        if !Port_scalar && Port_n > 0 {
+            // The original computes this midpoint but never uses it.
+            let p0 = 0.50 * (*popn.offset(Port_n as isize) + *popn.offset((Port_n - 1) as isize));
+        }
+        let Port_count = if Port_scalar {
+            i32::from(Port_n > 0)
+        } else {
+            Port_n * 3
+        };
+        for q in 0..Port_count {
+            if *index.offset(q as isize) == orb {
+                let dp = (*popn.offset(q as isize) - 0.5) * 40.0;
+                FermiF = FermiF * (1.0 / (1.0 + exp(dp)));
+            }
+        }
+    }
+    FermiF
+}
+
 #[no_mangle]
 /// # Safety
-/// The crate-level raw-source contract applies to every reached access and call.
+/// With empty states enabled, index and popn must each provide three entries per
+/// orbital. The crate-level raw-source contract applies to all global arrays.
 pub unsafe extern "C" fn FermiFunc(
-    mut x: ::core::ffi::c_double,
-    mut spin: ::core::ffi::c_int,
-    mut orb: ::core::ffi::c_int,
-    mut index: *mut ::core::ffi::c_int,
-    mut popn: *mut ::core::ffi::c_double,
+    x: ::core::ffi::c_double,
+    spin: ::core::ffi::c_int,
+    orb: ::core::ffi::c_int,
+    index: *mut ::core::ffi::c_int,
+    popn: *mut ::core::ffi::c_double,
 ) -> ::core::ffi::c_double {
-    let mut q: ::core::ffi::c_int = 0;
-    let mut FermiF: ::core::ffi::c_double = 0.;
-    FermiF = 1.0f64 / (1.0f64 + exp(x));
-    if CGlobals::empty_occupation_flag == 1 as ::core::ffi::c_int {
-        'port_c_scope_17313: {
-            'port_c_scope_17314: {
-                q = 0 as ::core::ffi::c_int;
-                while q < CGlobals::empty_occupation_num {
-                    'port_c_scope_17318: {
-                        if spin == *CGlobals::empty_occupation_spin.offset(q as isize)
-                            && orb == *CGlobals::empty_occupation_orbital.offset(q as isize)
-                        {
-                            'port_c_scope_17321: {
-                                FermiF = 0.0f64;
-                            }
-                        }
-                    }
-                    q += 1;
-                }
-            }
-        }
-    }
-    if CGlobals::empty_states_flag == 1 as ::core::ffi::c_int {
-        'port_c_scope_17226: {
-            let mut p0: ::core::ffi::c_double = 0.;
-            let mut dp: ::core::ffi::c_double = 0.;
-            // The original sets p0 here, to 0.50*(popn[empty_states_orbitals_num]
-            // + popn[empty_states_orbitals_num-1]), and never reads it.
-            'port_c_scope_17229: {
-                q = 0 as ::core::ffi::c_int;
-                while q < CGlobals::empty_states_orbitals_num * 3 as ::core::ffi::c_int {
-                    'port_c_scope_17233: {
-                        if q < PORT_FERMI_ELEMENTS && *index.offset(q as isize) == orb {
-                            'port_c_scope_17236: {
-                                dp = (*popn.offset(q as isize) - 0.5f64) * 40.0f64;
-                                FermiF = FermiF * (1.0f64 / (1.0f64 + exp(dp)));
-                            }
-                        }
-                    }
-                    q += 1;
-                }
-            }
-        }
-    }
-    return FermiF;
+    Port_fermi_collinear(x, spin, orb, index, popn, false)
 }
+
+/// # Safety
+/// The original band and cluster calls pass addresses of single scalars. Only
+/// the first element of each pointer may be accessed when empty states are on.
+/// The crate-level raw-source contract applies to the other global arrays.
+#[no_mangle]
+pub unsafe extern "C" fn port_FermiFunc_scalar(
+    x: f64,
+    spin: i32,
+    orb: i32,
+    index: *mut i32,
+    popn: *mut f64,
+) -> f64 {
+    Port_fermi_collinear(x, spin, orb, index, popn, true)
+}
+
 #[no_mangle]
 /// # Safety
 /// The crate-level raw-source contract applies to every reached access and call.
 pub unsafe extern "C" fn FermiFunc_NC(
-    mut x: ::core::ffi::c_double,
-    mut orb: ::core::ffi::c_int,
+    x: ::core::ffi::c_double,
+    orb: ::core::ffi::c_int,
 ) -> ::core::ffi::c_double {
-    let mut q: ::core::ffi::c_int = 0;
-    let mut FermiF: ::core::ffi::c_double = 0.;
-    FermiF = 1.0f64 / (1.0f64 + exp(x));
-    if CGlobals::empty_occupation_flag == 1 as ::core::ffi::c_int {
-        'port_c_scope_17381: {
-            'port_c_scope_17382: {
-                q = 0 as ::core::ffi::c_int;
-                while q < CGlobals::empty_occupation_num {
-                    'port_c_scope_17386: {
-                        if orb == *CGlobals::empty_occupation_orbital.offset(q as isize) {
-                            'port_c_scope_17389: {
-                                FermiF = 0.0f64;
-                            }
-                        }
-                    }
-                    q += 1;
-                }
-            }
-        }
-    }
-    return FermiF;
+    Port_fermi_occupation(x, None, orb)
 }
 #[no_mangle]
 /// # Safety

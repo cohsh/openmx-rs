@@ -95,7 +95,7 @@ extern "C" {
         ev_flag: ::core::ffi::c_int,
     );
     fn Complex(re: ::core::ffi::c_double, im: ::core::ffi::c_double) -> dcomplex;
-    fn FermiFunc(
+    fn port_FermiFunc_scalar(
         x: ::core::ffi::c_double,
         spin: ::core::ffi::c_int,
         orb: ::core::ffi::c_int,
@@ -2249,7 +2249,7 @@ unsafe extern "C" fn Band_DFT_DosoutGauss_Col(
                                                     x1 = x_cut;
                                                 }
                                                 FermiF1 =
-                                                    FermiFunc(x1, spin, l, &raw mut l, &raw mut x1);
+                                                    port_FermiFunc_scalar(x1, spin, l, &raw mut l, &raw mut x1);
                                                 x2 = (*(*ko.offset(spin as isize))
                                                     .offset(l as isize)
                                                     - (CGlobals::ChemP
@@ -2262,7 +2262,7 @@ unsafe extern "C" fn Band_DFT_DosoutGauss_Col(
                                                     x2 = x_cut;
                                                 }
                                                 FermiF2 =
-                                                    FermiFunc(x2, spin, l, &raw mut l, &raw mut x1);
+                                                    port_FermiFunc_scalar(x2, spin, l, &raw mut l, &raw mut x1);
                                                 diffF = fabs(FermiF1 - FermiF2);
                                                 'port_c_scope_35579: {
                                                     GA_AN = 1 as ::core::ffi::c_int;
@@ -9565,7 +9565,7 @@ unsafe extern "C" fn Band_DFT_Dosout_Col(
                                                             if x_cut <= x1 {
                                                                 x1 = x_cut;
                                                             }
-                                                            FermiF1 = FermiFunc(
+                                                            FermiF1 = port_FermiFunc_scalar(
                                                                 x1,
                                                                 spin,
                                                                 l,
@@ -9582,7 +9582,7 @@ unsafe extern "C" fn Band_DFT_Dosout_Col(
                                                             if x_cut <= x2 {
                                                                 x2 = x_cut;
                                                             }
-                                                            FermiF2 = FermiFunc(
+                                                            FermiF2 = port_FermiFunc_scalar(
                                                                 x2,
                                                                 spin,
                                                                 l,

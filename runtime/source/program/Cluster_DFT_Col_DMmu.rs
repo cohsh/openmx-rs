@@ -39,7 +39,7 @@ extern "C" {
         spin: ::core::ffi::c_int,
         myworld1: ::core::ffi::c_int,
     );
-    fn FermiFunc(
+    fn port_FermiFunc_scalar(
         x: ::core::ffi::c_double,
         spin: ::core::ffi::c_int,
         orb: ::core::ffi::c_int,
@@ -1769,7 +1769,7 @@ unsafe extern "C" fn Calc_DMmu_Cluster_collinear(
                             if max_x <= x {
                                 x = max_x;
                             }
-                            FermiF = FermiFunc(x, spin, k, &raw mut po, &raw mut x);
+                            FermiF = port_FermiFunc_scalar(x, spin, k, &raw mut po, &raw mut x);
                             *FF.offset(k as isize) = FermiF;
                         }
                     }
@@ -1854,9 +1854,9 @@ unsafe extern "C" fn Calc_DMmu_Cluster_collinear(
                                 x_upper = max_x;
                             }
                             FermiF_lower =
-                                FermiFunc(x_lower, spin, k, &raw mut po, &raw mut x_lower);
+                                port_FermiFunc_scalar(x_lower, spin, k, &raw mut po, &raw mut x_lower);
                             FermiF_upper =
-                                FermiFunc(x_upper, spin, k, &raw mut po, &raw mut x_upper);
+                                port_FermiFunc_scalar(x_upper, spin, k, &raw mut po, &raw mut x_upper);
                             *FF.offset(k as isize) = FermiF_upper - FermiF_lower;
                         }
                     }

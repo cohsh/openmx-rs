@@ -80,6 +80,16 @@ For atomic numbers 1 through 94, the observer checked all 8,836 ordered element 
 
 A separate instrumented C run reached all 296 executable lines reported by GCC. The inventory counts the entire 33,761-line source, including its parameter tables. The [CPU suite](skills/openmx-rs-verify/SKILL.md#compare-five-cpu-cases) exercised both ZERO and BJ damping in SCF calculations. Both gave nonzero dispersion corrections and matched OpenMX over 13 iterations each.
 
+### Common functions
+
+The [source comparison](skills/openmx-rs-verify/SKILL.md#check-common-functions-and-dft-d3-tables) on 2026-12-30 used the same unoptimized x86-64 CPU configuration for `openmx_common.c`. The Port2Rust 0.3.1 run checked 49 function names and 133 parameter positions, including spelling. The 7,242-line observer streams matched byte for byte. The comparison includes all 3,822 rows in the three Lebedev grids, complex arithmetic, harmonics, grid and string operations, matrix inversion, occupations, five exit paths and one-rank BLACS descriptors.
+
+A separate instrumented C run reached all 49 functions and 15,844 of 15,847 executable lines. With binary64 arithmetic the Legendre threshold `1.0 - 1e-24` rounds to one. The two process-grid adjustment lines need multiple ranks. The comparison does not cover distributed grids. Singular arithmetic diagnostics apply only to this floating-point environment.
+
+The public `FermiFunc` entry accepts full arrays. The 48 occupation cases include matches beyond the first slot and multiple matches. Six band and cluster units pass addresses of individual scalars. Their 25 calls use the bounded Rust entry described in [the change record](CHANGES.md). Reads beyond a scalar in the original have no defined result to reproduce.
+
+Two consecutive generations of the six callers produced identical files in the test environment. The checked-in callers apply the same binding rule directly to the previous source layout. A fresh translation differs from that layout in formatting, generated scope numbers and two internal control-flow labels in `Band_DFT_Dosout`. Both builds passed the five CPU cases. The Port2Rust 0.3.2 run on the checked-in layout reproduced all individual SCF records and source probe digests. The linker reported alignment warnings for common symbols shared by the C observers and Rust. Other toolchains and optimization levels require separate checks.
+
 ### Local ELPA comparison
 
 At `da15f2b`, the [local ELPA check](skills/openmx-rs-verify/SKILL.md#check-local-elpa-routines) compared the bundled ELPA 2018.05.001 sources in the patched CPU release with the Rust library. The x86-64 build used GCC and GNU Fortran 8.5.0 with `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0 and the GNU Fortran ABI.
