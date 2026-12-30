@@ -128,6 +128,43 @@ class Regression(unittest.TestCase):
         rows = (self.output / 'results.jsonl').read_text().splitlines()
         self.assertEqual([json.loads(row)['md_steps'] for row in rows], [1, 1])
 
+    def test_cpu_suite_rejects_repeated_cases_inactive_damping_and_wrong_profiles(self):
+        rows = [dict(input=name + '.dat', solver=solver, spin=spin, atoms=atoms, final_UvdW=[energy]*2)
+                for name, solver, spin, atoms, energy in [('Methane', 2, 0, 5, 0), ('Cdia', 3, 0, 2, 0),
+                                                         ('Methyl', 2, 1, 4, 0), ('ZERO', 2, 0, 5, -1),
+                                                         ('BJ', 2, 0, 5, -2)]]
+        self.output.mkdir()
+
+        def verify(items):
+            (self.output / 'results.jsonl').write_text('\n'.join(map(json.dumps, items)))
+            regression.verify_cpu_suite(self.output)
+
+        verify(rows)
+        for change in (dict(input='ZERO.dat'), dict(final_UvdW=[-2, 0]), dict(final_UvdW=[-1, -2]), dict(spin=1),
+                       dict(final_UvdW=[]), dict(final_UvdW=[float('nan'), -2])):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                verify([*rows[:-1], rows[-1] | change])
+        with self.assertRaisesRegex(ValueError, 'unmodified methane'):
+            verify([rows[0] | dict(final_UvdW=[1, 1]), *rows[1:]])
+
+    def test_cpu_suite_failure_overrides_individual_case_success(self):
+        self.output.mkdir()
+        with patch('sys.stdout', new_callable=StringIO) as out, self.assertRaisesRegex(ValueError, 'Incomplete CPU'):
+            regression.batch_results(self.output, [(1, 'one')], lambda row, name: row.update(input=name),
+                                     verify=regression.verify_cpu_suite)
+        self.assertNotIn('matched', out.getvalue())
+        record = json.loads((self.output / 'summary.json').read_bytes())
+        self.assertFalse(record['passed'])
+        self.assertIn('Incomplete CPU suite', record['error'])
+
+    def test_cpu_suite_checks_archive_inputs_before_creating_files(self):
+        work = self.reference / 'work'
+        work.mkdir()
+        (work / 'Methane.dat').write_bytes(b'other release')
+        with self.assertRaisesRegex(ValueError, 'Methane.dat'):
+            regression.cpu_cases(self.output)
+        self.assertFalse(self.output.exists())
+
     def test_failed_process_keeps_results_and_fails_batch(self):
         with patch.object(regression, 'execute', side_effect=subprocess.CalledProcessError(1, 'openmx')):
             with self.assertRaisesRegex(ValueError, 'Failed cases'):
@@ -376,6 +413,89 @@ class Regression(unittest.TestCase):
         self.assertIn(self.output / 'target/platform/debug/libopenmx_source.a', link_b)
         self.assertNotEqual(run_a, run_b)
         self.assertEqual(complete.call_count, 2)
+
+    def test_d3_requires_both_orders_all_masks_and_every_pair(self):
+        rows = []
+        for d, z, cn in ((1, '1 1 2', [2, 2, 1]), (2, '2 1 1', [1, 2, 2])):
+            fields = ['DFT-D3 parameter', f'damping={d} test', 'CN_TH=0', 'k1=0', 's6=0',
+                      'alp6=0' if d == 1 else 'a1=0']
+            rows.extend(f'<DFTD3vdW_init> {field}' for field in fields + ['fixture'] * 45)
+            for step in range(1, 9):
+                rows.append(f'D3 CELL {d} {step} {8-step} 0 1 2 3 4 5 6 parameters[6]' + ' 0x1p+0' * 6)
+            rows.extend([f'D3 TABLE {d} 3', f'D3 Z[3] {z}', 'D3 CN[3] ' + ' '.join(map(str, cn))])
+            for i in range(3):
+                for j in range(3):
+                    size = 3 + 3*cn[i]*cn[j]
+                    rows.append(f'D3 PAIR {i} {j}[{size}]' + ' 0x1p+0' * size)
+            rows.append('D3 TOTALS 9 25')
+        stream = '\n'.join([*rows, 'END Port_d3', '']).encode()
+        self.assertTrue(regression.d3_complete(stream, True))
+        self.assertFalse(regression.d3_complete(stream))
+        for key, replacement in [(b'2 8 0', b'2 7 1'), (b'PAIR 1 2', b'PAIR 2 1'), (b'TABLE 2', b'TABLE 1'),
+                                 (b'TOTALS 9 25', b'TOTALS 9 24'), (b'END', b''), (b'damping=2', b'damping=1'),
+                                 (b'Z[3] 2 1 1', b'Z[3] 1 1 2'), (b'CN[3] 2 2 1', b'CN[3] 1 2 2'),
+                                 (b'CN[3] 2 2 1\n', b''), (b' 1 2 3 4 5 6 ', b' 1 '),
+                                 (b'parameters[6] 0x1p+0', b'parameters[6]'), (b'[15]', b'[12]'),
+                                 (b'[15] 0x1p+0', b'[15]'), (b'[15] 0x1p+0', b'[15] nan')]:
+            with self.subTest(key=key):
+                self.assertIn(key, stream)
+                self.assertFalse(regression.d3_complete(stream.replace(key, replacement, 1), True))
+
+    def test_d3_rejection_requires_the_expected_diagnostic(self):
+        message = b'<DFTD3vdW_init> error in DFTD3vdw_init: DFTD3 only for atomic number supported 1 through 94.\n'
+        for number in (-1, 95):
+            marker = f'D3 INVALID {number}\n'.encode()
+            self.assertTrue(regression.d3_invalid(marker + message, number))
+            self.assertFalse(regression.d3_invalid(marker + message, -number))
+            self.assertFalse(regression.d3_invalid(marker + b'error\n' + message, number))
+
+    def test_c_entries_require_bodies_original_spelling_and_parameter_order(self):
+        from identifier_audit import check_c_entries
+
+        original = 'int fill(int index, int value) {return value;}'
+        rust = 'pub unsafe extern "C" fn fill(index: i32, value: i32) -> i32 {value}'
+        self.assertEqual(check_c_entries(original, rust), {'functions': 1, 'arguments': 2})
+        for bad in (rust.replace('index', 'Index'), rust.replace('fill', 'Fill'), rust + '\n' + rust,
+                    'fn other() {' + rust + '}', 'impl Other {' + rust + '}',
+                    rust.replace('index: i32, ', ''), 'extern "C" { fn fill(index: i32, value: i32) -> i32; }'):
+            with self.subTest(source=bad), self.assertRaises(ValueError):
+                check_c_entries(original, bad)
+
+    def test_source_local_links_once_per_mode_group_and_keeps_independent_results(self):
+        commands = []
+        source = self.reference / 'source'
+        source.mkdir()
+        for name in ('openmx_common.c', 'DFTD3vdW_init.c'):
+            (source / name).write_text('void f(void) {}')
+        module = self.root / 'unit.rs'
+        module.write_text('pub fn f() {}')
+        self.enterContext(patch.object(regression, 'input_index', return_value=({}, [
+            (f'source/{name}', module) for name in ('openmx_common.c', 'DFTD3vdW_init.c')])))
+
+        def simulate(args, **options):
+            commands.append(args)
+            if args[0] == 'cargo':
+                self.report_library(args, options, 'openmx_source')
+            elif '-c' in args:
+                args[-1].write_bytes(b'compiled')
+            elif len(args) < 3:
+                line = b'valid'
+                if args[1:] == ['above'] and options['cwd'].name == 'rust':
+                    line = b'different'
+                options['stdout'].write(line)
+
+        with (patch.object(regression, 'require_step'), patch.object(regression, 'verify_sources'),
+              patch.object(subprocess, 'run', side_effect=simulate), patch.object(regression, 'd3_complete', return_value=True),
+              patch.object(regression, 'd3_invalid', return_value=True), patch.object(regression, 'common_complete', return_value=True),
+              self.assertRaisesRegex(ValueError, 'Failed units .*d3')):
+            regression.source_local(self.output, 'mpicc', '-lgfortran', ['d3', 'common', 'd3'])
+        self.assertEqual(sum(cmd[0] == 'cargo' for cmd in commands), 1)
+        self.assertEqual(sum('-Wl,--gc-sections' in cmd for cmd in commands), 4)
+        self.assertEqual(sum(len(cmd) < 3 for cmd in commands), 10)
+        first, second = map(json.loads, (self.output / 'results.jsonl').read_text().splitlines())
+        self.assertIn('above', first['error'])
+        self.assertEqual(second['unit'], 'common')
+        self.assertEqual(set(second['observations']['']), {'rust', 'upstream'})
 
     def test_missing_cargo_record_cannot_reuse_an_old_probe_library(self):
         target = self.root / 'cargo'

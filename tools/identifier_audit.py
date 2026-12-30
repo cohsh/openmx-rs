@@ -1454,6 +1454,36 @@ def classify(unit, original, name, kind, ctx):
     return 'unregistered_auxiliary'
 
 
+def check_c_entries(original, rust):
+    """Check names and parameter positions of direct C definitions in a single Rust module."""
+    from port2rust_pin import core
+
+    functions = c_parse(original).functions
+    if not functions or any(len(entries) != 1 for entries in functions.values()):
+        raise ValueError('Expected distinct C function definitions')
+
+    def declarations(name, parameters):
+        yield dict(id=name, category='function', spelling=name)
+        for position, parameter in enumerate(parameters):
+            yield dict(id=f'{name}:{position}', category='argument', spelling=bare(parameter))
+
+    required = [row for name, ((parameters, _),) in functions.items() for row in declarations(name, parameters)]
+    provided = []
+    scan = RustScan(rust, lambda _: False, Ctx(), path='unit.rs')
+    for i, (name, kind, ctx, params) in enumerate(scan.defs):
+        name = bare(name)
+        if (kind == 'fn' and name in functions and not (ctx.test or ctx.fn or ctx.impl_direct or ctx.impl_trait)
+                and i in scan.bodies and i not in scan.dropped):
+            if len(params) != len(functions[name][0][0]) or None in params:
+                raise ValueError(f'Unexpected parameter list for {name}')
+            provided.extend(declarations(name, params))
+    results = core.check_bindings(required, provided, approved=[])
+    for row, status in zip(required, results, strict=True):
+        if status != 'match':
+            raise ValueError(f"Declaration {row['id']} is {status}")
+    return dict(functions=len(functions), arguments=len(required) - len(functions))
+
+
 def parameter_check(unit, original, name, kind, params):
     """Return the original parameter list when the Rust parameters differ, else None."""
     base = bare(name)

@@ -2,6 +2,8 @@
 
 ## 2026-12-30
 
+The [CPU comparison suite](skills/openmx-rs-verify/SKILL.md#compare-five-cpu-cases) now checks molecular, spin-polarized and periodic calculations together. The source probes compare common functions and DFT-D3 tables in separate executables and share the Rust build. Both workflows keep individual results and report batch failures.
+
 The progress tool now writes the source counts and percentages directly into a Markdown table in the README. The inventory remains the single source for all figures.
 
 The [local ELPA comparison](skills/openmx-rs-verify/SKILL.md#check-local-elpa-routines) now runs the existing grid and Householder probes together. The fixed-size kernel selector checks its index range. Library probes and observed program builds select artifacts reported by the current Cargo invocation.

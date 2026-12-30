@@ -84,6 +84,7 @@ class _Comparison:
             self.fail(f'{name}[{index}] differs, reference {ref}, candidate {actual}')
         self.max_error = max(result.error, self.max_error)
         self.values += 1
+        return words
 
     def density(self, atoms, orbitals, spin):
         widths = {}
@@ -137,10 +138,12 @@ class _Comparison:
             for i in range(9):
                 self.value('stress', i)
             for i in range(1, 19):
-                self.value('energy', i)
+                words = self.value('energy', i)
+                if i == 14:  # UvdW in the final energy vector of methane_scf_observer.c
+                    self.dispersion = [self.core.decode_f64(word) for word in words]
         return atoms, orbitals
 
-    def run(self, expected_threads=None):
+    def run(self, expected_threads=None, details=None):
         ranks, threads, solver, spin, cnt, _ = self.header('PROFILE', 6)
         self.require(expected_threads is None or threads == expected_threads, 'unexpected thread count')
         self.require(ranks == 1 and threads > 0 and 1 <= solver <= 11
@@ -163,6 +166,8 @@ class _Comparison:
                 steps += 1
                 iterations += count
                 count, start = 0, self.values
+        if details is not None:
+            details.update(solver=solver, spin=spin, atoms=shape[0], final_UvdW=self.dispersion)
         return dict(md_steps=steps, scf_iterations=iterations, values=self.values,
                     max_abs_error=self.max_error)
 
@@ -171,14 +176,14 @@ def check_tolerances(atol, rtol):
     return _core().Rule('absolute_relative', atol=atol, rtol=rtol)
 
 
-def compare(reference: Path, candidate: Path, atol: float, rtol: float, *, expected_threads=None) -> dict:
+def compare(reference: Path, candidate: Path, atol: float, rtol: float, *, expected_threads=None, details=None) -> dict:
     """Return a summary or raise ValueError at the first invalid record or difference."""
     rule = check_tolerances(atol, rtol)
     try:
         if not reference.is_file() or not candidate.is_file() or reference.samefile(candidate):
             raise ValueError('Expected two distinct regular snapshot files')
         with reference.open(encoding='ascii') as a, candidate.open(encoding='ascii') as b:
-            return _Comparison(a, b, rule).run(expected_threads)
+            return _Comparison(a, b, rule).run(expected_threads, details)
     except OSError as exc:
         raise ValueError(f'Cannot read SCF snapshots: {exc}') from exc
 

@@ -90,6 +90,55 @@ observations under `batch/`. Check the exit status, both records and every
 case. The private `timing.json` measures build and batch wall time inside
 the allocation. Queueing and transfers are outside this interval.
 
+## Compare five CPU cases
+
+Use the CPU archive's unmodified `work/Methane.dat`, `work/Cdia.dat` and
+matching atomic data, including `C_CA19`. Give the input copies, build and
+batch separate private directories outside both source trees. The runner
+checks both example digests before creating the input directory.
+
+```sh
+python3 -IB tools/regression.py cycle "$OUTPUT_PARENT/cpu" \
+  --cpu-suite "$OUTPUT_PARENT/inputs" --steps 1 --workers 5 \
+  --cc="$CC" --fc="$FC" --libs="$LIB" --parallel --atol 1e-10 --rtol 1e-10
+```
+
+The same `--cpu-suite` option works with `run` and an existing pair. Each run
+needs a fresh input directory. The suite runs the original examples, isolated
+methane with DFT-D3 ZERO and BJ damping, and a spin-polarized methyl radical
+at the remaining four methane positions. The methyl input starts with one
+unpaired electron. The runner leaves the original convergence criteria in place.
+
+Require `passed` in `batch/summary.json` as well as a successful process exit.
+The suite verifies solver, spin and atom count, and checks that both programs
+report zero dispersion energy for the original methane and distinct nonzero
+contributions for the two damping options. The SCF comparison still applies to
+all recorded fields. Each `final_UvdW` pair lists OpenMX first and Rust second.
+
+## Check common functions and DFT-D3 tables
+
+Use the same CPU build settings and an allocated host with enough process
+stack space for the automatic DFT-D3 arrays. Keep MPI startup messages out
+of the observation streams. The runner preserves diagnostics on failure.
+
+```sh
+python3 -IB tools/regression.py source-local "$OUTPUT_PARENT/units" common d3 \
+  --cc="$CC" --libs="$LIB" --target-dir "$target"
+```
+
+Select either unit alone to investigate a difference. The two checks share
+one build of the Rust library and the original common object. Each program
+uses the same observer object in two separate links. Port2Rust checks the
+names and positions of function arguments and the coverage of expected cases.
+These checks complement the source review and the byte comparison.
+
+Check `summary.json`, then each unit in `results.jsonl`. The default streams
+are under `UNIT/upstream/observations.txt` and `UNIT/rust/observations.txt`.
+The DFT-D3 driver also runs separate verbose, below-range and above-range
+cases. Both invalid inputs must produce the original diagnostic and exit
+status. The common driver includes singular arithmetic diagnostics, tests
+the defined array interface of `FermiFunc` and uses a one-rank BLACS grid.
+
 ## Check the shared input reader
 
 With the same upstream root and output parent, use

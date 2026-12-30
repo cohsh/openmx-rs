@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import argparse
 import fcntl
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -75,34 +76,44 @@ def probe_library(folder, target, env, directory, name, features):
                          '--lib', '--crate-type', 'staticlib', *features)
 
 
-def run_probe(compiler, inputs, folder, env):
-    """Link a C driver against the selected objects and keep its diagnostics even on failure."""
+def link_probe(compiler, inputs, folder, env):
+    """Link once per implementation, including for probes with multiple modes."""
     probe = folder / 'probe'
     execute([*compiler, *inputs, '-Wl,--gc-sections', '-lm', '-ldl', '-lpthread', '-o', probe],
             env=env, cwd=folder)
-    observation = folder / 'observations.txt'
+    return probe
+
+
+def run_probe(probe, env, mode=''):
+    """Keep the full diagnostic stream even if the process fails."""
+    observation = probe.parent / (f'{mode}.txt' if mode else 'observations.txt')
     try:
         with observation.open('xb') as log:
-            execute([probe], env=env, cwd=folder, stdout=log, stderr=subprocess.STDOUT)
+            execute([probe, mode] if mode else [probe], env=env, cwd=probe.parent, stdout=log, stderr=subprocess.STDOUT)
     except subprocess.CalledProcessError:
         print(f'See {observation} for probe diagnostics', file=sys.stderr)
         raise
     return observation
 
 
-def compare_probes(label, compiler, driver, candidates, folder, env, complete):
+def compare_probes(label, compiler, driver, candidates, folder, env, complete, modes=None):
     """Run the same observer with each implementation and require complete, identical streams."""
-    results = {}
+    checks = {'': complete, **(modes or {})}
+    results = {mode: {} for mode in checks}
     for name, objects in candidates.items():
         work = folder / Path(name).stem
         work.mkdir(mode=0o700)
-        observation = run_probe(compiler, [driver, *objects], work, env)
-        if not complete(observation.read_bytes()):
-            raise ValueError(f'Incomplete {label} run for {name}')
-        results[name] = file_sha(observation)
-    print(json.dumps(results, sort_keys=True))
-    if len(results) < 2 or len(set(results.values())) != 1:
-        raise ValueError(f'{label} observations differ')
+        probe = link_probe(compiler, [driver, *objects], work, env)
+        for mode, check in checks.items():
+            observation = run_probe(probe, env, mode)
+            if not check(observation.read_bytes()):
+                raise ValueError(f'Incomplete {label} run for {name} in {observation}')
+            results[mode][name] = file_sha(observation)
+    print(json.dumps(results if modes else results[''], sort_keys=True))
+    for mode, digests in results.items():
+        if len(digests) < 2 or len(set(digests.values())) != 1:
+            raise ValueError(f'{label} observations differ in {mode or "default"} mode')
+    return results
 
 
 def complex_check(output):
@@ -138,7 +149,7 @@ def complex_check(output):
     library = folder / 'port_complex.a'
     static_library(PACKAGE / 'runtime/source/port_complex.rs', library, env, '-O')
     driver = PACKAGE / 'tests/complex_lowering_driver.c'
-    observation = run_probe(compiler, [driver, *objects, library], folder, env)
+    observation = run_probe(link_probe(compiler, [driver, *objects, library], folder, env), env)
     data = observation.read_bytes()
     if not re.fullmatch(rb'CASES [1-9][0-9]* FORMS [1-9][0-9]* REALS [1-9][0-9]* MISMATCHES 0\n', data):
         raise ValueError(f'Invalid complex driver result in {observation}')
@@ -183,6 +194,13 @@ def inputtools(output, cc, kspin=False, program=False):
     compare_probes('input reader', compiler, driver, {path.name: [path] for path in candidates}, folder, env, complete)
 
 
+def real_vector(line, label, size):
+    """Validate one finite hexadecimal array printed by Port_d."""
+    header, *values = line.split(b' ')
+    return (header == label + f'[{size}]'.encode() and len(values) == size
+            and all(re.fullmatch(rb'-?0x[0-9a-f]+(?:\.[0-9a-f]+)?p[+-]\d+', x) for x in values))
+
+
 def elpa_complete(data):
     """Check the ELPA observer's grid, kernel selections and array extents independently of the values."""
     from port2rust_pin import core
@@ -206,15 +224,95 @@ def elpa_complete(data):
         case = tuple(map(int, match.groups()))
         cases.append(case)
         size = case[0] * 28 * (case[2] + 1)
-        header, *values = next(lines, b'').split(b' ')
-        if (header != f'q[{size}]'.encode() or len(values) != size
-                or not all(re.fullmatch(rb'-?0x[0-9a-f]+(?:\.[0-9a-f]+)?p[+-]\d+', x) for x in values)):
+        if not real_vector(next(lines, b''), b'q', size):
             return False
     return False
 
 
-def elpa_local(output, cc, fc, target_dir=None):
-    """Compare the bundled ELPA index mapping and local Householder kernels in one pair of links."""
+def common_complete(data):
+    """Require every grid row and occupation combination, including repeated orbital matches."""
+    from port2rust_pin import core
+    grids = [(n, i) for n in (590, 1202, 2030) for i in range(n)]
+    occupations = [(flag, states, spin, orb) for flag in (0, 1) for states in (0, 1)
+                   for spin in (0, 1) for orb in range(1, 7)]
+    counts = {b'exit case=': 5, b'complex[11]': 5, b'scalar i=': 23, b'harmonics ': 243, b'ComplexSH extended[6]': 1,
+              b'BLACS[11]': 4, b'inverse_LU n=': 9, b'empty list ': 1, b'noncollinear ': 1}
+    if not data.endswith(b'END Port_common\n') or any(data.count(tag) != count for tag, count in counts.items()):
+        return False
+    rows = re.findall(rb'^Lebedev Np=(\d+) row=(\d+)(\[.*)$', data, re.M)
+    fermi = re.findall(rb'^Fermi occupation=(\d) states=(\d) spin=(\d) orb=(\d)( .*)$', data, re.M)
+    return (all(real_vector(line, b'', 4) for _, _, line in rows)
+            and all(real_vector(b'[2]' + row[-1], b'', 2) for row in fermi)
+            and core.case_coverage(grids, ((int(n), int(i)) for n, i, _ in rows))['complete']
+            and core.case_coverage(occupations, (tuple(map(int, row[:-1])) for row in fermi))['complete'])
+
+
+def d3_complete(data, verbose=False):
+    """Check both initializations, every species pair and every periodicity mask."""
+    from port2rust_pin import core
+
+    species, slots = ([1, 1, 2], 25) if verbose else (range(1, 95), 64516)
+    size = len(species)
+    lines = iter(data.splitlines())
+    if not verbose:
+        limits = []
+        for _ in range(10):
+            match = re.fullmatch(rb'limit_c6\((-?\d+)\) = \d+, iat -?\d+', next(lines, b''))
+            if not match:
+                return False
+            limits.append(int(match[1]))
+        if len(set(limits)) != len(limits):
+            return False
+    pairs = [(i, j) for i in range(size) for j in range(size)]
+    for damp, order in enumerate((species, species[::-1]), 1):
+        cells, diagnostics = [], []
+        for line in lines:
+            if line == f'D3 TABLE {damp} {size}'.encode():
+                break
+            if verbose and line.startswith(b'<DFTD3vdW_init> '):
+                diagnostics.append(line.split(b' ', 1)[1])
+                continue
+            match = re.fullmatch(rb'D3 CELL ([12]) ([1-8]) ([0-7]) 0 (?:\d+ ){6}(.*)', line)
+            if not match or not real_vector(match[4], b'parameters', 6):
+                return False
+            cells.append(tuple(map(int, match.groups()[:3])))
+        required = [(damp, step, 8-step) for step in range(1, 9)]
+        if not core.case_coverage(required, cells)['complete']:
+            return False
+        if verbose and (len(diagnostics) != 51 or not diagnostics[1].startswith(f'damping={damp} '.encode())
+                        or not diagnostics[5].startswith(b'alp6=' if damp == 1 else b'a1=')):
+            return False
+        if next(lines, b'') != f'D3 Z[{size}] '.encode() + b' '.join(str(z).encode() for z in order):
+            return False
+        fields = next(lines, b'').split(b' ')
+        if (fields[:2] != [b'D3', f'CN[{size}]'.encode()] or len(fields) != size + 2
+                or any(n not in (b'1', b'2', b'3', b'4', b'5') for n in fields[2:])):
+            return False
+        cn = list(map(int, fields[2:]))
+        if sum(cn)**2 != slots:
+            return False
+        observed = []
+        for line in lines:
+            if line == f'D3 TOTALS {size*size} {slots}'.encode():
+                break
+            match = re.fullmatch(rb'D3 PAIR (\d{1,2}) (\d{1,2})(\[.*)', line)
+            if not match:
+                return False
+            i, j = int(match[1]), int(match[2])
+            if i >= size or j >= size or not real_vector(match[3], b'', 3 + 3*cn[i]*cn[j]):
+                return False
+            observed.append((i, j))
+        if not core.case_coverage(pairs, observed)['complete']:
+            return False
+    return next(lines, None) == b'END Port_d3' and next(lines, None) is None and data.endswith(b'\n')
+
+
+def d3_invalid(data, number):
+    return data == (f'D3 INVALID {number}\n'.encode()
+                    + b'<DFTD3vdW_init> error in DFTD3vdw_init: DFTD3 only for atomic number supported 1 through 94.\n')
+
+
+def local_setup(output, cc):
     require_step()
     original = reference()
     verify_sources(original)
@@ -224,13 +322,66 @@ def elpa_local(output, cc, fc, target_dir=None):
     source = original / 'source'
     elpa = source / 'elpa-2018.05.001'
     compiler = shlex.split(cc)
-    driver = folder / 'driver.o'
-    execute([*compiler, '-fcommon', '-ffunction-sections', '-fdata-sections', '-DPORT_ELPA_LOCAL',
-             f'-I{source}', f'-I{elpa}', '-c', PACKAGE / 'tests/Port_elpa_units.c', '-o', driver], cwd=folder, env=env)
+
+    def compile_object(path, obj, *flags):
+        execute([*compiler, '-fcommon', '-ffunction-sections', '-fdata-sections', *flags,
+                 f'-I{source}', f'-I{elpa}', '-c', path, '-o', obj], cwd=folder, env=env)
+        return obj
+
+    return folder, env, source, elpa, compiler, compile_object
+
+
+@contextmanager
+def source_library(folder, target_dir, env):
+    with cargo_target(folder, target_dir, None) as target:
+        yield probe_library(folder, target, env, 'source', 'openmx_source', ('--features', 'port-test-probes'))
+
+
+def source_local(output, cc, libs, units, target_dir=None):
+    """Compare the selected C units against one build of the source library."""
+    from identifier_audit import check_c_entries
+    from port2rust_pin import PIN
+
+    folder, env, source, _, compiler, compile_object = local_setup(output, cc)
+    shared = compile_object(source / 'openmx_common.c', folder / 'openmx_common.o')
+    flags = shlex.split(libs)
+    _, pairs = input_index()
+
+    def compare_unit(row, unit):
+        work = folder / unit
+        work.mkdir(mode=0o700)
+        original = {'common': 'openmx_common.c', 'd3': 'DFTD3vdW_init.c'}[unit]
+        module, = (PACKAGE / path for name, path in pairs if name == f'source/{original}')
+        row['bindings'] = check_c_entries((source / original).read_text(), module.read_text())
+        row['module'] = file_sha(module)
+        objects = [shared]
+        modes = {}
+        if unit == 'd3':
+            driver = compile_object(PACKAGE / 'tests/Port_d3.c', work / 'driver.o')
+            objects.append(compile_object(source / original, work / 'init.o'))
+            complete = d3_complete
+            modes = {'verbose': lambda data: d3_complete(data, True),
+                     'below': lambda data: d3_invalid(data, -1), 'above': lambda data: d3_invalid(data, 95)}
+        elif unit == 'common':
+            driver = compile_object(PACKAGE / 'tests/Port_unit_harness.c', work / 'driver.o', '-DPORT_COMMON_MAIN')
+            complete = common_complete
+        else:
+            raise ValueError(f'Unknown source unit {unit}')
+        row.update(driver=file_sha(driver), port2rust_sha256=PIN, sources=source_digest())
+        candidates = {'upstream': [*objects, *flags], 'rust': [library, *flags]}
+        row['observations'] = compare_probes(unit, compiler, driver, candidates, work, env, complete, modes)
+
+    with source_library(folder, target_dir, env) as library:
+        batch_results(folder, ((unit, unit) for unit in dict.fromkeys(units)), compare_unit, key='unit')
+
+
+def elpa_local(output, cc, fc, target_dir=None):
+    """Compare the bundled ELPA index mapping and local Householder kernels in one pair of links."""
+    folder, env, _, elpa, compiler, compile_object = local_setup(output, cc)
+    driver = compile_object(PACKAGE / 'tests/Port_elpa_units.c', folder / 'driver.o', '-DPORT_ELPA_LOCAL')
     units = ('mod_precision', 'elpa_utilities', 'real', 'complex')
     execute([*shlex.split(fc), f'-I{elpa}', '-c', *(elpa / f'{unit}.F90' for unit in units)], cwd=folder, env=env)
-    with cargo_target(folder, target_dir, None) as target:
-        library = probe_library(folder, target, env, 'source', 'openmx_source', ('--features', 'port-test-probes'))
+    with source_library(folder, target_dir, env) as library:
         objects = [folder / f'{unit}.o' for unit in units]
         compare_probes('ELPA', compiler, driver, {'upstream': [*objects, '-lgfortran'], 'rust': [library, '-lgfortran']},
                        folder, env, elpa_complete)
@@ -405,17 +556,78 @@ def observe(executable, folder, name, content, saved=None):
     return saved[1] if saved is not None else {filename: file_sha(folder / filename) for filename in files}
 
 
-def check_cases(inputs, atol, rtol, steps, workers):
+def check_cases(inputs, atol, rtol, steps, workers, cpu_suite=False):
     check_tolerances(atol, rtol)
     if not inputs or min(steps, workers) < 1:
         raise ValueError('Specify at least one input and positive step and worker counts')
+    if cpu_suite and steps != 1:
+        raise ValueError('The CPU suite requires one step')
 
 
-def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upstream=None):
+def cpu_cases(output):
+    """Prepare CPU archive examples and controlled variants in a fresh private directory."""
+    work = reference() / 'work'
+    cases = {}
+    for name, digest in (
+            ('Methane.dat', '3b57ee7e83019b169a34e3de71a34b6099ece4121d17fe35d4742d07c28efe7a'),
+            ('Cdia.dat', 'da5bf6796cc05f1e0748dd25dcf8d13e950f47856dcecc4520fd48fbd5775d65')):
+        cases[name] = artifact(work, name).read_bytes()
+        if sha(cases[name]) != digest:
+            raise ValueError(f'Expected the original CPU example {name}')
+    methane = cases['Methane.dat']
+    for damp in ('ZERO', 'BJ'):
+        settings = f'\nscf.dftD on\nversion.dftD 3\nDFTD3.damp {damp}\nDFTD.IntDirection 0 0 0\n'
+        cases[damp + '.dat'] = methane + settings.encode()
+    # Remove the fifth atom and start the remaining molecule with one unpaired electron.
+    lines = []
+    for line in methane.splitlines(keepends=True):
+        fields = line.split()
+        if fields[:1] == [b'Atoms.Number']:
+            fields[1] = b'4'
+        elif fields[:2] == [b'1', b'C']:
+            fields[5:7] = [b'2.5', b'1.5']
+        elif fields[:2] == [b'5', b'H']:
+            continue
+        elif fields[:1] == [b'scf.SpinPolarization']:
+            fields[1] = b'on'
+        else:
+            lines.append(line)
+            continue
+        lines.append(b' '.join(fields) + b'\n')
+    cases['Methyl.dat'] = b''.join(lines)
+    folder = fresh_directory(output)
+    for name, data in cases.items():
+        (folder / name).write_bytes(data)
+    return [folder / name for name in cases]
+
+
+def verify_cpu_suite(folder):
+    """Confirm that the paired calculations actually exercised all five requested profiles."""
+    from port2rust_pin import core
+
+    rows = [json.loads(line) for line in (folder / 'results.jsonl').read_bytes().splitlines()]
+    profiles = {'Methane.dat': (2, 0, 5), 'Cdia.dat': (3, 0, 2), 'Methyl.dat': (2, 1, 4),
+                'ZERO.dat': (2, 0, 5), 'BJ.dat': (2, 0, 5)}
+    if not core.case_coverage(profiles, (row['input'] for row in rows))['complete']:
+        raise ValueError('Incomplete CPU suite')
+    for row in rows:
+        if (row['solver'], row['spin'], row['atoms']) != profiles[row['input']]:
+            raise ValueError(f"Unexpected solver, spin or atom count for {row['input']}")
+    energy = {row['input']: row['final_UvdW'] for row in rows}
+    if any(len(pair) != 2 or not all(map(math.isfinite, pair)) for pair in energy.values()):
+        raise ValueError('Expected two finite dispersion energies per input')
+    if any(energy['Methane.dat']):
+        raise ValueError('Unexpected dispersion contribution in the unmodified methane example')
+    for zero, bj in zip(energy['ZERO.dat'], energy['BJ.dat'], strict=True):
+        if zero == 0 or bj == 0 or zero == bj:
+            raise ValueError('Expected distinct nonzero DFT-D3 contributions for both damping options')
+
+
+def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upstream=None, cpu_suite=False):
     """Run trusted inputs that use ../DFT_DATA19 and write into their current directory."""
     from port2rust_pin import PIN
 
-    check_cases(inputs, atol, rtol, steps, workers)
+    check_cases(inputs, atol, rtol, steps, workers, cpu_suite)
     if workers > 1:
         require_step()
     workers = min(workers, len(inputs))
@@ -442,45 +654,68 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
                   upstream_reused=bool(reuse_upstream))
     (folder / 'configuration.json').write_text(json.dumps(report, indent=2) + '\n')
 
-    def compare_case(item):
-        i, path = item
-        row = dict(case=i, input=path.name)
+    def compare_case(row, path):
+        i = row['case']
+        row['input'] = path.name
+        case = folder / str(i)
+        case.mkdir(mode=0o700)
+        (case / 'DFT_DATA19').symlink_to(data, target_is_directory=True)
+        runs = [case / 'upstream', case / 'rust']
+        content = path.read_bytes()
+        row['input_sha256'] = sha(content)
+        saved = None
+        if reuse_upstream:
+            prior = saved_rows[i - 1] if i <= len(saved_rows) else {}
+            if not prior.get('upstream_files') or any(prior.get(k) != v for k, v in row.items()):
+                raise ValueError('Missing or different upstream case')
+            saved = private_directory(reuse_upstream / str(i) / 'upstream'), prior['upstream_files']
+        files = observe(binaries[0], runs[0], path.name, content, saved)
+        row['upstream_files'] = files
+        candidate = observe(binaries[1], runs[1], path.name, content)
+        if files['input.snapshot'] != candidate['input.snapshot']:
+            raise ValueError('Input snapshots differ')
+        row['snapshot_sha256'] = files['input.snapshot']
+        summary = compare(*(dest / 'scf.snapshot' for dest in runs), atol, rtol, expected_threads=1, details=row)
+        if summary['md_steps'] != steps:
+            raise ValueError('Unexpected number of completed MD steps')
+        row.update(summary)
+
+    batch_results(folder, enumerate(inputs, 1), compare_case, workers=workers,
+                  verify=verify_cpu_suite if cpu_suite else None)
+
+
+def batch_results(folder, items, action, *, key='case', workers=1, verify=None):
+    """Preserve partial records on failure and write independent results in request order."""
+    def observe_item(item):
+        identifier, payload = item
+        row = {key: identifier}
         try:
-            case = folder / str(i)
-            case.mkdir(mode=0o700)
-            (case / 'DFT_DATA19').symlink_to(data, target_is_directory=True)
-            runs = [case / 'upstream', case / 'rust']
-            content = path.read_bytes()
-            row['input_sha256'] = sha(content)
-            saved = None
-            if reuse_upstream:
-                prior = saved_rows[i - 1] if i <= len(saved_rows) else {}
-                if not prior.get('upstream_files') or any(prior.get(k) != v for k, v in row.items()):
-                    raise ValueError('Missing or different upstream case')
-                saved = private_directory(reuse_upstream / str(i) / 'upstream'), prior['upstream_files']
-            files = observe(binaries[0], runs[0], path.name, content, saved)
-            row['upstream_files'] = files
-            candidate = observe(binaries[1], runs[1], path.name, content)
-            if files['input.snapshot'] != candidate['input.snapshot']:
-                raise ValueError('Input snapshots differ')
-            row['snapshot_sha256'] = files['input.snapshot']
-            summary = compare(*(dest / 'scf.snapshot' for dest in runs), atol, rtol, expected_threads=1)
-            if summary['md_steps'] != steps:
-                raise ValueError('Unexpected number of completed MD steps')
-            row.update(summary)
+            action(row, payload)
         except (OSError, ValueError, subprocess.CalledProcessError) as exc:
             row['error'] = str(exc)
         return row
 
     failed = []
+    count = 0
     with (folder / 'results.jsonl').open('x', encoding='utf-8') as results, ThreadPoolExecutor(workers) as pool:
-        for row in pool.map(compare_case, enumerate(inputs, 1)):
+        for row in pool.map(observe_item, items):
             if 'error' in row:
-                failed.append(row['case'])
+                failed.append(row[key])
             print(json.dumps(row), file=results, flush=True)
-    if failed:
-        raise ValueError(f'Failed cases {failed}. See {results.name}')
-    print(f'{len(inputs)} cases matched. See {results.name}')
+            count += 1
+    summary = dict(count=count, failed=failed, passed=False)
+    try:
+        if failed or not count:
+            raise ValueError(f'Failed {key}s {failed}. See {results.name}')
+        if verify is not None:
+            verify(folder)
+        summary['passed'] = True
+    except (OSError, ValueError) as error:
+        summary['error'] = str(error)
+        raise
+    finally:
+        (folder / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
+    print(f'{count} {key}s matched. See {results.name}')
 
 
 def cycle(output, cc, fc, libs, parallel, target_dir, reuse_upstream, **cases):
@@ -529,6 +764,10 @@ def main(argv=None):
     local = commands.add_parser('elpa-local', help='compare ELPA index mapping and local Householder kernels')
     local.set_defaults(action=elpa_local)
     local.add_argument('output', type=Path)
+    units = commands.add_parser('source-local', help='compare common functions and DFT-D3 initialization')
+    units.set_defaults(action=source_local)
+    units.add_argument('output', type=Path)
+    units.add_argument('units', nargs='+', choices=('common', 'd3'))
     compile_pair = commands.add_parser('build', help='build an observed pair outside the source trees')
     compile_pair.set_defaults(action=build)
     batch = commands.add_parser('run', help='compare a batch of single-rank, single-thread cases')
@@ -539,23 +778,34 @@ def main(argv=None):
         command.add_argument('output', type=Path)
         command.add_argument('--reuse-upstream', type=Path,
                              help='reuse checked OpenMX artifacts from an earlier output of this command')
-    for command in (compile_pair, combined, local):
+    for command in (compile_pair, combined, local, units):
         command.add_argument('--target-dir', type=Path, help='existing private Cargo target for development builds')
-        for option in ('cc', 'fc'):
-            command.add_argument('--' + option, required=True)
+        command.add_argument('--cc', required=True)
+    for command in (compile_pair, combined, local):
+        command.add_argument('--fc', required=True)
+    for command in (compile_pair, combined, units):
+        command.add_argument('--libs', required=True)
     for command in (compile_pair, combined):
         command.add_argument('--parallel', action='store_true', help='build OpenMX and Rust concurrently in an allocation')
-        command.add_argument('--libs', required=True)
     batch.add_argument('--upstream', type=Path, required=True)
     batch.add_argument('--rust', type=Path, required=True)
     for command in (batch, combined):
         command.add_argument('--steps', type=int, required=True, help='expected MD steps for each input')
         command.add_argument('--workers', type=int, default=1, help='independent cases to run at once in an allocation')
-        command.add_argument('inputs', nargs='+', type=Path)
+        command.add_argument('inputs', nargs='*', type=Path)
+        command.add_argument('--cpu-suite', type=Path, metavar='INPUT_DIR',
+                             help='prepare and check the five single-step CPU cases instead of explicit inputs')
         tolerance_options(command)
     options = vars(parser.parse_args(argv))
     try:
-        options.pop('action')(**options)
+        action = options.pop('action')
+        suite = options.pop('cpu_suite', None)
+        if suite is not None:
+            if options['inputs'] or options['steps'] != 1:
+                raise ValueError('The CPU suite requires --steps 1 and no explicit inputs')
+            options['inputs'] = cpu_cases(suite)
+            options['cpu_suite'] = True
+        action(**options)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.error(str(error))
 

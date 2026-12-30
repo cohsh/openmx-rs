@@ -32,6 +32,7 @@ STEP = ('EVENT 1 1 1 1 1\n' + STATE + 'EVENT 1 1 1 1 2\n' + STATE
         + ''.join(values('geometry', [i + 9]) + values('force', [i]) for i in range(6))
         + values('stress', range(9)) + values('energy', range(1, 19)) + 'END 2 93\n')
 SNAPSHOT = PROFILE + STEP
+SECOND = STEP.replace('EVENT 1 1 ', 'EVENT 1 2 ').replace('EVENT 2 1 ', 'EVENT 2 2 ')
 
 
 class CompareSCF(unittest.TestCase):
@@ -42,11 +43,17 @@ class CompareSCF(unittest.TestCase):
         self.reference.write_text(SNAPSHOT)
 
     def test_multiple_steps(self):
-        second = STEP.replace('EVENT 1 1 ', 'EVENT 1 2 ').replace('EVENT 2 1 ', 'EVENT 2 2 ')
         for path in (self.reference, self.candidate):
-            path.write_text(SNAPSHOT + second)
+            path.write_text(SNAPSHOT + SECOND)
         self.assertEqual(compare(self.reference, self.candidate, 0, 0),
                          dict(md_steps=2, scf_iterations=4, values=186, max_abs_error=0))
+
+    def test_details_use_the_last_dispersion_component_in_reference_order(self):
+        for path, bits in [(self.reference, '4000000000000000'), (self.candidate, '4008000000000000')]:
+            path.write_text(SNAPSHOT + SECOND.replace('energy 14 ' + ONE, 'energy 14 ' + bits))
+        details = {}
+        compare(self.reference, self.candidate, 1, 0, details=details)
+        self.assertEqual(details, dict(solver=2, spin=0, atoms=2, final_UvdW=[2.0, 3.0]))
 
     def test_collinear_and_noncollinear_density_records(self):
         for spin, extra_levels, tags, count in [
