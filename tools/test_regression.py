@@ -5,11 +5,11 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
 import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_support import workspace
 import regression
 from test_compare_scf import ONE, SNAPSHOT
 
@@ -20,7 +20,7 @@ READER = (b'CASE input_open 1\n' + b'I input_int ok 1 1\n' * 45 + b'S input_stri
 
 class Regression(unittest.TestCase):
     def setUp(self):
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=Path.home()))).resolve()
+        self.root = workspace(self)
         self.reference = self.root / 'reference'
         for kind in ('VPS', 'PAO'):
             directory = self.reference / 'DFT_DATA19' / kind

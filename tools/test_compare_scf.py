@@ -1,11 +1,11 @@
 """Synthetic single-rank snapshots for the SCF comparator."""
 from pathlib import Path
 import sys
-import tempfile
 import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_support import workspace
 from compare_scf import compare, finite_double
 from port2rust_pin import core
 
@@ -37,7 +37,7 @@ SECOND = STEP.replace('EVENT 1 1 ', 'EVENT 1 2 ').replace('EVENT 2 1 ', 'EVENT 2
 
 class CompareSCF(unittest.TestCase):
     def setUp(self):
-        folder = Path(self.enterContext(tempfile.TemporaryDirectory(dir=Path.home())))
+        folder = workspace(self)
         self.reference = folder / 'reference'
         self.candidate = folder / 'candidate'
         self.reference.write_text(SNAPSHOT)

@@ -2,7 +2,6 @@
 import json
 from pathlib import Path
 import sys
-from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
@@ -11,6 +10,7 @@ from generator_toolchain.build_toolchain import redirect_transpiler
 import site_environment as site
 from site_environment import C2RUST_VERSION, TOOL_INPUT, source_digest, tool_inputs
 from test_update_progress import INVENTORY, OTHER
+from test_support import workspace
 
 
 class CompilerInputs(unittest.TestCase):
@@ -38,7 +38,7 @@ class CompilerInputs(unittest.TestCase):
 
 class SourceReceipts(unittest.TestCase):
     def setUp(self):
-        root = Path(self.enterContext(TemporaryDirectory(dir=Path.home()))).resolve()
+        root = workspace(self)
         self.folder = root / 'tools'
         self.folder.mkdir(mode=0o700)
         self.sources = root / 'SOURCES.tsv'

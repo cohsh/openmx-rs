@@ -1,16 +1,16 @@
 """Check discovery and collision handling without changing a real installation."""
 from pathlib import Path
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_support import workspace
 from register_skills import register
 
 
 class SkillRegistration(unittest.TestCase):
     def setUp(self):
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=Path.home()))).resolve()
+        self.root = workspace(self)
         self.names = ['openmx-rs-one', 'openmx-rs-two']
         for name in self.names:
             source = self.root / 'skills' / name

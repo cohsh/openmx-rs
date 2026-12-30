@@ -2,11 +2,11 @@
 from datetime import date
 from pathlib import Path
 import sys
-import tempfile
 import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_support import workspace
 from port2rust_pin import core
 from update_progress import END, START, summarize, update
 
@@ -24,7 +24,7 @@ INVENTORY = (
 
 class UpdateProgress(unittest.TestCase):
     def setUp(self):
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=Path.home())))
+        self.root = workspace(self)
         self.inventory = self.root / 'SOURCES.tsv'
         self.readme = self.root / 'README.md'
         self.inventory.write_text(INVENTORY)
