@@ -21,6 +21,7 @@ from compare_scf import check_tolerances, compare, finite_double, tolerance_opti
 from site_environment import (PACKAGE, cargo, fresh_directory, input_index, private_directory, reference,
                               require_step, setting, single_worker_environment, source_digest, upstream_bytes,
                               verify_sources)
+from source_text import substituted
 
 OBSERVERS = {'input': 'readfile', 'scf': 'outputfile1', 'md': 'MD_pac'}
 
@@ -667,25 +668,19 @@ def mechanical_inputs():
     """Break the symmetry of the CPU examples and request explicit stress or geometry updates."""
     examples = cpu_inputs()
 
-    def replace(data, pattern, replacement):
-        result, n = re.subn(pattern, replacement, data, flags=re.M)
-        if n != 1:
-            raise ValueError('Expected a unique field in the CPU example')
-        return result
-
     def displace(data, atom, symbol, dx, dz):
         pattern = rb'^([ \t]*%d[ \t]+%s[ \t]+)([-.0-9]+)([ \t]+[-.0-9]+[ \t]+)([-.0-9]+)' % (atom, symbol)
 
         def shifted(m):
             return m[1] + b'%.6f' % (float(m[2]) + dx) + m[3] + b'%.6f' % (float(m[4]) + dz)
 
-        return replace(data, pattern, shifted)
+        return substituted(pattern, shifted, data)
 
     stress = b'\nscf.stress.tensor on\n'
-    opt = replace(examples['Methane.dat'], rb'^(MD\.Type[ \t]+)nomd\b', rb'\g<1>Opt')
+    opt = substituted(rb'^(MD\.Type[ \t]+)nomd\b', rb'\g<1>Opt', examples['Methane.dat'])
     opt += b'\ngeoopt.restart off\n'
     def optimize(limit):
-        return replace(opt, rb'^(MD\.maxIter[ \t]+)1\b', rb'\g<1>' + str(limit).encode())
+        return substituted(rb'^(MD\.maxIter[ \t]+)1\b', rb'\g<1>' + str(limit).encode(), opt)
     return {'Distorted.dat': displace(examples['BJ.dat'], 2, b'H', -0.05, 0.03) + stress,
             'Crystal.dat': displace(examples['Cdia.dat'], 2, b'C', 0.03, -0.015) + stress,
             'Spin.dat': examples['Methyl.dat'] + stress,
