@@ -38,6 +38,9 @@
  * end of routines that end the process. The driver also takes the place of
  * XERBLA of LAPACK.
  *
+ * PORT_COMMON_MAIN selects the standalone openmx_common.c comparison below.
+ * It uses no wrappers and needs function and data sections with linker GC.
+ *
  * Usage: Port_unit_harness <case> <directory> [argument ...]
  * No case reads the directory; it is the second argument with which
  * the comparison procedure starts each driver.
@@ -50,12 +53,17 @@
 #include <stdint.h>
 #include <sys/mman.h>
 #include <sys/time.h>
+#ifdef PORT_COMMON_MAIN
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 #include "openmx_common.h"
 #include "tran_prototypes.h"
 #include "lapack_prototypes.h"
 #include "leakdetect.h"
 #include "Inputtools.h"
 #include "Port_observer.h"
+#include "Port_d3.h"
 #include "Port_elpa_grid.h"
 
 /* Declared by no header of the reference version. */
@@ -64,7 +72,6 @@ void inverse_LU(int n, double *A);
 void Inverse0(int n, double **a, double **ia);
 void Inverse2(int n, double **a, double **ia);
 int LU_Zinverse_Ozaki(int n, dcomplex *A);
-int limit_c6(int *iat);
 double getStress(int al, int be, double Volume);
 void array1(void);
 /* C: tests/Port_unit_harness_Gauss_Legendre1.c; R: the Rust test probe. */
@@ -1595,6 +1602,12 @@ static void Port_bessel(double x)
   }
 }
 
+static void Port_bessel_unsupported(void)
+{
+  double sbe[2];
+  asbessel(7, 1.0, sbe);
+}
+
 static void Port_spline(double r, double r1, double rcut, double g, double dg)
 {
   double value[3] = {PORT_UNSET_VALUE, PORT_UNSET_VALUE, PORT_UNSET_VALUE};
@@ -1695,7 +1708,9 @@ static void Port_case_flat(int Port_parts, const Port_inverse_run *Port_inverse_
       inverse_LU(n, A);
       printf("inverse_LU n=%d kind=%d", n, Port_kind);
     }
+#ifndef PORT_COMMON_MAIN
     else printf("LU_Zinverse_Ozaki n=%d kind=%d returns %d", n, Port_kind, LU_Zinverse_Ozaki(n, (dcomplex*)A));
+#endif
     Port_d("", A, Port_k);
   }
 }
@@ -1841,15 +1856,9 @@ static void Port_case_neutral_atom(void)
 
 static void Port_case_small(void)
 {
-  static const int Port_iat[] = {-250, 0, 1, 94, 100, 101, 200, 201, 406, 1000};
   static const double Port_volumes[] = {1.0, 331.7, -0.25, 0.0};
-  int Port_k, iat, al, be;
-  for (Port_k=0; Port_k<PORT_RUNS(Port_iat); Port_k++) {
-    iat = Port_iat[Port_k];
-    printf("limit_c6(%d) =", iat);
-    printf(" %d,", limit_c6(&iat));
-    printf(" iat %d\n", iat);
-  }
+  int Port_k, al, be;
+  Port_case_limit_c6();
   for (Port_k=0; Port_k<9; Port_k++) Stress_Tensor[Port_k] = Port_value(Port_k + 3);
   for (Port_k=0; Port_k<PORT_RUNS(Port_volumes); Port_k++)
     for (al=1; al<=3; al++)
@@ -2021,6 +2030,243 @@ static void Port_elpa1_stop(int Port_routine, int na, int Port_nblk)
 
 /* ---- main ---------------------------------------------------------------------- */
 
+#ifdef PORT_COMMON_MAIN
+/* These calls exit with status zero. Run them in children before MPI_Init.
+ * A return to the caller, abnormal exit or different status fails the run. */
+static void Port_common_exits(void)
+{
+  int k, status;
+  double ALeg[2];
+  for (k=0; k<5; k++) {
+    fflush(stdout);
+    pid_t pid = fork();
+    if (pid==0) {
+      switch (k) {
+      case 0: Port_bessel_unsupported(); break;
+      case 1: Associated_Legendre(2, -1, 0.5, ALeg); break;
+      case 2: Associated_Legendre(2, 3, 0.5, ALeg); break;
+      case 3: Associated_Legendre(2, 1, 1.25, ALeg); break;
+      case 4: Im_pow(0, 3); break;
+      }
+      _exit(1);
+    }
+    if (pid<0 || waitpid(pid, &status, 0)!=pid || !WIFEXITED(status) || WEXITSTATUS(status)!=0)
+      Port_stop("unexpected exit in openmx_common");
+    printf("\nexit case=%d status=0\n", k);
+  }
+}
+
+static void Port_common_products(void)
+{
+  double a[] = {-1.0, 3.0, 2.0, -0.25}, b[] = {2.0, -4.5, 1.25, 7.0}, c[4] = {PORT_UNSET_VALUE};
+  static const dcomplex z[] = {{0.0, -0.5}, {-0.25, 1.5}, {2.0*PI, 0.0}, {7.25, 7.25}, {-13.0, 0.75}};
+  int i;
+  printf("Dot_Product %a\n", Dot_Product(a, b));
+  Cross_Product(a, b, c);
+  Port_d("Cross_Product", c, 4);
+  Cross_Product(a, b, a);
+  Port_d("Cross_Product alias", a, 4);
+  for (i=0; i<PORT_RUNS(z); i++) {
+    dcomplex y = Complex(0.125, -0.75);
+    dcomplex values[] = {y, Cadd(z[i], y), Csub(z[i], y), Cmul(z[i], y), Conjg(z[i]),
+                         Cdiv(y, z[i]), Csin(z[i]), Ccos(z[i]), Cexp(z[i]),
+                         RCmul(-1.25, z[i]), CRmul(z[i], 0.625)};
+    Port_z("complex", values, PORT_RUNS(values));
+  }
+  /* Include both boundaries and interior points of unequal transition windows. */
+  for (i=-9; i<=13; i++) {
+    double x = 0.25*i;
+    printf("scalar i=%d rnd=%a sgn=%a largest=%a weight=%a\n", i, rnd(x), sgn(x),
+           largest(x, 0.0), weight_CWF2(0.25+x, 0.25, -1.0, 0.75, -2.0, 3.0));
+  }
+}
+
+static void Port_common_strings(void)
+{
+  char path[YOUSO10] = "Dir/", name[YOUSO10] = "CaSe", suffix[YOUSO10] = ".DaT";
+  char joined[YOUSO10] = {0}, lower[YOUSO10];
+  fnjoint2(path, name, suffix, joined);
+  fnjoint(path, name, suffix);
+  Port_text("fnjoint", suffix, 16);
+  Port_text("fnjoint2", joined, 16);
+  memset(lower, '#', sizeof(lower));
+  PORT_REQUIRE(string_tolower(joined, lower)==joined);
+  Port_text("string_tolower", lower, 16);
+  lower[strlen(joined)] = '\0';
+  printf("SEQ %d %d %d\n", SEQ(joined, suffix), SEQ(joined, lower), SEQ(joined, name));
+  PORT_REQUIRE(string_tolower(joined, joined)==joined);
+  Port_text("in-place", joined, 16);
+  path[0] = name[0] = suffix[0] = '\0';
+  fnjoint2(path, name, suffix, joined);
+  fnjoint(path, name, suffix);
+  Port_text("empty", joined, 16);
+  printf("empty SEQ %d\n", SEQ(joined, suffix));
+}
+
+static void Port_common_grid(void)
+{
+  static double vectors[27][4], *rows[27];
+  static int indices[27][4], *cells[27], reverse[3][3][3], *lines[3][3], **planes[3];
+  int i, j, k, GN, points[4] = {PORT_UNSET}, inverted[3];
+  double xyz[4] = {PORT_UNSET_VALUE};
+  for (i=0; i<27; i++) {
+    rows[i] = vectors[i];
+    cells[i] = indices[i];
+    for (j=0; j<4; j++) {
+      vectors[i][j] = PORT_UNSET_VALUE;
+      indices[i][j] = PORT_UNSET;
+    }
+  }
+  for (i=0; i<3; i++) {
+    planes[i] = lines[i];
+    Grid_Origin[i+1] = Port_value(i);
+    for (j=0; j<3; j++) {
+      lines[i][j] = reverse[i][j];
+      for (k=0; k<3; k++) reverse[i][j][k] = PORT_UNSET;
+      tv[i+1][j+1] = Port_value(5*i+j);
+      gtv[i+1][j+1] = Port_value(3*i+j+13);
+    }
+  }
+  atv = rows;
+  atv_ijk = cells;
+  ratv = planes;
+  Generation_ATV(1);
+  for (i=0; i<27; i++) {
+    Port_d("atv", atv[i], 4);
+    Port_i("atv_ijk", atv_ijk[i], 4);
+  }
+  for (i=-1; i<=1; i++)
+    for (j=-1; j<=1; j++)
+      for (k=-1; k<=1; k++)
+        printf("R_atv %d %d\n", ratv[i+1][j+1][k+1], R_atv(1, i, j, k));
+  Ngrid1 = 2; Ngrid2 = 3; Ngrid3 = 4;
+  atomnum = 3; SpinP_switch = 1; EGAC_Npoles = 4;
+  for (GN=0; GN<Ngrid1*Ngrid2*Ngrid3; GN++) {
+    GN2N(GN, points);
+    Port_i("GN2N", points, 4);
+    k_inversion(points[1], points[2], points[3], Ngrid1, Ngrid2, Ngrid3,
+                &inverted[0], &inverted[1], &inverted[2]);
+    Port_i("k_inversion", inverted, 3);
+    Get_Grid_XYZ(GN, xyz);
+    Port_d("Get_Grid_XYZ", xyz, 4);
+    GN2N_EGAC(GN, points);
+    Port_i("GN2N_EGAC", points, 4);
+  }
+}
+
+static void Port_common_harmonics(void)
+{
+  static const double theta[] = {0.0, 0.47, PI};
+  int i, l, m;
+  double values[8];
+  for (i=0; i<PORT_RUNS(theta); i++)
+    for (l=0; l<=8; l++)
+      for (m=-l; m<=l; m++) {
+        Associated_Legendre(l, abs(m), cos(theta[i]), values);
+        ComplexSH(l, m, theta[i], 0.83, values+2, values+4, values+6);
+        printf("harmonics i=%d l=%d m=%d", i, l, m);
+        Port_d("", values, PORT_RUNS(values));
+      }
+  /* Both factorials exceed the exact integer range of binary64. */
+  ComplexSH(32, -3, 2.17, 0.36, values, values+2, values+4);
+  Port_d("ComplexSH extended", values, 6);
+  for (i=-1; i<=1; i+=2)
+    for (l=0; l<8; l++) {
+      dcomplex z = Im_pow(i, l);
+      Port_z("Im_pow", &z, 1);
+    }
+}
+
+static void Port_common_fermi(void)
+{
+  static int spins[] = {0, 1}, orbitals[] = {2, 3};
+  /* Match in the first, middle or last slot, twice, or never. */
+  int index[] = {1, 4, 2, 5, 4, 3};
+  double popn[] = {0.42, 0.55, 0.5, 0.7, 0.48, 0.49};
+  int spin, orb;
+  empty_occupation_spin = spins;
+  empty_occupation_orbital = orbitals;
+  empty_occupation_num = PORT_RUNS(orbitals);
+  empty_states_orbitals_num = 2;
+  for (empty_occupation_flag=0; empty_occupation_flag<=1; empty_occupation_flag++)
+    for (empty_states_flag=0; empty_states_flag<=1; empty_states_flag++)
+      for (spin=0; spin<2; spin++)
+        for (orb=1; orb<=6; orb++) {
+          double x = 0.75*(orb-3);
+          printf("Fermi occupation=%d states=%d spin=%d orb=%d %a %a\n",
+                 empty_occupation_flag, empty_states_flag, spin, orb,
+                 FermiFunc(x, spin, orb, empty_states_flag ? index : NULL, empty_states_flag ? popn : NULL),
+                 FermiFunc_NC(x, orb));
+        }
+  empty_states_flag = 0;
+  empty_occupation_flag = 1;
+  empty_occupation_spin = NULL;
+  printf("noncollinear %a\n", FermiFunc_NC(-1.0, 3));
+  empty_occupation_num = 0;
+  empty_occupation_orbital = NULL;
+  printf("empty list %a %a\n", FermiFunc(1.0, 0, 1, NULL, NULL), FermiFunc_NC(1.0, 1));
+  empty_occupation_flag = 0;
+}
+
+static void Port_common_lebedev(void)
+{
+  static const int sizes[] = {590, 1202, 2030, 0};
+  static double values[2031][4], *rows[2031];
+  int i, j, k;
+  for (i=0; i<PORT_RUNS(rows); i++) rows[i] = values[i];
+  for (k=0; k<PORT_RUNS(sizes); k++) {
+    int Np = sizes[k];
+    for (i=0; i<PORT_RUNS(rows); i++)
+      for (j=0; j<4; j++) rows[i][j] = PORT_UNSET_VALUE;
+    Set_Lebedev_Grid(Np, rows);
+    for (i=0; i<Np; i++) {
+      for (j=0; j<4; j++) PORT_REQUIRE(isfinite(rows[i][j]) && rows[i][j]!=PORT_UNSET_VALUE);
+      printf("Lebedev Np=%d row=%d", Np, i);
+      Port_d("", rows[i], 4);
+    }
+    for (i=Np; i<PORT_RUNS(rows); i++)
+      for (j=0; j<4; j++) PORT_REQUIRE(rows[i][j]==PORT_UNSET_VALUE);
+  }
+  Port_d("Lebedev unchanged", rows[0], 4);
+}
+
+static void Port_common_blacs(void)
+{
+  /* An empty column dimension stops the halving loop at block size one. */
+  static const int sizes[][2] = {{1, 1}, {19, 0}, {600, 7}, {512, 256}};
+  int i;
+  for (i=0; i<PORT_RUNS(sizes); i++) {
+    int out[11], desc[9];
+    Set_BLACS_variables(MPI_COMM_WORLD, Port_nproc, Port_rank, sizes[i][0], sizes[i][1],
+                        &out[0], &out[1], &out[2], &out[3], &out[4], &out[5], &out[6],
+                        &out[7], &out[8], &out[9], &out[10], desc);
+    Port_i("BLACS", out, PORT_RUNS(out));
+    Port_i("desc", desc, PORT_RUNS(desc));
+    Cfree_blacs_system_handle(out[7]);
+    Cblacs_gridexit(out[8]);
+  }
+}
+
+int main(int argc, char *argv[])
+{
+  Port_common_exits();
+  Port_start(&argc, &argv);
+  PORT_REQUIRE(Port_nproc==1);
+  Port_case_common();
+  Port_case_common_singular();
+  Port_common_products();
+  Port_common_strings();
+  Port_common_grid();
+  Port_common_harmonics();
+  Port_common_fermi();
+  Port_common_lebedev();
+  Port_case_flat(1, Port_flat_real, PORT_RUNS(Port_flat_real));
+  Port_common_blacs();
+  MPI_Finalize();
+  puts("END Port_common");
+  return 0;
+}
+#else
 int main(int argc, char *argv[])
 {
   const char *c;
@@ -2079,9 +2325,8 @@ int main(int argc, char *argv[])
   else if (!strcmp(c, "common")) Port_case_common();
   else if (!strcmp(c, "common-singular")) Port_case_common_singular();
   else if (!strcmp(c, "asbessel-unsupported")) {
-    double sbe[2];
     Port_ends = 1;
-    asbessel(7, 1.0, sbe);
+    Port_bessel_unsupported();
   }
   else if (!strcmp(c, "tridiagonal")) Port_case_tridiagonal();
   else if (!strcmp(c, "tridiagonal-invalid") && argc > 3) {
@@ -2102,3 +2347,4 @@ int main(int argc, char *argv[])
   MPI_Finalize();
   return 0;
 }
+#endif

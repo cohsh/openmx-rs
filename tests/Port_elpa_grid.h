@@ -30,8 +30,6 @@ int __elpa_utilities_MOD_map_global_array_index_to_local_index(
   int *iGLobal, int *jGlobal, int *iLocal, int *jLocal, int *nblk,
   int *np_rows, int *np_cols, int *my_prow, int *my_pcol);
 
-#define PORT_RUNS(Port_list) ((int)(sizeof(Port_list)/sizeof(Port_list[0])))
-
 /* ---- map_global_to_local.F90 (elpa_utilities) ---------------------------------- */
 
 static void Port_case_map_global(void)

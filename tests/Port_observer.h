@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <math.h>
 
+#define PORT_RUNS(Port_list) ((int)(sizeof(Port_list)/sizeof(Port_list[0])))
+
 static int Port_rank, Port_nproc;
 
 /* MPI, and the globals that openmx.c sets from it. */
