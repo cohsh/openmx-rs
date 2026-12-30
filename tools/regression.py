@@ -457,6 +457,15 @@ def cargo_target(folder, target_dir, previous):
         os.close(fd)
 
 
+def make_upstream(source, dest, cc, fc, libs, link, env):
+    """Build the distribution target."""
+    # -B also relinks when the distribution includes a previously built executable.
+    execute(['make', '-f', 'makefile', '-B', 'openmx',
+             f'CC={cc} -I./elpa-2018.05.001', f'FC={fc} -I./elpa-2018.05.001',
+             'LIB=' + shlex.join(link) + ' ' + libs], cwd=source, env=env)
+    (source / 'openmx').rename(dest)
+
+
 def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=None):
     """Use the original make target unchanged, with the observer objects appended to LIB."""
     if parallel:
@@ -476,11 +485,7 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
         copy_artifact(reuse_upstream, folder, 'upstream', previous.get('binaries', {}).get('upstream'))
 
     def compile_upstream():
-        # -B also relinks when the distribution includes a previously built executable.
-        execute(['make', '-f', 'makefile', '-B', 'openmx', f'CC={cc} -I./elpa-2018.05.001',
-                 f'FC={fc} -I./elpa-2018.05.001', 'LIB=' + shlex.join(link) + ' ' + libs],
-                cwd=source, env=env)
-        (source / 'openmx').rename(folder / 'upstream')
+        make_upstream(source, folder / 'upstream', cc, fc, libs, link, env)
 
     rust_env = dict(env, CARGO_PROFILE_RELEASE_LTO='off', CARGO_PROFILE_RELEASE_CODEGEN_UNITS='256')
 
@@ -510,21 +515,33 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
     (folder / 'build.json').write_text(json.dumps(receipt, indent=2) + '\n')
 
 
+def case_directory(folder, i, data):
+    case = folder / str(i)
+    case.mkdir(mode=0o700)
+    (case / 'DFT_DATA19').symlink_to(data, target_is_directory=True)
+    return case
+
+
+def launch(executable, folder, name, content, env, threads):
+    with (folder / name).open('xb') as stream:
+        stream.write(content)
+    with (folder / 'run.log').open('xb') as log:
+        execute([executable, name, '-nt', str(threads)], cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT)
+
+
 def observe(executable, folder, name, content, saved=None):
     folder.mkdir(mode=0o700)
     snapshots = {label: f'{label}.snapshot' for label in OBSERVERS}
     files = ['run.log', *snapshots.values()]
     if name in files:
         raise ValueError('Input name would overwrite an observation')
-    (folder / name).write_bytes(content)
     if saved is None:
         env = single_worker_environment(folder)
-        env.pop('OPENMX_INPUT_STOP', None)
         for label, filename in snapshots.items():
             env[f'OPENMX_{label.upper()}_SNAPSHOT'] = str(folder / filename)
-        with (folder / 'run.log').open('xb') as log:
-            execute([executable, name, '-nt', '1'], cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT)
+        launch(executable, folder, name, content, env, 1)
     else:
+        (folder / name).write_bytes(content)
         previous, recorded = saved
         for filename in files:
             copy_artifact(previous, folder, filename, recorded.get(filename))
@@ -564,8 +581,8 @@ def check_cases(inputs, atol, rtol, steps, workers, cpu_suite=False):
         raise ValueError('The CPU suite requires one step')
 
 
-def cpu_cases(output):
-    """Prepare CPU archive examples and controlled variants in a fresh private directory."""
+def cpu_inputs():
+    """Read CPU archive examples and derive the single-step suite."""
     work = reference() / 'work'
     cases = {}
     for name, digest in (
@@ -595,10 +612,18 @@ def cpu_cases(output):
             continue
         lines.append(b' '.join(fields) + b'\n')
     cases['Methyl.dat'] = b''.join(lines)
+    return cases
+
+
+def write_inputs(output, cases):
     folder = fresh_directory(output)
     for name, data in cases.items():
         (folder / name).write_bytes(data)
     return [folder / name for name in cases]
+
+
+def cpu_cases(output):
+    return write_inputs(output, cpu_inputs())
 
 
 def verify_cpu_suite(folder):
@@ -623,14 +648,7 @@ def verify_cpu_suite(folder):
             raise ValueError('Expected distinct nonzero DFT-D3 contributions for both damping options')
 
 
-def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upstream=None, cpu_suite=False):
-    """Run trusted inputs that use ../DFT_DATA19 and write into their current directory."""
-    from port2rust_pin import PIN
-
-    check_cases(inputs, atol, rtol, steps, workers, cpu_suite)
-    if workers > 1:
-        require_step()
-    workers = min(workers, len(inputs))
+def checked_pair(upstream, rust):
     binaries = [path.resolve(strict=True) for path in (upstream, rust)]
     digests = [file_sha(path) for path in binaries]
     if len(set(digests)) != 2:
@@ -642,10 +660,37 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
     data = reference() / 'DFT_DATA19'
     if not all((data / name).is_dir() and any((data / name).iterdir()) for name in ('VPS', 'PAO')):
         raise ValueError('Expected the VPS and PAO directories in the reference database')
+    return binaries, digests, data
+
+
+def data_digests(data):
+    return {str(p.relative_to(data)): file_sha(p) for p in sorted(data.rglob('*')) if p.is_file()}
+
+
+def compare_calculation(row, runs, files, candidate, atol, rtol, steps):
+    """Check complete, paired single-rank observations in a fixed input profile."""
+    if files['input.snapshot'] != candidate['input.snapshot']:
+        raise ValueError('Input snapshots differ')
+    row['snapshot_sha256'] = files['input.snapshot']
+    summary = compare(*(dest / 'scf.snapshot' for dest in runs), atol, rtol, expected_threads=1, details=row)
+    if summary['md_steps'] != steps:
+        raise ValueError('Unexpected number of completed MD steps')
+    row.update(summary)
+
+
+def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upstream=None, cpu_suite=False):
+    """Run trusted inputs that use ../DFT_DATA19 and write into their current directory."""
+    from port2rust_pin import PIN
+
+    check_cases(inputs, atol, rtol, steps, workers, cpu_suite)
+    if workers > 1:
+        require_step()
+    workers = min(workers, len(inputs))
+    binaries, digests, data = checked_pair(upstream, rust)
     folder = working_directory(output, reuse_upstream)
     report = dict(upstream=digests[0], steps=steps, ranks=1, threads=1,
                   context=reference_context(single_worker_environment(folder)), sources=source_digest(),
-                  data={str(p.relative_to(data)): file_sha(p) for p in sorted(data.rglob('*')) if p.is_file()})
+                  data=data_digests(data))
     if reuse_upstream:
         checked_record(reuse_upstream, 'configuration.json', report)
         saved_rows = [json.loads(line) for line in artifact(reuse_upstream, 'results.jsonl').read_bytes().splitlines()]
@@ -657,9 +702,7 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
     def compare_case(row, path):
         i = row['case']
         row['input'] = path.name
-        case = folder / str(i)
-        case.mkdir(mode=0o700)
-        (case / 'DFT_DATA19').symlink_to(data, target_is_directory=True)
+        case = case_directory(folder, i, data)
         runs = [case / 'upstream', case / 'rust']
         content = path.read_bytes()
         row['input_sha256'] = sha(content)
@@ -672,13 +715,7 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
         files = observe(binaries[0], runs[0], path.name, content, saved)
         row['upstream_files'] = files
         candidate = observe(binaries[1], runs[1], path.name, content)
-        if files['input.snapshot'] != candidate['input.snapshot']:
-            raise ValueError('Input snapshots differ')
-        row['snapshot_sha256'] = files['input.snapshot']
-        summary = compare(*(dest / 'scf.snapshot' for dest in runs), atol, rtol, expected_threads=1, details=row)
-        if summary['md_steps'] != steps:
-            raise ValueError('Unexpected number of completed MD steps')
-        row.update(summary)
+        compare_calculation(row, runs, files, candidate, atol, rtol, steps)
 
     batch_results(folder, enumerate(inputs, 1), compare_case, workers=workers,
                   verify=verify_cpu_suite if cpu_suite else None)

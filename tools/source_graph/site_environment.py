@@ -219,7 +219,9 @@ def cargo(verb, *arguments, cwd=PACKAGE, **options):
 
 
 def single_worker_environment(tempdir):
-    return {k: v for k, v in os.environ.items() if k != 'LD_PRELOAD'} | dict(
+    return {k: v for k, v in os.environ.items()
+            if k not in ('LD_PRELOAD', 'OPENMX_INPUT_STOP')
+            and not (k.startswith('OPENMX_') and k.endswith('_SNAPSHOT'))} | dict(
         TMPDIR=str(tempdir), LC_ALL='C', PYTHONDONTWRITEBYTECODE='1', OMP_NUM_THREADS='1',
         OMP_DYNAMIC='FALSE', OPENBLAS_NUM_THREADS='1', MKL_NUM_THREADS='1', BLIS_NUM_THREADS='1',
         GOTO_NUM_THREADS='1')
