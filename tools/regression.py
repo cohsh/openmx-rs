@@ -48,6 +48,33 @@ def static_library(module, library, env, *flags):
              '-o', library], env=env, cwd=library.parent)
 
 
+def cargo_product(folder, target, env, name, *options, link=None):
+    """Use only the file reported by this Cargo invocation, including with a custom build target."""
+    log = 'cargo.jsonl' if link is not None else f'{name}.jsonl'
+    flags = [] if link is None else ['--', *(f'-Clink-arg={arg}' for arg in link)]
+    paths = []
+    with (folder / log).open('x+b') as messages:
+        cargo('rustc', '--target-dir', target, *options, '--message-format=json-render-diagnostics',
+              *flags, env=env, stdout=messages)
+        messages.seek(0)
+        for record in map(json.loads, messages):
+            if record.get('reason') != 'compiler-artifact' or record['target']['name'] != name:
+                continue
+            if link is None:
+                paths.extend(Path(p) for p in record['filenames'] if Path(p).name == f'lib{name}.a')
+            elif record.get('fresh') is False and record.get('executable'):
+                paths.append(Path(record['executable']))
+    if len(paths) != 1:
+        kind = 'static library' if link is None else 'newly linked executable'
+        raise ValueError(f'Expected one {kind} for {name} from Cargo')
+    return artifact(target, paths[0].relative_to(target))
+
+
+def probe_library(folder, target, env, directory, name, features):
+    return cargo_product(folder, target, env, name, '--manifest-path', PACKAGE / 'runtime' / directory / 'Cargo.toml',
+                         '--lib', '--crate-type', 'staticlib', *features)
+
+
 def run_probe(compiler, inputs, folder, env):
     """Link a C driver against the selected objects and keep its diagnostics even on failure."""
     probe = folder / 'probe'
@@ -61,6 +88,21 @@ def run_probe(compiler, inputs, folder, env):
         print(f'See {observation} for probe diagnostics', file=sys.stderr)
         raise
     return observation
+
+
+def compare_probes(label, compiler, driver, candidates, folder, env, complete):
+    """Run the same observer with each implementation and require complete, identical streams."""
+    results = {}
+    for name, objects in candidates.items():
+        work = folder / Path(name).stem
+        work.mkdir(mode=0o700)
+        observation = run_probe(compiler, [driver, *objects], work, env)
+        if not complete(observation.read_bytes()):
+            raise ValueError(f'Incomplete {label} run for {name}')
+        results[name] = file_sha(observation)
+    print(json.dumps(results, sort_keys=True))
+    if len(results) < 2 or len(set(results.values())) != 1:
+        raise ValueError(f'{label} observations differ')
 
 
 def complex_check(output):
@@ -129,27 +171,69 @@ def inputtools(output, cc, kspin=False, program=False):
         packages.extend([('kSpin', 'openmx_kspin', ()), ('kSpin/SIGMAEK', 'openmx_kspin_sigmaek', ())])
     if program:
         packages.append(('source', 'openmx_source', ('--features', 'program')))
-    target = folder / 'target'
-    for directory, name, features in packages:
-        cargo('rustc', '--manifest-path', PACKAGE / 'runtime' / directory / 'Cargo.toml', '--target-dir', target,
-              '--lib', '--crate-type', 'staticlib', *features, env=env)
-        candidates.append(target / 'debug' / f'lib{name}.a')
-    results = {}
-    for source in candidates:
-        work = folder / source.stem
-        work.mkdir(mode=0o700)
-        observation = run_probe(compiler, [driver, source], work, env)
-        data = observation.read_bytes()
+    candidates.extend(probe_library(folder, folder / 'target', env, *package) for package in packages)
+
+    def complete(data):
         # Count driver records only. Both implementations also print diagnostic messages.
         counts = [sum(row.startswith(prefix) for row in data.splitlines())
                   for prefix in (b'I input_', b'S input_', b'F input_')]
-        if (not data.startswith(b'CASE input_open 1\n') or counts != [46, 6, 13]
-                or not data.endswith(b'I input_open_nested 13 0\nEND Port_inputtools\n')):
-            raise ValueError(f'Incomplete input reader run for {source.name}')
-        results[source.name] = file_sha(observation)
-    print(json.dumps(results, sort_keys=True))
-    if len(set(results.values())) != 1:
-        raise ValueError('Input reader observations differ')
+        return (data.startswith(b'CASE input_open 1\n') and counts == [46, 6, 13]
+                and data.endswith(b'I input_open_nested 13 0\nEND Port_inputtools\n'))
+
+    compare_probes('input reader', compiler, driver, {path.name: [path] for path in candidates}, folder, env, complete)
+
+
+def elpa_complete(data):
+    """Check the ELPA observer's grid, kernel selections and array extents independently of the values."""
+    from port2rust_pin import core
+
+    maps = {(block, rows, cols, i, j) for block in (1, 2, 3, 16) for rows in (1, 2, 3) for cols in (1, 2)
+            for i in range(rows + 1) for j in range(cols)}
+    kernels = {(parts, vectors, nb, nq) for parts, vectors in ((1, 2), (2, 1), (2, 2), (2, 3))
+               for nb in (2, 3, 5, 8) for nq in ((12, 8, 4) if vectors == 3 else range(25))}
+    lines = iter(data.splitlines())
+    grids, cases = [], []
+    for line in lines:
+        if line == b'END Port_elpa_local':
+            return (data.endswith(line + b'\n') and next(lines, None) is None
+                    and core.case_coverage(maps, grids)['complete'] and core.case_coverage(kernels, cases)['complete'])
+        if match := re.fullmatch(rb'map nblk=(\d+) np=(\d+)x(\d+) me=(\d+),(\d+)\[1806\](?: -?\d+){1806}', line):
+            grids.append(tuple(map(int, match.groups())))
+            continue
+        match = re.fullmatch(rb'kernel parts=(\d+) vectors=(\d+) nb=(\d+) nq=(\d+) ldq=28', line)
+        if not match:
+            return False
+        case = tuple(map(int, match.groups()))
+        cases.append(case)
+        size = case[0] * 28 * (case[2] + 1)
+        header, *values = next(lines, b'').split(b' ')
+        if (header != f'q[{size}]'.encode() or len(values) != size
+                or not all(re.fullmatch(rb'-?0x[0-9a-f]+(?:\.[0-9a-f]+)?p[+-]\d+', x) for x in values)):
+            return False
+    return False
+
+
+def elpa_local(output, cc, fc, target_dir=None):
+    """Compare the bundled ELPA index mapping and local Householder kernels in one pair of links."""
+    require_step()
+    original = reference()
+    verify_sources(original)
+    folder = fresh_directory(output)
+    env = single_worker_environment(folder)
+    env.pop('PORT_ELPA_COUNT', None)
+    source = original / 'source'
+    elpa = source / 'elpa-2018.05.001'
+    compiler = shlex.split(cc)
+    driver = folder / 'driver.o'
+    execute([*compiler, '-fcommon', '-ffunction-sections', '-fdata-sections', '-DPORT_ELPA_LOCAL',
+             f'-I{source}', f'-I{elpa}', '-c', PACKAGE / 'tests/Port_elpa_units.c', '-o', driver], cwd=folder, env=env)
+    units = ('mod_precision', 'elpa_utilities', 'real', 'complex')
+    execute([*shlex.split(fc), f'-I{elpa}', '-c', *(elpa / f'{unit}.F90' for unit in units)], cwd=folder, env=env)
+    with cargo_target(folder, target_dir, None) as target:
+        library = probe_library(folder, target, env, 'source', 'openmx_source', ('--features', 'port-test-probes'))
+        objects = [folder / f'{unit}.o' for unit in units]
+        compare_probes('ELPA', compiler, driver, {'upstream': [*objects, '-lgfortran'], 'rust': [library, '-lgfortran']},
+                       folder, env, elpa_complete)
 
 
 def compile_observers(cc, source, folder, env):
@@ -251,17 +335,9 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
 
     def compile_rust():
         # Reuse Cargo dependencies, but require a new link with this pair's observer objects.
-        with (folder / 'cargo.jsonl').open('x+b') as messages:
-            cargo('rustc', '--release', '--target-dir', target, '--features', 'source-program',
-                  '--bin', 'openmx', '--message-format=json-render-diagnostics', '--',
-                  *[f'-Clink-arg={arg}' for arg in link], env=rust_env, stdout=messages)
-            messages.seek(0)
-            binaries = [record['executable'] for record in map(json.loads, messages)
-                        if record.get('reason') == 'compiler-artifact' and record.get('executable')
-                        and record.get('fresh') is False and record['target']['name'] == 'openmx']
-        if len(binaries) != 1:
-            raise ValueError('Expected one newly linked openmx executable from Cargo')
-        shutil.copy2(artifact(target, Path(binaries[0]).relative_to(target)), folder / 'rust')
+        binary = cargo_product(folder, target, rust_env, 'openmx', '--release', '--features', 'source-program',
+                               '--bin', 'openmx', link=link)
+        shutil.copy2(binary, folder / 'rust')
 
     concurrent = parallel and reuse_upstream is None
     with cargo_target(folder, target_dir, reuse_upstream) as target:
@@ -450,6 +526,9 @@ def main(argv=None):
     reader.add_argument('--cc', default='gcc')
     reader.add_argument('--kspin', action='store_true', help='also test both kSpin library configurations')
     reader.add_argument('--program', action='store_true', help='also test the program library and its file wrappers')
+    local = commands.add_parser('elpa-local', help='compare ELPA index mapping and local Householder kernels')
+    local.set_defaults(action=elpa_local)
+    local.add_argument('output', type=Path)
     compile_pair = commands.add_parser('build', help='build an observed pair outside the source trees')
     compile_pair.set_defaults(action=build)
     batch = commands.add_parser('run', help='compare a batch of single-rank, single-thread cases')
@@ -460,11 +539,13 @@ def main(argv=None):
         command.add_argument('output', type=Path)
         command.add_argument('--reuse-upstream', type=Path,
                              help='reuse checked OpenMX artifacts from an earlier output of this command')
+    for command in (compile_pair, combined, local):
+        command.add_argument('--target-dir', type=Path, help='existing private Cargo target for development builds')
+        for option in ('cc', 'fc'):
+            command.add_argument('--' + option, required=True)
     for command in (compile_pair, combined):
         command.add_argument('--parallel', action='store_true', help='build OpenMX and Rust concurrently in an allocation')
-        command.add_argument('--target-dir', type=Path, help='existing private Cargo target for development builds')
-        for option in ('cc', 'fc', 'libs'):
-            command.add_argument('--' + option, required=True)
+        command.add_argument('--libs', required=True)
     batch.add_argument('--upstream', type=Path, required=True)
     batch.add_argument('--rust', type=Path, required=True)
     for command in (batch, combined):

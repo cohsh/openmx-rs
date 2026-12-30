@@ -286,14 +286,24 @@ class Regression(unittest.TestCase):
         self.assertEqual((self.output / 'observations.txt').read_bytes(), b'MISMATCH\n')
         self.assertIn(str(self.output / 'observations.txt'), errors.getvalue())
 
+    def report_library(self, args, options, name):
+        target = Path(args[args.index('--target-dir') + 1])
+        path = target / 'platform/debug' / f'lib{name}.a'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b'library')
+        message = dict(reason='compiler-artifact', target=dict(name=name), fresh=True, filenames=[str(path)])
+        options['stdout'].write(json.dumps(message).encode())
+
     def test_reader_probe_checks_program_and_kspin_libraries_against_originals(self):
         results = []
         builds = []
+        libraries = iter(('openmx_kspin', 'openmx_kspin_sigmaek', 'openmx_source'))
 
         def simulate(args, **options):
             if args[0] == 'cargo':
                 builds.append(args[args.index('--manifest-path') + 1].relative_to(regression.PACKAGE))
                 self.assertEqual('program' in args, builds[-1].parent.name == 'source')
+                self.report_library(args, options, next(libraries))
             elif len(args) == 1:
                 results.append(options['cwd'].name)
                 options['stdout'].write(READER)
@@ -318,6 +328,62 @@ class Regression(unittest.TestCase):
                                                  (READER.replace(b'F input_', b''), 'Incomplete')]):
                 with self.subTest(case=i), self.assertRaisesRegex(ValueError, error):
                     regression.inputtools(self.output.parent / str(i), 'gcc')
+
+    def test_elpa_observer_requires_complete_finite_records(self):
+        from port2rust_pin import core
+
+        grid = b'map nblk=1 np=1x1 me=0,0[1806]' + b' 0' * 1806 + b'\n'
+        kernel = b'kernel parts=1 vectors=2 nb=2 nq=0 ldq=28\nq[84]' + b' -0x0p+0' * 84 + b'\n'
+        end = b'END Port_elpa_local\n'
+        stream = grid + kernel + end
+        self.assertFalse(regression.elpa_complete(stream))
+        coverage = core.case_coverage
+
+        def one_case(required, observed):
+            self.assertIn(len(required), (108, 312))
+            return coverage([min(required)], observed)
+
+        with patch.object(core, 'case_coverage', side_effect=one_case):
+            self.assertTrue(regression.elpa_complete(stream))
+            for bad in (end, grid + stream, kernel + stream, grid + kernel, stream + end,
+                        stream.replace(b' -0x0p+0', b'', 1), stream.replace(b'-0x0p+0', b'nan')):
+                with self.subTest(length=len(bad)):
+                    self.assertFalse(regression.elpa_complete(bad))
+
+    def test_elpa_links_one_driver_to_separate_implementations(self):
+        commands = []
+
+        def simulate(args, **options):
+            commands.append(args)
+            if args[0] == 'cargo':
+                self.report_library(args, options, 'openmx_source')
+            elif len(args) == 1:
+                options['stdout'].write(b'complete')
+
+        with patch.object(regression, 'require_step'), patch.object(regression, 'verify_sources') as checked, \
+                patch.object(subprocess, 'run', side_effect=simulate), patch.object(
+                    regression, 'elpa_complete', return_value=True) as complete:
+            regression.main(['elpa-local', str(self.output), '--cc', 'mpicc -O0', '--fc', 'mpif90 -O0'])
+        checked.assert_called_once_with(self.reference)
+        driver, original, rust, link_a, run_a, link_b, run_b = commands
+        self.assertIn('-DPORT_ELPA_LOCAL', driver)
+        self.assertEqual(original[:2], ['mpif90', '-O0'])
+        self.assertIn('port-test-probes', rust)
+        for link in (link_a, link_b):
+            self.assertIn(driver[-1], link)
+        self.assertIn(self.output / 'elpa_utilities.o', link_a)
+        self.assertNotIn(self.output / 'elpa_utilities.o', link_b)
+        self.assertIn(self.output / 'target/platform/debug/libopenmx_source.a', link_b)
+        self.assertNotEqual(run_a, run_b)
+        self.assertEqual(complete.call_count, 2)
+
+    def test_missing_cargo_record_cannot_reuse_an_old_probe_library(self):
+        target = self.root / 'cargo'
+        (target / 'debug').mkdir(parents=True)
+        (target / 'debug/libopenmx_source.a').write_bytes(b'old')
+        self.output.mkdir()
+        with patch.object(regression, 'cargo'), self.assertRaisesRegex(ValueError, 'static library'):
+            regression.probe_library(self.output, target, {}, 'source', 'openmx_source', ())
 
     def simulated_build(self, **settings):
         (self.reference / 'source').mkdir()

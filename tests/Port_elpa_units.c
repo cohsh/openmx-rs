@@ -607,15 +607,21 @@ static void Port_case_hh_trafo(void)
 
 /* The kernels of one and of two Householder vectors on every number of rows, and the three kernels of two vectors
  * and a fixed number of rows, which have no caller. */
-static void Port_case_kernels(void)
+static void Port_kernels(int Port_vectors)
 {
   static const int Port_columns[] = {2, 3, 5, 8}, Port_fixed[] = {12, 8, 4};
   Port_procedure *Port_2hv[] = {hh_trafo_complex_kernel_12_2hv_double_, hh_trafo_complex_kernel_8_2hv_double_,
                                 hh_trafo_complex_kernel_4_2hv_double_};
-  int Port_c, Port_k, Port_n, Port_row, nb, nq, ldq = Port_get("ldq", 28), ldh, Port_vectors = Port_get("vectors", 2);
+  int Port_c, Port_k, Port_n, Port_row, nb, nq, ldq = Port_get("ldq", 28), ldh;
+  int Port_first = Port_get("nq", 0);
+  int Port_last = Port_get("last", Port_vectors==3 ? PORT_RUNS(Port_fixed)-1 : 24);
   double *q, *hh, s[2];
-  for (Port_c=0; Port_c<(int)(sizeof(Port_columns)/sizeof(Port_columns[0])); Port_c++)
-    for (Port_row = Port_get("nq", 0); Port_row<=Port_get("last", 24); Port_row++) {
+  if (Port_vectors==3 && (Port_parts!=2 || Port_first<0 || Port_last<Port_first || Port_last>=PORT_RUNS(Port_fixed))) {
+    fprintf(stderr, "Expected complex data and a valid fixed kernel index\n");
+    exit(2);
+  }
+  for (Port_c=0; Port_c<PORT_RUNS(Port_columns); Port_c++)
+    for (Port_row=Port_first; Port_row<=Port_last; Port_row++) {
       nq = Port_vectors==3 ? Port_fixed[Port_row] : Port_row;
       nb = Port_columns[Port_c];
       ldh = nb + 2;
@@ -944,6 +950,26 @@ static void Port_case_workload(void)
     }
 }
 
+#ifdef PORT_ELPA_LOCAL
+/* These calls need neither a running MPI communicator nor fault injection. */
+int main(void)
+{
+  Port_case_map_global();
+  Port_parts = 1;
+  Port_kernels(2);
+  Port_parts = 2;
+  Port_kernels(1);
+  Port_kernels(2);
+  Port_kernels(3);
+  puts("END Port_elpa_local");
+  return 0;
+}
+#else
+static void Port_case_kernels(void)
+{
+  Port_kernels(Port_get("vectors", 2));
+}
+
 int main(int argc, char **argv)
 {
   static const struct { const char *Port_name; void (*Port_run)(void); } Port_cases[] = {
@@ -976,3 +1002,4 @@ int main(int argc, char **argv)
   MPI_Finalize();
   return 0;
 }
+#endif

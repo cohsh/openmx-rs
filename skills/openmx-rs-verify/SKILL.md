@@ -1,6 +1,6 @@
 ---
 name: openmx-rs-verify
-description: Run openmx-rs regressions for input readers and C99 complex arithmetic, build observed OpenMX and Rust executables, compare SCF iterations and forces, or diagnose a numerical discrepancy.
+description: Run openmx-rs regressions for input readers, local ELPA kernels and C99 complex arithmetic, build observed OpenMX and Rust executables, compare SCF iterations and forces, or diagnose a numerical discrepancy.
 ---
 
 # Verify a Rust port against OpenMX
@@ -105,6 +105,25 @@ module, both kSpin configurations and the main program library. The
 `--program` option exercises the file wrappers in `runtime/source/native.rs`.
 Use either option separately or omit both for an isolated reader check
 without Cargo or MPI. The driver does not exercise the numerical routines.
+
+## Check local ELPA routines
+
+Use an allocated PBS host or Slurm step, GNU Fortran with its default integer
+and logical kinds, and the Open MPI compiler wrappers from the build above.
+For an unoptimized comparison, keep the Cargo development profile at level 0.
+
+```sh
+python3 -IB tools/regression.py elpa-local "$OUTPUT_PARENT/elpa" --cc "$CC" --fc "$FC"
+```
+
+This builds the bundled Fortran modules and one Rust library with
+`port-test-probes`. Both links use the same observer object. For repeated
+checks, pass `--target-dir` with a dedicated Cargo target as described above.
+Port2Rust checks the coverage of 108 grid cases and 312 real and complex
+Householder cases. The runner checks array lengths, the final marker and
+byte agreement of both complete streams. Inspect the first difference in
+`upstream/observations.txt` and `rust/observations.txt` under the output
+directory. The grid cases simulate ownership without MPI communication.
 
 ## Check complex arithmetic
 

@@ -2,6 +2,8 @@
 
 ## 2026-12-30
 
+The [local ELPA comparison](skills/openmx-rs-verify/SKILL.md#check-local-elpa-routines) now runs the existing grid and Householder probes together. The fixed-size kernel selector checks its index range. Library probes and observed program builds select artifacts reported by the current Cargo invocation.
+
 The porting tools now use the pinned Port2Rust library for binary64 comparisons, source counts and connector scheduling. The observer grammar, original input checks, translation rules and status decisions remain here.
 
 The [paired comparison workflow](skills/openmx-rs-verify/SKILL.md#build-and-compare-in-one-allocation) now runs both builds and a batch in one allocation and records their elapsed times. It supports concurrent builds, a dedicated Cargo target and explicit reuse of checked OpenMX artifacts. Each invocation links the current Rust binary and compares its observations again.
