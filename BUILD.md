@@ -58,6 +58,14 @@ Both programs completed one step and converged in 13 SCF iterations with `scf.cr
 
 At `da15f2b` with Port2Rust 0.3.0, the same methane case again gave 13 iterations and zero maximum absolute difference across 1,312 values. Both snapshots matched between OpenMX and Rust. The input reader also produced identical observations across the two C originals and the four Rust configurations in the [reader check](skills/openmx-rs-verify/SKILL.md#check-the-shared-input-reader).
 
+### DFT-D3 initialization
+
+The [source comparison](skills/openmx-rs-verify/SKILL.md#check-common-functions-and-dft-d3-tables) on 2026-12-30 used the patched CPU release on x86-64 with GCC 8.5.0, Rust 1.98.1, optimization level 0 and one Open MPI rank. Both functions in `DFTD3vdW_init.c` matched their Rust counterparts in name, argument names and order. The C and Rust observation streams matched byte for byte.
+
+For atomic numbers 1 through 94, the observer checked all 8,836 ordered element pairs and 64,516 pairs of reference coordination environments per initialization. It repeated the check in reverse species order, exercised all eight periodicity masks and compared verbose output for repeated species. Invalid atomic numbers -1 and 95 produced the same diagnostic and exit status. The original does not define the parameter data for atomic number zero. The test excludes it.
+
+A separate instrumented C run reached all 296 executable lines reported by GCC. The inventory counts the entire 33,761-line source, including its parameter tables. The [CPU suite](skills/openmx-rs-verify/SKILL.md#compare-five-cpu-cases) exercised both ZERO and BJ damping in SCF calculations. Both gave nonzero dispersion corrections and matched OpenMX over 13 iterations each.
+
 ### Local ELPA comparison
 
 At `da15f2b`, the [local ELPA check](skills/openmx-rs-verify/SKILL.md#check-local-elpa-routines) compared the bundled ELPA 2018.05.001 sources in the patched CPU release with the Rust library. The x86-64 build used GCC and GNU Fortran 8.5.0 with `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0 and the GNU Fortran ABI.
