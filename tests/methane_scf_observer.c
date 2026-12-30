@@ -15,11 +15,6 @@ extern double **ko_col; /* Original DFT.c-owned cluster eigenvalues. */
 extern double *ko_noncol; /* The same for the noncollinear cluster solver. */
 static int port_iterations;
 
-static void port_double(const char *quantity, int index, double value) {
-  fprintf(port_stream,"F %s %d ",quantity,index);
-  port_binary64(value);
-}
-
 void __real_outputfile1(int,int,int,int,int,char *,double *);
 void __wrap_outputfile1(int f_switch,int MD_iter,int orbitalOpt_iter,
                        int Cnt_Now,int SCF_iter,char *fname,double ChemP_e0[2]) {

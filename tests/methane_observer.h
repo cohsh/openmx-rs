@@ -1,4 +1,4 @@
-/* Shared snapshot format for the input and SCF observers. */
+/* Shared snapshot format for the input, SCF and geometry observers. */
 #ifndef METHANE_OBSERVER_H
 #define METHANE_OBSERVER_H
 #include <inttypes.h>
@@ -15,6 +15,11 @@ static void port_binary64(double value) {
   memcpy(&bits, &value, sizeof(bits));
   fprintf(port_stream, "%0*" PRIx64 "\n", 16, bits);
   port_values++;
+}
+
+static inline void port_double(const char *quantity, int index, double value) {
+  fprintf(port_stream,"F %s %d ",quantity,index);
+  port_binary64(value);
 }
 
 static FILE *port_open_stream(const char *path, int rank, int size) {

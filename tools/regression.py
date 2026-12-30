@@ -22,7 +22,7 @@ from site_environment import (PACKAGE, cargo, fresh_directory, input_index, priv
                               require_step, setting, single_worker_environment, source_digest, upstream_bytes,
                               verify_sources)
 
-OBSERVERS = {'input': 'readfile', 'scf': 'outputfile1'}
+OBSERVERS = {'input': 'readfile', 'scf': 'outputfile1', 'md': 'MD_pac'}
 
 
 def execute(command, **kwargs):
@@ -391,8 +391,9 @@ def compile_observers(cc, source, folder, env):
     link = []
     for label, symbol in OBSERVERS.items():
         obj = folder / f'{label}.o'
+        filename = 'Port_md_observer.c' if label == 'md' else f'methane_{label}_observer.c'
         execute([*shlex.split(cc), '-fcommon', '-fPIC', f'-I{source}', f'-I{source}/elpa-2018.05.001', '-c',
-                 PACKAGE / 'tests' / f'methane_{label}_observer.c', '-o', obj], env=env, cwd=folder)
+                 PACKAGE / 'tests' / filename, '-o', obj], env=env, cwd=folder)
         # Cargo places the observers after the Rust archive. Pull in the real
         # function even when its only reference comes from a later wrapper.
         link.extend([str(obj), f'-Wl,--wrap={symbol}', f'-Wl,--undefined={symbol}'])
@@ -529,9 +530,9 @@ def launch(executable, folder, name, content, env, threads):
         execute([executable, name, '-nt', str(threads)], cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT)
 
 
-def observe(executable, folder, name, content, saved=None):
+def observe(executable, folder, name, content, saved=None, *, optimization=False):
     folder.mkdir(mode=0o700)
-    snapshots = {label: f'{label}.snapshot' for label in OBSERVERS}
+    snapshots = {label: f'{label}.snapshot' for label in OBSERVERS if optimization or label != 'md'}
     files = ['run.log', *snapshots.values()]
     if name in files:
         raise ValueError('Input name would overwrite an observation')
@@ -573,11 +574,11 @@ def observe(executable, folder, name, content, saved=None):
     return saved[1] if saved is not None else {filename: file_sha(folder / filename) for filename in files}
 
 
-def check_cases(inputs, atol, rtol, steps, workers, cpu_suite=False):
+def check_cases(inputs, atol, rtol, steps, workers, cpu_suite=False, optimization=False):
     check_tolerances(atol, rtol)
-    if not inputs or min(steps, workers) < 1:
+    if not inputs or workers < 1 or (not optimization if steps is None else steps < 1):
         raise ValueError('Specify at least one input and positive step and worker counts')
-    if cpu_suite and steps != 1:
+    if cpu_suite and (steps != 1 or optimization):
         raise ValueError('The CPU suite requires one step')
 
 
@@ -626,6 +627,39 @@ def cpu_cases(output):
     return write_inputs(output, cpu_inputs())
 
 
+def mechanical_inputs():
+    """Break the symmetry of the CPU examples and request explicit stress or geometry updates."""
+    examples = cpu_inputs()
+
+    def replace(data, pattern, replacement):
+        result, n = re.subn(pattern, replacement, data, flags=re.M)
+        if n != 1:
+            raise ValueError('Expected a unique field in the CPU example')
+        return result
+
+    def displace(data, atom, symbol, dx, dz):
+        pattern = rb'^([ \t]*%d[ \t]+%s[ \t]+)([-.0-9]+)([ \t]+[-.0-9]+[ \t]+)([-.0-9]+)' % (atom, symbol)
+
+        def shifted(m):
+            return m[1] + b'%.6f' % (float(m[2]) + dx) + m[3] + b'%.6f' % (float(m[4]) + dz)
+
+        return replace(data, pattern, shifted)
+
+    stress = b'\nscf.stress.tensor on\n'
+    opt = replace(examples['Methane.dat'], rb'^(MD\.Type[ \t]+)nomd\b', rb'\g<1>Opt')
+    opt += b'\ngeoopt.restart off\n'
+    def optimize(limit):
+        return replace(opt, rb'^(MD\.maxIter[ \t]+)1\b', rb'\g<1>' + str(limit).encode())
+    return {'Distorted.dat': displace(examples['BJ.dat'], 2, b'H', -0.05, 0.03) + stress,
+            'Crystal.dat': displace(examples['Cdia.dat'], 2, b'C', 0.03, -0.015) + stress,
+            'Spin.dat': examples['Methyl.dat'] + stress,
+            'Opt.dat': optimize(3), 'Relax.dat': optimize(40)}
+
+
+def mechanics(output):
+    write_inputs(output, mechanical_inputs())
+
+
 def verify_cpu_suite(folder):
     """Confirm that the paired calculations actually exercised all five requested profiles."""
     from port2rust_pin import core
@@ -667,28 +701,36 @@ def data_digests(data):
     return {str(p.relative_to(data)): file_sha(p) for p in sorted(data.rglob('*')) if p.is_file()}
 
 
-def compare_calculation(row, runs, files, candidate, atol, rtol, steps):
+def compare_calculation(row, runs, files, candidate, atol, rtol, steps, *, optimization=False):
     """Check complete, paired single-rank observations in a fixed input profile."""
     if files['input.snapshot'] != candidate['input.snapshot']:
         raise ValueError('Input snapshots differ')
     row['snapshot_sha256'] = files['input.snapshot']
     summary = compare(*(dest / 'scf.snapshot' for dest in runs), atol, rtol, expected_threads=1, details=row)
-    if summary['md_steps'] != steps:
+    if steps is not None and summary['md_steps'] != steps:
         raise ValueError('Unexpected number of completed MD steps')
     row.update(summary)
+    if optimization:
+        from md_observer import compare_md
+        row.update(compare_md(*(dest / 'md.snapshot' for dest in runs), atol, rtol,
+                              steps=row['md_steps'], atoms=row['atoms']))
+        if steps is None and not row['md_converged']:
+            raise ValueError('Geometry did not converge before the input iteration limit')
 
 
-def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upstream=None, cpu_suite=False):
+def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upstream=None, cpu_suite=False,
+        optimization=False):
     """Run trusted inputs that use ../DFT_DATA19 and write into their current directory."""
     from port2rust_pin import PIN
 
-    check_cases(inputs, atol, rtol, steps, workers, cpu_suite)
+    check_cases(inputs, atol, rtol, steps, workers, cpu_suite, optimization)
     if workers > 1:
         require_step()
     workers = min(workers, len(inputs))
     binaries, digests, data = checked_pair(upstream, rust)
     folder = working_directory(output, reuse_upstream)
     report = dict(upstream=digests[0], steps=steps, ranks=1, threads=1,
+                  optimization=optimization,
                   context=reference_context(single_worker_environment(folder)), sources=source_digest(),
                   data=data_digests(data))
     if reuse_upstream:
@@ -712,10 +754,10 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
             if not prior.get('upstream_files') or any(prior.get(k) != v for k, v in row.items()):
                 raise ValueError('Missing or different upstream case')
             saved = private_directory(reuse_upstream / str(i) / 'upstream'), prior['upstream_files']
-        files = observe(binaries[0], runs[0], path.name, content, saved)
+        files = observe(binaries[0], runs[0], path.name, content, saved, optimization=optimization)
         row['upstream_files'] = files
-        candidate = observe(binaries[1], runs[1], path.name, content)
-        compare_calculation(row, runs, files, candidate, atol, rtol, steps)
+        candidate = observe(binaries[1], runs[1], path.name, content, optimization=optimization)
+        compare_calculation(row, runs, files, candidate, atol, rtol, steps, optimization=optimization)
 
     batch_results(folder, enumerate(inputs, 1), compare_case, workers=workers,
                   verify=verify_cpu_suite if cpu_suite else None)
@@ -786,6 +828,9 @@ def main(argv=None):
     require_assertions()
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True)
+    inputs = commands.add_parser('mechanics', help='prepare stress and geometry optimization inputs')
+    inputs.add_argument('output', type=Path)
+    inputs.set_defaults(action=mechanics)
     commands.add_parser('check', help='run the focused Cargo checks').set_defaults(action=checks)
     commands.add_parser('check-tools', help='validate the porting tools and source inventory').set_defaults(
         action=tool_checks)
@@ -827,7 +872,12 @@ def main(argv=None):
     batch.add_argument('--upstream', type=Path, required=True)
     batch.add_argument('--rust', type=Path, required=True)
     for command in (batch, combined):
-        command.add_argument('--steps', type=int, required=True, help='expected MD steps for each input')
+        stop = command.add_mutually_exclusive_group(required=True)
+        stop.add_argument('--steps', type=int, help='expected MD steps for each input')
+        stop.add_argument('--until-converged', action='store_const', dest='steps', const=None,
+                          help='require convergence for MD.Type Opt and compare every actual step')
+        command.add_argument('--optimization', action='store_true', default=argparse.SUPPRESS,
+                             help='also check every MD_pac update for a fresh MD.Type Opt run')
         command.add_argument('--workers', type=int, default=1, help='independent cases to run at once in an allocation')
         command.add_argument('inputs', nargs='*', type=Path)
         command.add_argument('--cpu-suite', type=Path, metavar='INPUT_DIR',
@@ -836,6 +886,8 @@ def main(argv=None):
     options = vars(parser.parse_args(argv))
     try:
         action = options.pop('action')
+        if 'steps' in options and options['steps'] is None:
+            options['optimization'] = True
         suite = options.pop('cpu_suite', None)
         if suite is not None:
             if options['inputs'] or options['steps'] != 1:

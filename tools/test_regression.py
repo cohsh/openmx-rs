@@ -604,7 +604,7 @@ class Regression(unittest.TestCase):
         commands.clear()
         next_pair = self.output.with_name('next')
         regression.build(next_pair, 'mpicc', 'mpifort', '-lm', self.output)
-        self.assertEqual([cmd[0] for cmd in commands], ['mpicc', 'mpicc', 'cargo'])
+        self.assertEqual([cmd[0] for cmd in commands], ['mpicc'] * len(regression.OBSERVERS) + ['cargo'])
         self.assertTrue(json.loads((next_pair / 'build.json').read_bytes())['upstream_reused'])
         self.assertFalse((next_pair / 'upstream').samefile(self.output / 'upstream'))
         with self.assertRaisesRegex(ValueError, 'libs'):

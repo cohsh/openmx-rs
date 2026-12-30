@@ -6,6 +6,7 @@ tolerances are required. This checks the observed steps, not input provenance
 or the requested MD length. Solver 12 lacks a final event in this format.
 """
 import argparse
+from contextlib import contextmanager
 from functools import cache
 import json
 import math
@@ -86,6 +87,10 @@ class _Comparison:
         self.values += 1
         return words
 
+    def pair(self, name, index):
+        """Return the checked values in reference, candidate order."""
+        return [self.core.decode_f64(word) for word in self.value(name, index)]
+
     def density(self, atoms, orbitals, spin):
         widths = {}
         index = 0
@@ -138,9 +143,10 @@ class _Comparison:
             for i in range(9):
                 self.value('stress', i)
             for i in range(1, 19):
-                words = self.value('energy', i)
                 if i == 14:  # UvdW in the final energy vector of methane_scf_observer.c
-                    self.dispersion = [self.core.decode_f64(word) for word in words]
+                    self.dispersion = self.pair('energy', i)
+                else:
+                    self.value('energy', i)
         return atoms, orbitals
 
     def run(self, expected_threads=None, details=None):
@@ -176,16 +182,23 @@ def check_tolerances(atol, rtol):
     return _core().Rule('absolute_relative', atol=atol, rtol=rtol)
 
 
-def compare(reference: Path, candidate: Path, atol: float, rtol: float, *, expected_threads=None, details=None) -> dict:
-    """Return a summary or raise ValueError at the first invalid record or difference."""
+@contextmanager
+def snapshot_files(reference: Path, candidate: Path, atol: float, rtol: float):
+    """Read distinct observer streams using the same binary64 comparison rule."""
     rule = check_tolerances(atol, rtol)
     try:
         if not reference.is_file() or not candidate.is_file() or reference.samefile(candidate):
             raise ValueError('Expected two distinct regular snapshot files')
         with reference.open(encoding='ascii') as a, candidate.open(encoding='ascii') as b:
-            return _Comparison(a, b, rule).run(expected_threads, details)
+            yield _Comparison(a, b, rule)
     except OSError as exc:
-        raise ValueError(f'Cannot read SCF snapshots: {exc}') from exc
+        raise ValueError(f'Cannot read snapshots: {exc}') from exc
+
+
+def compare(reference: Path, candidate: Path, atol: float, rtol: float, *, expected_threads=None, details=None) -> dict:
+    """Return a summary or raise ValueError at the first invalid record or difference."""
+    with snapshot_files(reference, candidate, atol, rtol) as records:
+        return records.run(expected_threads, details)
 
 
 def tolerance_options(parser):
