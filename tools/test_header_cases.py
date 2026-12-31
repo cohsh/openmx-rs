@@ -25,6 +25,7 @@ int Order;
 void Fill(int n, double tv[MESH][3], pair **z);
 double Sum(const double *v, int n), Mean();
 int Unused(void);
+int Idle(double x);
 void Log(const char *fmt, ...);
 #endif
 '''
@@ -45,6 +46,7 @@ main() { return 0; }
 #ifdef FILLS
 void Fill(int n, double tv[MESH][3], pair **z) { if (n) { Grid = 0; } }
 #endif
+int Idle(double x) { return x > 0; }
 '''
 RUST = '''//! A translated unit.
 #![allow(non_snake_case)]
@@ -80,6 +82,8 @@ static mut radix: [::core::ffi::c_int; 2] = [2 as ::core::ffi::c_int, 3];
 #[no_mangle]
 pub static mut Order: ::core::ffi::c_int = { 0 };
 unsafe extern "C" fn helper(mut a: ::core::ffi::c_int) {}
+// Nothing else calls it.
+unsafe extern "C" fn Idle(mut x: ::core::ffi::c_double) -> ::core::ffi::c_int { (x > 0.0) as _ }
 #[no_mangle]
 #[unsafe(naked)]
 pub unsafe extern "C" fn Log(fmt: *const ::core::ffi::c_char) { ::core::arch::naked_asm!("ret") }
@@ -118,14 +122,14 @@ class HeaderCases(unittest.TestCase):
     def test_every_item_reaches_the_compiler(self):
         summary, row, error = self.compared()
         self.assertIsNone(error)
-        self.assertEqual(row['compared'], dict(function=['Fill', 'Log', 'Mean', 'Sum'],
+        self.assertEqual(row['compared'], dict(function=['Fill', 'Idle', 'Log', 'Mean', 'Sum'],
                                                variable=['Cell', 'Grid', 'Order'], type=['Node_t'],
                                                record=['Node', 'pair'], macro=['MESH', 'SCALE', 'local_switch']))
         self.assertEqual((row['unrendered'], row['private']), ([], ['radix']))
         # Without the disabled main function.
-        self.assertEqual(row['defined'], dict(functions=1, arguments=3))
+        self.assertEqual(row['defined'], dict(functions=2, arguments=4))
         header = summary['headers']['shapes.h']
-        self.assertEqual(header['declared'], dict(function=5, variable=4, type=2, record=1, macro=2))
+        self.assertEqual(header['declared'], dict(function=6, variable=4, type=2, record=1, macro=2))
         self.assertEqual(header['missing'], dict(function=['Unused'], variable=['radix']))
         self.assertEqual((header['functional'], header['empty']), (['sqr'], ['SHAPES_H']))
 
@@ -139,6 +143,7 @@ class HeaderCases(unittest.TestCase):
             ('record', 'Node'): ('pub id: ::core::ffi::c_int', 'pub id: ::core::ffi::c_uint'),
             ('function', 'Fill'): ('mut n: ::core::ffi::c_int, ', ''),
             ('function', 'Log'): ('#[unsafe(naked)]', ''),
+            ('function', 'Idle'): ('mut x: ::core::ffi::c_double', 'mut x: ::core::ffi::c_float'),
             ('variable', 'Order'): ('mut Order: ::core::ffi::c_int', 'mut Order: ::core::ffi::c_long'),
         }
         for number, (item, (old, new)) in enumerate(changes.items()):

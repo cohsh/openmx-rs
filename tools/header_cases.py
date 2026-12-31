@@ -163,7 +163,7 @@ def rust_items(text):
 
 def rust_item(tokens, i, end, shared):
     word, name = tokens[i], plain(tokens[i + 1])
-    if word == 'fn' and shared:
+    if word == 'fn':        # also a definition that no other unit calls
         parameters, result, _ = parse_signature(tokens, i + 2)
         return Item('function', name, (parameters, result))
     if word == 'static':

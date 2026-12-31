@@ -214,7 +214,8 @@ that the matched cases reached.
 `headers` turns every declaration of a Rust unit into C and compiles it behind the
 preprocessor lines of the original unit. The C compiler then decides whether
 each variable, function, type and structure agrees with the declaration that the
-unit sees. Constants must have the type and the exact value of the macro. Every
+unit sees. This includes functions that only their own unit calls, if a header
+declares them. Constants must have the type and the exact value of the macro. Every
 function that the unit defines must have a Rust body with the same name, the same
 number of parameters and the same parameter names.
 
