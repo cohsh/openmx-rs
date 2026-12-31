@@ -656,6 +656,22 @@ def case_directory(folder, i, data):
     return case
 
 
+def place_files(folder, files):
+    """Write each file from its content or copy it from its source with its mode. A link stays a link.
+
+    None stands for a file that can neither be read nor written: a link into a directory that does not exist.
+    """
+    for name, data in files.items():
+        path = folder / name
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if data is None:
+            path.symlink_to('absent/file')
+        elif isinstance(data, bytes):
+            path.write_bytes(data)
+        else:
+            shutil.copy(data, path, follow_symlinks=False)
+
+
 def ranked(command, ranks, launcher):
     """Start several ranks with the launcher of the system. The number of ranks and the program follow it."""
     if ranks == 1:
@@ -949,6 +965,10 @@ def main(argv=None):
     changed.add_argument('inputs', nargs='+', type=Path)
     changed.add_argument('--groups', nargs='+', default=(), help='only keywords that start with one of these words')
     changed.set_defaults(action=input_cases.settings)
+    called = commands.add_parser('modes', help='prepare a case for each mode of the command line that runs examples')
+    called.add_argument('output', type=Path)
+    called.add_argument('inputs', nargs='+', type=Path, help='examples with the names that the command `examples` gives')
+    called.set_defaults(action=input_cases.modes)
     from trap_probes import trap_probes
     trap = commands.add_parser('trap-probes', help='compare the two transport converters with the CPU scripts')
     trap.add_argument('output', type=Path)

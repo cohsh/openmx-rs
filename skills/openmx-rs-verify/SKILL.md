@@ -380,7 +380,9 @@ that was built with the same option. The Rust program is then compared with the
 every matched case count for `coverage.json`.
 
 A run also finds the files and links in the directory with the name of its input, here
-`INPUTS/NAME` for `INPUTS/NAME.dat`.
+`INPUTS/NAME` for `INPUTS/NAME.dat`, and its own program as `./openmx`. It looks for the commands
+that it starts first in `INPUTS/NAME/commands`. A line `Port.Arguments` in the input replaces the
+command line `NAME.dat -nt 1`, and `INPUT` stands there for the name of the input.
 
 Use `--after BATCH` for inputs that continue from the files of earlier runs. The command
 copies the restart directory named by `scf.restart.filename` or `System.Name` and the files
@@ -430,6 +432,20 @@ neither be read nor written. `--names` limits the inputs.
 python3 -IB tools/regression.py blocked "$OUTPUT_PARENT/blocked" "$OUTPUT_PARENT/whole" --names Methane.dat
 python3 -IB tools/regression.py files "$OUTPUT_PARENT/unopened" "$OUTPUT_PARENT/pair" \
   "$OUTPUT_PARENT"/blocked/*.dat --stops --workers "$N"
+```
+
+`modes OUTPUT INPUT ...` prepares the runs that the command line of OpenMX selects: `-maketest`
+and `-runtest` for every folder of examples, `-forcetest` and `-stresstest` for each selection of
+energy terms, `-mltest`, `-show`, and command lines that OpenMX refuses. The inputs are examples
+with the names that `examples` gives them, so `input_example-Methane.dat` belongs to `-runtest`.
+Name one or two small examples for each folder. `-runtest` compares them with the results that
+the release stores. For `-mltest`, the case brings a `ps` with a fixed output, because the sizes of
+the two programs differ.
+
+```sh
+python3 -IB tools/regression.py modes "$OUTPUT_PARENT/modes" "$OUTPUT_PARENT"/examples/first/{input,force,ml}_example-Methane.dat
+python3 -IB tools/regression.py files "$OUTPUT_PARENT/called" "$OUTPUT_PARENT/pair" \
+  "$OUTPUT_PARENT"/modes/*.dat --stops --workers "$N"
 ```
 
 The release contains eleven source units that no rule of its makefile builds, for example

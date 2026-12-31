@@ -25,6 +25,21 @@ READ = re.compile(r's_vec\s*\[\s*(\w+)\s*\]\s*=\s*"([^"]*)"|'
                   r'\binput_(string2int|logical|int|double)\s*\(\s*"([^"]+)"([^;]*);')
 # The values to try for a keyword of each other kind: both states, a selection by number, and the limits of a quantity.
 TRIED = dict(logical=('on', 'off'), int=('-1', '0', '1', '2', '3'), double=('-1.0', '0.0'))
+# The end of the options -maketest and -runtest for each folder of examples that they run in one process.
+MODE = re.compile(r'strcasecmp\(mode,"(\w+)"\)==0\)\{\s*dir = "(\w+)";')
+# The modes that start ./openmx for every example of a folder, with their selections of energy terms. The last selection
+# does not exist.
+STARTING = dict(force_example=('-forcetest', range(10)), stress_example=('-stresstest', range(10)),
+                ml_example=('-mltest', ('',)))
+# The command that starts the program for these modes: four words before the input and two behind it.
+STARTER = '"env A=1 B=2 ./openmx -nt 1"'
+# A run looks for the commands that it starts first in this folder of its directory.
+COMMANDS = 'commands'
+# The fixed output of `ps` for the memory test, which finds the columns by their names, in two orders of the columns.
+PROCESSES = [line.split(maxsplit=5) for line in (
+    'USER %CPU %MEM VSZ RSS COMMAND', 'user 0.0 0.0 4000 300 sh', 'user 98.5 0.4 812345 67890 ./openmx ml_example/A.dat')]
+PS = tuple('\n'.join(('#!/bin/sh', 'cat <<END', *(' '.join(row[k] for k in order) for row in PROCESSES), 'END', '')).encode()
+           for order in (range(6), (0, 3, 4, 2, 1, 5)))
 
 
 def keywords(content):
@@ -264,6 +279,77 @@ def settings(output, inputs, groups=()):
             if grouped(name) and made != content:
                 cases[f'{path.stem}-{name}-{change}.dat'] = made
     write_inputs(output, cases)
+
+
+def modes(output, inputs):
+    """Write a case for every mode of the command line that runs a folder of examples, and for refused command lines.
+
+    The line Port.Arguments of a case holds the command line. The directory of the case holds the folder of examples,
+    the results that the release stores for them, and a result file that the mode replaces. An example has the name of
+    its folder in front. A mode whose folder has none here gets those of the first folder.
+    """
+    root = regression.reference()
+    table = MODE.findall(regression.upstream_bytes(root, 'source/Maketest.c').decode('latin-1'))
+    examples = {}
+    for path in inputs:
+        place, _, name = path.name.partition('-')
+        examples.setdefault(place, {})[name] = path.read_bytes()
+    if not table or not all((root / 'work' / place).is_dir() for place in examples):
+        raise ValueError('Expected examples with the names of their folders in the release')
+    first, (content, *_) = next((place, [*found.values()]) for place, found in examples.items())
+    folder = regression.fresh_directory(output)
+
+    def case(name, arguments, files, content=b''):
+        regression.place_files(folder, {f'{name}.dat': f'Port.Arguments {arguments}\n'.encode() + content})
+        regression.place_files(folder / name, files)
+        for command in (folder / name / COMMANDS).glob('*'):
+            command.chmod(0o700)
+
+    def stored(source, place, content):
+        system = keywords(content)['system.name']
+        results = (root / 'work' / source / f'{system}{suffix}' for suffix in ('.out', '.df_re', '.df_im'))
+        return {f'{place}/{path.name}': path.read_bytes() for path in results if path.is_file()}
+
+    for mode, place in table:
+        suffix = '' if mode == 'S' else mode
+        test, source = f'runtest{suffix}', place if place in examples else first
+        given = {f'{place}/{name}': data for name, data in examples[source].items()}
+        results = {name: stored(source, place, data) for name, data in given.items()}
+        for option in f'maketest{suffix}', test:
+            case(f'{option}-absent', f'-{option} -nt 1', {})
+        case(f'maketest{suffix}', f'-maketest{suffix} -nt 1', given)
+        # The original cannot compare an example without a stored result.
+        given = {name: data for name, data in given.items() if results[name]}
+        if given:
+            case(test, f'-{test} -nt 1', {f'{test}.result': b'old\n', **given,
+                                          **{name: data for example in given for name, data in results[example].items()}})
+        if given and place == first:
+            example, data = next(iter(given.items()))
+            for name, result in results[example].items():
+                for block, change, made in changed_blocks(result):
+                    if block.lower() == 'coordinates.forces':
+                        case(f'{test}-{change}', f'-{test} -nt 1', {example: data, name: made})
+    for place, (option, selections) in STARTING.items():
+        if place not in examples:
+            continue
+        test = option[1:]
+        given = {f'{test}.result': b'old\n', **{f'{place}/{name}': data for name, data in examples[place].items()}}
+        given[f'{COMMANDS}/ps'], swapped = PS
+        for selection in selections:
+            case(f'{test}{selection}', f'{option} {selection}', given)
+        call = f'{option} {selections[0]}'
+        case(f'{test}-started', f'{call} {STARTER}', {**given, f'{COMMANDS}/ps': swapped})
+        case(f'{test}-list', call, {**given, 'ls_dat000000': None})
+        # A started process by itself, so that copies of this case can each lack one file of the process.
+        case(f'{test}-one', f'INPUT {option}2 {selections[0]}', given, next(iter(examples[place].values())))
+    case('show', f'-show {first}', {f'{first}/shown.dat': content})
+    case('show-absent', '-show absent', {})
+    for block, change, made in changed_blocks(content):
+        if block.lower() == 'definition.of.atomic.species':
+            case(f'show-{change}', f'-show {first}', {f'{first}/shown.dat': made})
+    case('none', '', {})
+    case('threads', 'INPUT -nt', {})
+    case('threads0', 'INPUT -nt 0', {})
 
 
 def write_stages(output, stages):

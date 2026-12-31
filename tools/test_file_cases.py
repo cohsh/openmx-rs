@@ -142,6 +142,25 @@ class FileCases(unittest.TestCase):
         self.assertEqual((first['entries'], 'entries' in second), (1, False))
         self.assertIn('ENTER Embedded_GFM:coupling 1', (self.results / 'variants/1/upstream/stdout.txt').read_text())
 
+    def test_an_input_can_give_the_command_line_and_the_commands_of_its_run(self):
+        a, = self.inputs(a='System.Name a\nPort.Arguments INPUT "two words" 3\n')
+        tool = self.root / 'a/commands/sizes'
+        tool.parent.mkdir(parents=True)
+        tool.write_text('#!/bin/sh\necho 5\n')
+        tool.chmod(0o700)
+        self.programs(**{side: f'sizes >sizes.txt; ls openmx >>sizes.txt; : {side}' for side in ('upstream', 'rust')})
+        row, = self.compare('called', [a])
+        self.assertEqual((row['arguments'], row['found']), (['a.dat', 'two words', '3'], ['commands/sizes']))
+        files = self.results / 'called/1/upstream/files'
+        self.assertEqual((files / 'sizes.txt').read_text(), '5\nopenmx\n')
+        self.assertIn(' two words 3\n', (files / 'settings.txt').read_text())
+        file_cases.blocked(self.results / 'inputs', self.results / 'called')
+        again = {row['input']: (row['arguments'][0], [*row['observation']['files']])
+                 for row in self.compare('again', sorted((self.results / 'inputs').glob('*.dat')))}
+        for name, (called, written) in again.items():
+            self.assertEqual((called, 'files/commands/sizes' in written), (name, name != 'a-commands-sizes.dat'))
+        self.assertEqual(len(again), 5)
+
     def test_a_blocked_file_can_neither_be_read_nor_written(self):
         a, = self.inputs(a='System.Name a\n')
         self.compare('first', [a])

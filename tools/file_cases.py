@@ -1,11 +1,14 @@
 """Compare every file that OpenMX and the Rust program write for whole inputs, byte for byte."""
 import json
+import os
 from pathlib import Path
+import re
+import shlex
 import shutil
 from time import perf_counter
 
 import gcov_report
-from input_cases import keywords
+from input_cases import COMMANDS, keywords
 import regression
 import unit_cases
 
@@ -13,6 +16,14 @@ import unit_cases
 # Both programs read the same clock and get cleared memory from tests/Port_repeatable.c. The observers of the input and
 # of every SCF step write their streams beside the files of the program.
 SETTINGS = dict(PORT_REPEATABLE='1', OPENMX_INPUT_SNAPSHOT='input.snapshot', OPENMX_SCF_SNAPSHOT='scf.snapshot')
+# An input can give the command line of the programs itself. There, INPUT stands for its name.
+ARGUMENTS = re.compile(r'^Port\.Arguments\b(.*)$', re.M)
+
+
+def command_line(name, content):
+    """The arguments of both programs: those that the input gives, or its name and one thread."""
+    given = ARGUMENTS.search(content.decode('latin-1'))
+    return [name if word == 'INPUT' else word for word in shlex.split(given[1] if given else 'INPUT -nt 1')]
 
 
 def compared_runs(batch):
@@ -51,7 +62,7 @@ def beside(path):
 def blocked(output, batch, names=()):
     """Write copies of compared inputs that each cannot open one file of their run, neither to read nor to write it.
 
-    Beside the input, a link into a directory that does not exist takes the place of that file.
+    The files that a run found beside its input stay as this run left them.
     """
     batch = regression.private_directory(batch)
     runs = [(row, run) for row, run in compared_runs(batch) if not names or row['input'] in names]
@@ -59,23 +70,22 @@ def blocked(output, batch, names=()):
         raise ValueError('Name matched inputs of the batch')
     folder = regression.fresh_directory(output, batch)
     for row, run in runs:
-        content = regression.artifact(run, row['input']).read_bytes()
+        found = {name: run / name for name in row.get('found', ())}
         for path in map(Path, row['observation']['files']):
             if path.parts[0] == 'files' and path.name not in (row['input'], *SETTINGS.values()):
-                place = folder / '-'.join((Path(row['input']).stem, *path.parts[1:]))
-                link = place / path.relative_to('files')
-                link.parent.mkdir(mode=0o700, parents=True)
-                link.symlink_to('absent/file')
-                (folder / f'{place.name}.dat').write_bytes(content)
+                case = '-'.join((Path(row['input']).stem, *path.parts[1:]))
+                regression.place_files(folder, {f'{case}.dat': regression.artifact(run, row['input'])})
+                regression.place_files(folder / case, {**found, path.relative_to('files').as_posix(): None})
 
 
 def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), coverage=False, stops=False,
           start_within=None, discard=False):
     """Run both programs of a pair on every input. Trusted inputs use ../DFT_DATA19 and write below their directory.
 
-    A run finds the files in the directory with the name of its input. With `stops`, OpenMX may also end a calculation
-    early itself, for example because it refuses the input. An input can select an alternative source unit if the pair
-    holds these units. With `coverage` the original is the one of the pair that counts its lines.
+    A run finds the files in the directory with the name of its input, and its own program as ./openmx. With `stops`,
+    OpenMX may also end without a finished calculation, for example because it refuses the input. An input can select an
+    alternative source unit if the pair holds these units. With `coverage` the original is the one of the pair that
+    counts its lines.
     """
     from port2rust_pin import PIN
     from variant_probes import selected
@@ -94,10 +104,12 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
         programs['upstream'], source = gcov_report.instrumented(pair, build)
     after = [regression.private_directory(batch) for batch in after]
     earlier = [run for batch in after for _, run in compared_runs(batch)]
-    given = [{**(earlier_files(earlier, content) if after else {}), **beside(path), path.name: content}
-             for path, content in zip(inputs, contents)]
+    found = [beside(path) for path in inputs]
+    given = [{**(earlier_files(earlier, content) if after else {}), **files, path.name: content}
+             for path, content, files in zip(inputs, contents, found)]
     folder = regression.fresh_directory(output, pair, *after)
     env = regression.single_worker_environment(folder) | SETTINGS
+    env['PATH'] = os.pathsep.join((COMMANDS, env['PATH']))
     (folder / 'configuration.json').write_text(json.dumps(dict(
         sources=build['sources'], port2rust_sha256=PIN, upstream=regression.file_sha(programs['upstream']),
         rust=digests[1], probe=build.get('probe'), coverage=coverage, ranks=ranks, threads=1, launcher=launcher,
@@ -108,9 +120,9 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
     counters = gcov_report.Counters(folder / 'counts') if coverage else None
 
     def observe(program, row, run, env):
-        name = row['input']
-        command = regression.ranked([program, name, '-nt', '1'], ranks, launcher)
-        result = unit_cases.observe(command, run, env, given[row['case'] - 1], links=dict(DFT_DATA19=data))
+        command = regression.ranked([program, *row['arguments']], ranks, launcher)
+        result = unit_cases.observe(command, run, env, given[row['case'] - 1],
+                                    links={'DFT_DATA19': data, 'files/openmx': program})
         if ranks > 1:
             # A launcher may mix the output of its ranks.
             del result['files']['stdout.txt'], result['files']['stderr.txt']
@@ -130,7 +142,9 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
                 raise ValueError(f'Incomplete original run with exit status {status}')
             row['stopped'] = True
 
-        row.update(input=inputs[row['case'] - 1].name, input_sha256=regression.sha(content))
+        name = inputs[row['case'] - 1].name
+        row.update(input=name, input_sha256=regression.sha(content), arguments=command_line(name, content),
+                   found=[*found[row['case'] - 1]])
         start = perf_counter()
         unit_cases.compare_case(row, folder, lambda side, run, env: observe(programs[side], row, run, env), ended,
                                 env | ({'PORT_SOURCE_VARIANT': variant} if variant else {}), counters)

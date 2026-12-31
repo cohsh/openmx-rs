@@ -81,20 +81,14 @@ def command(probe, case):
 def observe(command, folder, env, inputs=None, answers=b'', links=None):
     """Run one case in a directory of its own. Return the exit status and every stream and written file.
 
-    The inputs give the content or the source of each file in that directory, and a link stays a link. The links lie
-    beside it.
+    The inputs are files in that directory, as for regression.place_files(). The links lie beside it.
     """
     folder.mkdir(mode=0o700)
     files = folder / 'files'
     files.mkdir(mode=0o700)
     for name, target in (links or {}).items():
         (folder / name).symlink_to(target)
-    for name, data in (inputs or {}).items():
-        (files / name).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        if isinstance(data, bytes):
-            (files / name).write_bytes(data)
-        else:
-            shutil.copyfile(data, files / name, follow_symlinks=False)
+    regression.place_files(files, inputs or {})
     with (folder / 'stdout.txt').open('xb') as out, (folder / 'stderr.txt').open('xb') as err:
         status = subprocess.run(command, cwd=files, env=env, input=answers, stdout=out, stderr=err).returncode
     written = {path.relative_to(folder).as_posix(): regression.file_sha(path)
