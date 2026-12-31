@@ -414,6 +414,12 @@ class Regression(unittest.TestCase):
         self.assertNotEqual(run_a, run_b)
         self.assertEqual(complete.call_count, 2)
 
+    def test_named_real_arrays_allow_spaces_only_in_the_exact_label(self):
+        line = b'built Hs2[1] -0x1p+0'
+        self.assertTrue(regression.real_vector(line, b'built Hs2', 1))
+        for label in (b'built', b'Hs2', b'built  Hs2', b''):
+            self.assertFalse(regression.real_vector(line, label, 1))
+
     def test_d3_requires_both_orders_all_masks_and_every_pair(self):
         rows = []
         for d, z, cn in ((1, '1 1 2', [2, 2, 1]), (2, '2 1 1', [1, 2, 2])):

@@ -197,8 +197,10 @@ def inputtools(output, cc, kspin=False, program=False):
 
 def real_vector(line, label, size):
     """Validate one finite hexadecimal array printed by Port_d."""
-    header, *values = line.split(b' ')
-    return (header == label + f'[{size}]'.encode() and len(values) == size
+    if not line.startswith(label):
+        return False
+    header, *values = line[len(label):].split(b' ')
+    return (header == f'[{size}]'.encode() and len(values) == size
             and all(re.fullmatch(rb'-?0x[0-9a-f]+(?:\.[0-9a-f]+)?p[+-]\d+', x) for x in values))
 
 
@@ -480,8 +482,16 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
     if not reuse_upstream and not objects:
         source = shutil.copytree(source, folder / 'source')
     env = single_worker_environment(folder)
+    features = ['source-program']
     control = None
-    if probe:
+    if probe == 'variants':
+        from variant_probes import link_variants
+        common = compile_observers(cc, source, folder, env)
+        original_flags, rust_flags, names = link_variants(source, cc, folder, env)
+        link, rust_link = common + original_flags, common + rust_flags
+        labels = [*OBSERVERS, *names]
+        features.extend(['source-test-probes', 'openmx-source/source-variants'])
+    elif probe:
         from team_probes import CONTROL, SHARED_LOOPS, check_control, control_source, link_probe as team_link
         link, rust_link = (team_link(probe, source, cc, folder, env, rust) for rust in (False, True))
         labels = ('probe-upstream', 'probe-rust')
@@ -507,7 +517,7 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
 
     def compile_rust():
         # Reuse Cargo dependencies, but require a new link with this pair's observer objects.
-        binary = cargo_product(folder, target, rust_env, 'openmx', '--release', '--features', 'source-program',
+        binary = cargo_product(folder, target, rust_env, 'openmx', '--release', '--features', ','.join(features),
                                '--bin', 'openmx', link=rust_link)
         shutil.copy2(binary, folder / 'rust')
 
@@ -571,7 +581,13 @@ def launch(executable, folder, name, content, env, threads):
         execute([executable, name, '-nt', str(threads)], cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT)
 
 
-def observe(executable, folder, name, content, saved=None, *, counters=None, optimization=False):
+def count_into(env, counters):
+    """Keep the gcov counters of one instrumented run in a directory of its own."""
+    counters.mkdir(mode=0o700)
+    env.update(GCOV_PREFIX=str(counters), GCOV_PREFIX_STRIP='0')
+
+
+def observe(executable, folder, name, content, saved=None, *, counters=None, optimization=False, variant=None):
     folder.mkdir(mode=0o700)
     snapshots = {label: f'{label}.snapshot' for label in OBSERVERS if optimization or label != 'md'}
     files = ['run.log', *snapshots.values()]
@@ -579,9 +595,10 @@ def observe(executable, folder, name, content, saved=None, *, counters=None, opt
         raise ValueError('Input name would overwrite an observation')
     if saved is None:
         env = single_worker_environment(folder)
+        if variant:
+            env.update(PORT_SOURCE_VARIANT=variant, PORT_SOURCE_VARIANT_THREADS='1')
         if counters is not None:
-            counters.mkdir(mode=0o700)
-            env.update(GCOV_PREFIX=str(counters), GCOV_PREFIX_STRIP='0')
+            count_into(env, counters)
         for label, filename in snapshots.items():
             env[f'OPENMX_{label.upper()}_SNAPSHOT'] = str(folder / filename)
         launch(executable, folder, name, content, env, 1)
@@ -908,6 +925,15 @@ def main(argv=None):
     team.add_argument('--names', nargs='+', choices=NAMES, default=DEFAULT_NAMES)
     team.add_argument('--threads', nargs='+', type=int, choices=(1, 2, 4), default=(1, 2, 4))
     team.add_argument('--workers', type=int, default=1)
+    import variant_probes
+    variants = commands.add_parser('variants', help='compare selected alternative source units')
+    variants.set_defaults(action=variant_probes.variants)
+    variants.add_argument('output', type=Path)
+    variants.add_argument('--names', nargs='+', choices=variant_probes.NAMES)
+    variants.add_argument('--workers', type=int, default=1)
+    variants.add_argument('--coverage', action='store_true',
+                          help='also replay the cases with the variants compiled for gcov and without OpenMP')
+    tolerance_options(variants)
     compile_pair = commands.add_parser('build', help='build an observed pair outside the source trees')
     compile_pair.set_defaults(action=build)
     batch = commands.add_parser('run', help='compare a batch of single-rank, single-thread cases')
@@ -918,12 +944,12 @@ def main(argv=None):
         command.add_argument('output', type=Path)
         command.add_argument('--reuse-upstream', type=Path,
                              help='reuse checked OpenMX artifacts from an earlier output of this command')
-    for command in (compile_pair, combined, local, units, team):
+    for command in (compile_pair, combined, local, units, team, variants):
         command.add_argument('--target-dir', type=Path, help='existing private Cargo target for development builds')
         command.add_argument('--cc', required=True)
-    for command in (compile_pair, combined, local, team):
+    for command in (compile_pair, combined, local, team, variants):
         command.add_argument('--fc', required=True)
-    for command in (compile_pair, combined, units, team):
+    for command in (compile_pair, combined, units, team, variants):
         command.add_argument('--libs', required=True)
     for command in (compile_pair, combined):
         command.add_argument('--parallel', action='store_true', help='build OpenMX and Rust concurrently in an allocation')
