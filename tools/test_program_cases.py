@@ -83,8 +83,8 @@ class ProgramCases(unittest.TestCase):
         joined_counters(self, cases.gcov_report)
 
         def original(names, compiler, libs, source, folder, *_):
-            counted = '--coverage' in compiler
-            return {key: driver(folder, '-'.join(map(str, key)), note + changed if counted else script)
+            self.assertEqual('--coverage' in compiler, coverage)
+            return {key: driver(folder, '-'.join(map(str, key)), note*coverage + script)
                     for key in (('first', False), ('first', True))}
 
         def rust(names, source, folder, *_):
@@ -119,7 +119,7 @@ class ProgramCases(unittest.TestCase):
 
     def test_only_matched_cases_are_counted(self):
         output, rows, units = self.compared(coverage=True)
-        self.assertEqual([label for label, row in rows.items() if row.get('counted')], ['equal', 'entry', 'refused'])
+        self.assertEqual([label for label, row in rows.items() if 'error' not in row], ['equal', 'entry', 'refused'])
         self.assertEqual(counted_runs(units.call_args.args[3]), ['first-False ', 'first-False table.dat', 'first-True '])
 
 

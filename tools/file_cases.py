@@ -75,7 +75,7 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
 
     A run finds the files in the directory with the name of its input. With `stops`, OpenMX may also end a calculation
     early itself, for example because it refuses the input. An input can select an alternative source unit if the pair
-    holds these units.
+    holds these units. With `coverage` the original is the one of the pair that counts its lines.
     """
     from port2rust_pin import PIN
     from variant_probes import selected
@@ -91,7 +91,7 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
         pair, ['variants'] if any(variants) else [None, 'variants'])
     programs = dict(zip(('upstream', 'rust'), binaries))
     if coverage:
-        programs['instrumented'], source = gcov_report.instrumented(pair, build)
+        programs['upstream'], source = gcov_report.instrumented(pair, build)
     after = [regression.private_directory(batch) for batch in after]
     earlier = [run for batch in after for _, run in compared_runs(batch)]
     given = [{**(earlier_files(earlier, content) if after else {}), **beside(path), path.name: content}
@@ -99,8 +99,9 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
     folder = regression.fresh_directory(output, pair, *after)
     env = regression.single_worker_environment(folder) | SETTINGS
     (folder / 'configuration.json').write_text(json.dumps(dict(
-        sources=build['sources'], port2rust_sha256=PIN, upstream=digests[0], rust=digests[1], probe=build.get('probe'),
-        ranks=ranks, threads=1, launcher=launcher, data=regression.data_digests(data), settings=SETTINGS, stops=stops,
+        sources=build['sources'], port2rust_sha256=PIN, upstream=regression.file_sha(programs['upstream']),
+        rust=digests[1], probe=build.get('probe'), coverage=coverage, ranks=ranks, threads=1, launcher=launcher,
+        data=regression.data_digests(data), settings=SETTINGS, stops=stops,
         runner=regression.file_sha(regression.TOOLS / 'file_cases.py'),
         after=[regression.file_sha(batch / 'results.jsonl') for batch in after]), indent=2) + '\n')
 
@@ -134,9 +135,8 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
         unit_cases.compare_case(row, folder, lambda side, run, env: observe(programs[side], row, run, env), ended,
                                 env | ({'PORT_SOURCE_VARIANT': variant} if variant else {}), counters)
         row['seconds'] = round(perf_counter() - start, 1)
-        # The digests describe every run, so one copy of equal files is enough.
-        for side in ('rust', 'instrumented')[:1 + row.get('counted', False)]:
-            shutil.rmtree(folder / str(row['case']) / side)
+        # The digests describe both runs, so one copy of equal files is enough.
+        shutil.rmtree(folder / str(row['case']) / 'rust')
 
     try:
         regression.batch_results(folder, enumerate(contents, 1), check, workers=min(workers, len(inputs)),

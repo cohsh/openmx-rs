@@ -195,15 +195,13 @@ def programs(output, cc, libs, names=None, workers=1, target_dir=None, coverage=
     compiler, libs = shlex.split(regression.original_compiler(cc)), shlex.split(libs)
     source = shutil.copytree(original / 'source', folder / 'source')
     drivers = compile_drivers(names, shlex.split(cc), source, folder, env)
+    if coverage:
+        compiler.extend(gcov_report.INSTRUMENTED)
     binaries = dict(upstream=build_original(names, compiler, libs, source, folder / 'upstream', drivers, env, workers),
                     rust=build_rust(names, source, folder / 'rust', drivers, env, target_dir))
-    if coverage:
-        (folder / 'coverage').mkdir(mode=0o700)
-        counted = shutil.copytree(original / 'source', folder / 'coverage/source')
-        binaries['instrumented'] = build_original(names, [*compiler, *gcov_report.INSTRUMENTED], libs, counted,
-                                                  folder / 'instrumented', drivers, env, workers)
     (folder / 'configuration.json').write_text(json.dumps(dict(
         sources=regression.source_digest(), port2rust_sha256=PIN, ranks=1, threads=1, cc=cc, libs=shlex.join(libs),
+        coverage=coverage,
         runner=regression.file_sha(regression.TOOLS / 'program_cases.py'),
         entries={name: regression.file_sha(path) for name, path in drivers.items()},
         binaries={side: {path.name: regression.file_sha(path) for path in made.values()}
@@ -226,4 +224,4 @@ def programs(output, cc, libs, names=None, workers=1, target_dir=None, coverage=
         regression.batch_results(folder, enumerate(requests, 1), check, workers=min(workers, len(requests)))
     finally:
         if coverage:
-            unit_cases.count_lines(folder, counted, counters)
+            unit_cases.count_lines(folder, source, counters)

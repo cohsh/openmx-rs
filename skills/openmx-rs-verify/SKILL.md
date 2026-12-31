@@ -174,18 +174,16 @@ functions the external name `Port_UNIT_FUNCTION`. `rustc` keeps every function o
 the library with `-Clink-dead-code`, and the linker defines the same name for the
 Rust function.
 
-Each case runs in a directory of its own, all programs at once, so N workers use
-2N processes, or 3N with `--coverage`. A case passes if the original
-ends with exit status 0 and the end record of that case, and if the exit
-status, both output streams and every written file are equal byte for byte.
+Each case runs in a directory of its own, both programs at once, so N workers use
+2N processes. A case passes if the original ends with exit status 0 and the end
+record of that case, and if the exit status, both output streams and every written
+file are equal byte for byte.
 
 Check `summary.json`, then each case in `results.jsonl`. The streams are in
-`CASE/upstream` and `CASE/rust`. With `--coverage` the command builds the
-original again as [described below](#measure-the-original-lines-reached-by-a-batch)
-and runs it beside the two programs. The lines of a case count only if the case
-matched and the observation of this third run is the same. `coverage.json` then lists
-the items of each unit that these cases reached. Runs with several ranks are
-outside this command.
+`CASE/upstream` and `CASE/rust`. With `--coverage` the original is built so that it
+[counts its lines](#measure-the-original-lines-reached-by-a-batch), and `coverage.json`
+lists the items of each unit that the matched cases reached. Runs with several ranks
+are outside this command.
 
 ## Compare stand-alone programs
 
@@ -375,12 +373,11 @@ status 0 and its message of a normal end and if the Rust program leaves the same
 One copy of the files stays in `CASE/upstream/files`. If the outcomes differ, the files of
 the Rust program stay in `CASE/rust/files`.
 
-N workers use 2N processes, or 3N with `--coverage`. `--ranks` and `--launcher` work as
-for `run`. With several ranks the output streams are left out, because a launcher may mix
-them. `--coverage` needs a pair that was built with the same option. The
-[instrumented original](#measure-the-original-lines-reached-by-a-batch) then runs beside
-the two programs. The lines of a case count for `coverage.json` only if the case matched and
-the instrumented original left the same files.
+N workers use 2N processes. `--ranks` and `--launcher` work as for `run`. With several ranks
+the output streams are left out, because a launcher may mix them. `--coverage` needs a pair
+that was built with the same option. The Rust program is then compared with the
+[instrumented original](#measure-the-original-lines-reached-by-a-batch), and the lines of
+every matched case count for `coverage.json`.
 
 A run also finds the files and links in the directory with the name of its input, here
 `INPUTS/NAME` for `INPUTS/NAME.dat`.

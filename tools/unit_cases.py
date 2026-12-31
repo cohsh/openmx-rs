@@ -105,24 +105,21 @@ def observe(command, folder, env, inputs=None, answers=b'', links=None):
 def compare_case(row, folder, run, check_original, env, counters=None):
     """Run both programs of a case at once. A wrong end of the original is an error, also if the Rust program repeats it.
 
-    With `counters` the instrumented original runs beside them. Its lines count only if it repeats the original.
+    With `counters` the original is a build that counts its lines, and those of a matched case are added.
     """
     runs = folder / str(row['case'])
     runs.mkdir(mode=0o700)
-    sides = dict(upstream=env, rust=env)
+    sides = dict(upstream=dict(env), rust=env)
     if counters:
-        sides['instrumented'] = dict(env)
-        regression.count_into(sides['instrumented'], runs / 'counts')
-    with ThreadPoolExecutor(len(sides)) as programs:
-        first, second, *third = programs.map(lambda side: run(side, runs / side, sides[side]), sides)
+        regression.count_into(sides['upstream'], runs / 'counts')
+    with ThreadPoolExecutor(2) as programs:
+        first, second = programs.map(lambda side: run(side, runs / side, sides[side]), sides)
     check_original(runs / 'upstream', first)
     if first != second:
         raise ValueError('Different exit status, streams or written files')
     row['observation'] = first
     if counters:
-        row['counted'] = third == [first]
-        if row['counted']:
-            counters.add(runs / 'counts')
+        counters.add(runs / 'counts')
 
 
 def complete(folder, observation, case):
@@ -153,15 +150,11 @@ def original_objects(source):
 
 
 def count_lines(folder, source, counters):
-    """Report the lines of every matched case that the instrumented original repeated. No outcome changes SOURCES.tsv."""
-    rows = [json.loads(line) for line in (folder / 'results.jsonl').read_bytes().splitlines()]
-    if not any(row.get('counted') for row in rows):
+    """Report the original lines that the matched cases reached. No outcome changes SOURCES.tsv."""
+    if all('error' in json.loads(line) for line in (folder / 'results.jsonl').read_bytes().splitlines()):
         raise ValueError('No case to count')
     static = gcov_report.reports(source, folder / 'static')
     gcov_report.write_units(folder, source, static, counters, (), 'units')
-    different = [row['case'] for row in rows if row.get('counted') is False]
-    if different:
-        raise ValueError(f'The instrumented original differs in cases {different}')
 
 
 def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False):
@@ -183,26 +176,20 @@ def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False)
         drivers.append(folder / f'{path.stem}.o')
         regression.execute([*compiler, *include, '-c', path, '-o', drivers[-1]], env=env, cwd=folder)
     flags = shlex.split(libs)
-    with ThreadPoolExecutor(2) as pool:
-        builds = [pool.submit(build_original, source, folder / 'program', cc, fc, libs, env)]
-        if coverage:
-            (folder / 'coverage').mkdir(mode=0o700)
-            counted = shutil.copytree(original / 'source', folder / 'coverage' / 'source')
-            builds.append(pool.submit(build_original, counted, folder / 'coverage' / 'program',
-                                      *gcov_report.instrumented_compilers(cc, fc), libs, env))
+    compilers = gcov_report.instrumented_compilers(cc, fc) if coverage else (cc, fc)
+    with ThreadPoolExecutor(1) as pool:
+        made = pool.submit(build_original, source, folder / 'program', *compilers, libs, env)
         # The library stays in the Cargo target. Link while this build still holds the target.
         with regression.source_library(folder, target_dir, env, 'port-test-probes,source-variants',
                                        regression.ALL_FUNCTIONS) as library:
             probes = dict(rust=link(compiler, drivers, [library], flags, folder / 'rust', env, *RUST_ONLY,
                                     *regression.private_entries(library, PRIVATE)))
-        for build in builds:
-            build.result()
-    probes['upstream'] = link(compiler, drivers, original_objects(source), flags, folder / 'upstream', env)
-    if coverage:
-        probes['instrumented'] = link(compiler, drivers, original_objects(counted), [*flags, '--coverage'],
-                                      folder / 'instrumented', env)
+        made.result()
+    probes['upstream'] = link(compiler, drivers, original_objects(source), [*flags, *['--coverage'] * coverage],
+                              folder / 'upstream', env)
     (folder / 'configuration.json').write_text(json.dumps(dict(
         sources=regression.source_digest(), port2rust_sha256=PIN, ranks=1, threads=1, cc=cc, fc=fc, libs=libs,
+        coverage=coverage,
         drivers={name: regression.file_sha(regression.PACKAGE / name) for name in DRIVERS},
         runner=regression.file_sha(regression.TOOLS / 'unit_cases.py'),
         probes={side: regression.file_sha(probe) for side, probe in probes.items()}), indent=2) + '\n')
@@ -223,4 +210,4 @@ def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False)
         regression.batch_results(folder, enumerate(CASES, 1), check, workers=min(workers, len(CASES)))
     finally:
         if coverage:
-            count_lines(folder, counted, counters)
+            count_lines(folder, source, counters)

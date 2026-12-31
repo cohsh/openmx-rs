@@ -167,20 +167,22 @@ class FileCases(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'needs the launcher'):
             self.compare('none', [a], ranks=2)
 
-    def test_the_lines_of_a_case_count_if_the_instrumented_original_leaves_the_same_files(self):
+    def test_the_original_that_counts_its_lines_is_compared_itself(self):
         a, b = self.inputs(a='System.Name a\n', b='System.Name b\n')
         self.programs(instrumented='echo "$name" >"$GCOV_PREFIX/0.gcda"; test "$name" = b && echo rounded >b.hks')
         joined_counters(self, file_cases.gcov_report)
         with patch.object(file_cases.gcov_report, 'reports', return_value='static') as static, \
                 patch.object(file_cases.gcov_report, 'write_units') as units, \
-                self.assertRaisesRegex(ValueError, r'instrumented original differs in cases \[2\]'):
+                self.assertRaisesRegex(ValueError, r'Failed cases \[2\]'):
             self.compare('counted', [a, b], coverage=True)
         self.assertEqual(static.call_args.args[0], self.pair / 'coverage/source')
         rows = self.rows('counted')
-        self.assertEqual([row['counted'] for row in rows], [True, False])
+        self.assertEqual(['error' in row for row in rows], [False, True])
         self.assertEqual(counted_runs(units.call_args.args[3]), ['a'])
         folder = self.results / 'counted'
-        self.assertEqual([(folder / f'{case}/instrumented').exists() for case in (1, 2)], [False, True])
+        self.assertEqual([(folder / f'{case}/rust').exists() for case in (1, 2)], [False, True])
+        configuration = json.loads((folder / 'configuration.json').read_text())
+        self.assertEqual(configuration['upstream'], regression.file_sha(self.pair / 'instrumented'))
         (self.pair / 'instrumented').write_text('changed')
         with self.assertRaisesRegex(ValueError, 'instrumented original differs from the build record'):
             self.compare('changed', [a], coverage=True)
