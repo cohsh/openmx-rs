@@ -8,6 +8,8 @@ In three regions the original `Stress` and `Total_Energy` leave the loop index `
 
 A batch now runs the original and the Rust program of each case at the same time. A case with a saved original observation still checks that observation before it starts the Rust program.
 
+The inventory now records `work/MX_TRAP.sh`, `work/MX_TRAP2.sh` and their copies under `work/work4.0` as checked against OpenMX. The [build notes](BUILD.md#boltztrap-converters) describe the 22 compared cases and the traced command rows.
+
 ## 2026-12-30
 
 `FermiFunc` now processes all three entries per requested orbital in the supplied arrays, preserving the original order of repeated matches. The noncollinear entry shares the occupation filter and skips its spin test. The program connector routes calls with two scalar addresses to `port_FermiFunc_scalar`, which bounds the same calculation to the one available element and skips the unused midpoint read. The public five-argument ABI and its parameter names remain unchanged.

@@ -99,6 +99,14 @@ At `da15f2b`, the [local ELPA check](skills/openmx-rs-verify/SKILL.md#check-loca
 
 The full streams matched byte for byte on both a clean build and a repeat using the same Cargo target. These three units account for 210 upstream lines. The included templates retain their partial status. This check does not cover other precision settings or distributed execution.
 
+### BoltzTraP converters
+
+At `7a07931`, the [converter comparison](skills/openmx-rs-verify/SKILL.md#compare-the-boltztrap-converters) on 2026-12-31 ran `work/MX_TRAP.sh` and `work/MX_TRAP2.sh` of the patched CPU release against the two Rust executables. The scripts ran with GNU Bash 4.4.20 and the GNU utilities of one x86-64 Linux distribution in the C locale. The executables were built with Rust 1.98.1 at optimization level 0 and Port2Rust 0.3.3. The copies of both scripts under `work/work4.0` have the same digests.
+
+Each script ran 11 cases. Three are the band outputs shipped in `work/input_example` for spin-unpolarized graphite, spin-polarized MnO and noncollinear GaAs. Seven variants of them use the named lattice rows, the other length unit, the default temperature and an odd number of k points in the noncollinear branch. One case enters a file name that both programs reject without writing. In all 22 cases the messages, the records of the background workers and the diagnostics agreed under the rules of the guide, and all 73 product files matched byte for byte.
+
+A traced repeat of every original run reproduced the compared run. Together the traces reached all 1,892 command rows of `MX_TRAP.sh` and all 1,506 of `MX_TRAP2.sh`. The inventory counts all 2,862 and 2,344 lines of the scripts. For spin-polarized input `MX_TRAP2.sh` starts an `rm` and a `touch` of the same file in the background. In three compared runs and two traced runs the unchanged script failed for that reason, and the runner repeated it with the `touch` finished first. Other shells, utilities and locales require separate checks.
+
 ## Upstream source identification
 
 Use the [OpenMX 4.0 CPU archive](https://www.openmx-square.org/openmx4.0.tar.gz) and the [4.0.1 patch](https://www.openmx-square.org/bugfixed/26May08/patch4.0.1.tar.gz). These are the SHA-256 checksums of the archives used for the source inventory.
