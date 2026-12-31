@@ -370,8 +370,8 @@ never sets. Every pair therefore links `tests/Port_repeatable.c`. This command s
 fixed and new memory holds zeros in both programs. Without the variable the object
 passes every call on to the real function. An input passes if the original ends with
 status 0 and its message of a normal end and if the Rust program leaves the same files.
-One copy of the files stays in `CASE/upstream/files`. If the outcomes differ, the files of
-the Rust program stay in `CASE/rust/files`.
+One copy of the files stays in `CASE/upstream/files`, or none with `--discard`. If the
+outcomes differ, the files of the Rust program stay in `CASE/rust/files`.
 
 N workers use 2N processes. `--ranks` and `--launcher` work as for `run`. With several ranks
 the output streams are left out, because a launcher may mix them. `--coverage` needs a pair

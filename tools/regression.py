@@ -1017,6 +1017,7 @@ def main(argv=None):
     whole.add_argument('--after', nargs='+', type=Path, default=(), metavar='BATCH',
                        help='earlier outputs of this command with the restart or lead files that every input reads')
     whole.add_argument('--stops', action='store_true', help='also compare inputs that OpenMX itself refuses or stops at')
+    whole.add_argument('--discard', action='store_true', help='keep only the digests of the files of a matched case')
     whole.add_argument('--start-within', type=float, metavar='SECONDS',
                        help='record the inputs whose turn comes later as not started, to end within an allocation')
     unopened = commands.add_parser('blocked', help='prepare copies of compared inputs that each cannot open one file')

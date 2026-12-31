@@ -73,6 +73,8 @@ class FileCases(unittest.TestCase):
                          '1 input.snapshot scf.snapshot -nt 1\n../DFT_DATA19/VPS\n')
         self.assertFalse((case / 'rust').exists())
         self.assertTrue((regression.reference() / 'DFT_DATA19/VPS/sample').exists())
+        self.assertEqual(self.compare('digests', [a], discard=True)[0]['observation'], rows[0]['observation'])
+        self.assertEqual([*(self.results / 'digests/1').iterdir()], [])
 
     def test_a_different_file_or_an_early_end_fails_the_case(self):
         a, = self.inputs(a='System.Name a\n')

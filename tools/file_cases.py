@@ -70,7 +70,7 @@ def blocked(output, batch, names=()):
 
 
 def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), coverage=False, stops=False,
-          start_within=None):
+          start_within=None, discard=False):
     """Run both programs of a pair on every input. Trusted inputs use ../DFT_DATA19 and write below their directory.
 
     A run finds the files in the directory with the name of its input. With `stops`, OpenMX may also end a calculation
@@ -135,8 +135,9 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
         unit_cases.compare_case(row, folder, lambda side, run, env: observe(programs[side], row, run, env), ended,
                                 env | ({'PORT_SOURCE_VARIANT': variant} if variant else {}), counters)
         row['seconds'] = round(perf_counter() - start, 1)
-        # The digests describe both runs, so one copy of equal files is enough.
-        shutil.rmtree(folder / str(row['case']) / 'rust')
+        # The digests describe both runs, so one copy of equal files is enough, or none if no later run reads them.
+        for side in ('rust', 'upstream')[:1 + discard]:
+            shutil.rmtree(folder / str(row['case']) / side)
 
     try:
         regression.batch_results(folder, enumerate(contents, 1), check, workers=min(workers, len(inputs)),
