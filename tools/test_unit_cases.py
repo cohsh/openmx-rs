@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_support import workspace
+from test_support import reference_tree, workspace
 import regression
 import unit_cases as cases
 
@@ -31,13 +31,14 @@ class UnitCases(unittest.TestCase):
 
     def test_both_links_wrap_the_same_calls(self):
         with patch.object(regression, 'execute') as run:
-            cases.link(['cc'], 'driver.o', ['original.o'], ['-lm'], self.root / 'upstream', {})
-            cases.link(['cc'], 'driver.o', ['library.a'], ['-lm'], self.root / 'rust', {}, *cases.RUST_ONLY)
+            cases.link(['cc'], ['driver.o', 'group.o'], ['original.o'], ['-lm'], self.root / 'upstream', {})
+            cases.link(['cc'], ['driver.o', 'group.o'], ['library.a'], ['-lm'], self.root / 'rust', {},
+                       *cases.RUST_ONLY)
         original, rust = (call.args[0] for call in run.call_args_list)
         for name in cases.WRAPPED:
             self.assertIn('-Wl,--wrap=' + name, original)
             self.assertIn('-Wl,--wrap=' + name, rust)
-        self.assertEqual(original[:2], rust[:2])
+        self.assertEqual(original[:3], rust[:3])
         self.assertNotIn(cases.RUST_ONLY[0], original)
         self.assertIn(cases.RUST_ONLY[0], rust)
 
@@ -51,16 +52,24 @@ class UnitCases(unittest.TestCase):
     def test_an_observation_holds_the_status_both_streams_and_every_written_file(self):
         body = 'echo "$1 $2 $3"; echo note >&2; echo data >written.txt; mkdir sub; echo more >sub/second.txt; exit 0\n'
         probe = driver(self.root / 'bin', 'probe', body)
-        first = cases.observe(probe, ('lu', '7'), self.root / 'first', dict(os.environ))
+        command = cases.command(probe, ('lu', '7'))
+        first = cases.observe(command, self.root / 'first', dict(os.environ))
         self.assertEqual(first['status'], 0)
         self.assertEqual(sorted(first['files']),
                          ['files/sub/second.txt', 'files/written.txt', 'stderr.txt', 'stdout.txt'])
         self.assertEqual((self.root / 'first/stdout.txt').read_bytes(), b'lu . 7\n')
         other = driver(self.root / 'bin', 'other', body.replace('more', 'less'))
-        second = cases.observe(other, ('lu', '7'), self.root / 'second', dict(os.environ))
+        second = cases.observe([other, *command[1:]], self.root / 'second', dict(os.environ))
         self.assertNotEqual(first, second)
         self.assertEqual(first['files']['stdout.txt'], second['files']['stdout.txt'])
         self.assertEqual(json.loads(json.dumps(first)), first)
+
+    def test_an_observed_program_reads_its_files_and_answers(self):
+        probe = driver(self.root / 'bin', 'probe', 'cat table.dat -; echo >>table.dat\n')
+        found = cases.observe([probe], self.root / 'run', dict(os.environ), {'table.dat': b'1 2\n'}, b'3\n')
+        self.assertEqual((self.root / 'run/stdout.txt').read_bytes(), b'1 2\n3\n')
+        self.assertEqual(sorted(found['files']), ['files/table.dat', 'stderr.txt', 'stdout.txt'])
+        self.assertEqual(found['files']['files/table.dat'], regression.sha(b'1 2\n\n'))
 
     def test_a_complete_stream_ends_with_the_end_of_its_own_case(self):
         def complete(stream, case=('lu',), status=0):
@@ -80,9 +89,7 @@ class UnitCases(unittest.TestCase):
 
     def compared(self, coverage=False):
         """Run the whole comparison with stand-in drivers: the candidate differs in one case, another one is cut."""
-        tree = self.root / 'reference'
-        (tree / 'source').mkdir(parents=True)
-        self.enterContext(patch.dict(os.environ, OPENMX_REFERENCE=str(tree)))
+        tree, output = reference_tree(self, self.root)
         end = 'case "$1" in asbessel-unsupported) echo; echo "exit 0, MPI finalized";; smoothing) ;; *) echo "done $1";; esac\n'
         made = []
         scripts = dict(upstream='echo "$@"; echo kept >kept.txt\n' + end,
@@ -104,8 +111,6 @@ class UnitCases(unittest.TestCase):
             def __exit__(self, *error):
                 return False
 
-        output = self.root / 'results/output'
-        output.parent.mkdir(mode=0o700)
         with patch.object(regression, 'require_step'), patch.object(regression, 'verify_sources'), \
                 patch.object(regression, 'execute') as execute, \
                 patch.object(regression, 'source_library', return_value=Library()), \

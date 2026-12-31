@@ -291,6 +291,38 @@ class Regression(unittest.TestCase):
             self.batch(ranks=0)
         self.assertFalse(self.output.exists())
 
+    def test_a_restart_starts_from_equal_files_of_an_earlier_batch(self):
+        self.input.write_text('System.Name  case # name\nscf.restart  on\n')
+        written, found = {path.name: b'density' for path in self.programs}, []
+
+        def restarted(argv, *, cwd, **options):
+            saved = cwd / 'case_rst/case.crst'
+            found.append(saved.read_bytes() if saved.exists() else None)
+            saved.parent.mkdir(exist_ok=True)
+            saved.write_bytes(written[Path(argv[0]).name])
+            self.simulate(argv, cwd=cwd, **options)
+
+        def batch(name, **options):
+            self.output = self.output.with_name(name)
+            with patch.object(regression, 'execute', side_effect=restarted):
+                self.batch(**options)
+            return self.output
+
+        first = batch('first')
+        written['b'] = b'other'
+        second = batch('second', restart_from=first)
+        self.assertEqual(found, [None, None, b'density', b'density'])
+        self.assertEqual((second / '1/restart/case_rst/case.crst').read_bytes(), b'density')
+        digests = [json.loads((path / 'configuration.json').read_text())['restart'] for path in (first, second)]
+        self.assertEqual(digests, [None, regression.file_sha(first / 'results.jsonl')])
+        with self.assertRaisesRegex(ValueError, 'Failed cases'):
+            batch('third', restart_from=second)
+        self.assertIn('Different restart files', json.loads((self.output / 'results.jsonl').read_text())['error'])
+        self.input.write_text('System.Name  unknown\n')
+        with self.assertRaisesRegex(ValueError, 'Failed cases'):
+            batch('fourth', restart_from=first)
+        self.assertIn('unknown_rst', json.loads((self.output / 'results.jsonl').read_text())['error'])
+
     def test_focused_checks_use_the_locked_offline_manifest(self):
         with patch.object(subprocess, 'run') as runner:
             regression.checks()

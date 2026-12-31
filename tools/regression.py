@@ -335,9 +335,9 @@ def local_setup(output, cc):
 
 
 @contextmanager
-def source_library(folder, target_dir, env):
+def source_library(folder, target_dir, env, features='port-test-probes'):
     with cargo_target(folder, target_dir, None) as target:
-        yield probe_library(folder, target, env, 'source', 'openmx_source', ('--features', 'port-test-probes'))
+        yield probe_library(folder, target, env, 'source', 'openmx_source', ('--features', features))
 
 
 def source_local(output, cc, libs, units, target_dir=None):
@@ -478,6 +478,11 @@ def make_upstream(source, dest, cc, fc, libs, link, env, *, rebuild=True):
     (source / 'openmx').rename(dest)
 
 
+def program_environment(env):
+    """Skip the link-time optimization of the release profile in every compared Rust program."""
+    return dict(env, CARGO_PROFILE_RELEASE_LTO='off', CARGO_PROFILE_RELEASE_CODEGEN_UNITS='256')
+
+
 def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=None, *, probe=None, objects=None):
     """Use the original make target unchanged, with the observer objects appended to LIB."""
     if parallel or probe:
@@ -523,7 +528,7 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
             make_upstream(copy, folder / control, cc, fc, libs, link, env, rebuild=False)
             check_control(probe, source, copy, env)
 
-    rust_env = dict(env, CARGO_PROFILE_RELEASE_LTO='off', CARGO_PROFILE_RELEASE_CODEGEN_UNITS='256')
+    rust_env = program_environment(env)
 
     def compile_rust():
         # Reuse Cargo dependencies, but require a new link with this pair's observer objects.
@@ -605,8 +610,10 @@ def count_into(env, counters):
 
 
 def observe(executable, folder, name, content, saved=None, *, counters=None, optimization=False, variant=None,
-            ranks=1):
+            ranks=1, restart=None):
     folder.mkdir(mode=0o700)
+    if restart is not None and saved is None:
+        shutil.copytree(restart, folder, dirs_exist_ok=True)
     snapshots = {label: f'{label}.snapshot' for label in OBSERVERS if optimization or label != 'md'}
     files = ['run.log', *(path.name for filename in snapshots.values() for path in rank_files(Path(filename), ranks))]
     if name in files:
@@ -798,8 +805,25 @@ def compare_calculation(row, runs, files, candidate, atol, rtol, steps, *, optim
             raise ValueError('Geometry did not converge before the input iteration limit')
 
 
+def restart_directory(batch, content):
+    """Find the restart files of this system in an earlier batch. Both programs must have written the same bytes."""
+    system = re.search(rb'^[ \t]*System\.Name[ \t]+(\S+)', content, re.M | re.I)
+    if not system:
+        raise ValueError('Missing System.Name')
+    name = f'{os.fsdecode(system[1])}_rst'
+    rows = [json.loads(line) for line in artifact(batch, 'results.jsonl').read_bytes().splitlines()]
+    cases = [batch / str(row['case']) for row in rows if 'error' not in row]
+    found = [case for case in cases if (case / 'upstream' / name).is_dir()]
+    if len(found) != 1:
+        raise ValueError(f'Expected one matched case with {name}')
+    first, second = (found[0] / side / name for side in ('upstream', 'rust'))
+    if data_digests(first) != data_digests(second):
+        raise ValueError(f'Different restart files in {name}')
+    return first
+
+
 def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upstream=None, cpu_suite=False,
-        optimization=False, ranks=1):
+        optimization=False, ranks=1, restart_from=None):
     """Run trusted inputs that use ../DFT_DATA19 and write into their current directory."""
     from port2rust_pin import PIN
 
@@ -818,7 +842,8 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
         saved_rows = [json.loads(line) for line in artifact(reuse_upstream, 'results.jsonl').read_bytes().splitlines()]
     report.update(rust=digests[1], atol=atol, rtol=rtol, case_workers=workers,
                   comparator=file_sha(TOOLS / 'compare_scf.py'), port2rust_sha256=PIN,
-                  upstream_reused=bool(reuse_upstream))
+                  upstream_reused=bool(reuse_upstream),
+                  restart=file_sha(artifact(restart_from, 'results.jsonl')) if restart_from else None)
     (folder / 'configuration.json').write_text(json.dumps(report, indent=2) + '\n')
 
     def compare_case(row, path):
@@ -834,14 +859,19 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
             if not prior.get('upstream_files') or any(prior.get(k) != v for k, v in row.items()):
                 raise ValueError('Missing or different upstream case')
             saved = private_directory(reuse_upstream / str(i) / 'upstream'), prior['upstream_files']
+        restart = None
+        if restart_from:
+            source = restart_directory(restart_from, content)
+            restart = case / 'restart'
+            shutil.copytree(source, restart / source.name)
         # The two programs of a case are independent, so a case takes as long as the slower of them.
         with ThreadPoolExecutor(2) as both:
             original = both.submit(observe, binaries[0], runs[0], path.name, content, saved,
-                                   optimization=optimization, ranks=ranks)
+                                   optimization=optimization, ranks=ranks, restart=restart)
             if saved is not None:
                 original.result()  # Check a saved observation before the Rust program starts.
             port = both.submit(observe, binaries[1], runs[1], path.name, content, optimization=optimization,
-                               ranks=ranks)
+                               ranks=ranks, restart=restart)
         files = original.result()
         row['upstream_files'] = files
         compare_calculation(row, runs, files, port.result(), atol, rtol, steps, optimization=optimization,
@@ -930,7 +960,6 @@ def main(argv=None):
     measured.add_argument('output', type=Path)
     measured.add_argument('pair', type=Path)
     measured.add_argument('batches', nargs='+', type=Path)
-    measured.add_argument('--workers', type=int, default=1)
     commands.add_parser('check', help='run the focused Cargo checks').set_defaults(action=checks)
     commands.add_parser('check-tools', help='validate the porting tools and source inventory').set_defaults(
         action=tool_checks)
@@ -957,13 +986,11 @@ def main(argv=None):
     team.add_argument('inputs', nargs='+', type=Path)
     team.add_argument('--names', nargs='+', choices=NAMES, default=DEFAULT_NAMES)
     team.add_argument('--threads', nargs='+', type=int, choices=(1, 2, 4), default=(1, 2, 4))
-    team.add_argument('--workers', type=int, default=1)
     import variant_probes
     variants = commands.add_parser('variants', help='compare selected alternative source units')
     variants.set_defaults(action=variant_probes.variants)
     variants.add_argument('output', type=Path)
     variants.add_argument('--names', nargs='+', choices=variant_probes.NAMES)
-    variants.add_argument('--workers', type=int, default=1)
     variants.add_argument('--coverage', action='store_true',
                           help='also replay the cases with the variants compiled for gcov and without OpenMP')
     tolerance_options(variants)
@@ -971,9 +998,18 @@ def main(argv=None):
     functions = commands.add_parser('unit-cases', help='compare the function-level cases of the unit driver')
     functions.set_defaults(action=unit_cases.unit_cases)
     functions.add_argument('output', type=Path)
-    functions.add_argument('--workers', type=int, default=1)
-    functions.add_argument('--coverage', action='store_true',
-                           help='also replay the cases with the original compiled for gcov and without OpenMP')
+    import program_cases
+    programs = commands.add_parser('programs', help='compare the stand-alone programs on prepared input files')
+    programs.set_defaults(action=program_cases.programs)
+    programs.add_argument('output', type=Path)
+    programs.add_argument('--names', nargs='+', choices=program_cases.PROGRAMS)
+    for command in (functions, programs):
+        command.add_argument('--coverage', action='store_true',
+                             help='also replay the cases with the original compiled for gcov and without OpenMP')
+    import header_cases
+    declarations = commands.add_parser('headers', help='compare the Rust declarations with the original headers')
+    declarations.set_defaults(action=header_cases.headers)
+    declarations.add_argument('output', type=Path)
     compile_pair = commands.add_parser('build', help='build an observed pair outside the source trees')
     compile_pair.set_defaults(action=build)
     batch = commands.add_parser('run', help='compare a batch of single-rank, single-thread cases')
@@ -984,17 +1020,22 @@ def main(argv=None):
         command.add_argument('output', type=Path)
         command.add_argument('--reuse-upstream', type=Path,
                              help='reuse checked OpenMX artifacts from an earlier output of this command')
-    for command in (compile_pair, combined, local, units, team, variants, functions):
+    for command in (compile_pair, combined, local, units, team, variants, functions, programs):
         command.add_argument('--target-dir', type=Path, help='existing private Cargo target for development builds')
+    for command in (compile_pair, combined, local, units, team, variants, functions, programs, declarations):
         command.add_argument('--cc', required=True)
+    for command in (measured, team, variants, functions, programs, declarations):
+        command.add_argument('--workers', type=int, default=1)
     for command in (compile_pair, combined, local, team, variants, functions):
         command.add_argument('--fc', required=True)
-    for command in (compile_pair, combined, units, team, variants, functions):
+    for command in (compile_pair, combined, units, team, variants, functions, programs):
         command.add_argument('--libs', required=True)
     for command in (compile_pair, combined):
         command.add_argument('--parallel', action='store_true', help='build OpenMX and Rust concurrently in an allocation')
     batch.add_argument('--upstream', type=Path, required=True)
     batch.add_argument('--rust', type=Path, required=True)
+    batch.add_argument('--restart-from', type=Path, metavar='BATCH',
+                       help='start from the restart files that both programs wrote for the same System.Name in BATCH')
     for command in (batch, combined):
         stop = command.add_mutually_exclusive_group(required=True)
         stop.add_argument('--steps', type=int, help='expected MD steps for each input')

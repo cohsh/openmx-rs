@@ -238,8 +238,9 @@ def coverage(output, pair, batches, workers):
             raise ValueError('Input changed since comparison')
         case = reg.case_directory(folder, row['case'], data)
         counters = case / 'counts'
+        restart = reg.private_directory(old / 'restart') if config.get('restart') else None
         files = reg.observe(program, case / 'observed', name, content, counters=counters,
-                            optimization=config['optimization'], ranks=config['ranks'])
+                            optimization=config['optimization'], ranks=config['ranks'], restart=restart)
         for filename in files:
             if filename != 'run.log' and files[filename] != saved.get('upstream_files', {}).get(filename):
                 raise ValueError(f'Instrumented {filename} differs from the numerical reference')

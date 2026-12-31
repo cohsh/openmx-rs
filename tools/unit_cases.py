@@ -1,4 +1,4 @@
-"""Compare the function-level cases of tests/Port_unit_harness.c between the original objects and the Rust library."""
+"""Compare the function-level cases of the unit driver between the original objects and the Rust library."""
 from concurrent.futures import ThreadPoolExecutor
 import json
 import re
@@ -10,7 +10,8 @@ import gcov_report
 import regression
 
 
-DRIVER = 'tests/Port_unit_harness.c'
+# The file with main and the wrappers, and one file for each further group of cases.
+DRIVERS = tuple(f'tests/Port_unit_{name}.c' for name in ('harness',))
 # The unchanged original file with an entry to its private function. It takes the place of the original object.
 PRIVATE = ('Gauss_Legendre', 'tests/Port_unit_harness_Gauss_Legendre1.c')
 # Original units that the driver calls and that the makefile target of the program leaves out.
@@ -41,23 +42,40 @@ END = re.compile(rb'(?:done [a-z0-9-]+|(?:exit|MPI_Abort(?:\(MPI_COMM_WORLD\))?)
                  rb'| Rp\[[0-9]+\] [^\n]*)\n')
 
 
-def link(compiler, driver, objects, libs, folder, env, *extra):
-    """Link the same driver object against one implementation, with the same wrapped calls."""
+def link(compiler, drivers, objects, libs, folder, env, *extra):
+    """Link the same driver objects against one implementation, with the same wrapped calls."""
     folder.mkdir(mode=0o700)
-    return regression.link_probe(compiler, [driver, *objects, *libs, *(f'-Wl,--wrap={name}' for name in WRAPPED),
+    return regression.link_probe(compiler, [*drivers, *objects, *libs, *(f'-Wl,--wrap={name}' for name in WRAPPED),
                                             *extra], folder, env)
 
 
-def observe(probe, case, folder, env):
+def command(probe, case):
+    return [probe, case[0], '.', *case[1:]]
+
+
+def observe(command, folder, env, inputs=None, answers=b''):
     """Run one case in a directory of its own. Return the exit status and every stream and written file."""
     folder.mkdir(mode=0o700)
     files = folder / 'files'
     files.mkdir(mode=0o700)
+    for name, data in (inputs or {}).items():
+        (files / name).write_bytes(data)
     with (folder / 'stdout.txt').open('xb') as out, (folder / 'stderr.txt').open('xb') as err:
-        status = subprocess.run([probe, case[0], '.', *case[1:]], cwd=files, env=env, stdout=out, stderr=err).returncode
+        status = subprocess.run(command, cwd=files, env=env, input=answers, stdout=out, stderr=err).returncode
     written = {path.relative_to(folder).as_posix(): regression.file_sha(path)
                for path in sorted(folder.rglob('*')) if path.is_file() and not path.is_symlink()}
     return dict(status=status, files=written)
+
+
+def compare_case(row, folder, run, check_original):
+    """Run both programs of a case. A wrong end of the original is an error, also if the Rust program repeats it."""
+    runs = folder / str(row['case'])
+    runs.mkdir(mode=0o700)
+    first, second = [run(side, runs / side) for side in ('upstream', 'rust')]
+    check_original(runs / 'upstream', first)
+    if first != second:
+        raise ValueError('Different exit status, streams or written files')
+    row['observation'] = first
 
 
 def complete(folder, observation, case):
@@ -83,32 +101,38 @@ def original_objects(source):
     return objects
 
 
-def measure(folder, source, compiler, libs, env, driver, rows, workers):
-    """Replay the compared cases with the instrumented original tree. No outcome changes SOURCES.tsv."""
+def count_lines(folder, source, env, replay, workers):
+    """Replay the matched cases with the instrumented original beside its tree. No outcome changes SOURCES.tsv."""
+    work = source.parent
+    static = gcov_report.reports(source, work / 'static')
+    rows = [json.loads(line) for line in (folder / 'results.jsonl').read_bytes().splitlines()]
+    compared = [row for row in rows if 'error' not in row]
+    if not compared:
+        raise ValueError('No compared case to replay')
+
+    def repeat(row, saved):
+        row.update((key, saved[key]) for key in saved if key not in ('case', 'observation'))
+        run = work / str(row['case'])
+        run.mkdir(mode=0o700)
+        counted = dict(env)
+        regression.count_into(counted, run / 'counts')
+        if replay(row, run / 'observed', counted) != saved['observation']:
+            raise ValueError('Instrumented observations differ from the compared run')
+
+    gcov_report.replay_batch(work, folder, source, static, ((row['case'], row) for row in compared), repeat, 'units',
+                             workers=workers)
+
+
+def instrumented_probe(source, compiler, libs, env, drivers):
+    """Link the driver with the instrumented original tree, including the unit with the entry to its private function."""
     work = source.parent
     name, private = PRIVATE
     for suffix in ('.o', '.gcno'):
         regression.artifact(source, name + suffix).unlink()
     regression.execute([*compiler, *gcov_report.INSTRUMENTED, f'-I{source}', f'-I{source}/elpa-2018.05.001', '-c',
                         regression.PACKAGE / private, '-o', source / f'{name}.o'], env=env, cwd=work)
-    probe = link(compiler, driver, [source / f'{name}.o', *original_objects(source)],
-                 [*shlex.split(libs), '--coverage', '-lgomp'], work / 'link', env)
-    static = gcov_report.reports(source, work / 'static')
-    compared = [row for row in rows if 'error' not in row]
-    if not compared:
-        raise ValueError('No compared case to replay')
-
-    def replay(row, saved):
-        row['arguments'] = saved['arguments']
-        run = work / str(row['case'])
-        run.mkdir(mode=0o700)
-        counted = dict(env)
-        regression.count_into(counted, run / 'counts')
-        if observe(probe, saved['arguments'], run / 'observed', counted) != saved['observation']:
-            raise ValueError('Instrumented observations differ from the compared run')
-
-    gcov_report.replay_batch(work, folder, source, static, ((row['case'], row) for row in compared), replay, 'units',
-                             workers=workers)
+    return link(compiler, drivers, [source / f'{name}.o', *original_objects(source)],
+                [*shlex.split(libs), '--coverage', '-lgomp'], work / 'link', env)
 
 
 def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False):
@@ -125,9 +149,11 @@ def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False)
     compiler = shlex.split(cc)
     source = shutil.copytree(original / 'source', folder / 'source')
     include = [f'-I{source}', f'-I{source}/elpa-2018.05.001']
-    driver = folder / 'driver.o'
     private = folder / f'{PRIVATE[0]}.o'
-    regression.execute([*compiler, *include, '-c', regression.PACKAGE / DRIVER, '-o', driver], env=env, cwd=folder)
+    drivers = []
+    for path in map(regression.PACKAGE.__truediv__, DRIVERS):
+        drivers.append(folder / f'{path.stem}.o')
+        regression.execute([*compiler, *include, '-c', path, '-o', drivers[-1]], env=env, cwd=folder)
     regression.execute([*compiler, *include, '-c', regression.PACKAGE / PRIVATE[1], '-o', private], env=env, cwd=folder)
     flags = shlex.split(libs)
     with ThreadPoolExecutor(2) as pool:
@@ -140,30 +166,32 @@ def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False)
                                       ' '.join((cc, *gcov_report.INSTRUMENTED)), fc, libs + ' -lgomp', env))
         # The library stays in the Cargo target. Link while this build still holds the target.
         with regression.source_library(folder, target_dir, env) as library:
-            probes = dict(rust=link(compiler, driver, [library], flags, folder / 'rust', env, *RUST_ONLY))
+            probes = dict(rust=link(compiler, drivers, [library], flags, folder / 'rust', env, *RUST_ONLY))
         for build in builds:
             build.result()
-    probes['upstream'] = link(compiler, driver, [private, *original_objects(source)], flags, folder / 'upstream', env)
+    probes['upstream'] = link(compiler, drivers, [private, *original_objects(source)], flags, folder / 'upstream', env)
     (folder / 'configuration.json').write_text(json.dumps(dict(
         sources=regression.source_digest(), port2rust_sha256=PIN, ranks=1, threads=1, cc=cc, fc=fc, libs=libs,
-        driver=regression.file_sha(regression.PACKAGE / DRIVER), private=regression.file_sha(regression.PACKAGE / PRIVATE[1]),
+        drivers={name: regression.file_sha(regression.PACKAGE / name) for name in (*DRIVERS, PRIVATE[1])},
         runner=regression.file_sha(regression.TOOLS / 'unit_cases.py'),
         probes={side: regression.file_sha(probe) for side, probe in probes.items()}), indent=2) + '\n')
 
     def check(row, case):
         row['arguments'] = list(case)
-        runs = folder / str(row['case'])
-        runs.mkdir(mode=0o700)
-        first, second = [observe(probes[side], case, runs / side, env) for side in ('upstream', 'rust')]
-        if not complete(runs / 'upstream', first, case):
-            raise ValueError(f'Incomplete original run with exit status {first["status"]}')
-        if first != second:
-            raise ValueError('Different exit status, streams or written files')
-        row['observation'] = first
+
+        def ended(run, observation):
+            if not complete(run, observation, case):
+                raise ValueError(f'Incomplete original run with exit status {observation["status"]}')
+
+        compare_case(row, folder, lambda side, run: observe(command(probes[side], case), run, env), ended)
 
     try:
         regression.batch_results(folder, enumerate(CASES, 1), check, workers=min(workers, len(CASES)))
     finally:
         if coverage:
-            rows = [json.loads(line) for line in (folder / 'results.jsonl').read_bytes().splitlines()]
-            measure(folder, counted, compiler, libs, env, driver, rows, workers)
+            probe = instrumented_probe(counted, compiler, libs, env, drivers)
+
+            def replay(row, folder, counters):
+                return observe(command(probe, row['arguments']), folder, counters)
+
+            count_lines(folder, counted, env, replay, workers)

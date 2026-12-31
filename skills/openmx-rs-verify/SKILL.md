@@ -176,6 +176,41 @@ equals that of the compared original. `coverage.json` then lists the items
 of each unit that these cases reached. Runs with several ranks are
 outside this command.
 
+## Compare stand-alone programs
+
+`programs` compares tools that have their own `main` function. Each case
+gives both programs the same files, arguments and answers on standard input.
+
+```sh
+python3 -IB tools/regression.py programs "$OUTPUT_PARENT/programs" \
+  --cc="$CC" --libs="$LIB" --workers "$N" --coverage --names find_Emin find_Emin2 chi_symmetry
+```
+
+The units of an original program are compiled once with the flags of the
+makefile. Cargo builds the Rust program without link-time optimization. A case
+passes if the original ends with the stated exit status and writes exactly the
+named files, and if the exit status, both output streams and every file are
+equal byte for byte. Only the digits of printed run times are masked. Check
+`summary.json` and `results.jsonl`, then `coverage.json` for the original lines
+that the matched cases reached.
+
+## Compare declarations with the original headers
+
+`headers` turns every declaration of a Rust unit into C and compiles it behind the
+preprocessor lines of the original unit. The C compiler then decides whether
+each variable, function, type and structure agrees with the declaration that the
+unit sees. Constants must have the type and the exact value of the macro.
+
+```sh
+python3 -IB tools/regression.py headers "$OUTPUT_PARENT/headers" --cc="$CC" --workers "$N"
+```
+
+`results.jsonl` lists the compared names of each unit. For each original header
+`summary.json` gives the number of declared names and the names that no Rust item
+states. Explain every missing name before recording a header as compared, for
+example a prototype without definition or caller. Include guards and macros with
+parameters are listed separately, because they have no Rust item.
+
 ## Check the shared input reader
 
 With the same upstream root and output parent, use
@@ -265,6 +300,12 @@ every rank. At each MD step the ranks together must own every atom once. Only
 the first rank records the cluster eigenvalues and the final geometry, forces,
 stress and energies. The geometry observer and the CPU suite need one rank.
 The numbered directories and results follow the input order.
+
+Use `--restart-from BATCH` for an input with `scf.restart on`. The runner looks
+in that earlier batch for the matched case with the same `System.Name`. OpenMX
+and Rust must have written byte-identical files into its `_rst` directory. Both
+programs then start from a copy of these files, which stays in
+`CASE/restart` for the coverage replay.
 
 Match the binary digests in `build.json` and `configuration.json`. Check every row
 of `results.jsonl`. A failed case gives the batch a nonzero exit status.
