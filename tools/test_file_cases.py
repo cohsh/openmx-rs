@@ -100,6 +100,15 @@ class FileCases(unittest.TestCase):
                 self.compare(label, [a], stops=True)
             self.assertIn('Incomplete original run', self.rows(label)[0]['error'])
 
+    def test_a_late_input_is_recorded_as_not_started(self):
+        a, b, c = self.inputs(a='System.Name a\n', b='System.Name b\n', c='System.Name c\n')
+        with patch.object(regression, 'perf_counter', side_effect=(0, 5, 11, 12)), \
+                self.assertRaisesRegex(ValueError, r'Failed cases \[2, 3\]'):
+            self.compare('late', [a, b, c], start_within=10)
+        self.assertEqual([row.get('error') for row in self.rows('late')],
+                         [None, *['Not started within 10 seconds'] * 2])
+        self.assertFalse((self.results / 'late/2').exists())
+
     def test_an_input_continues_from_the_files_that_it_names(self):
         a, lead = self.inputs(a='System.Name a\n', lead='System.Name lead\n')
         self.compare('first', [a, lead])

@@ -40,7 +40,8 @@ def earlier_files(runs, content):
     return found
 
 
-def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), coverage=False, stops=False):
+def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), coverage=False, stops=False,
+          start_within=None):
     """Run both programs of a pair on every input. Trusted inputs use ../DFT_DATA19 and write below their directory.
 
     With `stops`, OpenMX may also end a calculation early itself, for example because it refuses the input.
@@ -98,7 +99,8 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
             shutil.rmtree(folder / str(row['case']) / side)
 
     try:
-        regression.batch_results(folder, enumerate(contents, 1), check, workers=min(workers, len(inputs)))
+        regression.batch_results(folder, enumerate(contents, 1), check, workers=min(workers, len(inputs)),
+                                 start_within=start_within)
     finally:
         if coverage:
             unit_cases.count_lines(folder, source, workers)

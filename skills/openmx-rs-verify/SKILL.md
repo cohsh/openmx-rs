@@ -417,6 +417,10 @@ python3 -IB tools/regression.py files "$OUTPUT_PARENT/changed" "$OUTPUT_PARENT/p
   "$OUTPUT_PARENT"/settings/*.dat --stops --workers "$N"
 ```
 
+`--start-within SECONDS` lets a long batch end before its allocation does. An input whose turn
+comes later is recorded as not started and needs another batch. The summary and
+`coverage.json` then describe the inputs that ran.
+
 ## Compare stress and geometry optimization
 
 `mechanics` writes five inputs derived from the two CPU examples into a new

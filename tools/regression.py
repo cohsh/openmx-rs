@@ -856,12 +856,19 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
                   verify=verify_cpu_suite if cpu_suite else None)
 
 
-def batch_results(folder, items, action, *, key='case', workers=1, verify=None):
-    """Preserve partial records on failure and write independent results in request order."""
+def batch_results(folder, items, action, *, key='case', workers=1, verify=None, start_within=None):
+    """Preserve partial records on failure and write independent results in request order.
+
+    An item whose turn comes after `start_within` seconds is recorded as not started.
+    """
+    begin = perf_counter()
+
     def observe_item(item):
         identifier, payload = item
         row = {key: identifier}
         try:
+            if start_within is not None and perf_counter() - begin > start_within:
+                raise ValueError(f'Not started within {start_within} seconds')
             action(row, payload)
         except (OSError, ValueError, subprocess.CalledProcessError) as exc:
             row['error'] = str(exc)
@@ -1001,6 +1008,8 @@ def main(argv=None):
     whole.add_argument('--after', nargs='+', type=Path, default=(), metavar='BATCH',
                        help='earlier outputs of this command with the restart or lead files that every input reads')
     whole.add_argument('--stops', action='store_true', help='also compare inputs that OpenMX itself refuses or stops at')
+    whole.add_argument('--start-within', type=float, metavar='SECONDS',
+                       help='record the inputs whose turn comes later as not started, to end within an allocation')
     for command in (functions, programs, whole):
         command.add_argument('--coverage', action='store_true',
                              help='also run the original compiled for gcov and count the lines of each case')
