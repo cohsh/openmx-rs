@@ -174,17 +174,17 @@ functions the external name `Port_UNIT_FUNCTION`. `rustc` keeps every function o
 the library with `-Clink-dead-code`, and the linker defines the same name for the
 Rust function.
 
-Each case runs in a directory of its own, both programs at once, so N workers use
-2N processes. A case passes if the original
+Each case runs in a directory of its own, all programs at once, so N workers use
+2N processes, or 3N with `--coverage`. A case passes if the original
 ends with exit status 0 and the end record of that case, and if the exit
 status, both output streams and every written file are equal byte for byte.
 
 Check `summary.json`, then each case in `results.jsonl`. The streams are in
 `CASE/upstream` and `CASE/rust`. With `--coverage` the command builds the
 original again as [described below](#measure-the-original-lines-reached-by-a-batch)
-and replays the matched cases. A replay counts only if its observation
-equals that of the compared original. `coverage.json` then lists the items
-of each unit that these cases reached. Runs with several ranks are
+and runs it beside the two programs. The lines of a case count only if the case
+matched and the observation of this third run is the same. `coverage.json` then lists
+the items of each unit that these cases reached. Runs with several ranks are
 outside this command.
 
 ## Compare stand-alone programs
@@ -361,6 +361,7 @@ file byte for byte. It needs no tolerance and no convergence, so a few SCF steps
 an input are enough to compare the output of an option.
 
 ```sh
+python3 -IB tools/regression.py build "$OUTPUT_PARENT/pair" --cc="$CC" --fc="$FC" --libs="$LIB" --coverage
 python3 -IB tools/regression.py files "$OUTPUT_PARENT/whole" "$OUTPUT_PARENT/pair" "$INPUTS"/*.dat \
   --workers "$N" --coverage
 ```
@@ -374,11 +375,12 @@ status 0 and its message of a normal end and if the Rust program leaves the same
 One copy of the files stays in `CASE/upstream/files`. If the outcomes differ, the files of
 the Rust program stay in `CASE/rust/files`.
 
-N workers use 2N processes. `--ranks` and `--launcher` work as for `run`. With several
-ranks the output streams are left out, because a launcher may mix them. With
-`--coverage` the command also builds the original
-[as described below](#measure-the-original-lines-reached-by-a-batch) and replays the
-matched cases. Only a replay that leaves the same files counts for `coverage.json`.
+N workers use 2N processes, or 3N with `--coverage`. `--ranks` and `--launcher` work as
+for `run`. With several ranks the output streams are left out, because a launcher may mix
+them. `--coverage` needs a pair that was built with the same option. The
+[instrumented original](#measure-the-original-lines-reached-by-a-batch) then runs beside
+the two programs. The lines of a case count for `coverage.json` only if the case matched and
+the instrumented original left the same files.
 
 Use `--after BATCH` for inputs that continue from the files of earlier runs. The command
 copies the restart directory named by `scf.restart.filename` or `System.Name` and the files
@@ -433,14 +435,15 @@ of every step that OpenMX completes, and the row records their number.
 
 ## Measure the original lines reached by a batch
 
-`coverage` builds OpenMX again from the same sources and replays the matched
-inputs of the given batches with one process. Its C units are compiled with the
-flags of the pair and GCC's `--coverage` option. The Fortran units keep their
-flags. GCC marks the functions that it outlines for OpenMP regions as artificial,
-and gcov leaves such functions out of its report. The command clears this mark in
+`build --coverage` adds a third program to a pair: OpenMX from the same sources, whose
+C units are compiled with the flags of the pair and GCC's `--coverage` option. The Fortran
+units keep their flags. GCC marks the functions that it outlines for OpenMP regions as
+artificial, and gcov leaves such functions out of its report. The tools clear this mark in
 the notes of each object, so the lines of a region are counted like all others.
-Each instrumented run must reproduce the recorded reference
-snapshots, and the saved pair must still agree, before its counters count.
+
+`coverage` replays the matched inputs of the given batches with this program and one
+process. Each instrumented run must reproduce the recorded reference snapshots, and the
+saved pair must still agree, before its counters count.
 
 ```sh
 python3 -IB tools/regression.py coverage "$OUTPUT_PARENT/lines" "$OUTPUT_PARENT/pair" \

@@ -1,5 +1,4 @@
 """Compare every file that OpenMX and the Rust program write for whole inputs, byte for byte."""
-from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import shutil
@@ -60,6 +59,9 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
     if workers > 1 or coverage:
         regression.require_step()
     pair, build, binaries, digests, data = regression.recorded_pair(pair)
+    programs = dict(zip(('upstream', 'rust'), binaries))
+    if coverage:
+        programs['instrumented'], source = gcov_report.instrumented(pair, build)
     after = [regression.private_directory(batch) for batch in after]
     earlier = [run for batch in after for run in compared_runs(batch)]
     contents = [path.read_bytes() for path in inputs]
@@ -89,26 +91,15 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
     def check(row, content):
         row.update(input=inputs[row['case'] - 1].name, input_sha256=regression.sha(content))
         start = perf_counter()
-        programs = dict(zip(('upstream', 'rust'), binaries))
-        unit_cases.compare_case(row, folder, lambda side, run: observe(programs[side], row, run, env), ended)
+        unit_cases.compare_case(row, folder, lambda side, run, env: observe(programs[side], row, run, env), ended, env,
+                                coverage)
         row['seconds'] = round(perf_counter() - start, 1)
-        # The digests describe both runs, so one copy of the files is enough.
-        shutil.rmtree(folder / str(row['case']) / 'rust')
+        # The digests describe every run, so one copy of equal files is enough.
+        for side in ('rust', 'instrumented')[:1 + row.get('counted', False)]:
+            shutil.rmtree(folder / str(row['case']) / side)
 
-    with ThreadPoolExecutor(1) as pool:
+    try:
+        regression.batch_results(folder, enumerate(contents, 1), check, workers=min(workers, len(inputs)))
+    finally:
         if coverage:
-            work = folder / 'coverage'
-            work.mkdir(mode=0o700)
-            instrumented = pool.submit(gcov_report.instrumented, work, build, regression.single_worker_environment(work))
-        try:
-            regression.batch_results(folder, enumerate(contents, 1), check, workers=min(workers, len(inputs)))
-        finally:
-            if coverage:
-                source, program = instrumented.result()
-
-                def replay(row, run, env):
-                    observation = observe(program, row, run, env)
-                    shutil.rmtree(run / 'files')
-                    return observation
-
-                unit_cases.count_lines(folder, source, env, replay, workers)
+            unit_cases.count_lines(folder, source, workers)

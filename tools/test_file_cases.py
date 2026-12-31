@@ -43,7 +43,7 @@ class FileCases(unittest.TestCase):
             path = self.pair / side
             path.write_text(PROGRAM % bodies.get(side, f': {side}'))
             path.chmod(0o700)
-        binaries = {side: regression.file_sha(self.pair / side) for side in ('upstream', 'rust')}
+        binaries = {side: regression.file_sha(self.pair / side) for side in ('upstream', 'rust', 'instrumented')}
         (self.pair / 'build.json').write_text(json.dumps(dict(
             sources=regression.source_digest(), probe=None, binaries=binaries)))
 
@@ -118,21 +118,23 @@ class FileCases(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'needs the launcher'):
             self.compare('none', [a], ranks=2)
 
-    def test_only_a_replay_with_the_same_files_is_counted(self):
+    def test_the_lines_of_a_case_count_if_the_instrumented_original_leaves_the_same_files(self):
         a, b = self.inputs(a='System.Name a\n', b='System.Name b\n')
         self.programs(instrumented='test "$name" = b && echo rounded >b.hks')
-        with patch.object(file_cases.gcov_report, 'instrumented',
-                          side_effect=lambda work, *_: (work / 'source', self.pair / 'instrumented')) as build, \
-                patch.object(file_cases.gcov_report, 'reports', return_value='static'), \
+        with patch.object(file_cases.gcov_report, 'reports', return_value='static') as static, \
                 patch.object(file_cases.gcov_report, 'write_units') as units, \
-                self.assertRaisesRegex(ValueError, 'Failed cases'):
+                self.assertRaisesRegex(ValueError, r'instrumented original differs in cases \[2\]'):
             self.compare('counted', [a, b], coverage=True)
-        build.assert_called_once()
-        replayed = units.call_args.args[3]
-        self.assertEqual([row['input'] for row in replayed], ['a.dat', 'b.dat'])
-        self.assertNotIn('error', replayed[0])
-        self.assertIn('Instrumented observations differ', replayed[1]['error'])
-        self.assertFalse((self.results / 'counted/coverage/1/observed/files').exists())
+        self.assertEqual(static.call_args.args[0], self.pair / 'coverage/source')
+        rows = self.rows('counted')
+        self.assertEqual([row['counted'] for row in rows], [True, False])
+        self.assertEqual(units.call_args.args[3], rows[:1])
+        folder = self.results / 'counted'
+        self.assertEqual([(folder / f'{case}/instrumented').exists() for case in (1, 2)], [False, True])
+        self.assertTrue((folder / '1/counts').is_dir())
+        (self.pair / 'instrumented').write_text('changed')
+        with self.assertRaisesRegex(ValueError, 'instrumented original differs from the build record'):
+            self.compare('changed', [a], coverage=True)
 
 
 if __name__ == '__main__':

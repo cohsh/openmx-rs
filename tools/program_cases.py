@@ -197,6 +197,11 @@ def programs(output, cc, libs, names=None, workers=1, target_dir=None, coverage=
     drivers = compile_drivers(names, shlex.split(cc), source, folder, env)
     binaries = dict(upstream=build_original(names, compiler, libs, source, folder / 'upstream', drivers, env, workers),
                     rust=build_rust(names, source, folder / 'rust', drivers, env, target_dir))
+    if coverage:
+        (folder / 'coverage').mkdir(mode=0o700)
+        counted = shutil.copytree(original / 'source', folder / 'coverage/source')
+        binaries['instrumented'] = build_original(names, [*compiler, *gcov_report.INSTRUMENTED], libs, counted,
+                                                  folder / 'instrumented', drivers, env, workers)
     (folder / 'configuration.json').write_text(json.dumps(dict(
         sources=regression.source_digest(), port2rust_sha256=PIN, ranks=1, threads=1, cc=cc, libs=shlex.join(libs),
         runner=regression.file_sha(regression.TOOLS / 'program_cases.py'),
@@ -212,21 +217,11 @@ def programs(output, cc, libs, names=None, workers=1, target_dir=None, coverage=
                 raise ValueError(f'Unexpected end of the original with exit status {observation["status"]} '
                                  f'and files {sorted(written(observation, case))}')
 
-        unit_cases.compare_case(row, folder, lambda side, run: observe(
-            binaries[side][case.program, case.entry], case, run, env), ended)
+        unit_cases.compare_case(row, folder, lambda side, run, env: observe(
+            binaries[side][case.program, case.entry], case, run, env), ended, env, coverage)
 
     try:
         regression.batch_results(folder, enumerate(requests, 1), check, workers=min(workers, len(requests)))
     finally:
         if coverage:
-            work = folder / 'coverage'
-            work.mkdir(mode=0o700)
-            counted = shutil.copytree(original / 'source', work / 'source')
-            instrumented = build_original(names, [*compiler, *gcov_report.INSTRUMENTED], libs, counted,
-                                          work / 'programs', drivers, env, workers)
-
-            def replay(row, folder, counters):
-                case = requests[row['case'] - 1]
-                return observe(instrumented[case.program, case.entry], case, folder, counters)
-
-            unit_cases.count_lines(folder, counted, env, replay, workers)
+            unit_cases.count_lines(folder, counted, workers)

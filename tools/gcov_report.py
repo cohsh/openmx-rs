@@ -191,15 +191,12 @@ def replayed(batches):
     return requests, skipped
 
 
-def instrumented(folder, build, env):
-    """Build the original of a pair for gcov in a new tree below folder, with the observers of that pair."""
-    source = shutil.copytree(reg.reference() / 'source', folder / 'source')
-    link = reg.compile_observers(build['cc'], source, folder, env)
-    if {k: reg.file_sha(folder / f'{k}.o') for k in reg.OBSERVERS} != build['observer_objects']:
-        raise ValueError('Different observer build')
-    program = folder / 'instrumented'
-    reg.make_upstream(source, program, ' '.join((build['cc'], *INSTRUMENTED)), build['fc'], build['libs'], link, env)
-    return source, program
+def instrumented(pair, build):
+    """The original that `build --coverage` added to a pair, and the source tree of its objects."""
+    program = reg.artifact(pair, 'instrumented')
+    if reg.file_sha(program) != build['binaries'].get('instrumented'):
+        raise ValueError('The instrumented original differs from the build record')
+    return program, pair / 'coverage/source'
 
 
 def coverage(output, pair, batches, workers, launcher=''):
@@ -210,10 +207,8 @@ def coverage(output, pair, batches, workers, launcher=''):
     if workers < 1 or not batches:
         raise ValueError('Expected a positive worker count and at least one batch')
     pair, build, _, digests, data = reg.recorded_pair(pair)
-    root = reg.reference()
-    reg.verify_sources(root)
+    program, source = instrumented(pair, build)
     folder = reg.fresh_directory(output, pair, *batches)
-    source, program = instrumented(folder, build, reg.single_worker_environment(folder))
     static = reports(source, folder / 'static')
     expected = dict(upstream=digests[0], rust=digests[1], sources=build['sources'], threads=1,
                     data=reg.data_digests(data))

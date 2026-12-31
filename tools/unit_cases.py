@@ -98,16 +98,25 @@ def observe(command, folder, env, inputs=None, answers=b'', links=None):
     return dict(status=status, files=written)
 
 
-def compare_case(row, folder, run, check_original):
-    """Run both programs of a case at once. A wrong end of the original is an error, also if the Rust program repeats it."""
+def compare_case(row, folder, run, check_original, env, counted=False):
+    """Run both programs of a case at once. A wrong end of the original is an error, also if the Rust program repeats it.
+
+    With `counted` the instrumented original runs beside them. Its counters are used only if it repeats the original.
+    """
     runs = folder / str(row['case'])
     runs.mkdir(mode=0o700)
-    with ThreadPoolExecutor(2) as both:
-        first, second = both.map(lambda side: run(side, runs / side), ('upstream', 'rust'))
+    sides = dict(upstream=env, rust=env)
+    if counted:
+        sides['instrumented'] = dict(env)
+        regression.count_into(sides['instrumented'], runs / 'counts')
+    with ThreadPoolExecutor(len(sides)) as programs:
+        first, second, *third = programs.map(lambda side: run(side, runs / side, sides[side]), sides)
     check_original(runs / 'upstream', first)
     if first != second:
         raise ValueError('Different exit status, streams or written files')
     row['observation'] = first
+    if counted:
+        row['counted'] = third == [first]
 
 
 def complete(folder, observation, case):
@@ -136,26 +145,18 @@ def original_objects(source):
     return objects
 
 
-def count_lines(folder, source, env, replay, workers):
-    """Replay the matched cases with the instrumented original beside its tree. No outcome changes SOURCES.tsv."""
-    work = source.parent
-    static = gcov_report.reports(source, work / 'static')
+def count_lines(folder, source, workers):
+    """Combine the counters of every matched case that the instrumented original repeated. No outcome changes SOURCES.tsv."""
     rows = [json.loads(line) for line in (folder / 'results.jsonl').read_bytes().splitlines()]
-    compared = [row for row in rows if 'error' not in row]
-    if not compared:
-        raise ValueError('No compared case to replay')
-
-    def repeat(row, saved):
-        row.update((key, saved[key]) for key in saved if key not in ('case', 'observation'))
-        run = work / str(row['case'])
-        run.mkdir(mode=0o700)
-        counted = dict(env)
-        regression.count_into(counted, run / 'counts')
-        if replay(row, run / 'observed', counted) != saved['observation']:
-            raise ValueError('Instrumented observations differ from the compared run')
-
-    gcov_report.replay_batch(work, folder, source, static, ((row['case'], row) for row in compared), repeat, 'units',
-                             workers=workers)
+    counted = [row for row in rows if row.get('counted')]
+    if not counted:
+        raise ValueError('No case to count')
+    static = gcov_report.reports(source, folder / 'static')
+    gcov_report.write_units(folder, source, static, counted, lambda row: folder / str(row['case']) / 'counts', 'units',
+                            workers=workers)
+    different = [row['case'] for row in rows if row.get('counted') is False]
+    if different:
+        raise ValueError(f'The instrumented original differs in cases {different}')
 
 
 def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False):
@@ -192,6 +193,9 @@ def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False)
         for build in builds:
             build.result()
     probes['upstream'] = link(compiler, drivers, original_objects(source), flags, folder / 'upstream', env)
+    if coverage:
+        probes['instrumented'] = link(compiler, drivers, original_objects(counted), [*flags, '--coverage'],
+                                      folder / 'instrumented', env)
     (folder / 'configuration.json').write_text(json.dumps(dict(
         sources=regression.source_digest(), port2rust_sha256=PIN, ranks=1, threads=1, cc=cc, fc=fc, libs=libs,
         drivers={name: regression.file_sha(regression.PACKAGE / name) for name in DRIVERS},
@@ -205,16 +209,11 @@ def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False)
             if not complete(run, observation, case):
                 raise ValueError(f'Incomplete original run with exit status {observation["status"]}')
 
-        compare_case(row, folder, lambda side, run: observe(command(probes[side], case), run, env), ended)
+        compare_case(row, folder, lambda side, run, env: observe(command(probes[side], case), run, env), ended, env,
+                     coverage)
 
     try:
         regression.batch_results(folder, enumerate(CASES, 1), check, workers=min(workers, len(CASES)))
     finally:
         if coverage:
-            probe = link(compiler, drivers, original_objects(counted), [*flags, '--coverage'], counted.parent / 'link',
-                         env)
-
-            def replay(row, folder, counters):
-                return observe(command(probe, row['arguments']), folder, counters)
-
-            count_lines(folder, counted, env, replay, workers)
+            count_lines(folder, counted, workers)

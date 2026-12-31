@@ -115,12 +115,11 @@ class ProgramCases(unittest.TestCase):
         self.assertEqual(json.loads((output / 'configuration.json').read_text())['threads'], 1)
         units.assert_not_called()
 
-    def test_the_instrumented_original_repeats_only_the_matched_cases(self):
+    def test_only_matched_cases_are_counted(self):
         output, rows, units = self.compared(coverage=True)
-        replayed = [json.loads(line) for line in (output / 'coverage/results.jsonl').read_text().splitlines()]
-        self.assertEqual([row['label'] for row in replayed], ['equal', 'entry', 'refused'])
-        self.assertFalse([row for row in replayed if 'error' in row])
-        self.assertEqual(units.call_args.args[3], replayed)
+        counted = units.call_args.args[3]
+        self.assertEqual([row['label'] for row in counted], ['equal', 'entry', 'refused'])
+        self.assertEqual(counted, [row for row in rows.values() if 'error' not in row])
 
 
 if __name__ == '__main__':

@@ -94,7 +94,8 @@ class UnitCases(unittest.TestCase):
         made = []
         scripts = dict(upstream='echo "$@"; echo kept >kept.txt\n' + end,
                        rust='echo "$@"; echo kept >kept.txt; test "$1" = angular && echo extra\n' + end,
-                       link='echo "$@"; echo kept >kept.txt; test "$1" = gauss && echo counted\n' + end)
+                       instrumented='echo "$@"; echo kept >kept.txt; test "$1" = gauss && echo counted\n'
+                                    'echo "$1" >"$GCOV_PREFIX/$GCOV_PREFIX_STRIP.gcda"\n' + end)
 
         def make(source, program, *_):
             for name in ('openmx.o', 'Force.o'):
@@ -119,7 +120,7 @@ class UnitCases(unittest.TestCase):
                 patch.object(regression, 'make_upstream', side_effect=make), patch.object(cases, 'link', side_effect=link), \
                 patch.object(cases.gcov_report, 'reports', return_value='static') as static, \
                 patch.object(cases.gcov_report, 'write_units') as units:
-            with self.assertRaisesRegex(ValueError, 'Failed cases'):
+            with self.assertRaisesRegex(ValueError, 'instrumented original differs' if coverage else 'Failed cases'):
                 cases.unit_cases(output, 'cc -O0', 'fc', '-lm', workers=4, coverage=coverage)
         # Every built tree also compiles the units outside the makefile target, in that tree.
         unbuilt = [call.kwargs['cwd'] for call in execute.call_args_list if call.args[0][-1] == 'Set_Initial_DM.c']
@@ -146,18 +147,17 @@ class UnitCases(unittest.TestCase):
         static.assert_not_called()
         units.assert_not_called()
 
-    def test_only_a_replay_that_reproduces_the_compared_case_is_counted(self):
+    def test_only_an_instrumented_run_that_repeats_a_matched_case_is_counted(self):
         output, rows, static, units = self.compared(coverage=True)
-        replayed = [json.loads(line) for line in (output / 'coverage/results.jsonl').read_text().splitlines()]
-        compared = [row for row in rows if 'error' not in row]
-        self.assertEqual([row['case'] for row in replayed], [row['case'] for row in compared])
-        failed = [row['arguments'][0] for row in replayed if 'error' in row]
-        self.assertEqual(failed, ['gauss'])
+        self.assertEqual({row['arguments'][0] for row in rows if 'counted' not in row}, {'angular', 'smoothing'})
+        self.assertEqual([row['arguments'] for row in rows if row.get('counted') is False], [['gauss']])
         static.assert_called_once()
         folder, source, inventory, counted, counts, noun = units.call_args.args
         self.assertEqual((folder, inventory, noun), (output, 'static', 'units'))
-        self.assertEqual(counted, replayed)
-        self.assertEqual(counts(replayed[0]), output / 'coverage' / str(replayed[0]['case']) / 'counts')
+        self.assertEqual(counted, [row for row in rows if row.get('counted')])
+        # Each run of the instrumented original has counters of its own.
+        for row in counted:
+            self.assertEqual((counts(row) / '0.gcda').read_text(), row['arguments'][0] + '\n')
 
 
 if __name__ == '__main__':

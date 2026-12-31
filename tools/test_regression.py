@@ -711,17 +711,29 @@ class Regression(unittest.TestCase):
         with patch('sys.stderr', new_callable=StringIO), self.assertRaises(SystemExit):
             regression.main([*base, '--steps=1', '--original-steps'])
 
-    def test_parallel_build_requires_both_compilers_to_succeed_before_recording_the_pair(self):
-        with patch.object(regression, 'require_step') as step, patch.object(regression, 'ThreadPoolExecutor') as pool:
-            submitted = pool.return_value.__enter__.return_value.submit
-            submitted.return_value.result.side_effect = RuntimeError('make failed')
-            with self.assertRaisesRegex(RuntimeError, 'make failed'):
-                self.simulated_build(parallel=True)
-            step.assert_called_once_with()
-            submitted.assert_called_once()
-            submitted.return_value.result.assert_called_once_with()
+    def test_a_failed_compiler_leaves_no_record_of_a_parallel_build(self):
+        with patch.object(regression, 'require_step') as step, \
+                patch.object(regression, 'make_upstream', side_effect=RuntimeError('make failed')) as make, \
+                self.assertRaisesRegex(RuntimeError, 'make failed'):
+            self.simulated_build(parallel=True)
+        step.assert_called_once_with()
+        make.assert_called_once()
         self.assertTrue((self.output / 'rust').is_file())
         self.assertFalse((self.output / 'build.json').exists())
+
+    def test_the_counted_original_has_a_tree_of_its_own(self):
+        import gcov_report
+
+        makes = [command for command in self.simulated_build(coverage=True) if command[0] == 'make']
+        compilers = [arg for command in makes for arg in command if arg.startswith('CC=')]
+        self.assertEqual(['--coverage' in compiler for compiler in compilers], [False, True])
+        self.assertEqual(makes[0][-1], makes[1][-1])
+        record = json.loads((self.output / 'build.json').read_bytes())
+        program, source = gcov_report.instrumented(self.output, record)
+        self.assertEqual((program, source), (self.output / 'instrumented', self.output / 'coverage/source'))
+        self.assertTrue(source.is_dir())
+        with patch.object(regression, 'require_step'), self.assertRaisesRegex(ValueError, 'compiles its own original'):
+            regression.build(self.output.with_name('probe'), 'mpicc', 'mpifort', '-lm', coverage=True, probe='Stress')
 
     def test_external_target_is_private_and_must_report_a_new_link(self):
         target = self.root / 'cargo'

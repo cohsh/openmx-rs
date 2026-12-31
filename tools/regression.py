@@ -537,11 +537,15 @@ def program_environment(env):
     return dict(env, CARGO_PROFILE_RELEASE_LTO='off', CARGO_PROFILE_RELEASE_CODEGEN_UNITS='256')
 
 
-def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=None, *, probe=None, objects=None):
-    """Use the original make target unchanged, with the observer objects appended to LIB."""
+def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=None, coverage=False, *, probe=None,
+          objects=None):
+    """Use the original make target unchanged, with the observer objects appended to LIB.
+
+    With `coverage` the pair also gets an original that gcov can count.
+    """
     if parallel or probe:
         require_step()
-    if (objects and not probe) or (probe and reuse_upstream):
+    if (objects and not probe) or (probe and (reuse_upstream or coverage)):
         raise ValueError('A probe build compiles its own original, and only it can reuse build objects')
     original = reference()
     verify_sources(original)
@@ -582,6 +586,13 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
             make_upstream(copy, folder / control, cc, fc, libs, link, env, rebuild=False)
             check_control(probe, source, copy, env)
 
+    def compile_instrumented():
+        from gcov_report import INSTRUMENTED
+
+        (folder / 'coverage').mkdir(mode=0o700)
+        copy = shutil.copytree(original / 'source', folder / 'coverage/source')
+        make_upstream(copy, folder / 'instrumented', ' '.join((cc, *INSTRUMENTED)), fc, libs, link, env)
+
     rust_env = program_environment(env)
 
     def compile_rust():
@@ -590,23 +601,19 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
                                '--bin', 'openmx', link=rust_link)
         shutil.copy2(binary, folder / 'rust')
 
-    concurrent = parallel and reuse_upstream is None
+    originals = [compile_upstream] * (not reuse_upstream) + [compile_instrumented] * coverage
+    concurrent = parallel and bool(originals)
     with cargo_target(folder, target_dir, reuse_upstream) as target:
-        if concurrent:
-            with ThreadPoolExecutor(2) as pool:
-                original_build = pool.submit(compile_upstream)
-                compile_rust()
-                original_build.result()
-        else:
-            if not reuse_upstream:
-                compile_upstream()
-            compile_rust()
+        with ThreadPoolExecutor(3 if concurrent else 1) as pool:
+            for task in [pool.submit(task) for task in (*originals, compile_rust)]:
+                task.result()
     settings = ('MPICC', 'OPENMX_SOURCE_LIB_DIRS', 'OPENMX_SOURCE_NUMERICAL_LIBS', 'RUSTFLAGS',
                 'CARGO_PROFILE_RELEASE_LTO', 'CARGO_PROFILE_RELEASE_CODEGEN_UNITS', 'CARGO_PROFILE_RELEASE_OPT_LEVEL',
                 'CARGO_INCREMENTAL')
     receipt.update(upstream_reused=bool(reuse_upstream), parallel=concurrent, external_target=bool(target_dir),
                    rust_settings={key: rust_env.get(key) for key in settings},
-                   binaries={name: file_sha(folder / name) for name in ('upstream', 'rust', control) if name})
+                   binaries={name: file_sha(folder / name)
+                             for name in ('upstream', 'rust', control, 'instrumented' if coverage else None) if name})
     (folder / 'build.json').write_text(json.dumps(receipt, indent=2) + '\n')
 
 
@@ -987,13 +994,14 @@ def main(argv=None):
                        help='earlier outputs of this command with the restart or lead files that every input reads')
     for command in (functions, programs, whole):
         command.add_argument('--coverage', action='store_true',
-                             help='also replay the cases with the original compiled for gcov')
+                             help='also run the original compiled for gcov and count the lines of each case')
     import header_cases
     declarations = commands.add_parser('headers', help='compare the Rust declarations with the original headers')
     declarations.set_defaults(action=header_cases.headers)
     declarations.add_argument('output', type=Path)
     compile_pair = commands.add_parser('build', help='build an observed pair outside the source trees')
     compile_pair.set_defaults(action=build)
+    compile_pair.add_argument('--coverage', action='store_true', help='also compile the original for gcov')
     batch = commands.add_parser('run', help='compare a batch of single-rank, single-thread cases')
     batch.set_defaults(action=run)
     combined = commands.add_parser('cycle', help='build and compare a batch in one allocation')
