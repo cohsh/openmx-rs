@@ -150,6 +150,35 @@ In 79 of these units the cases reach every executable line. At the other 151 lin
 
 The cases leave out arguments for which the original reads storage that it never set or that lies outside an array. Examples are mesh points outside a radial table, fewer than two iterations of the surface Green's function and special k-points for a species without atoms. `DosMain` adds one such element to several projected sums. Its driver clears the stack before each projection, so both programs start from zero. The comparison does not cover several MPI processes, several threads or optimized builds.
 
+### Full calculations
+
+Three batches of the [whole-file comparison](skills/openmx-rs-verify/SKILL.md#compare-every-written-file) on 2026-12-31 ran the two programs on example inputs of the CPU release and on copies of them with one keyword changed, one file that OpenMX cannot open or an alternative source unit. The limits of `examples` cut their SCF cycles, grids and k-points. Two batches used revision `2fbb85d` and the third `f58da4b`, which has the same translated sources. The x86-64 builds used `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0, Open MPI 4.1.8, FFTW 3.3.10 and sequential oneMKL with `MKL_CBWR=COMPATIBLE`. One system had GCC and GNU Fortran 11.4.1 with oneMKL 2023.2, the other GCC 11.2.0 with oneMKL 2024.1. Every run used one MPI process and one thread.
+
+The programs agreed byte for byte on 1,062 different inputs in the exit status, both output streams, the streams of the input and SCF observers and every written file. OpenMX ended 671 of these runs normally and stopped the other 391 with a message. Another 138 inputs gave no agreement for the following reasons.
+
+| Inputs | Reason |
+| ---: | --- |
+| 38 | The original crashes |
+| 31 | The original prints or uses local variables that it has not set |
+| 27 | Both programs compute NaN, and only its sign differs |
+| 25 | The allocation ended before the original did |
+| 12 | The original writes the unset bytes behind the text of character arrays. The build at `f58da4b` clears them |
+| 3 | A negative width makes the original read outside an array |
+| 2 | MPI aborts both programs, and its message contains the process number |
+
+The [line counts](skills/openmx-rs-verify/SKILL.md#measure-the-original-lines-reached-by-a-batch) of the runs that agreed include every executable line of seven units. Four of these are ELPA templates. gcov counts each function made from them separately.
+
+| Unit | Functions | Executable lines reached |
+| --- | --- | ---: |
+| `Merge_LogFile.c` | 1 | 72 of 72 |
+| `solve_evp_real.f90`, `solve_evp_complex.f90` | 2 | 22 of 22, 31 of 31 |
+| `real_template.F90` | 4 for double-precision real matrices | 187 of 187 |
+| `redist_band.F90`, included by `mod_redist_band_real.F90` and `mod_redist_band_complex.F90` | 1 real, 1 complex | 182 of 182 |
+| `pack_unpack_cpu.F90`, included by `mod_pack_unpack_cpu_real.F90` and `mod_pack_unpack_cpu_complex.F90` | 2 real, 2 complex | 34 of 34 |
+| `elpa_transpose_vectors.F90` | 1 real, 1 complex | 52 of 52 |
+
+The four including modules contain only the declaration of the module and the lines that select and include a template. All these functions have the names of the original and the same parameters in the same order. The CPU makefile does not select the branches for other precisions, GPUs or a build without MPI or OpenMP. With one process these routines exchange data only with themselves. Several processes, several threads and optimized builds require separate comparisons.
+
 ### Declarations
 
 At `f893e56`, the [declaration comparison](skills/openmx-rs-verify/SKILL.md#compare-declarations-with-the-original-headers) of 2026-12-31 checked the translated C units against the original headers. It writes each Rust item that has a C counterpart as a C declaration, and GCC 11.4.1 compiles these behind the preprocessor lines of the original unit. A different type, parameter list, array bound, structure layout or constant is a compile error. The 393 units agree in 2,242 functions, 293,169 variables, 808 types, 296 structures and 951 constants, counted in every unit that declares them. The 2,023 functions that these units define have the names of the original and the same 9,083 parameters in the same order.
