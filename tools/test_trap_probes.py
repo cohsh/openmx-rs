@@ -56,6 +56,18 @@ class TrapProbes(unittest.TestCase):
                 trap.observe(self.output / 'two names', ['convert'], b'output', False, 'invalid', 0, 0)
             self.assertEqual(commands.call_count, 1)
 
+    def test_trace_goes_to_its_own_descriptor_with_the_row_marker(self):
+        def simulate(argv, cwd, env, input, capture_output, pass_fds):
+            # Only the trace descriptor is inherited, and the marker names the source and the row.
+            self.assertEqual((env['BASH_XTRACEFD'], pass_fds), ('7', [7]))
+            self.assertEqual(env['PS4'], '+ port-xtrace ${BASH_SOURCE} ${LINENO} ')
+            self.assertNotIn('BASH_ENV', env)
+            return subprocess.CompletedProcess(argv, 1, b'Enter the .out file!!\n', b'')
+
+        with patch.object(subprocess, 'run', side_effect=simulate) as commands:
+            trap.observe(self.output / 'traced', ['convert'], b'output', False, 'invalid', 0, 0, trace=7)
+        self.assertEqual(commands.call_count, 1)
+
     def test_incomplete_energy_or_residual_files_fail(self):
         (self.output / 'sample.out').write_bytes(b'original')
         target = self.output / 'sample'
@@ -96,9 +108,18 @@ class TrapProbes(unittest.TestCase):
                   b'else ###else 1\nfor i in `seq 0 $n`\ndo\nwait\ndone &\nfi  #fi 1\nexit 0\n')
         self.assertEqual(trap.command_lines(script), {3, 4, 5, 7, 9, 12})
         for row in (b'echo one \\', b"echo 'one", b'value=$(seq 1 2', b'cat << EOF', b'while read row', b'convert() {',
-                    b'case $n in', b'{ wait; }', b'[[ $n == 1 ]]'):
+                    b'case $n in', b'{ wait; }', b'[[ $n == 1 ]]',
+                    # A row with a list or a block gives one line number to commands that need not all run.
+                    b'a && b', b'a || b', b'a ; b', b'if c ; then x ; fi', b'for i in 1 2 ; do x ; done', b'then x',
+                    b'else x', b'do x', b'fi x', b'done | sort', b'cmd | while read row', b'a | { b; }', b'else#x',
+                    # Quoted text may hide neither an open quote nor a substitution.
+                    b'echo "it\'s" \'open', b'x="$(a; b)"', b'x="`a`"', b'x=`a; b`'):
             with self.subTest(row=row), self.assertRaisesRegex(ValueError, 'line 2'):
                 trap.command_lines(b'wait\n' + row + b'\n')
+        for row in (b"echo 'x ; y && z'", b'echo "it\'s" # c', b'a | b &', b'n=$(grep "a b" $f | awk \'{s=1; print s}\')',
+                    b'a=$#', b'echo a\\;b'):
+            with self.subTest(row=row):
+                self.assertEqual(trap.command_lines(b'wait\n' + row + b'\n'), {1, 2})
 
     def test_trace_keeps_only_announced_script_lines(self):
         script = self.root / 'MX_TRAP.sh'
@@ -158,6 +179,11 @@ class TrapProbes(unittest.TestCase):
         rows[1] = dict(case=2, script='MX_TRAP.sh', lines=[1, 2, 4, 5])
         report = measure()
         self.assertEqual((report['hit'], report['complete'], report['unexpected']), (4, False, [4]))
+        # Every command row reached by matching cases, and a row that failed before it named its script.
+        rows[1:] = [dict(case=2, script='MX_TRAP.sh', lines=[1, 2, 5]), dict(case=3, error='Missing binary')]
+        report = measure()
+        self.assertEqual((report['hit'], report['complete'], report['missing'], report['unexpected']),
+                         (4, True, [], []))
 
     def test_variants_reach_each_lattice_and_temperature_form(self):
         rows = b''.join(b'   kloop=%d\n   0.1 0.2\n' % i for i in range(20))

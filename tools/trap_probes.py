@@ -111,18 +111,51 @@ class EnergyRace(ValueError):
 PS4 = '+ port-xtrace ${BASH_SOURCE} ${LINENO} '
 
 
+def unquoted(row):
+    """Blank the quoted text of one row and drop its comment. None stands for a form that hides commands."""
+    out, quote, i = bytearray(), None, 0
+    while i < len(row):
+        char = row[i:i + 1]
+        if quote is None:
+            if char == b'#' and (not out or out[-1:].isspace()):
+                break
+            if char == b'\\':
+                # A row that ends here continues on the next one.
+                if i + 1 == len(row):
+                    return None
+                out += b'_'
+                i += 1
+            elif char in (b"'", b'"'):
+                quote = char
+                out += b'_'
+            else:
+                out += char
+        elif char == quote:
+            quote = None
+        elif quote == b'"' and (char == b'`' or row[i:i + 2] == b'$('):
+            return None
+        elif quote == b'"' and char == b'\\':
+            i += 1
+        i += 1
+    return None if quote else bytes(out).strip()
+
+
 def command_lines(text):
-    """Number the commands of a script made of one-line commands and plain `if` and `for` blocks."""
+    """Number the rows of a script whose rows hold one command, one `if` or `for` head, or one block keyword."""
     lines = set()
     for number, row in enumerate(text.split(b'\n'), 1):
-        row = row.strip()
-        if not row or row.startswith(b'#') or re.fullmatch(rb'(?:then|else|fi|do|done[ \t]*&?)[ \t]*(?:#.*)?', row):
+        code = unquoted(row.strip())
+        if code is not None and (not code or re.fullmatch(rb'then|else|fi|do|done(?:[ \t]*&)?', code)):
             continue
-        # A traced line number identifies a command only if the whole command is on that line.
-        if (row.endswith(b'\\') or b'<<' in row or row.count(b'(') != row.count(b')')
-                or any(row.count(quote) % 2 for quote in (b"'", b'"', b'`'))
-                or re.match(rb'(?:elif|while|until|case|esac|select|function|time|coproc)(?![\w=])'
-                            rb'|[{}()!]|\[\[|\w+[ \t]*\(\)', row)):
+        # A traced line number shows that every command of a row ran only if the row is one pipeline,
+        # in the foreground or in the background, or the head of a plain block.
+        head = code is not None and re.fullmatch(rb'(?:if[ \t].*;[ \t]*then|for[ \t][^;]*)', code)
+        if (code is None or b'<<' in code or b'&&' in code or b'||' in code
+                or code.count(b';') != (1 if head and code.startswith(b'if') else 0)
+                or code.count(b'(') != code.count(b')') or code.count(b'`') % 2
+                or re.search(rb'\|[ \t]*(?:while|until|for|if|case|select)(?![\w=])|\|[ \t]*[{(]', code)
+                or re.match(rb'(?:elif|while|until|case|esac|select|function|time|coproc|then|else|fi|do|done)(?![\w=])'
+                            rb'|[{}()!]|\[\[|\w+[ \t]*\(\)', code)):
             raise ValueError(f'Unsupported shell construct at line {number}')
         lines.add(number)
     return lines
@@ -226,9 +259,11 @@ def compare_case(row, folder, script, binary, source, spin, points, atoms):
             raise ValueError(f'Different converter {name} in {folder}')
     row.update(products=upstream[0], worker_records=len(upstream[2]))
     # Only a traced replay that reproduces the compared run can report executed lines.
-    replay, lines, _ = original(folder, script, args, trace=True)
+    replay, lines, raced = original(folder, script, args, trace=True)
     if replay != upstream:
         raise ValueError(f'Traced replay differs from the original run in {folder}')
+    if raced:
+        row['traced_race'] = raced
     row['lines'] = sorted(lines)
 
 
@@ -241,11 +276,12 @@ def coverage(folder, scripts):
     for script in scripts:
         required = command_lines((folder / script).read_bytes())
         result = core.execution_coverage(required, [(row['case'], 'error' not in row, row.get('lines', ()))
-                                                    for row in rows if row['script'] == script])
+                                                    for row in rows if row.get('script') == script])
         report[script] = dict(total=len(required), hit=len(result['covered']), complete=result['complete'],
                               missing=sorted(required - result['covered']), failed=sorted(result['failed']),
                               failed_only=sorted(result['failed_only']), unexpected=sorted(result['unexpected']))
-        print(f"{script}: {report[script]['hit']} of {len(required)} command lines traced")
+        print(f"{script}: {report[script]['hit']} of {len(required)} command lines traced, "
+              f"{len(report[script]['unexpected'])} unexpected, complete {report[script]['complete']}")
     (folder / 'coverage.json').write_text(json.dumps(report, sort_keys=True) + '\n')
 
 
