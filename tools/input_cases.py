@@ -7,14 +7,14 @@ from source_text import substituted
 
 
 # The largest number that a reduced example keeps after each keyword. A few steps on coarse grids reach the code of an
-# option, and mixing schemes and optimizers that start later take over within these steps.
+# option, and mixing schemes and optimizers that start later take over within these steps. OpenMX refuses RMM-DIIS
+# with a smaller start.
 LIMITS = {
-    'scf.maxiter': 6, 'scf.energycutoff': 110, 'scf.ngrid': 40, 'scf.kgrid': 3, 'scf.mixing.startpulay': 3,
+    'scf.maxiter': 6, 'scf.energycutoff': 40, 'scf.ngrid': 40, 'scf.kgrid': 3, 'scf.mixing.startpulay': 4,
     'scf.mixing.history': 4, 'md.maxiter': 5, 'md.opt.startdiis': 2, 'md.opt.everydiis': 3, 'md.neb.number.images': 2,
     'orbitalopt.scf.maxiter': 3, 'orbitalopt.opt.maxiter': 3, 'orbitalopt.startpulay': 2,
     'dos.kgrid': 3, 'dosgauss.num.mesh': 50, 'unfolding.desired_totalnkpt': 6,
-    'cddf.kgrid': 3, 'cddf.frequency.grid.total_number': 100,
-    'wannier.kgrid': 4, 'wannier.dis.scf.max.steps': 20, 'wannier.minimizing.max.steps': 20,
+    'cddf.kgrid': 3, 'cddf.frequency.grid.total_number': 100, 'wannier.kgrid': 4,
     'negf.scf.kgrid': 2, 'negf.scf.iter.band': 2, 'negf.num.poles': 10, 'negf.tran.kgrid': 2, 'negf.tran.energydiv': 4,
     'negf.dos.kgrid': 2, 'negf.dos.energy.div': 4}
 # The number of points on each line of a band path.

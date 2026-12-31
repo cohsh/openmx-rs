@@ -28,10 +28,10 @@ class InputCases(unittest.TestCase):
         self.assertEqual(cases.keywords(content), {'scf.restart': 'off', '1': 'H'})
 
     def test_a_reduced_example_keeps_its_options_and_comments(self):
-        content = (b'scf.maxIter   100  # default=40\nSCF.Kgrid 1 12 2.\nscf.energycutoff 80.5\nscf.criterion 100\n'
+        content = (b'scf.maxIter   100  # default=40\nSCF.Kgrid 1 12 2.\nscf.energycutoff 30.5\nscf.criterion 100\n'
                    b'\n<Band.kpath\n 15 0.0 50.0 1.0 G X\n3 0.5 9.0 1.0 X L\nBand.kpath>\n15 1.0 # atom\n')
         self.assertEqual(cases.reduced(content), (
-            b'scf.maxIter   6  # default=40\nSCF.Kgrid 1 3 2.\nscf.energycutoff 80.5\nscf.criterion 100\n'
+            b'scf.maxIter   6  # default=40\nSCF.Kgrid 1 3 2.\nscf.energycutoff 30.5\nscf.criterion 100\n'
             b'\n<Band.kpath\n 4 0.0 50.0 1.0 G X\n3 0.5 9.0 1.0 X L\nBand.kpath>\n15 1.0 # atom\n'))
 
     def test_examples_are_selected_by_size_and_ordered_by_the_files_that_they_read(self):
