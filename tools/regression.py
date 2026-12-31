@@ -928,6 +928,10 @@ def main(argv=None):
     pairs = commands.add_parser('restarts', help='prepare first calculations and inputs that continue from them')
     pairs.add_argument('output', type=Path)
     pairs.set_defaults(action=input_cases.restarts)
+    shortened = commands.add_parser('examples', help='prepare reduced copies of the example inputs of the CPU release')
+    shortened.add_argument('output', type=Path)
+    shortened.add_argument('--atoms', type=int, required=True, help='largest number of atoms')
+    shortened.set_defaults(action=input_cases.examples)
     from trap_probes import trap_probes
     trap = commands.add_parser('trap-probes', help='compare the two transport converters with the CPU scripts')
     trap.add_argument('output', type=Path)

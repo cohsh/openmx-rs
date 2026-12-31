@@ -398,6 +398,11 @@ python3 -IB tools/regression.py files "$OUTPUT_PARENT/second" "$OUTPUT_PARENT/pa
   "$OUTPUT_PARENT"/restarts/second/*.dat --after "$OUTPUT_PARENT/first" --workers "$N"
 ```
 
+`examples OUTPUT --atoms N` prepares the example inputs of the CPU release with at most N
+atoms in the same two stages. `LIMITS` in `tools/input_cases.py` cuts their numbers of
+steps, cutoff energies, grids and k-points and lets the mixing schemes and optimizers start
+earlier. The atoms, the basis and all options stay as they are.
+
 ## Compare stress and geometry optimization
 
 `mechanics` writes five inputs derived from the two CPU examples into a new

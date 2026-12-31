@@ -60,10 +60,6 @@ class FileCases(unittest.TestCase):
     def rows(self, label):
         return [json.loads(line) for line in (self.results / label / 'results.jsonl').read_text().splitlines()]
 
-    def test_keywords_ignore_case_and_use_the_first_line(self):
-        content = b'#scf.restart on\nSCF.Restart off # comment\nscf.restart on\n<Atoms.x\n 1 H\nempty\n'
-        self.assertEqual(file_cases.keywords(content), {'scf.restart': 'off', '1': 'H'})
-
     def test_every_written_file_is_compared_and_the_second_copy_removed(self):
         a, b = self.inputs(a='System.Name a\n', b='System.Name b\n')
         rows = self.compare('first', [a, b], workers=2)

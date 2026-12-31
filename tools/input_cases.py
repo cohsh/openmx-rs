@@ -1,6 +1,68 @@
 """Prepare inputs for full calculations from the examples of the CPU release."""
+import re
+
 import regression
 from source_text import substituted
+
+
+# The largest number that a reduced example keeps after each keyword. A few steps on coarse grids reach the code of an
+# option, and mixing schemes and optimizers that start later take over within these steps.
+LIMITS = {
+    'scf.maxiter': 6, 'scf.energycutoff': 110, 'scf.ngrid': 40, 'scf.kgrid': 3, 'scf.mixing.startpulay': 3,
+    'scf.mixing.history': 4, 'md.maxiter': 5, 'md.opt.startdiis': 2, 'md.opt.everydiis': 3, 'md.neb.number.images': 2,
+    'orbitalopt.scf.maxiter': 3, 'orbitalopt.opt.maxiter': 3, 'orbitalopt.startpulay': 2,
+    'dos.kgrid': 3, 'dosgauss.num.mesh': 50, 'unfolding.desired_totalnkpt': 6,
+    'cddf.kgrid': 3, 'cddf.frequency.grid.total_number': 100,
+    'wannier.kgrid': 4, 'wannier.dis.scf.max.steps': 20, 'wannier.minimizing.max.steps': 20,
+    'negf.scf.kgrid': 2, 'negf.scf.iter.band': 2, 'negf.num.poles': 10, 'negf.tran.kgrid': 2, 'negf.tran.energydiv': 4,
+    'negf.dos.kgrid': 2, 'negf.dos.energy.div': 4}
+# The number of points on each line of a band path.
+PATH_POINTS = 4
+
+
+def keywords(content):
+    """The value of every keyword of an input. OpenMX ignores the case and uses the first line of a keyword."""
+    found = {}
+    for line in content.decode('latin-1').splitlines():
+        words = line.split()
+        if len(words) > 1 and words[0][0] not in '#<':
+            found.setdefault(words[0].lower(), words[1])
+    return found
+
+
+def reduced(content):
+    """Shorten an example. Its atoms, basis and options stay."""
+    lines, path = [], False
+    for line in content.splitlines(keepends=True):
+        word = line.split(maxsplit=1)[0].decode('latin-1').lower() if line.strip() else ''
+        path = word == '<band.kpath' or (path and word != 'band.kpath>')
+        limit = PATH_POINTS if path else LIMITS.get(word)
+        if limit is not None:
+            values, mark, comment = line.partition(b'#')
+            values = re.sub(rb'(?<!\S)\d+(?:\.\d*)?(?!\S)', lambda m: m[0] if float(m[0]) <= limit else b'%d' % limit,
+                            values, count=path)
+            line = values + mark + comment
+        lines.append(line)
+    return b''.join(lines)
+
+
+def examples(output, atoms):
+    """Write reduced copies of all example inputs with at most the given number of atoms.
+
+    An example of the second stage continues from the restart or lead files of one of the first.
+    """
+    work = regression.reference() / 'work'
+    stages = dict(first={}, second={})
+    known = set()
+    for path in sorted(path for pattern in ('*.dat', 'DFT-D3/*.dat', '*_example/*.dat') for path in work.glob(pattern)):
+        content = path.read_bytes()
+        settings = keywords(content)
+        if not 1 <= int(settings.get('atoms.number', 0)) <= atoms or (content := reduced(content)) in known:
+            continue
+        known.add(content)
+        continued = 'negf.filename.hks.l' in settings or settings.get('scf.restart', 'off').lower() != 'off'
+        stages['second' if continued else 'first']['-'.join(path.relative_to(work).parts)] = content
+    write_stages(output, stages)
 
 
 def cpu_inputs():
@@ -122,7 +184,11 @@ def restart_inputs():
             'Hubbard.dat': case(spinor, 'hubbard', hubbard, 'scf.restart on')})
 
 
-def restarts(output):
+def write_stages(output, stages):
     folder = regression.fresh_directory(output)
-    for stage, cases in restart_inputs().items():
+    for stage, cases in stages.items():
         write_inputs(folder / stage, cases)
+
+
+def restarts(output):
+    write_stages(output, restart_inputs())

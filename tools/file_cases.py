@@ -5,6 +5,7 @@ import shutil
 from time import perf_counter
 
 import gcov_report
+from input_cases import keywords
 import regression
 import unit_cases
 
@@ -12,16 +13,6 @@ import unit_cases
 # Both programs read the same clock and get cleared memory from tests/Port_repeatable.c. The observers of the input and
 # of every SCF step write their streams beside the files of the program.
 SETTINGS = dict(PORT_REPEATABLE='1', OPENMX_INPUT_SNAPSHOT='input.snapshot', OPENMX_SCF_SNAPSHOT='scf.snapshot')
-
-
-def keywords(content):
-    """The value of every keyword of an input. OpenMX ignores the case and uses the first line of a keyword."""
-    found = {}
-    for line in content.decode('latin-1').splitlines():
-        words = line.split()
-        if len(words) > 1 and words[0][0] not in '#<':
-            found.setdefault(words[0].lower(), words[1])
-    return found
 
 
 def compared_runs(batch):
