@@ -45,7 +45,7 @@ def link_variants(source, cc, folder, env, unit_flags=()):
         if not functions or len(set(functions)) != len(functions):
             raise ValueError(f'Invalid variant declarations for {unit}')
         original.append(compile_unit(source / f'{unit}.c', unit,
-                                     [*(f'-D{name}={prefix}{name}' for name in functions), *unit_flags]))
+                                     [*regression.export_names(unit, functions), *unit_flags]))
         rust.extend(f'-Wl,--undefined={prefix}{name}' for name in functions)
     return shared + original, shared + rust, labels
 

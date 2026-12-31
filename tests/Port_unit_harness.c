@@ -2292,7 +2292,7 @@ int main(int argc, char *argv[])
   else if (!strcmp(c, "elpa1-squares")) Port_on_grids(Port_elpa1_squares);
   else if (!strcmp(c, "elpa1-products")) Port_on_grids(Port_elpa1_products);
   else if (!strcmp(c, "elpa1-stop") && argc > 5) Port_elpa1_stop(atoi(argv[3]), atoi(argv[4]), atoi(argv[5]));
-  else if (!Port_numeric_case(c, argc, argv)) {
+  else if (!Port_numeric_case(c, argc, argv) && !Port_tran_case(c, argc, argv)) {
     fprintf(stderr, "unknown case %s\n", c);
     MPI_Finalize();
     return 2;

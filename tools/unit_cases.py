@@ -11,11 +11,12 @@ import regression
 
 
 # The file with main and the wrappers, and one file for each further group of cases.
-DRIVERS = tuple(f'tests/Port_unit_{name}.c' for name in ('harness', 'numeric'))
+DRIVERS = tuple(f'tests/Port_unit_{name}.c' for name in ('harness', 'numeric', 'tran'))
 # The unchanged original file with an entry to its private function. It takes the place of the original object.
 PRIVATE = ('Gauss_Legendre', 'tests/Port_unit_harness_Gauss_Legendre1.c')
-# Original units that the driver calls and that the makefile target of the program leaves out.
-UNBUILT = ('Set_Initial_DM',)
+# Original units that the driver calls and that the makefile target of the program leaves out, each with the functions
+# that take the names under which the Rust library exports them.
+UNBUILT = {'Set_Initial_DM': (), 'TRAN_Calc_SurfGreen_Sanvito': ('TRAN_Calc_SurfGreen_Sanvito',)}
 # The calls that the driver observes or replaces at link time. Its header describes each of them.
 WRAPPED = ('malloc', 'calloc', 'free', 'gettimeofday', 'omp_get_wtime', 'dggevx_', 'MPI_Group_free', 'MPI_Comm_free',
            'MPI_Barrier', 'MPI_Allreduce', 'Cfree_blacs_system_handle', 'exit', 'MPI_Abort', 'mpi_abort_',
@@ -40,6 +41,12 @@ CASES = (
     ('spherical-bessel',), ('spherical-bessel-negative',), ('spherical-bessel-order',), ('gaunt',),
     ('fractional-coordinates',), ('find-cgrids',), ('orbitals',), ('orbital-derivatives',), ('contracted-orbitals',),
     ('contracted-derivatives',),
+    # Port_unit_tran.c
+    ('tran-surface-green',), ('tran-sanvito',), ('tran-path',), ('tran-path-invalid', 'bias'),
+    ('tran-path-invalid', 'poles'), ('tran-channels',), ('tran-channels-invalid',), ('tran-leads',), ('tran-central',),
+    ('tran-electrode-grid',), ('tran-distribute',), ('tran-distribute-invalid',), ('tran-regions',),
+    ('tran-check-input',), ('tran-check-input-invalid',), ('tran-green',), ('tran-tables',),
+    ('tran-ngrid-invalid', '2'), ('tran-ngrid-invalid', '3'),
 )
 # The last line of a complete stream: the end of the driver, the printed call of a routine that ends the
 # process, or the results that the driver prints when zero_cfrac2 itself ends the process.
@@ -94,8 +101,9 @@ def complete(folder, observation, case):
 def build_original(source, program, cc, fc, libs, env):
     """Build the original program in its tree and compile the units that its makefile leaves out the same way."""
     regression.make_upstream(source, program, cc, fc, libs, [], env)
-    for name in UNBUILT:
-        regression.execute([*shlex.split(regression.original_compiler(cc)), '-c', f'{name}.c'], cwd=source, env=env)
+    for name, functions in UNBUILT.items():
+        regression.execute([*shlex.split(regression.original_compiler(cc)), *regression.export_names(name, functions),
+                            '-c', f'{name}.c'], cwd=source, env=env)
 
 
 def original_objects(source):
@@ -170,7 +178,7 @@ def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False)
             builds.append(pool.submit(build_original, counted, folder / 'coverage' / 'program',
                                       ' '.join((cc, *gcov_report.INSTRUMENTED)), fc, libs + ' -lgomp', env))
         # The library stays in the Cargo target. Link while this build still holds the target.
-        with regression.source_library(folder, target_dir, env) as library:
+        with regression.source_library(folder, target_dir, env, 'port-test-probes,source-variants') as library:
             probes = dict(rust=link(compiler, drivers, [library], flags, folder / 'rust', env, *RUST_ONLY))
         for build in builds:
             build.result()

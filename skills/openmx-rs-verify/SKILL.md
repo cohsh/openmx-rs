@@ -160,12 +160,14 @@ python3 -IB tools/regression.py unit-cases "$OUTPUT_PARENT/cases" \
 ```
 
 The command builds the original program once and links the driver against
-its objects, without the main function. `Set_Initial_DM.c`, which the
-makefile target leaves out, is compiled with the same command.
-`Gauss_Legendre.c` is compiled through
+its objects, without the main function. `Set_Initial_DM.c` and
+`TRAN_Calc_SurfGreen_Sanvito.c`, which the makefile target leaves out,
+are compiled with the same command. The function of the second one gets the
+name under which the Rust library exports it. `Gauss_Legendre.c` is compiled through
 `tests/Port_unit_harness_Gauss_Legendre1.c`, which adds an entry to its
 private function. The same driver objects are linked against the Rust
-library with the feature `port-test-probes`. Both links wrap the same calls.
+library with the features `port-test-probes` and `source-variants`. Both links
+wrap the same calls.
 Each case runs in a directory of its own. A case passes if the original
 ends with exit status 0 and the end record of that case, and if the exit
 status, both output streams and every written file are equal byte for byte.

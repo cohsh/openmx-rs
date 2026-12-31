@@ -470,6 +470,13 @@ def original_compiler(cc):
     return f'{cc} -fno-builtin-sin -fno-builtin-cos -I./elpa-2018.05.001'
 
 
+def export_names(unit, functions):
+    """Compile an original unit under the names with which the test configuration of the Rust library exports it."""
+    from unit_connection import module_name
+
+    return [f'-D{name}=Port_{module_name(unit)}_{name}' for name in functions]
+
+
 def make_upstream(source, dest, cc, fc, libs, link, env, *, rebuild=True):
     """Build the distribution target. Relink only with objects from this same comparison."""
     execute(['make', '-f', 'makefile', *(['-B'] if rebuild else []), 'openmx',
