@@ -1469,11 +1469,14 @@ def check_c_entries(original, rust):
 
     required = [row for name, ((parameters, _),) in functions.items() for row in declarations(name, parameters)]
     provided = []
-    scan = RustScan(rust, lambda _: False, Ctx(), path='unit.rs')
+    # Rust accepts the parameter name self only for the receiver of an implementation.
+    receivers = {name for name, ((parameters, _),) in functions.items() if 'self' in parameters}
+    scan = RustScan(rust, lambda _: False, Ctx(), receivers, 'unit.rs')
     for i, (name, kind, ctx, params) in enumerate(scan.defs):
         name = bare(name)
-        if (kind == 'fn' and name in functions and not (ctx.test or ctx.fn or ctx.impl_direct or ctx.impl_trait)
-                and i in scan.bodies and i not in scan.dropped):
+        if kind != 'fn' or name not in functions or ctx.test or ctx.fn or i not in scan.bodies or i in scan.dropped:
+            continue
+        if name in receivers or not (ctx.impl_direct or ctx.impl_trait):
             if len(params) != len(functions[name][0][0]) or None in params:
                 raise ValueError(f'Unexpected parameter list for {name}')
             provided.extend(declarations(name, params))

@@ -575,6 +575,12 @@ class Regression(unittest.TestCase):
                     rust.replace('index: i32, ', ''), 'extern "C" { fn fill(index: i32, value: i32) -> i32; }'):
             with self.subTest(source=bad), self.assertRaises(ValueError):
                 check_c_entries(original, bad)
+        # A receiver is the only Rust parameter named self.
+        self.assertEqual(check_c_entries(
+            'int size(const Node *self) {return self->n;}',
+            'trait Receiver { unsafe extern "C" fn size(self) -> i32; }\n'
+            'impl Receiver for *const Node { unsafe extern "C" fn size(self) -> i32 {(*self).n} }'),
+            {'functions': 1, 'arguments': 1})
 
     def test_source_local_links_once_per_mode_group_and_keeps_independent_results(self):
         commands = []

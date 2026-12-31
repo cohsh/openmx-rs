@@ -1,7 +1,8 @@
 """Compare the declarations of the Rust units with the original headers in the C compiler.
 
 Every item of a Rust unit that has a C counterpart becomes a C declaration. It is compiled behind the preprocessor
-lines of the original unit, so the C compiler itself decides whether both declarations agree.
+lines of the original unit, so the C compiler itself decides whether both declarations agree. The functions that the
+unit defines are compared by name, number of parameters and parameter names.
 """
 from collections import Counter, defaultdict
 from functools import partial
@@ -12,9 +13,10 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import sysconfig
 from typing import NamedTuple
 
-from identifier_audit import C_LEXICAL, bracket_pairs, rust_tokens
+from identifier_audit import C_LEXICAL, bracket_pairs, c_parse, check_c_entries, cpp_active, rust_tokens, strip_c
 
 BASE_TYPES = dict(
     c_void='void', c_char='char', c_schar='signed char', c_uchar='unsigned char', c_short='short', c_int='int',
@@ -23,11 +25,14 @@ BASE_TYPES = dict(
     i16='short', u16='unsigned short', i32='int', u32='unsigned int', i64='long', u64='unsigned long', isize='long',
     usize='unsigned long', f32='float', f64='double', bool='_Bool')
 KINDS = ('function', 'variable', 'type', 'record', 'macro')
-# Macros that select the branch of the original which the Rust unit translates.
-SWITCHES = {'source/Krylov.c': ('-Dnosse',)}
+# Options of single units: the macros that select the translated branch, and the headers of the running Python.
+SWITCHES = {'source/Krylov.c': ('-Dnosse',), 'source/mimic_sse.c': ('-Dnosse',), 'source/kSpin.c': ('-DSIGMAEK',),
+            'source/pyopenmx_api.c': (f'-I{sysconfig.get_path("include")}',)}
 # The lines that select and define what a unit sees. Statements and OpenMP pragmas are left out.
 KEPT = re.compile(r'^[ \t]*#[ \t]*(?:include|define|undef|if|ifdef|ifndef|elif|else|endif)\b(?:[^\n]*\\\n)*[^\n]*',
                   re.M)
+# Left out: a second unit that the unit includes, and the headers of LIBERI, which the release does not contain.
+OMITTED = re.compile(r'include\s*"(?:[^"]*\.c|eri\w*\.h)"')
 MARKER = re.compile(r'# (\d+) "([^"]*)".*')
 WORD = re.compile(r'[A-Za-z_]\w*')
 
@@ -370,10 +375,20 @@ def inventory(lines):
 
 
 def unit_context(path):
-    """Keep the preprocessor lines of an original unit. A second unit that it includes stays out."""
+    """Keep the preprocessor lines of an original unit."""
     # A comment can hold directives, and an included name is a string that must stay.
     text = C_LEXICAL.sub(lambda m: ' ' if m[0].startswith('/') else m[0], path.read_text(encoding='latin-1'))
-    return '\n'.join(line for line in KEPT.findall(text) if not re.search(r'include\s*"[^"]*\.c"', line)) + '\n'
+    return '\n'.join(line for line in KEPT.findall(text) if not OMITTED.search(line)) + '\n'
+
+
+def definitions(path, files, foreign):
+    """Compare the functions that the unit defines in the configuration of these other preprocessor lines."""
+    macros = {}
+    cpp_active('\n'.join(foreign), macros)
+    active = cpp_active(strip_c(path.read_text(encoding='latin-1')), macros)[0]
+    if not c_parse(active).functions:
+        return dict(functions=0, arguments=0)
+    return check_c_entries(active, '\n'.join(file.read_text(encoding='utf-8') for file in files))
 
 
 def compare_unit(folder, source, compiler, task):
@@ -386,9 +401,13 @@ def compare_unit(folder, source, compiler, task):
                *SWITCHES.get(name, ())]
     probe = work / 'context.c'
     probe.write_text(context, encoding='latin-1')
-    text = subprocess.check_output([*compiler, *include, '-E', '-dD', probe], cwd=work, encoding='latin-1',
-                                   stderr=subprocess.DEVNULL)
-    headers = {path: inventory(lines) for path, lines in preprocessed(text).items()}
+    result = subprocess.run([*compiler, *include, '-E', '-dD', probe], cwd=work, encoding='latin-1',
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if result.returncode:
+        return dict(unit=name, compared={kind: [] for kind in KINDS}, defined=None, unrendered=[], private=[],
+                    failed=[('preprocessor', result.stderr[:300])]), {}
+    parts = preprocessed(result.stdout)
+    headers = {path: inventory(lines) for path, lines in parts.items()}
     own = {path: header for path, header in headers.items()
            if path and Path(path).is_file() and Path(path).resolve().is_relative_to(source)}
     # The unit itself and its own headers. The declarations of the system are those of its libraries.
@@ -421,7 +440,14 @@ def compare_unit(folder, source, compiler, task):
     failed = sorted({origin[int(line) - 1] for line in errors})
     if result.returncode and not failed:
         failed = [('compiler', result.stdout[:200])]
-    return dict(unit=name, compared={kind: sorted(compared[kind]) for kind in KINDS}, failed=failed,
+    defined = None
+    try:
+        defined = definitions(source.parent / name, files, [
+            *(f'#define {switch[2:]} 1' for switch in SWITCHES.get(name, ()) if switch.startswith('-D')),
+            *(line for path, lines in parts.items() if path != str(probe) for line in lines)])
+    except ValueError as error:
+        failed = [*failed, ('definition', str(error))]
+    return dict(unit=name, compared={kind: sorted(compared[kind]) for kind in KINDS}, defined=defined, failed=failed,
                 unrendered=sorted(set(unrendered)), private=sorted(set(private))), {
                     Path(path).name: header for path, header in own.items()}
 
@@ -442,13 +468,14 @@ def headers(output, cc, workers=1):
                 files[row['upstream_file']].append(regression.PACKAGE / row['local_file'])
     tasks = [(i, name, paths) for i, (name, paths) in enumerate(files.items(), 1)]
     compared, found = {kind: set() for kind in KINDS}, {}
-    counts, failed = Counter(), []
+    counts, defined, failed = Counter(), Counter(), []
     with (folder / 'results.jsonl').open('x', encoding='utf-8') as results, ProcessPoolExecutor(workers) as pool:
         for row, own in pool.map(partial(compare_unit, folder, source, shlex.split(cc)), tasks):
             print(json.dumps(row), file=results, flush=True)
             for kind in KINDS:
                 compared[kind].update(row['compared'][kind])
                 counts[kind] += len(row['compared'][kind])
+            defined.update(row['defined'] or {})
             failed += [(row['unit'], *failure) for failure in row['failed']]
             for name, header in own.items():
                 if name in found:
@@ -456,7 +483,7 @@ def headers(output, cc, workers=1):
                                     header.functional | found[name].functional, header.empty | found[name].empty)
                 found[name] = header
     compared['type'] |= compared['record']      # a typedef of a structure without a tag is a Rust structure
-    summary = dict(units=len(tasks), compared=counts, failed=failed, headers={
+    summary = dict(units=len(tasks), compared=counts, defined=defined, failed=failed, headers={
         name: dict(declared={kind: len(header.names[kind]) for kind in KINDS},
                    missing={kind: sorted(header.names[kind] - compared[kind]) for kind in KINDS
                             if header.names[kind] - compared[kind]},
@@ -465,4 +492,4 @@ def headers(output, cc, workers=1):
     (folder / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
     if failed:
         raise ValueError(f'{len(failed)} declarations differ. See summary.json')
-    print(f'{sum(counts.values())} declarations of {len(tasks)} units agree')
+    print(f'{sum(counts.values())} declarations and {defined["functions"]} defined functions of {len(tasks)} units agree')

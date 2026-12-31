@@ -36,7 +36,15 @@ and no end */
 #define local_switch 0
 #define Order 3   /* hides the variable of the header */
 #include "part.c"
+#include "eri.h"
+#if 0
+main() { return 0; }
+#elif MESH == 4
+#define FILLS
+#endif
+#ifdef FILLS
 void Fill(int n, double tv[MESH][3], pair **z) { if (n) { Grid = 0; } }
+#endif
 '''
 RUST = '''//! A translated unit.
 #![allow(non_snake_case)]
@@ -114,6 +122,8 @@ class HeaderCases(unittest.TestCase):
                                                variable=['Cell', 'Grid', 'Order'], type=['Node_t'],
                                                record=['Node', 'pair'], macro=['MESH', 'SCALE', 'local_switch']))
         self.assertEqual((row['unrendered'], row['private']), ([], ['radix']))
+        # Without the disabled main function.
+        self.assertEqual(row['defined'], dict(functions=1, arguments=3))
         header = summary['headers']['shapes.h']
         self.assertEqual(header['declared'], dict(function=5, variable=4, type=2, record=1, macro=2))
         self.assertEqual(header['missing'], dict(function=['Unused'], variable=['radix']))
@@ -137,6 +147,26 @@ class HeaderCases(unittest.TestCase):
                 summary, row, error = self.compared(RUST.replace(old, new), str(number))
                 self.assertIn(list(item), row['failed'])
                 self.assertIn('declarations differ', error)
+
+    def test_the_defined_functions_keep_their_names_and_parameters(self):
+        for number, (old, new, message) in enumerate((
+                ('mut tv: *mut', 'mut TV: *mut', 'Declaration Fill:1'),
+                ('fn Fill(mut n', 'fn fill(mut n', 'Declaration Fill is missing'))):
+            with self.subTest(new=new):
+                self.assertEqual(RUST.count(old), 1)
+                _, row, error = self.compared(RUST.replace(old, new), f'defined-{number}')
+                failure, = row['failed']
+                self.assertEqual(failure[0], 'definition')
+                self.assertIn(message, failure[1])
+                self.assertIn('declarations differ', error)
+
+    def test_a_missing_header_fails_its_unit_alone(self):
+        (self.root / 'reference/source/unit.c').write_text('#include "absent.h"\n' + UNIT)
+        summary, row, error = self.compared()
+        self.assertEqual(row['failed'][0][0], 'preprocessor')
+        self.assertIn('absent.h', row['failed'][0][1])
+        self.assertEqual(summary['units'], 1)
+        self.assertIn('declarations differ', error)
 
 
 if __name__ == '__main__':

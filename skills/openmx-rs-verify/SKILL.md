@@ -214,13 +214,17 @@ that the matched cases reached.
 `headers` turns every declaration of a Rust unit into C and compiles it behind the
 preprocessor lines of the original unit. The C compiler then decides whether
 each variable, function, type and structure agrees with the declaration that the
-unit sees. Constants must have the type and the exact value of the macro.
+unit sees. Constants must have the type and the exact value of the macro. Every
+function that the unit defines must have a Rust body with the same name, the same
+number of parameters and the same parameter names.
 
 ```sh
 python3 -IB tools/regression.py headers "$OUTPUT_PARENT/headers" --cc="$CC" --workers "$N"
 ```
 
-`results.jsonl` lists the compared names of each unit. For each original header
+`results.jsonl` lists the compared names of each unit. A unit that cannot be
+compiled fails alone. The headers of LIBERI are left out, because the release does
+not contain them. For each original header
 `summary.json` gives the number of declared names and the names that no Rust item
 states. Explain every missing name before recording a header as compared, for
 example a prototype without definition or caller. Include guards and macros with
