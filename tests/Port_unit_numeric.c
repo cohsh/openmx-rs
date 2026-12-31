@@ -3,13 +3,6 @@
  * coordinates, and the basis orbitals with their derivatives. */
 #include "Port_unit_cases.h"
 
-/* An output array before a call. The values are none of the results, so that
- * the elements that a routine leaves untouched show. */
-static void Port_fill(double *Port_v, int Port_n)
-{
-  while (--Port_n >= 0) Port_v[Port_n] = -1000.0 - 0.125*Port_n;
-}
-
 /* A mesh of Port_n points and a function on it, with values from element -1 to
  * element Port_n+2. The interpolations read element Port_n in the last
  * interval, several of them element -1 in the first one, and the expansions

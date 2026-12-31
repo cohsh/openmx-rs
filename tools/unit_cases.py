@@ -11,7 +11,7 @@ import regression
 
 
 # The file with main and the wrappers, and one file for each further group of cases.
-DRIVERS = tuple(f'tests/Port_unit_{name}.c' for name in ('harness', 'numeric', 'tran'))
+DRIVERS = tuple(f'tests/Port_unit_{name}.c' for name in ('harness', 'numeric', 'tran', 'eigen'))
 # The unchanged original file with an entry to its private function. It takes the place of the original object.
 PRIVATE = ('Gauss_Legendre', 'tests/Port_unit_harness_Gauss_Legendre1.c')
 # Original units that the driver calls and that the makefile target of the program leaves out, each with the functions
@@ -47,6 +47,10 @@ CASES = (
     ('tran-electrode-grid',), ('tran-distribute',), ('tran-distribute-invalid',), ('tran-regions',),
     ('tran-check-input',), ('tran-check-input-invalid',), ('tran-green',), ('tran-tables',),
     ('tran-ngrid-invalid', '2'), ('tran-ngrid-invalid', '3'),
+    # Port_unit_eigen.c
+    ('dst-wrappers',), *(('dst-refused', str(k)) for k in range(9)), ('dsteqr-unconverged',), ('eigen-lapack',),
+    ('eigen-lapack-d',), ('eigen-lapack2',), ('eigen-lapack3',), *(('eigen-refused', str(k)) for k in range(4)),
+    ('eigen-band',), ('eigen-band-refused',), ('eigen-prehh',), ('eigen-phh',),
 )
 # The last line of a complete stream: the end of the driver, the printed call of a routine that ends the
 # process, or the results that the driver prints when zero_cfrac2 itself ends the process.

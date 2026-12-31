@@ -55,6 +55,13 @@ static void Port_z(const char *Port_label, const dcomplex *Port_v, int Port_n)
       (Port_a)[Port_row] = malloc(sizeof(**(Port_a))*(Port_n)); \
   } while (0)
 
+/* An output array before a call. The values are none of the results, so that
+ * the elements that a routine leaves untouched show. */
+static void Port_fill(double *Port_v, int Port_n)
+{
+  while (--Port_n >= 0) Port_v[Port_n] = -1000.0 - 0.125*Port_n;
+}
+
 /* A logarithmic mesh, and a decaying oscillation on its points. */
 static void Port_mesh(double *Port_r, int Port_n, double Port_first, double Port_step)
 {
