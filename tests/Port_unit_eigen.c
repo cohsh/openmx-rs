@@ -15,6 +15,13 @@ void Port_Eigen_lapack_Eigen_HHQR(double **ac, double *ko, int n, int EVmax);
 void Port_Eigen_lapack2_Eigen_HH2(double *ac, int csize, double *ko, int n, int EVmax);
 int Port_Eigen_lapack2_Eigen_lapack_d2(double *a, int csize, double *ko, int n0, int EVmax);
 void Port_EigenBand_lapack_Eigen_zheev(dcomplex **A, double *W, int N0);
+void Port_Eigen_PReHH_Eigen_Original_PReHH(MPI_Comm MPI_Current_Comm_WD, double **ac, double *ko, int n, int EVmax,
+                                           int bcast_flag);
+void Port_Eigen_PReHH_call_dsytrd(MPI_Comm MPI_Current_Comm_WD, int numprocs, int myid, int n, double **ac,
+                                  double **ad, double *uu, double *p, double *q, double *b1,
+                                  MPI_Request *request_send, MPI_Request *request_recv, MPI_Status *stat_send);
+void Port_Eigen_PHH_Eigen_Original_PHH(MPI_Comm MPI_Current_Comm_WD, dcomplex **ac, double *ko, int n, int EVmax,
+                                       int bcast_flag);
 
 /* ---- matrices -------------------------------------------------------- */
 
@@ -142,19 +149,20 @@ static void Port_end_matrix(const char *Port_label, Port_matrix a)
 
 /* ---- Eigen_lapack*.c, EigenBand_lapack.c, Eigen_PReHH.c, Eigen_PHH.c ---- */
 
-/* The first four take a real matrix without row pointers, and the last three a
+/* The first four take a real matrix without row pointers, and the last four a
  * complex one. */
 enum { PORT_LAPACK2, PORT_HH2, PORT_LAPACK_D2, PORT_LAPACK3, PORT_LAPACK, PORT_LAPACK_D, PORT_LAPACK_R, PORT_HHQR,
-       PORT_PREHH, PORT_BAND, PORT_ZHEEV, PORT_PHH };
+       PORT_PREHH, PORT_ORIGINAL_PREHH, PORT_BAND, PORT_ZHEEV, PORT_PHH, PORT_ORIGINAL_PHH };
 static const char *const Port_units[] = {
   "Eigen_lapack2", "Eigen_HH2", "Eigen_lapack_d2", "Eigen_lapack3", "Eigen_lapack", "Eigen_lapack_d",
-  "Eigen_lapack_r", "Eigen_HHQR", "Eigen_PReHH", "EigenBand_lapack", "Eigen_zheev", "Eigen_PHH"
+  "Eigen_lapack_r", "Eigen_HHQR", "Eigen_PReHH", "Eigen_Original_PReHH", "EigenBand_lapack", "Eigen_zheev",
+  "Eigen_PHH", "Eigen_Original_PHH"
 };
 
 /* One call. Port_extra is csize of the three routines of Eigen_lapack2.c,
- * ev_flag of EigenBand_lapack, and bcast_flag of Eigen_PReHH and Eigen_PHH. By
- * the last two members, these two choose between ELPA1 and the Householder
- * method. */
+ * ev_flag of EigenBand_lapack, and bcast_flag of the routines of Eigen_PReHH.c
+ * and Eigen_PHH.c. By the last two members, Eigen_PReHH and Eigen_PHH choose
+ * between ELPA1 and the Householder method. */
 typedef struct {
   int n, EVmax, Port_kind, dste_flag, Port_extra, scf_eigen_lib_flag, rediagonalize_flag_overlap_matrix_ELPA1;
 } Port_run;
@@ -199,9 +207,15 @@ static void Port_solve_rows(int Port_unit, const Port_run *Port_call, double *ko
       Port_ticks = Port_clean_memory = 0;
       break;
     case PORT_PREHH: Eigen_PReHH(MPI_COMM_WORLD, a.Port_real, ko, n, EVmax, Port_extra); break;
+    case PORT_ORIGINAL_PREHH:
+      Port_Eigen_PReHH_Eigen_Original_PReHH(MPI_COMM_WORLD, a.Port_real, ko, n, EVmax, Port_extra);
+      break;
     case PORT_BAND: EigenBand_lapack(a.Port_complex, ko, n, EVmax, Port_extra); break;
     case PORT_ZHEEV: Port_EigenBand_lapack_Eigen_zheev(a.Port_complex, ko, n); break;
     case PORT_PHH: Eigen_PHH(MPI_COMM_WORLD, a.Port_complex, ko, n, EVmax, Port_extra); break;
+    case PORT_ORIGINAL_PHH:
+      Port_Eigen_PHH_Eigen_Original_PHH(MPI_COMM_WORLD, a.Port_complex, ko, n, EVmax, Port_extra);
+      break;
   }
   Port_end_matrix(" a", a);
 }
@@ -328,6 +342,40 @@ static const Port_run Port_phh_runs[] = {
   {100, 8, PORT_DENSE, 2, 1}
 };
 
+/* The serial Householder methods that Eigen_PReHH.c and Eigen_PHH.c keep beside
+ * the distributed ones, for matrices of any order. dste_flag=3 selects dsteqr
+ * for the real one and no solver for the complex one, and 4 selects none. */
+static const Port_run Port_original_runs[] = {
+  {1, 1, PORT_DENSE, PORT_EACH}, {2, 2, PORT_DENSE, PORT_EACH, 1}, {3, 3, PORT_DENSE, PORT_EACH},
+  {8, 8, PORT_DENSE, PORT_EACH, 1}, {9, 9, PORT_DENSE, 3, 1}, {12, 12, PORT_DIAGONAL, PORT_EACH, 1},
+  {13, 13, PORT_CHAIN, PORT_EACH, 1}, {14, 14, PORT_GAP, PORT_EACH}, {24, 24, PORT_HALVES, PORT_EACH, 1},
+  {24, 9, PORT_DENSE, PORT_EACH, 1}, {24, 9, PORT_DENSE, 3}, {6, 0, PORT_DENSE, 1, 1}, {6, 6, PORT_DENSE, 4, 1}
+};
+
+/* The reduction by LAPACK that Eigen_PReHH.c calls in a comment only. It uses
+ * none of uu and the MPI arguments. */
+static void Port_case_dsytrd(void)
+{
+  static const int Port_orders[] = {1, 2, 3, 8, 24, 40};
+  static const int Port_each_kind[] = {PORT_DENSE, PORT_DIAGONAL, PORT_CHAIN, PORT_GAP, PORT_HALVES};
+  int Port_k, Port_j;
+  for (Port_k=0; Port_k<PORT_RUNS(Port_orders); Port_k++)
+    for (Port_j=0; Port_j<PORT_RUNS(Port_each_kind); Port_j++) {
+      int n = Port_orders[Port_k], Port_kind = Port_each_kind[Port_j];
+      Port_matrix Port_given = Port_new_matrix(1, n), Port_made = Port_new_matrix(1, n);
+      double *p = Port_unwritten(n+2), *q = Port_unwritten(n+2), *b1 = Port_unwritten(n+2);
+      Port_set_matrix(Port_given, Port_kind);
+      printf("call_dsytrd n=%d %s\n", n, Port_kinds[Port_kind]);
+      Port_Eigen_PReHH_call_dsytrd(MPI_COMM_WORLD, 1, 0, n, Port_given.Port_real, Port_made.Port_real, NULL, p, q,
+                                   b1, NULL, NULL, NULL);
+      Port_end_matrix(" ac", Port_given);
+      Port_end_matrix(" ad", Port_made);
+      Port_end_vector(" p", p, n+2);
+      Port_end_vector(" q", q, n+2);
+      Port_end_vector(" b1", b1, n+2);
+    }
+}
+
 /* ---- lapack_dst*.c --------------------------------------------------- */
 
 /* The first five return real vectors. */
@@ -422,7 +470,9 @@ static const struct {
   {"eigen-band-refused", PORT_BAND, 1, PORT_LIST(Port_band_refused_runs)},
   {"eigen-zheev", PORT_ZHEEV, 0, PORT_LIST(Port_zheev_runs)},
   {"eigen-prehh", PORT_PREHH, 0, PORT_LIST(Port_prehh_runs)},
-  {"eigen-phh", PORT_PHH, 0, PORT_LIST(Port_phh_runs)}
+  {"eigen-phh", PORT_PHH, 0, PORT_LIST(Port_phh_runs)},
+  {"eigen-original-prehh", PORT_ORIGINAL_PREHH, 0, PORT_LIST(Port_original_runs)},
+  {"eigen-original-phh", PORT_ORIGINAL_PHH, 0, PORT_LIST(Port_original_runs)}
 };
 
 int Port_eigen_case(const char *Port_name, int argc, char **argv)
@@ -437,6 +487,7 @@ int Port_eigen_case(const char *Port_name, int argc, char **argv)
     }
   if (!strcmp(Port_name, "dst-wrappers")) Port_case_wrappers();
   else if (!strcmp(Port_name, "dsteqr-unconverged")) Port_case_unconverged();
+  else if (!strcmp(Port_name, "eigen-dsytrd")) Port_case_dsytrd();
   else if (Port_choice<0) return 0;
   else if (!strcmp(Port_name, "eigen-refused") && Port_choice<PORT_RUNS(Port_refused_runs)) {
     Port_ends = 1;

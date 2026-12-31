@@ -9,12 +9,12 @@
 #include "lapack_prototypes.h"
 #include "jx_tools.h"
 #include "jx_quicksort.h"
+#include "Port_sort_cases.h"
 
 extern int atomnum;
 extern int *Total_NumOrbs, *FNAN, **natn, **ncn, **atv_ijk;
 
 #define PORT_DIM 5
-#define PORT_SORT_DIM 10
 
 static int Port_clock_enabled, Port_clock_position;
 static const struct timeval Port_clock_inputs[] = {
@@ -227,35 +227,8 @@ static void Port_lapack_cases(void)
   }
 }
 
-static void Port_sort_cases(void)
+static void Port_comparator_cases(void)
 {
-  const int Port_sizes[]={0,1,8};
-  const int Port_ints[PORT_SORT_DIM]={2,-1,7,0,-1,3,7,1,8,-9};
-  const double Port_doubles[PORT_SORT_DIM]={-2.0,4.0,0.0,-0.0,4.0,-3.5,1.25,-2.0,8.0,-9.0};
-  for (int Port_size=0; Port_size<3; Port_size++) for (int Port_kind=0; Port_kind<8; Port_kind++) {
-    int Port_a[PORT_SORT_DIM], Port_b[PORT_SORT_DIM], Port_c[PORT_SORT_DIM];
-    double Port_x[PORT_SORT_DIM], Port_y[PORT_SORT_DIM];
-    for (int Port_i=0; Port_i<PORT_SORT_DIM; Port_i++) {
-      Port_a[Port_i]=Port_ints[Port_i]; Port_b[Port_i]=100+Port_i; Port_c[Port_i]=200+Port_i;
-      Port_x[Port_i]=Port_doubles[Port_i]; Port_y[Port_i]=300.0+Port_i;
-    }
-    long Port_n=Port_sizes[Port_size];
-    printf("CASE sort %d %ld\n", Port_kind, Port_n);
-    switch (Port_kind) {
-      case 0: qsort_int1(Port_n,Port_a); break;
-      case 1: qsort_int(Port_n,Port_a,Port_b); break;
-      case 2: qsort_int3(Port_n,Port_a,Port_b,Port_c); break;
-      case 3: qsort_double(Port_n,Port_x,Port_y); break;
-      case 4: qsort_double_int(Port_n,Port_x,Port_b); break;
-      case 5: qsort_double_int2(Port_n,Port_x,Port_b); break;
-      case 6: qsort_double3(Port_n,Port_x,Port_b,Port_c); break;
-      case 7: qsort_double3B(Port_n,Port_x,Port_b,Port_c); break;
-    }
-    for (int Port_i=0; Port_i<PORT_SORT_DIM; Port_i++) {
-      printf("I sort %d %d %d %d\n", Port_i, Port_a[Port_i], Port_b[Port_i], Port_c[Port_i]);
-      Port_double("sort_x",Port_i,0,Port_x[Port_i]); Port_double("sort_y",Port_i,0,Port_y[Port_i]);
-    }
-  }
   for (int Port_order=-1; Port_order<=1; Port_order++) {
     dlists Port_x={(double)Port_order,11.0}, Port_y={0.0,12.0};
     ilists Port_a={Port_order,11}, Port_b={0,12};
@@ -276,6 +249,7 @@ int Port_jx_helpers(void)
     printf("I k_inversion %d %d %d %d\n",Port_case,Port_ii,Port_ij,Port_ik);
   }
   Port_matmul_cases(); Port_band_cases(); Port_lapack_cases(); Port_sort_cases();
+  Port_comparator_cases();
   Port_clock_enabled=1;
   for (int Port_i=0; Port_i<3; Port_i++) {
     double Port_t=-1.0;

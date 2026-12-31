@@ -15,11 +15,16 @@ import regression
 
 # The file with main and the wrappers, and one file for each further group of cases.
 DRIVERS = tuple(f'tests/Port_unit_{name}.c' for name in ('harness', 'numeric', 'tran', 'eigen', 'kpoints'))
-# Private functions that no other function calls. Both links give them the names of regression.export_name().
+# Private functions that the driver calls, nearly all because nothing else does. Both links give them the names of
+# regression.export_name().
 PRIVATE = {
     'Gauss_Legendre': ('Gauss_Legendre1',), 'EigenBand_lapack': ('Eigen_zheev',),
     'Eigen_lapack': ('Eigen_lapack_r', 'Eigen_HHQR'), 'Eigen_lapack2': ('Eigen_HH2', 'Eigen_lapack_d2'),
+    'Eigen_PReHH': ('Eigen_Original_PReHH', 'call_dsytrd'), 'Eigen_PHH': ('Eigen_Original_PHH',),
     'TRAN_Calc_SurfGreen': ('TRAN_Calc_SurfGreen_Multiple_Inverse', 'TRAN_Calc_SurfGreen_transfer'),
+    'Gaunt': ('s3j',), 'Cutoff': ('factorize',), 'Cluster_DFT_ON2': ('qsort_complex',),
+    'DIIS_Mixing_Rhok': ('Complex_Inverse',), 'Mixing_V': ('Complex_Inverse',), 'LNO': ('Calc_Inverse', 'myselect'),
+    'Poisson_ESM': ('One_dim_FFT',), 'neb': ('Steepest_Decent',),
 }
 # Original units that the driver calls and that the makefile target of the program leaves out, each with the functions
 # that take the names under which the Rust library exports them.
@@ -47,7 +52,8 @@ CASES = (
     ('xc-lda',), ('xc-pbe',), ('radial-tables',), ('uniform-mesh',), ('damping',), ('spherical-coordinates',),
     ('spherical-bessel',), ('spherical-bessel-negative',), ('spherical-bessel-order',), ('gaunt',),
     ('fractional-coordinates',), ('find-cgrids',), ('orbitals',), ('orbital-derivatives',), ('contracted-orbitals',),
-    ('contracted-derivatives',),
+    ('contracted-derivatives',), ('cell-cutoff',), ('cell-cutoff-invalid',), ('fuzzy-weight',), ('sort',),
+    ('complex-inverse',), ('lno-inverse',), ('esm-fft',), ('neb-descent',), ('stored-names',),
     # Port_unit_tran.c
     ('tran-surface-green',), ('tran-sanvito',), ('tran-path',), ('tran-path-invalid', 'bias'),
     ('tran-path-invalid', 'poles'), ('tran-channels',), ('tran-channels-invalid',), ('tran-leads',), ('tran-central',),
@@ -58,7 +64,8 @@ CASES = (
     ('dst-wrappers',), *(('dst-refused', str(k)) for k in range(9)), ('dsteqr-unconverged',), ('eigen-lapack',),
     ('eigen-lapack-d',), ('eigen-lapack-r',), ('eigen-hhqr',), ('eigen-lapack2',), ('eigen-hh2',), ('eigen-lapack-d2',),
     ('eigen-lapack3',), *(('eigen-refused', str(k)) for k in range(7)), ('eigen-band',), ('eigen-band-refused',),
-    ('eigen-zheev',), ('eigen-prehh',), ('eigen-phh',),
+    ('eigen-zheev',), ('eigen-prehh',), ('eigen-phh',), ('eigen-original-prehh',), ('eigen-original-phh',),
+    ('eigen-dsytrd',),
     # Port_unit_kpoints.c
     *(('kpt-lattice', name) for name in ('cubic', 'tetragonal', 'orthorhombic', 'hexagonal', 'monoclinic', 'triclinic')),
     ('kpt-crystals',), ('kpt-spins',), ('kpt-cells',), ('kpt-criteria',), ('kpt-steps', 'lattices'),

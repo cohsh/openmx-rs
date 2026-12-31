@@ -1,7 +1,23 @@
 /* Numeric units of the function-level driver: the exchange-correlation
  * functions, the interpolations of radial tables, the special functions, the
- * coordinates, and the basis orbitals with their derivatives. */
+ * coordinates, the basis orbitals with their derivatives, the sorting, and
+ * functions of larger units that nothing calls. */
 #include "Port_unit_cases.h"
+#include "Port_sort_cases.h"
+
+/* Declared by no header of the reference version. */
+int stringcomp(const void *a, const void *b);
+
+/* Private functions. PRIVATE in tools/unit_cases.py lists these names. */
+double Port_Gaunt_s3j(double j1, double j2, double j3, double m1, double m2, double m3);
+int Port_Cutoff_factorize(int num0, int N, int *fund, int *pow, int must);
+void Port_Cluster_DFT_ON2_qsort_complex(long n, long *a, double _Complex *b);
+void Port_DIIS_Mixing_Rhok_Complex_Inverse(int n, double **a, double **ia, double **b, double **ib);
+void Port_Mixing_V_Complex_Inverse(int n, double **a, double **ia, double **b, double **ib);
+void Port_LNO_Calc_Inverse(int n, double *A);
+logical Port_LNO_myselect(double wr, double wi);
+void Port_Poisson_ESM_One_dim_FFT(FILE *fp, int sgn1, int sgn2, int k23, double *ReF2, double *ImF2, double prefac);
+void Port_neb_Steepest_Decent(int iter, double ***neb_atom_coordinates, double norm, double Max_Force);
 
 /* A mesh of Port_n points and a function on it, with values from element -1 to
  * element Port_n+2. The interpolations read element Port_n in the last
@@ -169,7 +185,7 @@ static void Port_case_xc_pbe(void)
       }
 }
 
-/* ---- VNAF.c, Nonlocal_RadialF.c, PhiF.c, RadialF.c, RF_BesselF.c --------- */
+/* ---- VNAF.c, Dr_VNAF.c, Nonlocal_RadialF.c, PhiF.c, RadialF.c, RF_BesselF.c ---- */
 
 static void Port_case_radial_tables(void)
 {
@@ -207,6 +223,7 @@ static void Port_case_radial_tables(void)
     for (Port_k=0; Port_k<Port_n; Port_k++) {
       double R = Port_r[Port_k];
       printf("VNAF(%d,%a) = %a\n", spe, R, VNAF(spe, R));
+      printf("Dr_VNAF(%d,%a) = %a\n", spe, R, Dr_VNAF(spe, R));
       for (l=0; l<3; l++)
         for (so=0; so<2; so++)
           printf("Nonlocal_RadialF(%d,%d,%d,%a) = %a\n", spe, l, so, R, Nonlocal_RadialF(spe, l, so, R));
@@ -383,6 +400,15 @@ static void Port_case_gaunt(void)
     {12, 0, 13, 0, 13, 0}, {12, 3, 13, -4, 13, 7}, {19, 5, 19, 5, 0, 0}, {10, -10, 10, 8, 18, -18},
     {9, 2, 8, 1, 10, 1}
   };
+  /* Gaunt passes integers only. s3j also has the values of half-integral
+   * momenta, and it is 0 for j1+m1, j2+m2, j3+m3, j1-m1, j2-m2 or j3-m3 that is
+   * no integer. */
+  static const double Port_halves[][6] = {
+    {0.5, 0.5, 1.0, 0.5, -0.5, 0.0}, {0.5, 0.5, 1.0, 0.5, 0.5, -1.0}, {1.5, 0.5, 1.0, 0.5, 0.5, -1.0},
+    {1.5, 2.5, 3.0, -0.5, 1.5, -1.0}, {0.5, 1.0, 1.5, 0.5, -1.0, 0.5}, {2.5, 2.5, 5.0, 2.5, -1.5, -1.0},
+    {0.5, 1.0, 1.0, 0.0, 0.0, 0.0}, {1.0, 0.5, 1.0, 0.0, 0.0, 0.0}, {1.0, 1.0, 0.5, 0.0, 0.0, 0.0},
+    {0.25, 1.0, 1.0, 0.75, 0.0, 0.0}, {1.0, 0.25, 1.0, 0.0, 0.75, 0.0}, {1.0, 1.0, 0.25, 0.0, 0.0, 0.75}
+  };
   int l, l1, l2, m1, m2, Port_k;
   /* The last l of each pair is outside of its triangle. */
   for (l1=0; l1<=3; l1++)
@@ -393,6 +419,11 @@ static void Port_case_gaunt(void)
   for (Port_k=0; Port_k<PORT_RUNS(Port_more); Port_k++)
     Port_gaunt(Port_more[Port_k][0], Port_more[Port_k][1], Port_more[Port_k][2], Port_more[Port_k][3],
                Port_more[Port_k][4], Port_more[Port_k][5]);
+  for (Port_k=0; Port_k<PORT_RUNS(Port_halves); Port_k++) {
+    const double *Port_j = Port_halves[Port_k];
+    Port_d("s3j of", Port_j, 6);
+    printf(" %a\n", Port_Gaunt_s3j(Port_j[0], Port_j[1], Port_j[2], Port_j[3], Port_j[4], Port_j[5]));
+  }
 }
 
 /* ---- Make_FracCoord.c ---------------------------------------------------- */
@@ -433,6 +464,81 @@ static void Port_case_fractional_coordinates(void)
   Port_fractional("", "general");
   /* The file cannot be opened: nothing is calculated. */
   Port_fractional("missing/", "general");
+}
+
+/* ---- Cutoff.c ------------------------------------------------------------ */
+
+/* The unit of the printed cell is 0, 1 or, without any output, another one. */
+static void Port_case_cell_cutoff(void)
+{
+  static const double Port_lengths[][3] = {{15.0, 16.0, 17.0}, {3.7, 40.25, 9.1}, {120.0, 1.5, 33.0}};
+  static const double Port_cutoffs[] = {10.0, 150.1, 1024.5};
+  /* Numbers with other prime factors, and a divisor that is 0, that does not
+   * divide the number, or that has another prime factor itself. */
+  static const int Port_numbers[][2] = {
+    {1, 1}, {2, 1}, {210, 1}, {1024, 1}, {11, 1}, {26, 1}, {8, 0}, {8, 3}, {22, 11}, {8, 2}, {12, 4}, {26, 2},
+    {630, 6}, {7, 7}
+  };
+  int Port_k, Port_j, Port_first, i;
+  for (unitvector_unit=0; unitvector_unit<=2; unitvector_unit++)
+    for (Port_k=0; Port_k<PORT_RUNS(Port_lengths); Port_k++)
+      for (Port_j=0; Port_j<PORT_RUNS(Port_cutoffs); Port_j++)
+        for (Port_first=0; Port_first<3; Port_first++) {
+          /* Each axis of the cell along one of x, y and z. */
+          double Port_cell[4][4] = {{0.0}};
+          for (i=1; i<=3; i++) Port_cell[i][1 + (i+Port_first)%3] = Port_lengths[Port_k][i-1];
+          printf("Determine_Cell_from_ECutoff(%a) unitvector_unit %d\n", Port_cutoffs[Port_j], unitvector_unit);
+          Determine_Cell_from_ECutoff(Port_cell, Port_cutoffs[Port_j]);
+          Port_d(" tv", Port_cell[0], 16);
+        }
+  for (Port_k=0; Port_k<PORT_RUNS(Port_numbers); Port_k++) {
+    int num0 = Port_numbers[Port_k][0], must = Port_numbers[Port_k][1], Port_powers[4] = {-1, -1, -1, -1};
+    int Port_answer = Port_Cutoff_factorize(num0, NfundamentalNum, fundamentalNum, Port_powers, must);
+    printf("factorize(%d,%d) = %d", num0, must, Port_answer);
+    Port_i("", Port_powers, 4);
+  }
+}
+
+static void Port_case_cell_cutoff_invalid(void)
+{
+  double Port_cell[4][4] = {{0.0}, {0.0, 5.0, 0.0, 0.0}, {0.0, 2.5, 5.0, 0.0}, {0.0, 0.0, 0.0, 5.0}};
+  Port_ends = 1;
+  Determine_Cell_from_ECutoff(Port_cell, 100.0);
+}
+
+/* ---- Fuzzy_Weight.c ------------------------------------------------------ */
+
+/* Three atoms in a row and two cells. At the place of atom 3 no weight of atom 1
+ * and its neighbor is above zero. */
+static void Port_case_fuzzy_weight(void)
+{
+  static double Port_atoms[][4] = {{0.0}, {0.0, 0.0, 0.0, 0.0}, {0.0, 2.0, 0.0, 0.0}, {0.0, 4.0, 0.0, 0.0}};
+  static double Port_cells[][4] = {{0.0}, {0.0, 0.0, 6.0, 0.0}};
+  static int Port_neighbors[][4] = {{0}, {1, 2}, {2, 1, 3, 2}, {3, 2}};
+  static int Port_in_cell[][4] = {{0}, {0}, {0, 0, 0, 1}, {0}};
+  static int Port_number[] = {0, 1, 3, 1};
+  static const double Port_points[][3] = {
+    {0.0, 0.0, 0.0}, {2.0, 0.0, 0.0}, {4.0, 0.0, 0.0}, {-1.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, {0.7, 0.4, -0.2},
+    {1.9, -2.5, 0.1}, {3.3, 0.4, 1.5}, {6.5, 0.0, 0.0}, {4.0, 6.0, 0.0}, {2.0, 6.0, 0.0}, {0.3, 5.0, 2.0}
+  };
+  int ct_AN, Rn, i;
+  atomnum = PORT_RUNS(Port_atoms) - 1;
+  FNAN = Port_number;
+  List_YOUSO[8] = 4;
+  Gxyz = malloc(sizeof(double *)*(atomnum+1));
+  natn = malloc(sizeof(int *)*(atomnum+1));
+  ncn = malloc(sizeof(int *)*(atomnum+1));
+  for (i=0; i<=atomnum; i++) {
+    Gxyz[i] = Port_atoms[i]; natn[i] = Port_neighbors[i]; ncn[i] = Port_in_cell[i];
+  }
+  atv = malloc(sizeof(double *)*PORT_RUNS(Port_cells));
+  for (Rn=0; Rn<PORT_RUNS(Port_cells); Rn++) atv[Rn] = Port_cells[Rn];
+  for (ct_AN=1; ct_AN<=atomnum; ct_AN++)
+    for (Rn=0; Rn<PORT_RUNS(Port_cells); Rn++)
+      for (i=0; i<PORT_RUNS(Port_points); i++) {
+        double x = Port_points[i][0], y = Port_points[i][1], z = Port_points[i][2];
+        printf("Fuzzy_Weight(%d,%d,%a,%a,%a) = %a\n", ct_AN, Rn, x, y, z, Fuzzy_Weight(ct_AN, ct_AN, Rn, x, y, z));
+      }
 }
 
 /* ---- Find_CGrids.c ------------------------------------------------------- */
@@ -681,6 +787,147 @@ static void Port_case_contracted_derivatives(void)
   Port_on_atoms(Port_at_contracted_derivatives, M2G);
 }
 
+/* ---- QuickSort.c, Cluster_DFT_ON2.c -------------------------------------- */
+
+static void Port_case_sort(void)
+{
+  long a[] = {12, -3, 0, 12, 7, -3, 4000000000, 1}, n = PORT_RUNS(a);
+  double b[PORT_RUNS(a)][2];
+  int i;
+  Port_sort_cases();
+  for (i=0; i<n; i++) { b[i][0] = i; b[i][1] = 0.25 - i; }
+  Port_Cluster_DFT_ON2_qsort_complex(n, a, (double _Complex *)b);
+  for (i=0; i<n; i++) printf("qsort_complex %ld %a %a\n", a[i], b[i][0], b[i][1]);
+}
+
+/* ---- DIIS_Mixing_Rhok.c, Mixing_V.c, LNO.c ------------------------------- */
+
+static void Port_inverse(const char *Port_name,
+                         void (*Port_routine)(int, double **, double **, double **, double **), int n)
+{
+  int Port_size = List_YOUSO[38], i, j;
+  double **a, **ia, **b, **ib;
+  PORT_ROWS(a, Port_size, Port_size); PORT_ROWS(ia, Port_size, Port_size);
+  PORT_ROWS(b, Port_size, Port_size); PORT_ROWS(ib, Port_size, Port_size);
+  for (i=0; i<Port_size; i++) {
+    for (j=0; j<Port_size; j++) {
+      a[i][j] = Port_value(13*i + j) + (i==j ? 3.0 : 0.0);
+      ia[i][j] = Port_value(1000 + 17*i + 5*j);
+    }
+    Port_fill(b[i], Port_size); Port_fill(ib[i], Port_size);
+  }
+  Port_routine(n, a, ia, b, ib);
+  printf("%s n=%d\n", Port_name, n);
+  for (i=0; i<Port_size; i++) {
+    Port_d(" a", a[i], Port_size); Port_d(" ia", ia[i], Port_size);
+    Port_d(" b", b[i], Port_size); Port_d(" ib", ib[i], Port_size);
+  }
+}
+
+/* n is the last index of the matrix, and -1 asks for zeros. */
+static void Port_case_complex_inverse(void)
+{
+  static const int Port_last[] = {-1, 0, 1, 2, 5, 8};
+  int Port_k;
+  List_YOUSO[38] = 9;
+  for (Port_k=0; Port_k<PORT_RUNS(Port_last); Port_k++) {
+    Port_inverse("DIIS_Mixing_Rhok.c", Port_DIIS_Mixing_Rhok_Complex_Inverse, Port_last[Port_k]);
+    Port_inverse("Mixing_V.c", Port_Mixing_V_Complex_Inverse, Port_last[Port_k]);
+  }
+}
+
+/* A matrix with a row of zeros is reported and has no inverse. */
+static void Port_case_lno_inverse(void)
+{
+  static const struct { int n, Port_zero_row; } Port_calls[] = {{1, -1}, {2, -1}, {5, -1}, {24, -1}, {3, 1}, {1, 0}};
+  int Port_k, i, j;
+  for (Port_k=0; Port_k<PORT_RUNS(Port_calls); Port_k++) {
+    int n = Port_calls[Port_k].n;
+    double *A = malloc(sizeof(double)*n*n);
+    for (i=0; i<n; i++)
+      for (j=0; j<n; j++) A[j*n+i] = i==Port_calls[Port_k].Port_zero_row ? 0.0 : Port_value(29*i + j);
+    printf("Calc_Inverse n=%d\n", n);
+    Port_LNO_Calc_Inverse(n, A);
+    Port_d(" A", A, n*n);
+    free(A);
+  }
+  printf("myselect %ld %ld\n", (long)Port_LNO_myselect(1.5, -2.0), (long)Port_LNO_myselect(-0.5, 0.0));
+}
+
+/* ---- Poisson_ESM.c ------------------------------------------------------- */
+
+/* sgn1=1 prints the transform along the first axis, 2 returns it, and another
+ * value does neither. */
+static void Port_case_esm_fft(void)
+{
+  static const int Port_grids[] = {1, 8, 15, 30};
+  double ReF2[40], ImF2[40];
+  int Port_k, sgn1, sgn2, i;
+  List_YOUSO[17] = 30;
+  for (i=0; i<4; i++) tv[1][i] = 10.0 + 2.5*i;
+  for (ESM_direction=1; ESM_direction<=3; ESM_direction++)
+    for (Port_k=0; Port_k<PORT_RUNS(Port_grids); Port_k++)
+      for (sgn1=0; sgn1<=2; sgn1++)
+        for (sgn2=-1; sgn2<=1; sgn2+=2) {
+          Ngrid1 = Port_grids[Port_k];
+          Port_radial(ReF2, 40, 8000, 0.01);
+          Port_radial(ImF2, 40, 8100, 0.02);
+          printf("One_dim_FFT(%d,%d) Ngrid1 %d ESM_direction %d\n", sgn1, sgn2, Ngrid1, ESM_direction);
+          Port_Poisson_ESM_One_dim_FFT(stdout, sgn1, sgn2, 5, ReF2, ImF2, 0.75);
+          Port_d(" ReF2", ReF2, 40);
+          Port_d(" ImF2", ImF2, 40);
+        }
+}
+
+/* ---- neb.c --------------------------------------------------------------- */
+
+/* The norm of the gradients changes the step of iterations 5, 9, ...: it grows
+ * after the third shorter one in a row and shrinks after a longer one. The force
+ * bounds every step. */
+static void Port_case_neb_descent(void)
+{
+  static const struct { int iter; double norm, Max_Force; } Port_steps[] = {
+    {1, 2.0, 0.5}, {2, 1.9, 0.5}, {3, 1.8, 0.4}, {4, 1.7, 0.4}, {5, 1.6, 0.4}, {6, 1.5, 0.4}, {7, 1.4, 0.4},
+    {8, 1.3, 0.4}, {9, 1.7, 0.4}, {10, 1.8, 0.4}, {13, 1.8, 0.4}, {17, 1.5, 0.4}, {18, 1.0, 100.0}, {19, 1.0, 1.0e-6}
+  };
+  double ***neb_atom_coordinates;
+  int Port_k, p, j, k;
+  NEB_Num_Images = 3;
+  atomnum = 2;
+  PORT_ROWS(neb_atom_coordinates, NEB_Num_Images+2, atomnum+1);
+  for (p=0; p<NEB_Num_Images+2; p++)
+    for (j=0; j<=atomnum; j++) {
+      neb_atom_coordinates[p][j] = malloc(sizeof(double)*7);
+      for (k=0; k<7; k++) neb_atom_coordinates[p][j][k] = Port_value(9000 + 50*p + 7*j + k);
+    }
+  Port_fill(Past_Norm, PORT_RUNS(Past_Norm));
+  for (Port_k=0; Port_k<PORT_RUNS(Port_steps); Port_k++) {
+    int iter = Port_steps[Port_k].iter;
+    Port_neb_Steepest_Decent(iter, neb_atom_coordinates, Port_steps[Port_k].norm, Port_steps[Port_k].Max_Force);
+    printf("Steepest_Decent iter %d SD_scaling %a\n", iter, SD_scaling);
+    Port_d(" Past_Norm", Past_Norm, PORT_RUNS(Past_Norm));
+    for (p=0; p<NEB_Num_Images+2; p++)
+      for (j=0; j<=atomnum; j++) Port_d(" neb_atom_coordinates", neb_atom_coordinates[p][j], 7);
+  }
+}
+
+/* ---- Runtest.c ----------------------------------------------------------- */
+
+static void Port_case_stored_names(void)
+{
+  static char Port_names[][YOUSO10] = {
+    "Methane.out", "C60.out", "Methane", "", "CG15c-Kry.out", "Methane.ou", "m", "C60.out"
+  };
+  int Port_k, Port_j;
+  for (Port_k=0; Port_k<PORT_RUNS(Port_names); Port_k++)
+    for (Port_j=0; Port_j<PORT_RUNS(Port_names); Port_j++) {
+      int Port_order = stringcomp(Port_names[Port_k], Port_names[Port_j]);
+      printf("stringcomp(%s,%s) %d\n", Port_names[Port_k], Port_names[Port_j], (Port_order>0) - (Port_order<0));
+    }
+  qsort(Port_names, PORT_RUNS(Port_names), sizeof(Port_names[0]), stringcomp);
+  for (Port_k=0; Port_k<PORT_RUNS(Port_names); Port_k++) printf(" %s\n", Port_names[Port_k]);
+}
+
 /* ---- dispatch ------------------------------------------------------------ */
 
 int Port_numeric_case(const char *Port_name, int argc, char **argv)
@@ -701,7 +948,16 @@ int Port_numeric_case(const char *Port_name, int argc, char **argv)
     {"orbitals", Port_case_orbitals},
     {"orbital-derivatives", Port_case_orbital_derivatives},
     {"contracted-orbitals", Port_case_contracted_orbitals},
-    {"contracted-derivatives", Port_case_contracted_derivatives}
+    {"contracted-derivatives", Port_case_contracted_derivatives},
+    {"cell-cutoff", Port_case_cell_cutoff},
+    {"cell-cutoff-invalid", Port_case_cell_cutoff_invalid},
+    {"fuzzy-weight", Port_case_fuzzy_weight},
+    {"sort", Port_case_sort},
+    {"complex-inverse", Port_case_complex_inverse},
+    {"lno-inverse", Port_case_lno_inverse},
+    {"esm-fft", Port_case_esm_fft},
+    {"neb-descent", Port_case_neb_descent},
+    {"stored-names", Port_case_stored_names}
   };
   int Port_k;
   for (Port_k=0; Port_k<PORT_RUNS(Port_cases); Port_k++)
