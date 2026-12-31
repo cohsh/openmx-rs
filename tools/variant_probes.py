@@ -292,17 +292,9 @@ def measure(folder, inputs, data, workers):
     try:
         regression.batch_results(work, enumerate(inputs, 1), replay, workers=min(workers, len(inputs)))
     finally:
-        cases = []
-        for line in (work / 'results.jsonl').read_bytes().splitlines():
-            row = json.loads(line)
-            counts = work / str(row['case']) / 'counts'
-            report = None
-            if counts.is_dir() and any(counts.rglob('*.gcda')):
-                report = gcov_report.reports(source, counts.parent / 'report', counts, objects=work)
-            cases.append((row['case'], 'error' not in row, report))
-        units = gcov_report.combine(static, cases)
-        (folder / 'coverage.json').write_text(json.dumps(units, sort_keys=True) + '\n')
-        print(f'{len(units)} variants measured, {sum(row["complete"] for row in units.values())} with all items reached')
+        rows = [json.loads(line) for line in (work / 'results.jsonl').read_bytes().splitlines()]
+        gcov_report.write_units(folder, source, static, rows, lambda row: work / str(row['case']) / 'counts',
+                                'variants', objects=work)
 
 
 def variants(output, cc, fc, libs, atol, rtol, workers=1, target_dir=None, names=None, coverage=False):

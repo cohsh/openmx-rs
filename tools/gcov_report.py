@@ -135,6 +135,21 @@ def combine(static, cases):
     return rows
 
 
+def write_units(folder, source, static, rows, counts, noun, *, objects=None, workers=1):
+    """Combine the report of every replayed case into coverage.json. No outcome changes SOURCES.tsv."""
+    def read(row):
+        data = counts(row)
+        report = None
+        if data.is_dir() and any(data.rglob('*.gcda')):
+            report = reports(source, data.parent / 'report', data, objects)
+        return row['case'], 'error' not in row, report
+
+    with ThreadPoolExecutor(min(workers, len(rows))) as pool:
+        units = combine(static, list(pool.map(read, rows)))
+    (folder / 'coverage.json').write_text(json.dumps(units, sort_keys=True) + '\n')
+    print(f'{len(units)} {noun} measured, {sum(row["complete"] for row in units.values())} with all items reached')
+
+
 def counted(summary, row):
     """A case counts by its own comparison, unless a check of the whole batch failed."""
     return 'error' not in row and (summary['passed'] or bool(summary['failed']))
@@ -228,16 +243,8 @@ def coverage(output, pair, batches, workers):
     try:
         reg.batch_results(folder, requests, replay, workers=min(workers, len(requests)))
     finally:
-        def read(row):
-            case = folder / row['case']
-            counts = case / 'counts'
-            report = reports(source, case / 'report', counts) if counts.is_dir() and any(counts.rglob('*.gcda')) else None
-            return row['case'], 'error' not in row, report
-
         rows = [json.loads(line) for line in (folder / 'results.jsonl').read_bytes().splitlines()]
         if not core.case_coverage((key for key, _ in requests), (row['case'] for row in rows))['complete']:
             raise ValueError('Missing coverage replays')
-        with ThreadPoolExecutor(min(workers, len(rows))) as pool:
-            units = combine(static, list(pool.map(read, rows)))
-        (folder / 'coverage.json').write_text(json.dumps(units, sort_keys=True) + '\n')
-        print(f'{len(units)} units measured, {sum(r["complete"] for r in units.values())} with all items reached')
+        write_units(folder, source, static, rows, lambda row: folder / row['case'] / 'counts', 'units',
+                    workers=workers)
