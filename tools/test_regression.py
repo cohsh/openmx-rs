@@ -600,6 +600,21 @@ class Regression(unittest.TestCase):
             self.assertIsNotNone(timing['batch_seconds'])
             self.assertFalse(timing['passed'])
 
+    def test_stop_options_select_the_step_rule(self):
+        base = ['run', str(self.output), str(self.input), '--upstream=a', '--rust=b', '--atol=0', '--rtol=0']
+        with patch.object(regression, 'run') as run:
+            for stop in (['--original-steps'], ['--until-converged'], ['--original-steps', '--optimization'],
+                         ['--steps=2', '--optimization'], ['--steps=2']):
+                regression.main([*base, *stop])
+        self.assertEqual([(call.kwargs['steps'], call.kwargs.get('optimization', False))
+                          for call in run.call_args_list],
+                         [(None, False), (None, True), (None, True), (2, True), (2, False)])
+        regression.check_cases([self.input], 0, 0, None, 1)
+        with self.assertRaisesRegex(ValueError, 'positive step'):
+            regression.check_cases([self.input], 0, 0, 0, 1)
+        with patch('sys.stderr', new_callable=StringIO), self.assertRaises(SystemExit):
+            regression.main([*base, '--steps=1', '--original-steps'])
+
     def test_parallel_build_requires_both_compilers_to_succeed_before_recording_the_pair(self):
         with patch.object(regression, 'require_step') as step, patch.object(regression, 'ThreadPoolExecutor') as pool:
             submitted = pool.return_value.__enter__.return_value.submit

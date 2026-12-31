@@ -620,7 +620,7 @@ def observe(executable, folder, name, content, saved=None, *, counters=None, opt
 
 def check_cases(inputs, atol, rtol, steps, workers, cpu_suite=False, optimization=False):
     check_tolerances(atol, rtol)
-    if not inputs or workers < 1 or (not optimization if steps is None else steps < 1):
+    if not inputs or workers < 1 or (steps is not None and steps < 1):
         raise ValueError('Specify at least one input and positive step and worker counts')
     if cpu_suite and (steps != 1 or optimization):
         raise ValueError('The CPU suite requires one step')
@@ -932,8 +932,10 @@ def main(argv=None):
     for command in (batch, combined):
         stop = command.add_mutually_exclusive_group(required=True)
         stop.add_argument('--steps', type=int, help='expected MD steps for each input')
-        stop.add_argument('--until-converged', action='store_const', dest='steps', const=None,
-                          help='require convergence for MD.Type Opt and compare every actual step')
+        stop.add_argument('--original-steps', action='store_const', dest='steps', const=None,
+                          help='compare every MD step that OpenMX completes for the unchanged input')
+        stop.add_argument('--until-converged', action='store_true', default=argparse.SUPPRESS,
+                          help='the same with --optimization, which requires convergence for MD.Type Opt')
         command.add_argument('--optimization', action='store_true', default=argparse.SUPPRESS,
                              help='also check every MD_pac update for a fresh MD.Type Opt run')
         command.add_argument('--workers', type=int, default=1, help='independent cases to run at once in an allocation')
@@ -944,7 +946,7 @@ def main(argv=None):
     options = vars(parser.parse_args(argv))
     try:
         action = options.pop('action')
-        if 'steps' in options and options['steps'] is None:
+        if options.pop('until_converged', False):
             options['optimization'] = True
         suite = options.pop('cpu_suite', None)
         if suite is not None:
