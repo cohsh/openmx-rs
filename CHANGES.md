@@ -8,6 +8,8 @@ In three regions the original `Stress` and `Total_Energy` leave the loop index `
 
 A batch now runs the original and the Rust program of each case at the same time. A case with a saved original observation still checks that observation before it starts the Rust program.
 
+With `--ranks`, the [batch comparison](skills/openmx-rs-verify/SKILL.md#run-and-inspect-a-pair) starts both programs with several MPI processes. Each rank writes its own streams. The comparison pairs the streams of the same rank and checks that the ranks together own every atom once at each MD step. The coverage measurement replays such a batch with the same number of ranks.
+
 The inventory now records `work/MX_TRAP.sh`, `work/MX_TRAP2.sh` and their copies under `work/work4.0` as checked against OpenMX. The [build notes](BUILD.md#boltztrap-converters) describe the 22 compared cases and the traced command rows.
 
 ## 2026-12-30

@@ -12,7 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_support import workspace
 import regression
-from test_compare_scf import ONE, SNAPSHOT
+from test_compare_scf import ONE, SNAPSHOT, rank_stream
 
 INPUT = b'I atomnum 2\nS filepath ./\nS DATA.PATH ../DFT_DATA19\nV scf.criterion 1\n3ff0000000000000\nEND 1\n'
 READER = (b'CASE input_open 1\n' + b'I input_int ok 1 1\n' * 45 + b'S input_string ok 1 word\n' * 6
@@ -50,8 +50,17 @@ class Regression(unittest.TestCase):
         Path(env['OPENMX_SCF_SNAPSHOT']).write_text(self.observed)
         stdout.write(b'The calculation was normally finished.\n')
 
-    def batch(self, steps=1, count=1, workers=1, previous=None):
-        regression.run(self.output, *self.programs, [self.input] * count, 0.0, 0.0, steps, workers, previous)
+    def simulate_ranks(self, argv, *, cwd, env, stdout, stderr):
+        self.assertEqual(argv[:5], ['mpirun', '--bind-to', 'none', '-np', '2'])
+        self.assertEqual(argv[6:], ['case.dat', '-nt', '1'])
+        for rank in range(2):
+            Path(env['OPENMX_INPUT_SNAPSHOT'] + f'.rank{rank}').write_bytes(f'MPI {rank} 2\n'.encode() + self.incoming)
+            Path(env['OPENMX_SCF_SNAPSHOT'] + f'.rank{rank}').write_text(self.observed[rank])
+        stdout.write(b'The calculation was normally finished.\n')
+
+    def batch(self, steps=1, count=1, workers=1, previous=None, **options):
+        regression.run(self.output, *self.programs, [self.input] * count, 0.0, 0.0, steps, workers, previous,
+                       **options)
 
     def save_reference(self):
         with patch.object(regression, 'execute', side_effect=self.simulate):
@@ -244,6 +253,43 @@ class Regression(unittest.TestCase):
         with patch.object(regression, 'execute', side_effect=meet) as runner:
             self.batch()
         self.assertEqual({call.args[0][0] for call in runner.call_args_list}, set(self.programs))
+
+    def test_two_ranks_use_the_launcher_and_compare_the_streams_of_every_rank(self):
+        self.observed = rank_stream(0, 1), rank_stream(1, 2)
+        with patch.object(regression, 'execute', side_effect=self.simulate_ranks):
+            self.batch(ranks=2)
+        row = json.loads((self.output / 'results.jsonl').read_text())
+        self.assertEqual((row['md_steps'], row['values'], row['atoms']), (1, 126, 2))
+        self.assertEqual(sorted(row['upstream_files']), ['input.snapshot.rank0', 'input.snapshot.rank1', 'run.log',
+                                                         'scf.snapshot.rank0', 'scf.snapshot.rank1'])
+        self.assertEqual(row['snapshot_sha256'], row['upstream_files']['input.snapshot.rank0'])
+        self.assertEqual(json.loads((self.output / 'configuration.json').read_text())['ranks'], 2)
+        previous, self.output = self.output, self.output.with_name('reused')
+        self.programs[1].write_bytes(b'new Rust')
+        with patch.object(regression, 'execute', side_effect=self.simulate_ranks) as runner:
+            self.batch(ranks=2, previous=previous)
+            runner.assert_called_once()
+        self.output = self.output.with_name('other-rank')
+        with self.assertRaisesRegex(ValueError, 'ranks'):
+            self.batch(ranks=1, previous=previous)
+
+    def test_two_ranks_reject_a_wrong_rank_header_and_geometry_observation(self):
+        self.observed = rank_stream(0, 1), rank_stream(1, 2)
+
+        def repeat_first_rank(argv, **options):
+            self.simulate_ranks(argv, **options)
+            Path(options['env']['OPENMX_INPUT_SNAPSHOT'] + '.rank1').write_bytes(b'MPI 0 2\n' + INPUT)
+
+        with patch.object(regression, 'execute', side_effect=repeat_first_rank):
+            with self.assertRaisesRegex(ValueError, 'Failed cases'):
+                self.batch(ranks=2)
+        self.assertIn('rank at the start', json.loads((self.output / 'results.jsonl').read_text())['error'])
+        self.output = self.output.with_name('geometry')
+        with self.assertRaisesRegex(ValueError, 'one rank'):
+            regression.run(self.output, *self.programs, [self.input], 0.0, 0.0, None, optimization=True, ranks=2)
+        with self.assertRaisesRegex(ValueError, 'rank counts'):
+            self.batch(ranks=0)
+        self.assertFalse(self.output.exists())
 
     def test_focused_checks_use_the_locked_offline_manifest(self):
         with patch.object(subprocess, 'run') as runner:
@@ -591,7 +637,7 @@ class Regression(unittest.TestCase):
         build.assert_called_once_with(pair, 'mpicc', 'mpifort', '-lm', parallel=False, target_dir=target,
                                       reuse_upstream=old / 'pair')
         run.assert_called_once_with(self.output / 'batch', pair / 'upstream', pair / 'rust', inputs=[self.input],
-                                    atol=0, rtol=0, steps=1, workers=2, reuse_upstream=old / 'batch')
+                                    atol=0, rtol=0, steps=1, workers=2, ranks=1, reuse_upstream=old / 'batch')
         self.assertEqual(json.loads((self.output / 'timing.json').read_bytes()),
                          dict(build_seconds=7, batch_seconds=3, total_seconds=10, passed=True))
 

@@ -194,7 +194,7 @@ def coverage(output, pair, batches, workers):
     reg.make_upstream(source, program, ' '.join((build['cc'], *INSTRUMENTED)), build['fc'],
                       build['libs'] + ' -lgomp', link, env)
     static = reports(source, folder / 'static')
-    expected = dict(upstream=digests[0], rust=digests[1], sources=build['sources'], ranks=1, threads=1,
+    expected = dict(upstream=digests[0], rust=digests[1], sources=build['sources'], threads=1,
                     data=reg.data_digests(data))
     recorded = []
     for batch in batches:
@@ -224,9 +224,9 @@ def coverage(output, pair, batches, workers):
         case = reg.case_directory(folder, row['case'], data)
         counters = case / 'counts'
         files = reg.observe(program, case / 'observed', name, content, counters=counters,
-                            optimization=config['optimization'])
+                            optimization=config['optimization'], ranks=config['ranks'])
         for filename in files:
-            if filename.endswith('.snapshot') and files[filename] != saved.get('upstream_files', {}).get(filename):
+            if filename != 'run.log' and files[filename] != saved.get('upstream_files', {}).get(filename):
                 raise ValueError(f'Instrumented {filename} differs from the numerical reference')
         runs = [reg.private_directory(old / side) for side in ('upstream', 'rust')]
         for run in runs:
@@ -236,7 +236,7 @@ def coverage(output, pair, batches, workers):
         if digests[0] != saved['upstream_files']:
             raise ValueError('Original observations changed after the comparison')
         reg.compare_calculation(row, runs, *digests, config['atol'], config['rtol'], config['steps'],
-                                optimization=config['optimization'])
+                                optimization=config['optimization'], ranks=config['ranks'])
         if any(saved.get(k) != v for k, v in row.items() if k != 'case'):
             raise ValueError('Saved numerical summary differs from replay')
 

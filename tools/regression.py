@@ -17,7 +17,7 @@ from time import perf_counter
 TOOLS = Path(__file__).resolve().parent
 sys.path[:0] = [str(TOOLS), str(TOOLS / 'source_graph')]
 from command_archive import file_sha, require_assertions, sha
-from compare_scf import check_tolerances, compare, finite_double, tolerance_options
+from compare_scf import check_tolerances, compare, finite_double, rank_files, tolerance_options
 from site_environment import (PACKAGE, cargo, fresh_directory, input_index, private_directory, reference,
                               require_step, setting, single_worker_environment, source_digest, upstream_bytes,
                               verify_sources)
@@ -574,11 +574,18 @@ def case_directory(folder, i, data):
     return case
 
 
-def launch(executable, folder, name, content, env, threads):
+# Several comparisons share one node, so the launcher must leave the placement of the ranks to the system.
+LAUNCHER = ('mpirun', '--bind-to', 'none', '-np')
+
+
+def launch(executable, folder, name, content, env, threads, ranks=1):
     with (folder / name).open('xb') as stream:
         stream.write(content)
+    command = [executable, name, '-nt', str(threads)]
+    if ranks > 1:
+        command = [*LAUNCHER, str(ranks), *command]
     with (folder / 'run.log').open('xb') as log:
-        execute([executable, name, '-nt', str(threads)], cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT)
+        execute(command, cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT)
 
 
 def count_into(env, counters):
@@ -587,10 +594,11 @@ def count_into(env, counters):
     env.update(GCOV_PREFIX=str(counters), GCOV_PREFIX_STRIP='0')
 
 
-def observe(executable, folder, name, content, saved=None, *, counters=None, optimization=False, variant=None):
+def observe(executable, folder, name, content, saved=None, *, counters=None, optimization=False, variant=None,
+            ranks=1):
     folder.mkdir(mode=0o700)
     snapshots = {label: f'{label}.snapshot' for label in OBSERVERS if optimization or label != 'md'}
-    files = ['run.log', *snapshots.values()]
+    files = ['run.log', *(path.name for filename in snapshots.values() for path in rank_files(Path(filename), ranks))]
     if name in files:
         raise ValueError('Input name would overwrite an observation')
     if saved is None:
@@ -601,7 +609,7 @@ def observe(executable, folder, name, content, saved=None, *, counters=None, opt
             count_into(env, counters)
         for label, filename in snapshots.items():
             env[f'OPENMX_{label.upper()}_SNAPSHOT'] = str(folder / filename)
-        launch(executable, folder, name, content, env, 1)
+        launch(executable, folder, name, content, env, 1, ranks)
     else:
         (folder / name).write_bytes(content)
         previous, recorded = saved
@@ -610,37 +618,42 @@ def observe(executable, folder, name, content, saved=None, *, counters=None, opt
     with (folder / 'run.log').open('rb') as log:
         if not any(b'The calculation was normally finished.' in line for line in log):
             raise ValueError(f'No normal termination in {folder.name}')
-    snapshot = folder / 'input.snapshot'
-    with snapshot.open('rb') as stream:
-        first = next(stream, b'')
-        paths = {}
-        count = 0
-        for line in stream:
-            if line.startswith(b'END '):
-                if count and line == f'END {count}\n'.encode() and not stream.read(1):
-                    break
-                raise ValueError('Inconsistent input snapshot length')
-            if re.fullmatch(rb'[0-9a-f]{16}\n', line):
-                finite_double(line.decode('ascii'))
-                count += 1
-            elif line.startswith((b'S filepath ', b'S DATA.PATH ')):
-                _, key, value = line.rstrip(b'\n').split(b' ', 2)
-                paths[key] = (folder / os.fsdecode(value)).resolve(strict=True)
-        else:
-            raise ValueError(f'Incomplete input observation in {folder.name}')
-    if not re.fullmatch(rb'I atomnum [1-9][0-9]*\n', first):
-        raise ValueError('Expected single-rank input with atoms')
-    if paths != {b'filepath': folder, b'DATA.PATH': (folder.parent / 'DFT_DATA19').resolve()}:
-        raise ValueError('Unexpected data or output directory in input snapshot')
+    for rank, snapshot in enumerate(rank_files(folder / 'input.snapshot', ranks)):
+        with snapshot.open('rb') as stream:
+            # With several ranks every stream starts with its own rank and the number of ranks.
+            if ranks > 1 and next(stream, b'') != f'MPI {rank} {ranks}\n'.encode():
+                raise ValueError('Expected the rank at the start of the input observation')
+            first = next(stream, b'')
+            paths = {}
+            count = 0
+            for line in stream:
+                if line.startswith(b'END '):
+                    if count and line == f'END {count}\n'.encode() and not stream.read(1):
+                        break
+                    raise ValueError('Inconsistent input snapshot length')
+                if re.fullmatch(rb'[0-9a-f]{16}\n', line):
+                    finite_double(line.decode('ascii'))
+                    count += 1
+                elif line.startswith((b'S filepath ', b'S DATA.PATH ')):
+                    _, key, value = line.rstrip(b'\n').split(b' ', 2)
+                    paths[key] = (folder / os.fsdecode(value)).resolve(strict=True)
+            else:
+                raise ValueError(f'Incomplete input observation in {folder.name}')
+        if not re.fullmatch(rb'I atomnum [1-9][0-9]*\n', first):
+            raise ValueError('Expected an input with atoms')
+        if paths != {b'filepath': folder, b'DATA.PATH': (folder.parent / 'DFT_DATA19').resolve()}:
+            raise ValueError('Unexpected data or output directory in input snapshot')
     return saved[1] if saved is not None else {filename: file_sha(folder / filename) for filename in files}
 
 
-def check_cases(inputs, atol, rtol, steps, workers, cpu_suite=False, optimization=False):
+def check_cases(inputs, atol, rtol, steps, workers, cpu_suite=False, optimization=False, ranks=1):
     check_tolerances(atol, rtol)
-    if not inputs or workers < 1 or (steps is not None and steps < 1):
-        raise ValueError('Specify at least one input and positive step and worker counts')
-    if cpu_suite and (steps != 1 or optimization):
-        raise ValueError('The CPU suite requires one step')
+    if not inputs or workers < 1 or ranks < 1 or (steps is not None and steps < 1):
+        raise ValueError('Specify at least one input and positive step, worker and rank counts')
+    if cpu_suite and (steps != 1 or optimization or ranks != 1):
+        raise ValueError('The CPU suite requires one step and one rank')
+    if optimization and ranks != 1:
+        raise ValueError('The geometry observer reads one rank')
 
 
 def cpu_inputs():
@@ -756,12 +769,14 @@ def data_digests(data):
     return {str(p.relative_to(data)): file_sha(p) for p in sorted(data.rglob('*')) if p.is_file()}
 
 
-def compare_calculation(row, runs, files, candidate, atol, rtol, steps, *, optimization=False):
-    """Check complete, paired single-rank observations in a fixed input profile."""
-    if files['input.snapshot'] != candidate['input.snapshot']:
+def compare_calculation(row, runs, files, candidate, atol, rtol, steps, *, optimization=False, ranks=1):
+    """Check complete, paired observations of every rank in a fixed input profile."""
+    first, *others = (path.name for path in rank_files(Path('input.snapshot'), ranks))
+    if any(files[name] != candidate[name] for name in (first, *others)):
         raise ValueError('Input snapshots differ')
-    row['snapshot_sha256'] = files['input.snapshot']
-    summary = compare(*(dest / 'scf.snapshot' for dest in runs), atol, rtol, expected_threads=1, details=row)
+    row['snapshot_sha256'] = files[first]
+    summary = compare(*(dest / 'scf.snapshot' for dest in runs), atol, rtol, expected_threads=1, details=row,
+                      ranks=ranks)
     if steps is not None and summary['md_steps'] != steps:
         raise ValueError('Unexpected number of completed MD steps')
     row.update(summary)
@@ -774,17 +789,17 @@ def compare_calculation(row, runs, files, candidate, atol, rtol, steps, *, optim
 
 
 def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upstream=None, cpu_suite=False,
-        optimization=False):
+        optimization=False, ranks=1):
     """Run trusted inputs that use ../DFT_DATA19 and write into their current directory."""
     from port2rust_pin import PIN
 
-    check_cases(inputs, atol, rtol, steps, workers, cpu_suite, optimization)
+    check_cases(inputs, atol, rtol, steps, workers, cpu_suite, optimization, ranks)
     if workers > 1:
         require_step()
     workers = min(workers, len(inputs))
     binaries, digests, data = checked_pair(upstream, rust)
     folder = working_directory(output, reuse_upstream)
-    report = dict(upstream=digests[0], steps=steps, ranks=1, threads=1,
+    report = dict(upstream=digests[0], steps=steps, ranks=ranks, threads=1,
                   optimization=optimization,
                   context=reference_context(single_worker_environment(folder)), sources=source_digest(),
                   data=data_digests(data))
@@ -812,13 +827,15 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
         # The two programs of a case are independent, so a case takes as long as the slower of them.
         with ThreadPoolExecutor(2) as both:
             original = both.submit(observe, binaries[0], runs[0], path.name, content, saved,
-                                   optimization=optimization)
+                                   optimization=optimization, ranks=ranks)
             if saved is not None:
                 original.result()  # Check a saved observation before the Rust program starts.
-            port = both.submit(observe, binaries[1], runs[1], path.name, content, optimization=optimization)
+            port = both.submit(observe, binaries[1], runs[1], path.name, content, optimization=optimization,
+                               ranks=ranks)
         files = original.result()
         row['upstream_files'] = files
-        compare_calculation(row, runs, files, port.result(), atol, rtol, steps, optimization=optimization)
+        compare_calculation(row, runs, files, port.result(), atol, rtol, steps, optimization=optimization,
+                            ranks=ranks)
 
     batch_results(folder, enumerate(inputs, 1), compare_case, workers=workers,
                   verify=verify_cpu_suite if cpu_suite else None)
@@ -972,6 +989,7 @@ def main(argv=None):
                              help='also check every MD_pac update for a fresh MD.Type Opt run')
         command.add_argument('--workers', type=int, default=1,
                              help='independent cases to run at once in an allocation; each runs both programs together')
+        command.add_argument('--ranks', type=int, default=1, help='MPI ranks of each program')
         command.add_argument('inputs', nargs='*', type=Path)
         command.add_argument('--cpu-suite', type=Path, metavar='INPUT_DIR',
                              help='prepare and check the five single-step CPU cases instead of explicit inputs')

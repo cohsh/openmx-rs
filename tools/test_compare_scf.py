@@ -1,4 +1,4 @@
-"""Synthetic single-rank snapshots for the SCF comparator."""
+"""Synthetic snapshots for the SCF comparator."""
 from pathlib import Path
 import sys
 import unittest
@@ -33,6 +33,23 @@ STEP = ('EVENT 1 1 1 1 1\n' + STATE + 'EVENT 1 1 1 1 2\n' + STATE
         + values('stress', range(9)) + values('energy', range(1, 19)) + 'END 2 93\n')
 SNAPSHOT = PROFILE + STEP
 SECOND = STEP.replace('EVENT 1 1 ', 'EVENT 1 2 ').replace('EVENT 2 1 ', 'EVENT 2 2 ')
+
+
+def rank_step(rank, atom, step=1):
+    """One MD step as the given rank of two writes it while it owns the given atom."""
+    block = f'ATOM 1 {atom} 1 0\nNEIGHBOR 0 {atom} 1\n' + values('density', [0])
+    state = (STATE.replace('SHAPE 2 2 2', 'SHAPE 2 1 2').replace(density(0), block))
+    text = STEP.replace(STATE, state)
+    if rank:
+        state = state.replace(values('eigenvalue', [1, 2]), '')
+        text = ('EVENT 1 1 1 1 1\n' + state + 'EVENT 1 1 1 1 2\n' + state + 'EVENT 2 1 0 0 2\nCONVERGED 1\n'
+                + state + 'END 2 36\n')
+    return (text.replace('END 2 93', 'END 2 90').replace('EVENT 1 1 ', f'EVENT 1 {step} ')
+            .replace('EVENT 2 1 ', f'EVENT 2 {step} '))
+
+
+def rank_stream(rank, *atoms):
+    return f'PROFILE 2 1 2 0 0 2\nRANK {rank}\n' + ''.join(rank_step(rank, atom, i) for i, atom in enumerate(atoms, 1))
 
 
 class CompareSCF(unittest.TestCase):
@@ -123,6 +140,49 @@ class CompareSCF(unittest.TestCase):
                 self.reference.write_text(text)
                 self.candidate.write_text(text)
                 compare(self.reference, self.candidate, 0, 0)
+
+    def write_ranks(self, path, first, second):
+        for rank, text in enumerate((first, second)):
+            path.with_name(f'{path.name}.rank{rank}').write_text(text)
+
+    def test_two_ranks_share_the_atoms_in_every_step(self):
+        for path in (self.reference, self.candidate):
+            self.write_ranks(path, rank_stream(0, 1, 2), rank_stream(1, 2, 1))
+        self.assertEqual(compare(self.reference, self.candidate, 0, 0, ranks=2),
+                         dict(md_steps=2, scf_iterations=4, values=252, max_abs_error=0))
+        details = {}
+        compare(self.reference, self.candidate, 0, 0, ranks=2, details=details)
+        self.assertEqual(details, dict(solver=2, spin=0, atoms=2, final_UvdW=[1.0, 1.0]))
+
+    def test_two_ranks_report_the_rank_of_the_first_difference(self):
+        self.write_ranks(self.reference, rank_stream(0, 1), rank_stream(1, 2))
+        self.write_ranks(self.candidate, rank_stream(0, 1), rank_stream(1, 2).replace(ONE, '3ff8000000000000', 1))
+        with self.assertRaisesRegex(ValueError, r'^Rank 1: Line 4: energy\[0\] differs'):
+            compare(self.reference, self.candidate, 0, 0, ranks=2)
+        self.assertEqual(compare(self.reference, self.candidate, 0.5, 0, ranks=2)['max_abs_error'], 0.5)
+
+    def test_invalid_rank_streams(self):
+        good = rank_stream(0, 1), rank_stream(1, 2)
+        cases = [(good[0], rank_stream(1, 1)),                       # one atom twice, the other never
+                 (good[0], good[1].replace('RANK 1', 'RANK 0')),
+                 (good[0], good[1].replace('PROFILE 2', 'PROFILE 3')),
+                 (good[0], good[1] + rank_step(1, 2, 2)),            # the ranks disagree on the steps
+                 (rank_stream(0, 1, 1), rank_stream(1, 2, 1)),       # the second step leaves atom 2 out
+                 (good[0], good[1].replace('SHAPE 2 1 2', 'SHAPE 2 3 2')),
+                 (good[0].replace('F geometry 0 ' + ONE + '\n', ''), good[1]),
+                 (SNAPSHOT, SNAPSHOT)]
+        for i, streams in enumerate(cases):
+            with self.subTest(case=i), self.assertRaises(ValueError):
+                for path in (self.reference, self.candidate):
+                    self.write_ranks(path, *streams)
+                compare(self.reference, self.candidate, 0, 0, ranks=2)
+        self.write_ranks(self.reference, *good)
+        self.candidate.with_name('candidate.rank0').write_text(good[0])
+        self.candidate.with_name('candidate.rank1').unlink()
+        with self.assertRaisesRegex(ValueError, 'Rank 1: Expected two distinct regular snapshot files'):
+            compare(self.reference, self.candidate, 0, 0, ranks=2)
+        with self.assertRaisesRegex(ValueError, 'positive number of ranks'):
+            compare(self.reference, self.candidate, 0, 0, ranks=0)
 
     def test_different_lengths_and_metadata(self):
         for text in (SNAPSHOT[:-12], SNAPSHOT.replace('PROFILE 1 1', 'PROFILE 1 2')):
