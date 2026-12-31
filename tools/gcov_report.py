@@ -150,6 +150,21 @@ def write_units(folder, source, static, rows, counts, noun, *, objects=None, wor
     print(f'{len(units)} {noun} measured, {sum(row["complete"] for row in units.values())} with all items reached')
 
 
+def replay_batch(work, folder, source, static, requests, replay, noun, *, objects=None, workers=1):
+    """Replay every request under work. Combine the counters of all replays in folder, also after a failed replay."""
+    from port2rust_pin import core
+
+    requests = list(requests)
+    try:
+        reg.batch_results(work, requests, replay, workers=min(workers, len(requests)))
+    finally:
+        rows = [json.loads(line) for line in (work / 'results.jsonl').read_bytes().splitlines()]
+        if not core.case_coverage((key for key, _ in requests), (row['case'] for row in rows))['complete']:
+            raise ValueError('Missing coverage replays')
+        write_units(folder, source, static, rows, lambda row: work / str(row['case']) / 'counts', noun,
+                    objects=objects, workers=workers)
+
+
 def counted(summary, row):
     """A case counts by its own comparison, unless a check of the whole batch failed."""
     return 'error' not in row and (summary['passed'] or bool(summary['failed']))
@@ -240,11 +255,4 @@ def coverage(output, pair, batches, workers):
         if any(saved.get(k) != v for k, v in row.items() if k != 'case'):
             raise ValueError('Saved numerical summary differs from replay')
 
-    try:
-        reg.batch_results(folder, requests, replay, workers=min(workers, len(requests)))
-    finally:
-        rows = [json.loads(line) for line in (folder / 'results.jsonl').read_bytes().splitlines()]
-        if not core.case_coverage((key for key, _ in requests), (row['case'] for row in rows))['complete']:
-            raise ValueError('Missing coverage replays')
-        write_units(folder, source, static, rows, lambda row: folder / row['case'] / 'counts', 'units',
-                    workers=workers)
+    replay_batch(folder, folder, source, static, requests, replay, 'units', workers=workers)

@@ -10,6 +10,8 @@ A batch now runs the original and the Rust program of each case at the same time
 
 With `--ranks`, the [batch comparison](skills/openmx-rs-verify/SKILL.md#run-and-inspect-a-pair) starts both programs with several MPI processes. Each rank writes its own streams. The comparison pairs the streams of the same rank and checks that the ranks together own every atom once at each MD step. The coverage measurement replays such a batch with the same number of ranks.
 
+The new [function-level comparison](skills/openmx-rs-verify/SKILL.md#compare-function-level-cases) runs the one-process cases of `tests/Port_unit_harness.c` against the original objects and against the Rust library. It compares the exit status, both streams and every written file of each case and can measure the original lines that the matched cases reach.
+
 The inventory now records `work/MX_TRAP.sh`, `work/MX_TRAP2.sh` and their copies under `work/work4.0` as checked against OpenMX. The [build notes](BUILD.md#boltztrap-converters) describe the 22 compared cases and the traced command rows.
 
 ## 2026-12-30

@@ -139,6 +139,38 @@ cases. Both invalid inputs must produce the original diagnostic and exit
 status. The common driver includes singular arithmetic diagnostics, tests
 the defined array interface of `FermiFunc` and uses a one-rank BLACS grid.
 
+## Compare function-level cases
+
+`unit-cases` runs the cases of `tests/Port_unit_harness.c` with one
+process each. The header of that driver lists what each case observes: functions
+that the compared inputs do not execute, exits on invalid arguments, and
+the order of allocations and releases in the preparation of the cluster
+solver. Use the same CPU build settings as for a paired build.
+
+```sh
+python3 -IB tools/regression.py unit-cases "$OUTPUT_PARENT/cases" \
+  --cc="$CC" --fc="$FC" --libs="$LIB" --workers "$N" --coverage
+```
+
+The command builds the original program once and links the driver against
+its objects, without the main function. `Set_Initial_DM.c`, which the
+makefile target leaves out, is compiled with the same command.
+`Gauss_Legendre.c` is compiled through
+`tests/Port_unit_harness_Gauss_Legendre1.c`, which adds an entry to its
+private function. The same driver object is linked against the Rust
+library with the feature `port-test-probes`. Both links wrap the same calls.
+Each case runs in a directory of its own. A case passes if the original
+ends with exit status 0 and the end record of that case, and if the exit
+status, both output streams and every written file are equal byte for byte.
+
+Check `summary.json`, then each case in `results.jsonl`. The streams are in
+`CASE/upstream` and `CASE/rust`. With `--coverage` the command builds the
+original again as [described below](#measure-the-original-lines-reached-by-a-batch)
+and replays the matched cases. A replay counts only if its observation
+equals that of the compared original. `coverage.json` then lists the items
+of each unit that these cases reached. Runs with several ranks are
+outside this command.
+
 ## Check the shared input reader
 
 With the same upstream root and output parent, use

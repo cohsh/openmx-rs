@@ -289,12 +289,8 @@ def measure(folder, inputs, data, workers):
         if any(compared.get(key) != value for key, value in json.loads(json.dumps(observed)).items()):
             raise ValueError('Instrumented observations differ from the compared run')
 
-    try:
-        regression.batch_results(work, enumerate(inputs, 1), replay, workers=min(workers, len(inputs)))
-    finally:
-        rows = [json.loads(line) for line in (work / 'results.jsonl').read_bytes().splitlines()]
-        gcov_report.write_units(folder, source, static, rows, lambda row: work / str(row['case']) / 'counts',
-                                'variants', objects=work)
+    gcov_report.replay_batch(work, folder, source, static, enumerate(inputs, 1), replay, 'variants', objects=work,
+                             workers=workers)
 
 
 def variants(output, cc, fc, libs, atol, rtol, workers=1, target_dir=None, names=None, coverage=False):

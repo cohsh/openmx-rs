@@ -957,6 +957,13 @@ def main(argv=None):
     variants.add_argument('--coverage', action='store_true',
                           help='also replay the cases with the variants compiled for gcov and without OpenMP')
     tolerance_options(variants)
+    import unit_cases
+    functions = commands.add_parser('unit-cases', help='compare the function-level cases of the unit driver')
+    functions.set_defaults(action=unit_cases.unit_cases)
+    functions.add_argument('output', type=Path)
+    functions.add_argument('--workers', type=int, default=1)
+    functions.add_argument('--coverage', action='store_true',
+                           help='also replay the cases with the original compiled for gcov and without OpenMP')
     compile_pair = commands.add_parser('build', help='build an observed pair outside the source trees')
     compile_pair.set_defaults(action=build)
     batch = commands.add_parser('run', help='compare a batch of single-rank, single-thread cases')
@@ -967,12 +974,12 @@ def main(argv=None):
         command.add_argument('output', type=Path)
         command.add_argument('--reuse-upstream', type=Path,
                              help='reuse checked OpenMX artifacts from an earlier output of this command')
-    for command in (compile_pair, combined, local, units, team, variants):
+    for command in (compile_pair, combined, local, units, team, variants, functions):
         command.add_argument('--target-dir', type=Path, help='existing private Cargo target for development builds')
         command.add_argument('--cc', required=True)
-    for command in (compile_pair, combined, local, team, variants):
+    for command in (compile_pair, combined, local, team, variants, functions):
         command.add_argument('--fc', required=True)
-    for command in (compile_pair, combined, units, team, variants):
+    for command in (compile_pair, combined, units, team, variants, functions):
         command.add_argument('--libs', required=True)
     for command in (compile_pair, combined):
         command.add_argument('--parallel', action='store_true', help='build OpenMX and Rust concurrently in an allocation')
