@@ -1313,6 +1313,7 @@ static void Port_case_worlds_invalid(int Port_version)
 {
   int myworld1;
   MPI_Comm MPI_New_Comm_WD;
+  Port_ends = 1;
   Port_record_start();
   if (Port_version==2)
     Make_Comm_Worlds2(MPI_COMM_WORLD, Port_rank, Port_nproc, Port_nproc+1, &myworld1, NULL, NULL, NULL);

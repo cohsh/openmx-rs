@@ -81,7 +81,8 @@ def compile_drivers(names, compiler, source, folder, env):
     drivers = {}
     for entry in dict.fromkeys(PROGRAMS[name].entry for name in names if PROGRAMS[name].entry):
         drivers[entry] = folder / f'{entry}.o'
-        regression.execute([*compiler, f'-I{source}', f'-I{source}/elpa-2018.05.001', '-c',
+        # Cargo links position-independent executables.
+        regression.execute([*compiler, '-fPIC', f'-I{source}', f'-I{source}/elpa-2018.05.001', '-c',
                             regression.PACKAGE / f'tests/{entry}.c', '-o', drivers[entry]], cwd=folder, env=env)
     return drivers
 

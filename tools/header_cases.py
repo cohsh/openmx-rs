@@ -14,7 +14,7 @@ import shlex
 import subprocess
 from typing import NamedTuple
 
-from identifier_audit import bracket_pairs, rust_tokens, strip_c
+from identifier_audit import C_LEXICAL, bracket_pairs, rust_tokens
 
 BASE_TYPES = dict(
     c_void='void', c_char='char', c_schar='signed char', c_uchar='unsigned char', c_short='short', c_int='int',
@@ -23,6 +23,8 @@ BASE_TYPES = dict(
     i16='short', u16='unsigned short', i32='int', u32='unsigned int', i64='long', u64='unsigned long', isize='long',
     usize='unsigned long', f32='float', f64='double', bool='_Bool')
 KINDS = ('function', 'variable', 'type', 'record', 'macro')
+# Macros that select the branch of the original which the Rust unit translates.
+SWITCHES = {'source/Krylov.c': ('-Dnosse',)}
 # The lines that select and define what a unit sees. Statements and OpenMP pragmas are left out.
 KEPT = re.compile(r'^[ \t]*#[ \t]*(?:include|define|undef|if|ifdef|ifndef|elif|else|endif)\b(?:[^\n]*\\\n)*[^\n]*',
                   re.M)
@@ -144,6 +146,9 @@ def rust_items(text):
         try:
             shared = foreign or any(a in ('#[no_mangle]', '#[unsafe ( no_mangle )]') for a in attributes)
             item = rust_item(tokens, i, end, shared)
+            if item and item.kind == 'function' and '#[unsafe ( naked )]' in attributes:
+                # Stable Rust defines no variadic function. A naked entry reads the further arguments.
+                item = item._replace(parts=((*item.parts[0], ('name', '...')), item.parts[1]))
         except (Unrendered, ValueError, IndexError) as error:
             item = Item('unrendered', plain(tokens[i + 1]), (str(error),))
         if item:
@@ -222,16 +227,23 @@ def c_value(tokens):
 
 
 def checks(item, spelled, names):
-    """Return the C lines that compare this item, or nothing when the C side has no such name."""
+    """Return the C lines that compare this item, or nothing when the original declares no such name."""
     known = partial(spelling, spelled)
-    if item.kind == 'function' and item.name in names['function']:
+    # A typedef and a structure tag can stand for each other.
+    if item.name not in (names['type'] | names['record'] if item.kind in ('type', 'record') else names[item.kind]):
+        return []
+    if item.kind == 'function':
         return [declare(('function', *item.parts), item.name, known) + ';']
-    if item.kind == 'variable' and item.name in names['variable']:
-        return ['extern ' + declare(item.parts[0], item.name, known) + ';']
-    if item.kind == 'type' and item.name in spelled:
+    if item.kind == 'variable':
+        line = 'extern ' + declare(item.parts[0], item.name, known) + ';'
+        if item.name not in names['macro']:
+            return [line]
+        # The unit defines a macro with the name of a variable of a header.
+        return [f'#pragma push_macro("{item.name}")', f'#undef {item.name}', line, f'#pragma pop_macro("{item.name}")']
+    if item.kind == 'type':
         return [f'_Static_assert(__builtin_types_compatible_p({known(item.name)}, {declare(item.parts[0], "", known)}),'
                 f' "{item.name}");']
-    if item.kind == 'record' and item.name in spelled:
+    if item.kind == 'record':
         word, fields = item.parts
         original, copy = known(item.name), f'{word} Port_{item.name}'
         members = ' '.join(declare(kind, name, known) + ';' for name, kind in fields)
@@ -243,11 +255,9 @@ def checks(item, spelled, names):
             lines.append(f'_Static_assert({place} == {copied} && __builtin_types_compatible_p(__typeof__({here}),'
                          f' __typeof__({there})), "{item.name}.{name}");')
         return lines
-    if item.kind == 'macro' and item.name in names['macro']:
-        kind, value = item.parts
-        return [f'_Static_assert(({item.name}) == ({c_value(value)}) && __builtin_types_compatible_p('
-                f'__typeof__({item.name}), {declare(kind, "", known)}), "{item.name}");']
-    return []
+    kind, value = item.parts
+    return [f'_Static_assert(({item.name}) == ({c_value(value)}) && __builtin_types_compatible_p('
+            f'__typeof__({item.name}), {declare(kind, "", known)}), "{item.name}");']
 
 
 def spelling(spelled, name):
@@ -361,9 +371,9 @@ def inventory(lines):
 
 def unit_context(path):
     """Keep the preprocessor lines of an original unit. A second unit that it includes stays out."""
-    text = path.read_text(encoding='latin-1')
-    kept = [strip_c(line) if 'include' not in line else line for line in KEPT.findall(text)]
-    return '\n'.join(line for line in kept if not re.search(r'include\s*"[^"]*\.c"', line)) + '\n'
+    # A comment can hold directives, and an included name is a string that must stay.
+    text = C_LEXICAL.sub(lambda m: ' ' if m[0].startswith('/') else m[0], path.read_text(encoding='latin-1'))
+    return '\n'.join(line for line in KEPT.findall(text) if not re.search(r'include\s*"[^"]*\.c"', line)) + '\n'
 
 
 def compare_unit(folder, source, compiler, task):
@@ -372,15 +382,21 @@ def compare_unit(folder, source, compiler, task):
     work = folder / str(number)
     work.mkdir(mode=0o700)
     context = unit_context(source.parent / name)
-    include = [f'-I{(source.parent / name).parent}', f'-I{source}', f'-I{source}/elpa-2018.05.001']
+    include = [f'-I{(source.parent / name).parent}', f'-I{source}', f'-I{source}/elpa-2018.05.001',
+               *SWITCHES.get(name, ())]
     probe = work / 'context.c'
     probe.write_text(context, encoding='latin-1')
     text = subprocess.check_output([*compiler, *include, '-E', '-dD', probe], cwd=work, encoding='latin-1',
                                    stderr=subprocess.DEVNULL)
     headers = {path: inventory(lines) for path, lines in preprocessed(text).items()}
-    names = {kind: set().union(*(header.names[kind] for header in headers.values())) for kind in KINDS}
+    own = {path: header for path, header in headers.items()
+           if path and Path(path).is_file() and Path(path).resolve().is_relative_to(source)}
+    # The unit itself and its own headers. The declarations of the system are those of its libraries.
+    names = {kind: set().union(*(header.names[kind] for path, header in headers.items()
+                                 if path in own or path == str(probe))) for kind in KINDS}
     # A typedef name takes the place of an equal tag.
-    spelled = {**{name: f'struct {name}' for name in names['record']}, **{name: name for name in names['type']}}
+    spelled = {name: f'struct {name}' for header in headers.values() for name in header.names['record']}
+    spelled.update((name, name) for header in headers.values() for name in header.names['type'])
     lines, origin, compared, unrendered, private = [], [], defaultdict(set), [], []
     for path in files:
         for item in rust_items(path.read_text(encoding='utf-8')):
@@ -405,10 +421,9 @@ def compare_unit(folder, source, compiler, task):
     failed = sorted({origin[int(line) - 1] for line in errors})
     if result.returncode and not failed:
         failed = [('compiler', result.stdout[:200])]
-    own = {Path(path).name: header for path, header in headers.items()
-           if path and Path(path).is_file() and Path(path).resolve().is_relative_to(source)}
     return dict(unit=name, compared={kind: sorted(compared[kind]) for kind in KINDS}, failed=failed,
-                unrendered=sorted(set(unrendered)), private=sorted(set(private))), own
+                unrendered=sorted(set(unrendered)), private=sorted(set(private))), {
+                    Path(path).name: header for path, header in own.items()}
 
 
 def headers(output, cc, workers=1):
