@@ -587,11 +587,11 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
             check_control(probe, source, copy, env)
 
     def compile_instrumented():
-        from gcov_report import INSTRUMENTED
+        from gcov_report import instrumented_compilers
 
         (folder / 'coverage').mkdir(mode=0o700)
         copy = shutil.copytree(original / 'source', folder / 'coverage/source')
-        make_upstream(copy, folder / 'instrumented', ' '.join((cc, *INSTRUMENTED)), fc, libs, link, env)
+        make_upstream(copy, folder / 'instrumented', *instrumented_compilers(cc, fc), libs, link, env)
 
     rust_env = program_environment(env)
 

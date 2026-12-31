@@ -25,6 +25,28 @@ branch  1 taken 0
 """
 
 
+# Two units include one template. The end of its file is a function of its own.
+TEMPLATE = """        3:    1:subroutine copy_&
+        3:    2:    b = a
+        -:    3:end subroutine
+------------------
+__single_MOD_copy_single:
+function __single_MOD_copy_single called 0 returned 0% blocks executed 0%
+    #####:    1:subroutine copy_&
+    #####:    2:    b = a
+branch  0 never executed
+------------------
+__double_MOD_copy_double:
+function __double_MOD_copy_double called 3 returned 100% blocks executed 100%
+        3:    1:subroutine copy_&
+        3:    2:    b = a
+branch  0 taken 3
+------------------
+function __double_MOD_last called 3 returned 100% blocks executed 100%
+        3:    4:subroutine last
+"""
+
+
 class Coverage(unittest.TestCase):
     def test_line_counts_do_not_imply_all_branch_outcomes(self):
         required, reached = parse(StringIO(TRACE))
@@ -33,6 +55,14 @@ class Coverage(unittest.TestCase):
         for bad in ('', TRACE + TRACE, TRACE.replace('taken 2', 'taken 100%'), 'branch 1 never executed\n'):
             with self.assertRaises(ValueError):
                 parse(StringIO(bad))
+
+    def test_every_function_that_includes_a_template_counts(self):
+        required, reached = parse(StringIO(TEMPLATE))
+        single, double = '__single_MOD_copy_single', '__double_MOD_copy_double'
+        self.assertEqual(required - reached, {
+            ('function', single), ('line', 1, single), ('line', 2, single), ('branch', 2, 0, single)})
+        self.assertEqual(reached, {('function', double), ('line', 1, double), ('line', 2, double), ('branch', 2, 0, double),
+                                   ('function', '__double_MOD_last'), ('line', 4)})
 
     def test_failed_runs_cannot_complete_the_static_inventory(self):
         required, hits = parse(StringIO(TRACE))
@@ -100,7 +130,7 @@ class Coverage(unittest.TestCase):
 
     def test_units_are_ranked_by_the_lines_that_no_record_reached(self):
         root = workspace(self)
-        lines = {('line', n) for n in range(1, 8)}
+        lines = {('line', n) for n in range(1, 8)} | {('line', 7, 'copy')}
         reached = dict(first={'a.c': {('line', 1)}, 'b.c': lines, 'c.c': set(), 'd.c': set()},
                        second={'a.c': {('line', 2), ('line', 6)}, 'b.c': set(), 'c.c': lines - {('line', 3)}})
         paths = []

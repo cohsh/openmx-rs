@@ -15,10 +15,20 @@ INSTRUMENTED = ('--coverage', '-fprofile-abs-path')
 
 
 def parse(stream):
-    """Read gcov -b -c. Each branch number identifies one outgoing edge at a source line."""
+    """Read gcov -b -c. Each branch number identifies one outgoing edge at a source line.
+
+    For the functions that several units include from one Fortran template, gcov prints the sum of their lines and then,
+    between lines of hyphens, every function with its name. The items of these functions replace those of the sum.
+    """
     required, hits = set(), set()
-    line = None
+    line, function = None, ()
     for raw in stream:
+        if raw.rstrip() == '------------------':
+            raw = next(stream, '')
+            name = re.fullmatch(r'(\S+):\n', raw)
+            function = name.groups() if name else ()
+            if name:
+                continue
         item = None
         fields = raw.split(':', 2)
         if len(fields) == 3 and fields[1].strip().isdecimal():
@@ -28,12 +38,15 @@ def parse(stream):
                 continue
             if count not in ('#####', '=====') and not count.isdecimal():
                 raise ValueError(f'Invalid coverage count at line {line}')
-            item, hit = ('line', line), count.isdecimal() and int(count) > 0
+            item, hit = ('line', line, *function), count.isdecimal() and int(count) > 0
+            if function:
+                required.discard(('line', line))
+                hits.discard(('line', line))
         elif raw.startswith('branch '):
             match = re.fullmatch(r'branch\s+(\d+)\s+(?:never executed|taken\s+(\d+))(?:\s+\([^)]+\))?', raw.strip())
             if not match or not line:
                 raise ValueError('Expected a branch count and source location')
-            item, hit = ('branch', line, int(match[1])), int(match[2] or 0) > 0
+            item, hit = ('branch', line, int(match[1]), *function), int(match[2] or 0) > 0
         elif raw.startswith('function '):
             match = re.match(r'function (\S+) called (\d+)\b', raw)
             if not match:
@@ -62,6 +75,11 @@ def show_regions(note):
         raise ValueError(f'Unexpected record of an OpenMP region in {note.name}')
     if shown != data:
         note.write_bytes(shown)
+
+
+def instrumented_compilers(*compilers):
+    """Commands that also write the notes and the counters for gcov."""
+    return [' '.join((compiler, *INSTRUMENTED)) for compiler in compilers]
 
 
 def reports(source, folder, counters=None, objects=None):
@@ -93,7 +111,7 @@ def reports(source, folder, counters=None, objects=None):
                     env=reg.single_worker_environment(folder), stdout=log, stderr=subprocess.STDOUT)
     result = {}
     pins, _ = reg.input_index()
-    for report in sorted(folder.glob('*.c.gcov')):
+    for report in sorted(folder.glob('*.gcov')):
         with report.open(encoding='utf-8', errors='replace') as stream:
             prefix, sep, path = next(stream, '').strip().partition('Source:')
             if not sep or prefix.strip().replace(' ', '') != '-:0:':
@@ -106,7 +124,7 @@ def reports(source, folder, counters=None, objects=None):
                 raise ValueError(f'Unexpected coverage origin for {name}')
             result[name] = parse(stream)
     if not result:
-        raise ValueError('No C units in the coverage report')
+        raise ValueError('No upstream units in the coverage report')
     return result
 
 
@@ -236,7 +254,8 @@ def remaining(records, units=()):
     """
     from update_progress import read_inventory
 
-    left = {name: sorted(item[1] for item in items if item[0] == 'line') for name, items in unreached(records).items()}
+    # A line of a template counts while one of the functions that include it has not reached it.
+    left = {name: sorted({item[1] for item in items if item[0] == 'line'}) for name, items in unreached(records).items()}
     if units:
         for name in units:
             text = reg.upstream_bytes(reg.reference(), name).decode('latin-1').splitlines()

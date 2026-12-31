@@ -188,7 +188,7 @@ def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False)
             (folder / 'coverage').mkdir(mode=0o700)
             counted = shutil.copytree(original / 'source', folder / 'coverage' / 'source')
             builds.append(pool.submit(build_original, counted, folder / 'coverage' / 'program',
-                                      ' '.join((cc, *gcov_report.INSTRUMENTED)), fc, libs, env))
+                                      *gcov_report.instrumented_compilers(cc, fc), libs, env))
         # The library stays in the Cargo target. Link while this build still holds the target.
         with regression.source_library(folder, target_dir, env, 'port-test-probes,source-variants',
                                        regression.ALL_FUNCTIONS) as library:

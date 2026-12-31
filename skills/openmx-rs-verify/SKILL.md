@@ -474,11 +474,14 @@ of every step that OpenMX completes, and the row records their number.
 
 ## Measure the original lines reached by a batch
 
-`build --coverage` adds a third program to a pair: OpenMX from the same sources, whose
-C units are compiled with the flags of the pair and GCC's `--coverage` option. The Fortran
-units keep their flags. GCC marks the functions that it outlines for OpenMP regions as
-artificial, and gcov leaves such functions out of its report. The tools clear this mark in
-the notes of each object, so the lines of a region are counted like all others.
+`build --coverage` adds a third program to a pair: OpenMX from the same sources, compiled
+with the flags of the pair and GCC's `--coverage` option. GCC marks the functions that it
+outlines for OpenMP regions as artificial, and gcov leaves such functions out of its report.
+The tools clear this mark in the notes of each object, so the lines of a region are counted
+like all others. Several units of ELPA include one Fortran template. Each function made from
+it has its own lines in the count, and a template is `complete` only if every one of these
+functions reached them. If two of them start at different lines of the template, gcov gives
+only their sum.
 
 The counters of all matched runs are added with `gcov-tool merge`, and `gcov` reads the
 sum once. Both tools must belong to the compiler that built the pair.
