@@ -86,6 +86,20 @@ class FileCases(unittest.TestCase):
             self.compare('stopped', [a])
         self.assertIn('Incomplete original run with exit status 0', self.rows('stopped')[0]['error'])
 
+    def test_an_early_end_of_the_original_is_compared_on_request(self):
+        a, = self.inputs(a='System.Name a\n')
+        for status in (0, 10):
+            self.programs(upstream=f'echo refused; exit {status}', rust=f'echo refused; exit {status} # rust')
+            row, = self.compare(f'status{status}', [a], stops=True)
+            self.assertEqual((row['stopped'], row['observation']['status']), (True, status))
+        self.programs()
+        self.assertNotIn('stopped', self.compare('complete', [a], stops=True)[0])
+        for label, body in (('killed', 'kill -9 $$'), ('launched', 'exit 137')):
+            self.programs(upstream=body, rust=body + ' # rust')
+            with self.assertRaisesRegex(ValueError, 'Failed cases'):
+                self.compare(label, [a], stops=True)
+            self.assertIn('Incomplete original run', self.rows(label)[0]['error'])
+
     def test_an_input_continues_from_the_files_that_it_names(self):
         a, lead = self.inputs(a='System.Name a\n', lead='System.Name lead\n')
         self.compare('first', [a, lead])

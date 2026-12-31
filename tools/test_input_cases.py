@@ -47,6 +47,34 @@ class InputCases(unittest.TestCase):
         found = {stage: sorted(path.name for path in (self.output / stage).iterdir()) for stage in ('first', 'second')}
         self.assertEqual(found, dict(first=['A.dat', 'x_example-B.dat'], second=['negf_example-D.dat', 'x_example-C.dat']))
 
+    def test_the_choices_of_a_keyword_are_the_names_before_its_call(self):
+        text = """
+          i=0; s_vec[i]="NOMD"; i_vec[i]=0; i++;   /* s_vec[i]="old"; i++; */
+          s_vec[ i]="Opt" ;     i_vec[i]=3; i++;
+          j = input_string2int("MD.Type", &MD_switch, i, s_vec,i_vec);
+          s_vec[0]="Off"; s_vec[1]="On"; s_vec[2]="NC"; i_vec[0]=0;
+          input_string2int("scf.Spin",&SpinP_switch, 2, s_vec,i_vec);
+          input_string2int("scf.Again",&k,3,s_vec, i_vec);
+          input_logical("Dos.fileout",&Dos_fileout,0); // input_int("scf.old",&k,1);
+          input_int("scf.maxIter",&DFTSCF_loop,40); input_double("scf.criterion",&c,(double)1.0e-6);
+          input_string("System.Name",filename,"default"); input_int("SCF.maxIter",&k,1);
+        """
+        self.assertEqual(cases.choices(text), {
+            'MD.Type': ('NOMD', 'Opt'), 'scf.Spin': ('Off', 'On'), 'scf.Again': ('Off', 'On', 'NC'),
+            'Dos.fileout': ('on', 'off'), 'scf.maxIter': ('-1', '0', '1', '2', '3'), 'scf.criterion': ('-1.0', '0.0'),
+            'SCF.maxIter': ('-1', '0', '1', '2', '3')})
+
+    def test_each_changed_input_starts_with_one_new_value(self):
+        base = self.root / 'Base.dat'
+        base.write_bytes(b'SCF.Spin on\nscf.other 1\n')
+        texts = {'source/Input_std.c': b's_vec[0]="Off"; s_vec[1]="On"; input_string2int("scf.Spin",&k,2,s_vec,i_vec);',
+                 'source/neb.c': b'input_logical("SCF.spin",&k,0); input_logical("scf.new",&k,0);'}
+        with patch.object(cases.regression, 'upstream_bytes', side_effect=lambda root, name: texts.get(name, b'')):
+            cases.settings(self.output, [base])
+        self.assertEqual({path.name: path.read_bytes() for path in self.output.iterdir()}, {
+            f'Base-{name}-{value}.dat': f'{name} {value}\n'.encode() + base.read_bytes()
+            for name, value in (('scf.Spin', 'Off'), ('scf.new', 'on'), ('scf.new', 'off'))})
+
     def test_every_continued_input_names_the_files_of_one_first_input(self):
         rows = ''.join(f'{i} {name} 0.0 0.1 0.2 1.0 1.0\n' for i, name in enumerate('CHHHH', 1))
         methane = f'System.Name met\nC C5.0-s1p1 C_PBE19\n{rows}scf.SpinPolarization off\nscf.criterion 1.0e-10\n'

@@ -932,6 +932,10 @@ def main(argv=None):
     shortened.add_argument('output', type=Path)
     shortened.add_argument('--atoms', type=int, required=True, help='largest number of atoms')
     shortened.set_defaults(action=input_cases.examples)
+    changed = commands.add_parser('settings', help='prepare copies of inputs that each change one keyword')
+    changed.add_argument('output', type=Path)
+    changed.add_argument('inputs', nargs='+', type=Path)
+    changed.set_defaults(action=input_cases.settings)
     from trap_probes import trap_probes
     trap = commands.add_parser('trap-probes', help='compare the two transport converters with the CPU scripts')
     trap.add_argument('output', type=Path)
@@ -996,6 +1000,7 @@ def main(argv=None):
     whole.add_argument('inputs', nargs='+', type=Path)
     whole.add_argument('--after', nargs='+', type=Path, default=(), metavar='BATCH',
                        help='earlier outputs of this command with the restart or lead files that every input reads')
+    whole.add_argument('--stops', action='store_true', help='also compare inputs that OpenMX itself refuses or stops at')
     for command in (functions, programs, whole):
         command.add_argument('--coverage', action='store_true',
                              help='also run the original compiled for gcov and count the lines of each case')

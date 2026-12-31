@@ -49,6 +49,11 @@ def strip_c(text):
     return C_LEXICAL.sub(lambda m: '\n' * m[0].count('\n') if m[0][0] == '/' else ' ', text)
 
 
+def without_comments(text):
+    """C text with its literals. A comment is one space, as for the preprocessor."""
+    return C_LEXICAL.sub(lambda m: ' ' if m[0][0] == '/' else m[0], text)
+
+
 def strip_fortran(text):
     return re.sub(r"!.*|'(?:''|[^'])*'|\"(?:\"\"|[^\"])*\"", ' ', text)
 

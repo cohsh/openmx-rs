@@ -1,6 +1,7 @@
 """Prepare inputs for full calculations from the examples of the CPU release."""
 import re
 
+from identifier_audit import without_comments
 import regression
 from source_text import substituted
 
@@ -18,6 +19,12 @@ LIMITS = {
     'negf.dos.kgrid': 2, 'negf.dos.energy.div': 4}
 # The number of points on each line of a band path.
 PATH_POINTS = 4
+# The original files that read the keywords of openmx, and their calls with the names that a choice lists before its call.
+READERS = ('Input_std.c', 'TRAN_Input_std.c', 'neb_check.c', 'neb.c')
+READ = re.compile(r's_vec\s*\[\s*(\w+)\s*\]\s*=\s*"([^"]*)"|'
+                  r'\binput_(string2int|logical|int|double)\s*\(\s*"([^"]+)"([^;]*);')
+# The values to try for a keyword of each other kind: both states, a selection by number, and the limits of a quantity.
+TRIED = dict(logical=('on', 'off'), int=('-1', '0', '1', '2', '3'), double=('-1.0', '0.0'))
 
 
 def keywords(content):
@@ -182,6 +189,45 @@ def restart_inputs():
                                    'scf.coulomb.cutoff on'),
             'Orbit.dat': case(far(spinor), 'orbit', orbit, 'scf.restart on'),
             'Hubbard.dat': case(spinor, 'hubbard', hubbard, 'scf.restart on')})
+
+
+def choices(text):
+    """The keywords that an original source reads, each with all of its names or with some values of its kind."""
+    found, names, position, size = {}, {}, 0, 0
+    for place, name, kind, keyword, arguments in READ.findall(without_comments(text)):
+        if place:
+            position = int(place) if place.isdigit() else position
+            names[position] = name
+            position = size = position + 1
+        elif kind == 'string2int':
+            # The names of the next choice start again at the first place.
+            count = arguments.split(',')[-3].strip()
+            found.setdefault(keyword, tuple(names[k] for k in range(int(count) if count.isdigit() else size)))
+            position = 0
+        else:
+            found.setdefault(keyword, TRIED[kind])
+    return found
+
+
+def settings(output, inputs):
+    """Write copies of inputs that each change one keyword, for every keyword of the original program.
+
+    OpenMX uses the first line of a keyword, so the new one goes to the top.
+    """
+    keys = {}
+    for name in READERS:
+        text = regression.upstream_bytes(regression.reference(), f'source/{name}').decode('latin-1')
+        for keyword, values in choices(text).items():
+            keys.setdefault(keyword.lower(), (keyword, values))
+    cases = {}
+    for path in inputs:
+        content = path.read_bytes()
+        present = keywords(content)
+        for key, (keyword, values) in keys.items():
+            for value in values:
+                if value.lower() != present.get(key, '').lower():
+                    cases[f'{path.stem}-{keyword}-{value}.dat'] = f'{keyword} {value}\n'.encode() + content
+    write_inputs(output, cases)
 
 
 def write_stages(output, stages):

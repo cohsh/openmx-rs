@@ -16,7 +16,8 @@ import subprocess
 import sysconfig
 from typing import NamedTuple
 
-from identifier_audit import C_LEXICAL, bracket_pairs, c_parse, check_c_entries, cpp_active, rust_tokens, strip_c
+from identifier_audit import (bracket_pairs, c_parse, check_c_entries, cpp_active, rust_tokens, strip_c,
+                              without_comments)
 
 BASE_TYPES = dict(
     c_void='void', c_char='char', c_schar='signed char', c_uchar='unsigned char', c_short='short', c_int='int',
@@ -384,7 +385,7 @@ def inventory(lines):
 def unit_context(path):
     """Keep the preprocessor lines of an original unit."""
     # A comment can hold directives, and an included name is a string that must stay.
-    text = C_LEXICAL.sub(lambda m: ' ' if m[0].startswith('/') else m[0], path.read_text(encoding='latin-1'))
+    text = without_comments(path.read_text(encoding='latin-1'))
     return '\n'.join(line for line in KEPT.findall(text) if not OMITTED.search(line)) + '\n'
 
 

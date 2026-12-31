@@ -403,6 +403,20 @@ atoms in the same two stages. `LIMITS` in `tools/input_cases.py` cuts their numb
 steps, cutoff energies, grids and k-points and lets the mixing schemes and optimizers start
 earlier. The atoms, the basis and all options stay as they are.
 
+`settings OUTPUT INPUT ...` copies each input once for every value of every keyword and puts
+the new line at the top, where OpenMX finds it first. The keywords and the names of their
+choices come from the calls in the original `Input_std.c`, `TRAN_Input_std.c`, `neb.c` and
+`neb_check.c`. A logical keyword gets both values, an integer `-1` to `3` and a real number
+`-1.0` and `0.0`. OpenMX refuses some of these inputs. With `--stops`, `files` also compares
+an input at which OpenMX ends itself with a status below 128 and without its message of a
+normal end. Such a case has the entry `stopped` in `results.jsonl`. A signal still fails it.
+
+```sh
+python3 -IB tools/regression.py settings "$OUTPUT_PARENT/settings" Methane.dat Cdia.dat
+python3 -IB tools/regression.py files "$OUTPUT_PARENT/changed" "$OUTPUT_PARENT/pair" \
+  "$OUTPUT_PARENT"/settings/*.dat --stops --workers "$N"
+```
+
 ## Compare stress and geometry optimization
 
 `mechanics` writes five inputs derived from the two CPU examples into a new

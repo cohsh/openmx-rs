@@ -40,8 +40,11 @@ def earlier_files(runs, content):
     return found
 
 
-def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), coverage=False):
-    """Run both programs of a pair on every input. Trusted inputs use ../DFT_DATA19 and write below their directory."""
+def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), coverage=False, stops=False):
+    """Run both programs of a pair on every input. Trusted inputs use ../DFT_DATA19 and write below their directory.
+
+    With `stops`, OpenMX may also end a calculation early itself, for example because it refuses the input.
+    """
     from port2rust_pin import PIN
 
     if not inputs or workers < 1 or ranks < 1:
@@ -62,7 +65,7 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
     env = regression.single_worker_environment(folder) | SETTINGS
     (folder / 'configuration.json').write_text(json.dumps(dict(
         sources=build['sources'], port2rust_sha256=PIN, upstream=digests[0], rust=digests[1], ranks=ranks, threads=1,
-        launcher=launcher, data=regression.data_digests(data), settings=SETTINGS,
+        launcher=launcher, data=regression.data_digests(data), settings=SETTINGS, stops=stops,
         runner=regression.file_sha(regression.TOOLS / 'file_cases.py'),
         after=[regression.file_sha(batch / 'results.jsonl') for batch in after]), indent=2) + '\n')
 
@@ -75,11 +78,16 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
             del result['files']['stdout.txt'], result['files']['stderr.txt']
         return result
 
-    def ended(run, observation):
-        if observation['status'] != 0 or regression.NORMAL_END not in (run / 'stdout.txt').read_bytes():
-            raise ValueError(f'Incomplete original run with exit status {observation["status"]}')
-
     def check(row, content):
+        def ended(run, observation):
+            status = observation['status']
+            if status == 0 and regression.NORMAL_END in (run / 'stdout.txt').read_bytes():
+                return
+            # A signal gives a negative status, or one of at least 128 through a launcher.
+            if not stops or not 0 <= status < 128:
+                raise ValueError(f'Incomplete original run with exit status {status}')
+            row['stopped'] = True
+
         row.update(input=inputs[row['case'] - 1].name, input_sha256=regression.sha(content))
         start = perf_counter()
         unit_cases.compare_case(row, folder, lambda side, run, env: observe(programs[side], row, run, env), ended, env,
