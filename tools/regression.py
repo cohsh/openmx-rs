@@ -26,7 +26,8 @@ from site_environment import (PACKAGE, cargo, fresh_directory, input_index, priv
 OBSERVERS = {
     'input': ('methane_input_observer.c', 'readfile'), 'scf': ('methane_scf_observer.c', 'outputfile1'),
     'md': ('Port_md_observer.c', 'MD_pac'),
-    'repeatable': ('Port_repeatable.c', 'malloc', 'realloc', 'omp_get_wtime', 'MPI_Wtime', 'mpi_wtime_', 'time')}
+    'repeatable': ('Port_repeatable.c', 'malloc', 'realloc', 'omp_get_wtime', 'MPI_Wtime', 'mpi_wtime_', 'time',
+                   'fwrite')}
 SNAPSHOTS = ('input', 'scf', 'md')
 NORMAL_END = b'The calculation was normally finished.'
 
