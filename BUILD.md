@@ -107,6 +107,14 @@ Each script ran 11 cases. Three are the band outputs shipped in `work/input_exam
 
 A traced repeat of every original run reproduced the compared run. Together the traces reached all 1,892 command rows of `MX_TRAP.sh` and all 1,506 of `MX_TRAP2.sh`. The inventory counts all 2,862 and 2,344 lines of the scripts. For spin-polarized input `MX_TRAP2.sh` starts an `rm` and a `touch` of the same file in the background. In three compared runs and two traced runs the unchanged script failed for that reason, and the runner repeated it with the `touch` finished first. Other shells, utilities and locales require separate checks.
 
+### Overlap and kinetic-energy matrices
+
+At `31fa722`, two comparisons on 2026-12-31 covered `Set_OLP_Kin.c`. The x86-64 build used GCC and GNU Fortran 8.5.0 with `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0, Open MPI 4.1.8, FFTW 3.3.10 and sequential oneMKL 2024.1. Every run used one MPI process and one thread.
+
+The [routine comparison](skills/openmx-rs-verify/SKILL.md#compare-openmp-routines-with-several-team-sizes) recorded the matrices that the first call of `Set_OLP_Kin` returns for 11 unmodified inputs of the CPU release: `Benzene`, `Cr2`, `Crys-MnO`, `GaAs`, `Glycine`, `Graphite4`, `H2O-EF`, `HMn`, `Methane`, `Mol_MnO` and `Ndia2`. Each of the 96,644 matrix elements has 11 components, namely the overlap and the kinetic energy with their three derivatives and the three angular momentum integrals. All 1,063,084 values matched byte for byte. The seven functions of the unit and their 17 parameters agree in name and order.
+
+An instrumented build of the original repeated ten full calculations whose SCF observations had matched with zero difference, and reproduced them. Together they reached all seven functions, 452 executable lines and 148 branch outcomes that GCC reports. More processes or threads and optimized builds require separate comparisons.
+
 ### Functions and stand-alone programs
 
 At `58b053e`, two comparisons on 2026-12-31 covered 90 source units without a self-consistent calculation. The [function-level cases](skills/openmx-rs-verify/SKILL.md#compare-function-level-cases) called the original objects and the Rust library from one C driver. The [program cases](skills/openmx-rs-verify/SKILL.md#compare-stand-alone-programs) ran whole executables on prepared files. The x86-64 build used GCC and GNU Fortran 11.4.1 with `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0, Open MPI 4.1.8, FFTW 3.3.10 and sequential oneMKL 2023.2 with `MKL_CBWR=COMPATIBLE`. Every case ran as one MPI process with one thread.
