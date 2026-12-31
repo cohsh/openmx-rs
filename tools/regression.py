@@ -1015,6 +1015,11 @@ def main(argv=None):
     whole.add_argument('--stops', action='store_true', help='also compare inputs that OpenMX itself refuses or stops at')
     whole.add_argument('--start-within', type=float, metavar='SECONDS',
                        help='record the inputs whose turn comes later as not started, to end within an allocation')
+    unopened = commands.add_parser('blocked', help='prepare copies of compared inputs that each cannot open one file')
+    unopened.set_defaults(action=file_cases.blocked)
+    unopened.add_argument('output', type=Path)
+    unopened.add_argument('batch', type=Path, help='earlier output of `files` that names the files of each run')
+    unopened.add_argument('--names', nargs='+', default=(), metavar='INPUT', help='only these inputs of the batch')
     for command in (functions, programs, whole):
         command.add_argument('--coverage', action='store_true',
                              help='also run the original compiled for gcov and count the lines of each case')

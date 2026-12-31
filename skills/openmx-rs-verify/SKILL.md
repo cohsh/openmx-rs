@@ -382,6 +382,9 @@ them. `--coverage` needs a pair that was built with the same option. The
 the two programs. The lines of a case count for `coverage.json` only if the case matched and
 the instrumented original left the same files.
 
+A run also finds the files and links in the directory with the name of its input, here
+`INPUTS/NAME` for `INPUTS/NAME.dat`.
+
 Use `--after BATCH` for inputs that continue from the files of earlier runs. The command
 copies the restart directory named by `scf.restart.filename` or `System.Name` and the files
 named by `NEGF.filename.hks.l` and `NEGF.filename.hks.r` from the matched case that wrote
@@ -417,6 +420,17 @@ input that constructs closest Wannier functions. OpenMX refuses some of these in
 python3 -IB tools/regression.py settings "$OUTPUT_PARENT/settings" Methane.dat Cdia.dat
 python3 -IB tools/regression.py files "$OUTPUT_PARENT/changed" "$OUTPUT_PARENT/pair" \
   "$OUTPUT_PARENT"/settings/*.dat --stops --workers "$N"
+```
+
+`blocked OUTPUT BATCH` prepares the messages for files that OpenMX cannot open. For every
+matched case of the batch and every file of its run it writes a copy of the input, and beside
+the copy a link into a missing directory takes the place of that file. The file can then
+neither be read nor written. `--names` limits the inputs.
+
+```sh
+python3 -IB tools/regression.py blocked "$OUTPUT_PARENT/blocked" "$OUTPUT_PARENT/whole" --names Methane.dat
+python3 -IB tools/regression.py files "$OUTPUT_PARENT/unopened" "$OUTPUT_PARENT/pair" \
+  "$OUTPUT_PARENT"/blocked/*.dat --stops --workers "$N"
 ```
 
 `--start-within SECONDS` lets a long batch end before its allocation does. An input whose turn

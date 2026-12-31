@@ -10,8 +10,10 @@ from test_support import counted_runs, joined_counters, reference_tree, workspac
 import file_cases
 import regression
 
-# Write a density, a restart directory and the inputs of the clock and the observers.
+# Write a density, a restart directory and the inputs of the clock and the observers. The messages of the shell name the
+# program, so they are dropped.
 PROGRAM = '''#!/bin/sh
+exec 2>/dev/null
 name=$(sed -n 's/^System.Name *//p' "$1")
 echo "$PORT_REPEATABLE $OPENMX_INPUT_SNAPSHOT $OPENMX_SCF_SNAPSHOT $2 $3" >settings.txt
 ls -d ../DFT_DATA19/VPS >>settings.txt
@@ -125,6 +127,22 @@ class FileCases(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, error):
                 self.compare('third', inputs, after=[self.results / name for name in batches])
             self.assertFalse((self.results / 'third').exists())
+
+    def test_a_blocked_file_can_neither_be_read_nor_written(self):
+        a, = self.inputs(a='System.Name a\n')
+        self.compare('first', [a])
+        folder, batch = self.results / 'inputs', self.results / 'first'
+        with self.assertRaisesRegex(ValueError, 'Name matched inputs'):
+            file_cases.blocked(folder, batch, ['a.dat', 'b.dat'])
+        file_cases.blocked(folder, batch, ['a.dat'])
+        paths = sorted(folder.glob('*.dat'))
+        self.assertEqual([path.stem for path in paths], ['a-a.hks', 'a-a_rst-a.crst', 'a-settings.txt'])
+        written = [set(row['observation']['files']) for row in self.compare('second', paths)]
+        self.assertEqual([names & {'files/a.hks', 'files/a_rst/a.crst'} for names in written],
+                         [{'files/a_rst/a.crst'}, {'files/a.hks'}, {'files/a.hks', 'files/a_rst/a.crst'}])
+        for number, read in ((0, True), (1, False)):
+            row, = self.compare(f'third{number}', [paths[number]], after=[batch])
+            self.assertEqual('files/read.txt' in row['observation']['files'], read)
 
     def test_a_launcher_starts_the_ranks_and_may_mix_their_output(self):
         launcher = self.root / 'launch'

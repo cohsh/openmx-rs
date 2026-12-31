@@ -16,9 +16,10 @@ SETTINGS = dict(PORT_REPEATABLE='1', OPENMX_INPUT_SNAPSHOT='input.snapshot', OPE
 
 
 def compared_runs(batch):
-    """The files of the original in every matched case of an earlier output of this command."""
+    """Every matched case of an earlier output of `files`, with the directory of the files of the original."""
     rows = [json.loads(line) for line in regression.artifact(batch, 'results.jsonl').read_bytes().splitlines()]
-    return [regression.private_directory(batch / str(row['case']) / 'upstream/files') for row in rows if 'error' not in row]
+    return [(row, regression.private_directory(batch / str(row['case']) / 'upstream/files'))
+            for row in rows if 'error' not in row]
 
 
 def earlier_files(runs, content):
@@ -40,11 +41,40 @@ def earlier_files(runs, content):
     return found
 
 
+def beside(path):
+    """The files that an input finds in its directory: those in the directory with the name of the input."""
+    folder = path.with_suffix('')
+    return {found.relative_to(folder).as_posix(): found for found in sorted(folder.rglob('*'))
+            if found.is_symlink() or found.is_file()}
+
+
+def blocked(output, batch, names=()):
+    """Write copies of compared inputs that each cannot open one file of their run, neither to read nor to write it.
+
+    Beside the input, a link into a directory that does not exist takes the place of that file.
+    """
+    batch = regression.private_directory(batch)
+    runs = [(row, run) for row, run in compared_runs(batch) if not names or row['input'] in names]
+    if not runs or not {*names} <= {row['input'] for row, _ in runs}:
+        raise ValueError('Name matched inputs of the batch')
+    folder = regression.fresh_directory(output, batch)
+    for row, run in runs:
+        content = regression.artifact(run, row['input']).read_bytes()
+        for path in map(Path, row['observation']['files']):
+            if path.parts[0] == 'files' and path.name not in (row['input'], *SETTINGS.values()):
+                place = folder / '-'.join((Path(row['input']).stem, *path.parts[1:]))
+                link = place / path.relative_to('files')
+                link.parent.mkdir(mode=0o700, parents=True)
+                link.symlink_to('absent/file')
+                (folder / f'{place.name}.dat').write_bytes(content)
+
+
 def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), coverage=False, stops=False,
           start_within=None):
     """Run both programs of a pair on every input. Trusted inputs use ../DFT_DATA19 and write below their directory.
 
-    With `stops`, OpenMX may also end a calculation early itself, for example because it refuses the input.
+    A run finds the files in the directory with the name of its input. With `stops`, OpenMX may also end a calculation
+    early itself, for example because it refuses the input.
     """
     from port2rust_pin import PIN
 
@@ -58,9 +88,9 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
     if coverage:
         programs['instrumented'], source = gcov_report.instrumented(pair, build)
     after = [regression.private_directory(batch) for batch in after]
-    earlier = [run for batch in after for run in compared_runs(batch)]
+    earlier = [run for batch in after for _, run in compared_runs(batch)]
     contents = [path.read_bytes() for path in inputs]
-    given = [{path.name: content, **(earlier_files(earlier, content) if after else {})}
+    given = [{**(earlier_files(earlier, content) if after else {}), **beside(path), path.name: content}
              for path, content in zip(inputs, contents)]
     folder = regression.fresh_directory(output, pair, *after)
     env = regression.single_worker_environment(folder) | SETTINGS
