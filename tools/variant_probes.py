@@ -6,6 +6,7 @@ are built, but nothing calls them any more.
 from concurrent.futures import ThreadPoolExecutor
 import re
 
+from exx_units import PROGRAM_UNITS as EXCHANGE, STEP_FUNCTIONS
 import input_cases
 import regression
 from source_variants_connect import PROGRAM_UNITS
@@ -38,7 +39,8 @@ def compile_originals(source, compiler, env):
     """Compile the units beside the others of an original tree, under the names that the Rust library exports.
 
     The C compiler takes a copy of those that lack a declaration or a callee in the release. It keeps every line, and
-    its messages and counters name the original.
+    its messages and counters name the original. Two of the units call the exact exchange, which no rule builds either.
+    Its two steps need a library that is not in the release. Nothing calls them, so the linker gives them no address.
     """
     prepared = source / 'Port_prepared'
     prepared.mkdir(mode=0o700)
@@ -54,8 +56,13 @@ def compile_originals(source, compiler, env):
         regression.rename_functions(source, unit, exported(unit), env)
         return str(source / f'{unit}.o')
 
+    def compile_exchange(unit):
+        regression.execute([*compiler, '-c', f'{unit}.c'], cwd=source, env=env)
+        return str(source / f'{unit}.o')
+
     with ThreadPoolExecutor() as pool:
-        return list(pool.map(compile_unit, NAMES))
+        objects = [*pool.map(compile_unit, NAMES), *pool.map(compile_exchange, EXCHANGE)]
+    return [*objects, *(f'-Wl,--defsym={step}=0' for step, *_ in STEP_FUNCTIONS.values())]
 
 
 def rust_flags():

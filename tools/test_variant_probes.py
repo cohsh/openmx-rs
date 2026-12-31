@@ -45,8 +45,12 @@ class VariantProbes(unittest.TestCase):
         with patch.object(probes, 'prepare_frontend', side_effect=prepare), \
                 patch.object(regression, 'execute') as execute, patch.object(regression, 'rename_functions') as rename:
             objects = probes.compile_originals(self.root, ['cc', '-O0'], {})
-        self.assertEqual(objects, [str(self.root / f'{unit}.o') for unit in probes.NAMES])
-        inputs = {command.args[0][-1]: command.args[0][-3] for command in execute.call_args_list}
+        units = [*probes.NAMES, *probes.EXCHANGE]
+        self.assertEqual(objects, [*(str(self.root / f'{unit}.o') for unit in units),
+                                   '-Wl,--defsym=EXX_Step1=0', '-Wl,--defsym=EXX_Step2=0'])
+        commands = [call.args[0] for call in execute.call_args_list]
+        self.assertIn(['cc', '-O0', '-c', 'exx_index.c'], commands)
+        inputs = {command[-1]: command[-3] for command in commands if '-o' in command}
         copy = self.root / 'Port_prepared/TRAN_Band.c'
         self.assertEqual(inputs, {f'{unit}.o': self.root / f'{unit}.c' for unit in probes.NAMES} | {'TRAN_Band.o': copy})
         self.assertEqual(copy.read_text(), f'#line 1 "{self.root}/TRAN_Band.c"\n?* TRAN_Band *?\n')
