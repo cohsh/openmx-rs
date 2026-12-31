@@ -7,6 +7,7 @@ import struct
 from typing import NamedTuple
 
 import gcov_report
+import input_cases
 import regression
 from source_text import replaced, substituted
 from source_variants_connect import PROGRAM_UNITS
@@ -61,7 +62,7 @@ class Case(NamedTuple):
 
 def cases(names):
     """Derive controlled variants of the pinned molecular cases, keeping their basis sets and SCF criteria."""
-    examples = regression.cpu_inputs()
+    examples = input_cases.cpu_inputs()
     methane, methyl = examples['Methane.dat'], examples['Methyl.dat']
     nc = replaced(methyl, b'scf.SpinPolarization on', b'scf.SpinPolarization nc')
 

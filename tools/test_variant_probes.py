@@ -139,7 +139,7 @@ class VariantProbes(unittest.TestCase):
                     + b''.join(b'%d H 0 0 1 0.5 0.5\n' % i for i in range(2, count+1)))
 
         inputs = {'Methane.dat': system(b'off', 5), 'Methyl.dat': system(b'on', 4)}
-        with patch.object(regression, 'cpu_inputs', return_value=inputs):
+        with patch.object(probes.input_cases, 'cpu_inputs', return_value=inputs):
             cases = list(probes.cases(probes.NAMES))
         self.assertEqual({case.variant for case in cases}, set(probes.NAMES))
         self.assertEqual([case.stop for case in cases if case.stop], [1, 2])
