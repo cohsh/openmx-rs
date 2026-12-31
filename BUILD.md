@@ -164,24 +164,30 @@ The cases leave out arguments for which the original reads storage that it never
 
 ### Full calculations
 
-Three batches of the [whole-file comparison](skills/openmx-rs-verify/SKILL.md#compare-every-written-file) on 2026-12-31 ran the two programs on example inputs of the CPU release and on copies of them with one keyword changed, one file that OpenMX cannot open or an alternative source unit. The limits of `examples` cut their SCF cycles, grids and k-points. Two batches used revision `2fbb85d` and the third `f58da4b`, which has the same translated sources. The x86-64 builds used `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0, Open MPI 4.1.8, FFTW 3.3.10 and sequential oneMKL with `MKL_CBWR=COMPATIBLE`. One system had GCC and GNU Fortran 11.4.1 with oneMKL 2023.2, the other GCC 11.2.0 with oneMKL 2024.1. Every run used one MPI process and one thread.
+Four batches of the [whole-file comparison](skills/openmx-rs-verify/SKILL.md#compare-every-written-file) on 2026-12-31 ran the two programs on example inputs of the CPU release and on copies of them with one keyword changed, one file that OpenMX cannot open or an alternative source unit. The limits of `examples` cut their SCF cycles, grids and k-points. Two batches used revision `2fbb85d` and the other two `f58da4b`, which has the same translated sources. The x86-64 builds used `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0, Open MPI 4.1.8, FFTW 3.3.10 and sequential oneMKL with `MKL_CBWR=COMPATIBLE`. One system had GCC and GNU Fortran 11.4.1 with oneMKL 2023.2, the other GCC 11.2.0 with oneMKL 2024.1. Every run used one MPI process and one thread.
 
-The programs agreed byte for byte on 1,062 different inputs in the exit status, both output streams, the streams of the input and SCF observers and every written file. OpenMX ended 671 of these runs normally and stopped the other 391 with a message. Another 138 inputs gave no agreement for the following reasons.
+The programs agreed byte for byte on 1,377 different inputs in the exit status, both output streams, the streams of the input and SCF observers and every written file. OpenMX ended 954 of these runs normally and stopped the other 423 with a message. They also agreed in 52 repetitions of three of these inputs, each with another file that could not be opened. Another 185 runs gave no agreement for the following reasons.
 
-| Inputs | Reason |
+| Runs | Reason |
 | ---: | --- |
-| 38 | The original crashes |
-| 31 | The original prints or uses local variables that it has not set |
+| 57 | The allocation ended before both programs did |
+| 50 | The original crashes. In nine of these runs it closes a result file that it could not open |
+| 32 | The original prints or uses local variables that it has not set |
 | 27 | Both programs compute NaN, and only its sign differs |
-| 25 | The allocation ended before the original did |
 | 12 | The original writes the unset bytes behind the text of character arrays. The build at `f58da4b` clears them |
 | 3 | A negative width makes the original read outside an array |
 | 2 | MPI aborts both programs, and its message contains the process number |
+| 2 | `Krylov.c` was compiled with its SSE2 loops. The port follows the loops for `nosse`, which add the same products in another order |
 
-The [line counts](skills/openmx-rs-verify/SKILL.md#measure-the-original-lines-reached-by-a-batch) of the runs that agreed include every executable line of seven units. Four of these are ELPA templates. gcov counts each function made from them separately.
+The two runs with the Krylov subspace solver differ from the first SCF step on, there by less than 1e-10 Hartree in the band energy. In one of them, a structure optimization with incomplete SCF cycles, the total energies later differ by 0.03 Hartree. The makefile of the release does not define `nosse`, so the port has to follow the SSE2 loops. Whether this order explains the whole difference is still to be shown.
+
+The [line counts](skills/openmx-rs-verify/SKILL.md#measure-the-original-lines-reached-by-a-batch) of the runs that agreed include every executable line of 13 units. Four of these are ELPA templates. gcov counts each function made from them separately.
 
 | Unit | Functions | Executable lines reached |
 | --- | --- | ---: |
+| `FT_PAO.c`, `FT_NLP.c`, `FT_VNA.c` | 1 each | 100 of 100, 105 of 105, 85 of 85 |
+| `FT_ProExpn_VNA.c`, `FT_ProductPAO.c` | 1 each | 108 of 108, 130 of 130 |
+| `MTRAN_EigenChannel.c` | 2 | 113 of 113 |
 | `Merge_LogFile.c` | 1 | 72 of 72 |
 | `solve_evp_real.f90`, `solve_evp_complex.f90` | 2 | 22 of 22, 31 of 31 |
 | `real_template.F90` | 4 for double-precision real matrices | 187 of 187 |
