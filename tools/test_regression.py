@@ -593,6 +593,15 @@ class Regression(unittest.TestCase):
         regression.build(self.output, 'mpicc', 'mpifort', '-lm', **settings)
         return commands
 
+    def test_every_build_of_the_original_keeps_its_sine_and_cosine_calls(self):
+        # Four band units override -O0 in a pragma, and sincos() can differ from the two calls in the last bit.
+        make, = (command for command in self.simulated_build() if command[0] == 'make')
+        compiler, = (arg for arg in make if arg.startswith('CC='))
+        self.assertEqual(compiler, 'CC=mpicc -fno-builtin-sin -fno-builtin-cos -I./elpa-2018.05.001')
+        record = json.loads((self.output / 'build.json').read_bytes())
+        self.assertEqual('CC=' + record['original_cc'], compiler)
+        self.assertEqual(record['cc'], 'mpicc')
+
     def test_a_shared_index_probe_also_builds_a_checked_synchronized_original(self):
         import team_probes
 

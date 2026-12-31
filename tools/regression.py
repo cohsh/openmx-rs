@@ -461,10 +461,19 @@ def cargo_target(folder, target_dir, previous):
         os.close(fd)
 
 
+def original_compiler(cc):
+    """Return the C compiler command of every original unit.
+
+    Four band units request -O2 in a pragma, which overrides the command line. GCC then merges the sine and cosine
+    of one argument into sincos(), whose last bit can differ. The options keep the two calls of the source.
+    """
+    return f'{cc} -fno-builtin-sin -fno-builtin-cos -I./elpa-2018.05.001'
+
+
 def make_upstream(source, dest, cc, fc, libs, link, env, *, rebuild=True):
     """Build the distribution target. Relink only with objects from this same comparison."""
     execute(['make', '-f', 'makefile', *(['-B'] if rebuild else []), 'openmx',
-             f'CC={cc} -I./elpa-2018.05.001', f'FC={fc} -I./elpa-2018.05.001',
+             f'CC={original_compiler(cc)}', f'FC={fc} -I./elpa-2018.05.001',
              'LIB=' + shlex.join(link) + ' ' + libs], cwd=source, env=env)
     (source / 'openmx').rename(dest)
 
@@ -500,8 +509,9 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
     else:
         link = rust_link = compile_observers(cc, source, folder, env)
         labels = OBSERVERS
-    receipt = dict(cc=cc, fc=fc, libs=libs, context=reference_context(env), sources=source_digest(),
-                   observer_objects={key: file_sha(folder / f'{key}.o') for key in labels}, probe=probe)
+    receipt = dict(cc=cc, original_cc=original_compiler(cc), fc=fc, libs=libs, context=reference_context(env),
+                   sources=source_digest(), probe=probe,
+                   observer_objects={key: file_sha(folder / f'{key}.o') for key in labels})
     if reuse_upstream:
         previous = checked_record(reuse_upstream, 'build.json', receipt)
         copy_artifact(reuse_upstream, folder, 'upstream', previous.get('binaries', {}).get('upstream'))

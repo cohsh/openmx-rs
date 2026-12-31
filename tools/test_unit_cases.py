@@ -82,6 +82,7 @@ class UnitCases(unittest.TestCase):
         """Run the whole comparison with stand-in drivers: the candidate differs in one case, another one is cut."""
         tree = self.root / 'reference'
         (tree / 'source').mkdir(parents=True)
+        self.enterContext(patch.dict(os.environ, OPENMX_REFERENCE=str(tree)))
         end = 'case "$1" in asbessel-unsupported) echo; echo "exit 0, MPI finalized";; smoothing) ;; *) echo "done $1";; esac\n'
         made = []
         scripts = dict(upstream='echo "$@"; echo kept >kept.txt\n' + end,
@@ -103,9 +104,10 @@ class UnitCases(unittest.TestCase):
             def __exit__(self, *error):
                 return False
 
-        output = self.root / 'output'
-        with patch.object(regression, 'require_step'), patch.object(regression, 'reference', return_value=tree), \
-                patch.object(regression, 'verify_sources'), patch.object(regression, 'execute') as execute, \
+        output = self.root / 'results/output'
+        output.parent.mkdir(mode=0o700)
+        with patch.object(regression, 'require_step'), patch.object(regression, 'verify_sources'), \
+                patch.object(regression, 'execute') as execute, \
                 patch.object(regression, 'source_library', return_value=Library()), \
                 patch.object(regression, 'make_upstream', side_effect=make), patch.object(cases, 'link', side_effect=link), \
                 patch.object(cases.gcov_report, 'reports', return_value='static') as static, \

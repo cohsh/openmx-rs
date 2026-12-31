@@ -40,6 +40,11 @@ snapshots and logs outside the checkout.
   `-std=gnu11 -fgnu89-inline` in `CC` so GCC emits the upstream definition of
   `Spherical_Bessel2`. Treat each optimization level as a separate test
   configuration.
+- Four noncollinear band units request `-O2` in a pragma, also in an `-O0`
+  build. GCC then merges the sine and cosine of one argument into `sincos`,
+  whose last bit can differ from the two calls. The runner adds
+  `-fno-builtin-sin -fno-builtin-cos` to every build of the original and
+  records the full command as `original_cc` in `build.json`.
 
 ## Choose a build for the next change
 

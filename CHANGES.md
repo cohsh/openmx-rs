@@ -12,6 +12,8 @@ With `--ranks`, the [batch comparison](skills/openmx-rs-verify/SKILL.md#run-and-
 
 The new [function-level comparison](skills/openmx-rs-verify/SKILL.md#compare-function-level-cases) runs the one-process cases of `tests/Port_unit_harness.c` against the original objects and against the Rust library. It compares the exit status, both streams and every written file of each case and can measure the original lines that the matched cases reach.
 
+The original program is now built with `-fno-builtin-sin -fno-builtin-cos`. Four noncollinear band units request `-O2` in a pragma, so GCC merged their sine and cosine calls into `sincos` even at `-O0`. With glibc 2.28, 552 of 800,000 test values differed in the last bit between `sincos` and the separate calls, and none differed with the options. The Rust program is unchanged.
+
 The inventory now records `work/MX_TRAP.sh`, `work/MX_TRAP2.sh` and their copies under `work/work4.0` as checked against OpenMX. The [build notes](BUILD.md#boltztrap-converters) describe the 22 compared cases and the traced command rows.
 
 ## 2026-12-30

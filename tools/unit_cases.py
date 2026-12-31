@@ -72,7 +72,7 @@ def build_original(source, program, cc, fc, libs, env):
     """Build the original program in its tree and compile the units that its makefile leaves out the same way."""
     regression.make_upstream(source, program, cc, fc, libs, [], env)
     for name in UNBUILT:
-        regression.execute([*shlex.split(cc), '-I./elpa-2018.05.001', '-c', f'{name}.c'], cwd=source, env=env)
+        regression.execute([*shlex.split(regression.original_compiler(cc)), '-c', f'{name}.c'], cwd=source, env=env)
 
 
 def original_objects(source):
