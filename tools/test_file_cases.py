@@ -128,6 +128,18 @@ class FileCases(unittest.TestCase):
                 self.compare('third', inputs, after=[self.results / name for name in batches])
             self.assertFalse((self.results / 'third').exists())
 
+    def test_an_input_can_select_an_alternative_unit_of_a_pair_that_holds_it(self):
+        a, b = self.inputs(a='System.Name a\nPort.Source.Variant Embedded_GFM:coupling\n', b='System.Name b\n')
+        with self.assertRaisesRegex(ValueError, 'built for variants'):
+            self.compare('plain', [a, b])
+        entry = 'test -z "$PORT_SOURCE_VARIANT" || echo "ENTER $PORT_SOURCE_VARIANT 1"\n: '
+        self.programs(upstream=entry + 'original', rust=entry + 'port')
+        record = self.pair / 'build.json'
+        record.write_text(json.dumps(json.loads(record.read_text()) | dict(probe='variants')))
+        first, second = self.compare('variants', [a, b])
+        self.assertEqual((first['entries'], 'entries' in second), (1, False))
+        self.assertIn('ENTER Embedded_GFM:coupling 1', (self.results / 'variants/1/upstream/stdout.txt').read_text())
+
     def test_a_blocked_file_can_neither_be_read_nor_written(self):
         a, = self.inputs(a='System.Name a\n')
         self.compare('first', [a])

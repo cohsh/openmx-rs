@@ -575,8 +575,8 @@ class Regression(unittest.TestCase):
             regression.expose_private(self.root, 'Eigen_lapack', dict(Eigen_HHQR=name), ['cc', '-O0'], {})
         compiled, renamed = (call.args[0] for call in execute.call_args_list)
         self.assertEqual(compiled, ['cc', '-O0', '-fkeep-static-functions', '-c', 'Eigen_lapack.c'])
-        self.assertEqual(renamed, ['objcopy', f'--redefine-sym=Eigen_HHQR={name}', '--globalize-symbol=Eigen_HHQR',
-                                   f'--globalize-symbol={name}', 'Eigen_lapack.o'])
+        self.assertEqual(renamed, ['objcopy', '--globalize-symbol=Eigen_HHQR', f'--globalize-symbol={name}',
+                                   f'--redefine-sym=Eigen_HHQR={name}', 'Eigen_lapack.o'])
         legacy = '_ZN13openmx_source12Eigen_lapack10Eigen_HHQR17h0123456789abcdefE'
         current = '_RNvNtCsabc_13openmx_source12Eigen_lapack10Eigen_HHQR'
         # A longer function name, another module, a local symbol and data are none of them.
@@ -734,6 +734,31 @@ class Regression(unittest.TestCase):
         self.assertTrue(source.is_dir())
         with patch.object(regression, 'require_step'), self.assertRaisesRegex(ValueError, 'compiles its own original'):
             regression.build(self.output.with_name('probe'), 'mpicc', 'mpifort', '-lm', coverage=True, probe='Stress')
+
+    def test_the_alternative_units_join_every_program_of_the_pair(self):
+        import variant_probes
+
+        made = []
+
+        def compile_originals(source, compiler, env):
+            made.append((source, '--coverage' in compiler))
+            return [str(source / 'alternative.o')]
+
+        with (patch.object(regression, 'require_step'),
+              patch.object(variant_probes, 'rust_flags', return_value=['-kept']),
+              patch.object(variant_probes, 'compile_originals', side_effect=compile_originals)):
+            commands = self.simulated_build(probe='variants', coverage=True)
+        self.assertEqual(made, [(self.output / 'source', False), (self.output / 'coverage/source', True)])
+        libraries = [arg for command in commands if command[0] == 'make' for arg in command if arg.startswith('LIB=')]
+        for (source, _), library in zip(made, libraries, strict=True):
+            self.assertIn(f'{source}/alternative.o', library)
+            self.assertIn(' -Wl,--wrap=Occupation_Number_LDA_U ', library)
+        cargo, = (command for command in commands if command[0] == 'cargo')
+        self.assertIn(','.join(('source-program', *variant_probes.FEATURES)), cargo)
+        self.assertNotIn('alternative.o', ' '.join(cargo))
+        record = json.loads((self.output / 'build.json').read_bytes())
+        self.assertEqual(record['probe'], 'variants')
+        self.assertEqual(set(record['observer_objects']), {*regression.OBSERVERS, 'variants'})
 
     def test_external_target_is_private_and_must_report_a_new_link(self):
         target = self.root / 'cargo'

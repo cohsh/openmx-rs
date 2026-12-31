@@ -1,23 +1,17 @@
-/* openmx with a library variant in it.
- * The same object is linked into the original, with the variants compiled from the
- * original sources and their functions renamed Port_<module>_<function>, and into the
- * port, whose feature port-test-probes exports the same names. PORT_SOURCE_VARIANT
- * is <unit>[:<part>[,<part>]], the variant that a run uses:
- * - in place of its built counterpart: the wrapper of the built function calls the
- *   variant with the same arguments, or with those that its former caller passed;
- * - beside it: the built function runs as always, and the variant runs on the same
- *   arguments into storage of its own;
+/* openmx with the alternative source units in it.
+ * The same object is linked into the original, with these units compiled from the original sources and their functions
+ * renamed Port_<module>_<function>, and into the port, whose feature port-test-probes exports the same names.
+ * PORT_SOURCE_VARIANT is <unit>[:<part>[,<part>]], the unit that a run uses:
+ * - in place of its built counterpart: the wrapper of the built function calls the unit with the same arguments, or with
+ *   those that its former caller passed;
+ * - beside it: the built function runs as always, and the unit runs on the same arguments into storage of its own;
  * - at the entry of DFT, for TRAN_Band, which ends the run.
- * A part gives the variant what no input can: `supplied` the functions that it calls and
- * the reference does not have, the others a state (each is explained where it is made).
- * What the variant returns goes to the standard output of its rank, printed exactly.
- * Without PORT_SOURCE_VARIANT every wrapper only calls the built function. No
- * numerical routine of OpenMX is written here. */
+ * A part gives the unit a state that no input can give. Each is explained where it is made. What the unit returns goes to
+ * the standard output of its rank, printed exactly. Without PORT_SOURCE_VARIANT every wrapper only calls the built
+ * function. No numerical routine of OpenMX is written here. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
-#include <omp.h>
 #include <sys/stat.h>
 #include "openmx_common.h"
 #include "tran_variables.h"
@@ -25,9 +19,6 @@
 #include "exx_file_eri.h"
 #include "exx_vector.h"
 #include "Port_observer.h"
-
-typedef dcomplex Port_complex;
-#include "Port_complex_eigen.h"
 
 /* The objects that TRAN_Band.c uses and no header of the reference declares; only the
  * runs of TRAN_Band read them. */
@@ -80,14 +71,6 @@ void Port_Unfolding_Bands_c_Unfolding_Bands(int nkpoint, double **kpoint, int Sp
 double Port_TRAN_Band_TRAN_Band(void);
 void Port_TRAN_Band_Allocate_Free_GridData(int todo_flag);
 
-/* PORT_SOURCE_VARIANT_THREADS controls only the variant's parallel regions. The reference uses one
- * worker elsewhere because the order of calls to rand() in Set_OLP_Kin affects reproducibility. */
-static void Port_workers(int Port_runs_variant)
-{
-  const char *Port_number = getenv("PORT_SOURCE_VARIANT_THREADS");
-  omp_set_num_threads(Port_runs_variant && Port_number ? atoi(Port_number) : openmp_threads_num);
-}
-
 /* Log each entry into the selected variant and return whether the name matches. */
 static int Port_enters(const char *Port_name)
 {
@@ -96,7 +79,6 @@ static int Port_enters(const char *Port_name)
   size_t Port_length = strlen(Port_name);
   if (!Port_variant || strncmp(Port_variant, Port_name, Port_length) || strcspn(Port_variant, ":") != Port_length) return 0;
   printf("ENTER %s %d\n", Port_variant, ++Port_count);
-  Port_workers(1);
   return 1;
 }
 
@@ -123,39 +105,6 @@ static int Port_kpoints(int ***k_op, int knum_i, int knum_j, int knum_k)
   for (i = 0; i < knum_i; i++) for (j = 0; j < knum_j; j++)
     for (k = 0; k < knum_k; k++) T_knum += 0 < k_op[i][j][k];
   return T_knum;
-}
-
-/* Measure MaxN before .EV is written. The basis size is only an upper bound, e.g. for charged
- * clusters and truncated noncollinear spectra. No occupation calculation is repeated here. */
-static struct {
-  const double *first;
-  int capacity, rows, points;
-} Port_ev;
-
-static void Port_ev_begin(const double *first, int capacity)
-{
-  Port_ev.first = first;
-  Port_ev.capacity = capacity;
-  Port_ev.rows = Port_ev.points = 0;
-}
-
-/* Cluster_DFT_OptOrb.c:832 broadcasts ko[0]+1, length MaxN. The band variants broadcast EIGEN[0][0]
- * including element zero (Band_DFT_Col_NEGF.c:1316, TRAN_Band_Col.c:1276), even with a single rank. */
-int __real_MPI_Bcast(void *, int, MPI_Datatype, int, MPI_Comm);
-int __wrap_MPI_Bcast(void *buffer, int count, MPI_Datatype datatype, int root, MPI_Comm comm)
-{
-  if (Port_ev.first && buffer == Port_ev.first && datatype == MPI_DOUBLE && comm == mpi_comm_level1)
-    Port_ev.rows = count;
-  return __real_MPI_Bcast(buffer, count, datatype, root, comm);
-}
-
-/* Cluster_DFT_OptOrb.c:1955-1958 passes MaxN directly to either complex solver. Keep the outer
- * call only, since Eigen_PHH can itself call EigenBand_lapack. */
-static Port_complex_result Port_observe_complex(const Port_complex_call *call)
-{
-  if (Port_ev.capacity && !Port_ev.first && Port_ev.capacity == call->dimension && !Port_ev.rows)
-    Port_ev.rows = call->maximum;
-  return NULL;
 }
 
 /* The end of a run that has done what it is for. */
@@ -402,7 +351,6 @@ double __wrap_OutData(char *inputfile)
         for (j = 0; j < num_LUMOs; j++) LUMOs_Coef[0][i][j][Port_atom][k].i = 0.25*LUMOs_Coef[0][i][j][Port_atom][k].r;
       }
   Port_time = Port_OutData_Binary_OutData_Binary(inputfile);
-  Port_workers(0);
   SO_switch = Port_switch;
   return Port_time;
 }
@@ -410,16 +358,10 @@ double __wrap_OutData(char *inputfile)
 /* What a solver has returned. */
 static double Port_energies(const char *Port_name, double Port_time, double *Eele0, double *Eele1)
 {
-  Port_workers(0);
   Port_d(Port_name, &Port_time, 1);
   Port_d("Eele0", Eele0, 2);
   Port_d("Eele1", Eele1, 2);
   Port_d("ChemP", &ChemP, 1);
-  if (Port_ev.capacity) {
-    int MaxN = Port_ev.rows - (Port_ev.points > 0);
-    printf("EV_EXPECTED %d %d\n", MaxN <= Port_ev.capacity ? MaxN : 0, Port_ev.points);
-    Port_ev_begin(NULL, 0);
-  }
   return Port_time;
 }
 
@@ -457,10 +399,8 @@ double __wrap_Band_DFT_Col(PORT_BUILT_BAND_PARAMETERS)
   }
   if (Port_part("exchange")) { Port_exchange(EXX_SYSTEM_PERIODIC, 10.0/BohrR); XC_switch = 5; }
   /* Without the part `exchange` the last three arguments are not read. */
-  Port_ev_begin(EIGEN[0][0], Port_n);
   Port_time = Port_tran ? Port_TRAN_Band_Col_TRAN_Band_Col(PORT_BAND_ARGUMENTS)
                         : Port_Band_DFT_Col_NEGF_Band_DFT_Col_NEGF(PORT_BAND_ARGUMENTS, Port_exx, Port_exx_CDM, Port_Uexx);
-  Port_ev.points = way_of_kpoint == 2 ? num_non_eq_kpt : Port_kpoints(k_op, knum_i, knum_j, knum_k);
   if (g_exx_switch) Port_exchange_shown(Port_Uexx);
   way_of_kpoint = Port_way; XC_switch = Port_functional; g_exx_switch = 0;
   return Port_energies("time", Port_time, Eele0, Eele1);
@@ -503,7 +443,6 @@ double __wrap_Cluster_DFT_NonCol(PORT_CLUSTER_NC_PARAMETERS)
 {
   if (!Port_enters("Cluster_DFT_OptOrb")) return __real_Cluster_DFT_NonCol(PORT_CLUSTER_NC_ARGUMENTS);
   if (!S) S = Port_full_matrix();
-  if (!strcasecmp(mode, "scf")) Port_ev_begin(NULL, 2*Port_orbitals());
   /* SpinP_switch 3 selects Cluster_non_collinear, which reads no argument of the collinear case and of the exact exchange. */
   return Port_energies(mode, Port_Cluster_DFT_OptOrb_Cluster_DFT(mode, SCF_iter, SpinP_switch, NULL, NULL, nh, ImNL,
                                                                 CntOLP, CDM, EDM, NULL, NULL, NULL, Eele0, Eele1),
@@ -534,7 +473,6 @@ double __wrap_Cluster_DFT_Col(PORT_CLUSTER_COL_PARAMETERS)
   }
   if (Port_part("exchange")) Port_exchange(EXX_SYSTEM_CLUSTER, 0.0);
   Port_switch = Port_coupling();
-  if (!strcasecmp(mode, "scf")) Port_ev_begin(Port_ko[0] + 1, Port_orbitals());
   Port_time = Port_Cluster_DFT_OptOrb_Cluster_DFT(mode, SCF_iter, SpinP_switch, Port_C, Port_ko, nh, NULL, CntOLP, CDM, EDM,
                                                   Port_exx, Port_exx_CDM, NULL, Eele0, Eele1);
   if (g_exx_switch) Port_exchange_shown(NULL);
@@ -548,7 +486,6 @@ void __wrap_Unfolding_Bands(int SpinP_switch, double *****nh, double *****ImNL, 
   if (!Port_enters("Unfolding_Bands.c")) { __real_Unfolding_Bands(SpinP_switch, nh, ImNL, CntOLP); return; }
   /* The former caller passed the points of Unfolding.kpoint, which Input_std reads. */
   Port_Unfolding_Bands_c_Unfolding_Bands(unfold_Nkpoint, unfold_kpoint, SpinP_switch, nh, ImNL, CntOLP);
-  Port_workers(0);
 }
 
 /* TRAN_Band.c, a driver of its own, runs at the entry of DFT. */
@@ -579,21 +516,18 @@ static void Port_grid_data(void)
 
 /* ---------------- what the variants call and the reference cannot compile or link ---------------- */
 
-/* The part `supplied` gives the callee. Without it the boundary of the program reports the call and exits. */
+/* These stand for the callees in both programs. Without this file the Rust library reports such a call and exits. */
 
-double Port_FermiFunc_three_arguments_boundary(double x, int spin, int orb);
 double Port_FermiFunc_three_arguments(double x, int spin, int orb)
 {
   /* The two arguments that the reference has added are read only for empty states (openmx_common.c:979-993). */
-  return Port_part("supplied") ? FermiFunc(x, spin, orb, NULL, NULL) : Port_FermiFunc_three_arguments_boundary(x, spin, orb);
+  return FermiFunc(x, spin, orb, NULL, NULL);
 }
 
 /* Shows what the solver has made for the density of states. */
-int Port_Save_DOS_Col_unresolved_boundary(double ******Residues, double ****OLP0, double ***EVal, int *Msize);
 int Port_Save_DOS_Col_unresolved(double ******Residues, double ****OLP0, double ***EVal, int *Msize)
 {
   int spin, Mc_AN, Gc_AN, h_AN, i, j;
-  if (!Port_part("supplied")) return Port_Save_DOS_Col_unresolved_boundary(Residues, OLP0, EVal, Msize);
   for (spin = 0; spin <= SpinP_switch; spin++) for (Mc_AN = 1; Mc_AN <= Matomnum; Mc_AN++) {
     Gc_AN = M2G[Mc_AN];
     Port_d("EVal", EVal[spin][Mc_AN], Msize[Mc_AN]);
@@ -606,13 +540,10 @@ int Port_Save_DOS_Col_unresolved(double ******Residues, double ****OLP0, double 
 }
 
 /* Get_OneD_HS_Col of the reference has no fourth parameter; it only counts here (set_flag 0). */
-#define PORT_COUNT_PARAMETERS int set_flag, double ****RH, double *H1, double *Port_dropped, int *MP, int *order_GA, \
-    int *My_NZeros, int *is1, int *is2
-int Port_Get_OneD_HS_Col_TRAN_Band_arguments_boundary(PORT_COUNT_PARAMETERS);
-int Port_Get_OneD_HS_Col_TRAN_Band_arguments(PORT_COUNT_PARAMETERS)
+int Port_Get_OneD_HS_Col_TRAN_Band_arguments(int set_flag, double ****RH, double *H1, double *Port_dropped, int *MP,
+    int *order_GA, int *My_NZeros, int *is1, int *is2)
 {
-  return Port_part("supplied") ? Get_OneD_HS_Col(set_flag, RH, H1, MP, order_GA, My_NZeros, is1, is2)
-    : Port_Get_OneD_HS_Col_TRAN_Band_arguments_boundary(set_flag, RH, H1, Port_dropped, MP, order_GA, My_NZeros, is1, is2);
+  return Get_OneD_HS_Col(set_flag, RH, H1, MP, order_GA, My_NZeros, is1, is2);
 }
 
 /* The two band solvers of TRAN_Band have parameters of another version. They show what Allocate_Free_Band_Col and

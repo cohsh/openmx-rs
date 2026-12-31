@@ -138,7 +138,8 @@ def build_original(source, program, cc, fc, libs, env):
     regression.make_upstream(source, program, cc, fc, libs, [], env)
     compiler = shlex.split(regression.original_compiler(cc))
     for name, functions in UNBUILT.items():
-        regression.execute([*compiler, *regression.export_names(name, functions), '-c', f'{name}.c'], cwd=source, env=env)
+        regression.execute([*compiler, '-c', f'{name}.c'], cwd=source, env=env)
+        regression.rename_functions(source, name, {f: regression.export_name(name, f) for f in functions}, env)
     for name, functions in PRIVATE.items():
         regression.expose_private(source, name, {f: regression.export_name(name, f) for f in functions}, compiler, env)
 

@@ -401,14 +401,14 @@ def elpa_local(output, cc, fc, target_dir=None):
                        folder, env, elpa_complete)
 
 
-def compile_observers(cc, source, folder, env):
+def compile_observers(cc, source, folder, env, observers=OBSERVERS):
     link = []
-    for label, (filename, *symbols) in OBSERVERS.items():
+    for label, (filename, *symbols) in observers.items():
         obj = folder / f'{label}.o'
         execute([*shlex.split(cc), '-fcommon', '-fPIC', f'-I{source}', f'-I{source}/elpa-2018.05.001', '-c',
                  PACKAGE / 'tests' / filename, '-o', obj], env=env, cwd=folder)
         link.extend([str(obj), *(f'-Wl,--wrap={symbol}' for symbol in symbols)])
-        if label in SNAPSHOTS:
+        if label != 'repeatable':
             # Cargo places the observers after the Rust archive. Pull in the real
             # function even when its only reference comes from a later wrapper.
             link.extend(f'-Wl,--undefined={symbol}' for symbol in symbols)
@@ -489,9 +489,10 @@ def export_name(unit, function):
     return f'Port_{module_name(unit)}_{function}'
 
 
-def export_names(unit, functions):
-    """Compile an original unit under the names with which the test configuration of the Rust library exports it."""
-    return [f'-D{name}={export_name(unit, name)}' for name in functions]
+def rename_functions(source, unit, names, env, *options):
+    """Give functions other names in the object of an original unit and in the calls from this unit."""
+    execute(['objcopy', *options, *(f'--redefine-sym={old}={new}' for old, new in names.items()), f'{unit}.o'],
+            cwd=source, env=env)
 
 
 def expose_private(source, unit, names, compiler, env):
@@ -500,9 +501,7 @@ def expose_private(source, unit, names, compiler, env):
     GCC leaves out a static function that nothing calls. The option keeps it and leaves the others as they are.
     """
     execute([*compiler, '-fkeep-static-functions', '-c', f'{unit}.c'], cwd=source, env=env)
-    execute(['objcopy', *(option for old, new in names.items() for option in (
-        f'--redefine-sym={old}={new}', f'--globalize-symbol={old}', f'--globalize-symbol={new}')), f'{unit}.o'],
-            cwd=source, env=env)
+    rename_functions(source, unit, names, env, *(f'--globalize-symbol={name}' for pair in names.items() for name in pair))
 
 
 def private_entries(library, functions):
@@ -542,11 +541,13 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
           objects=None):
     """Use the original make target unchanged, with the observer objects appended to LIB.
 
-    With `coverage` the pair also gets an original that gcov can count.
+    With `coverage` the pair also gets an original that gcov can count. With `probe='variants'` every program of the pair
+    holds the units of variant_probes.py besides the built ones.
     """
     if parallel or probe:
         require_step()
-    if (objects and not probe) or (probe and (reuse_upstream or coverage)):
+    variants = probe == 'variants'
+    if (objects and not probe) or (probe and reuse_upstream) or (probe and coverage and not variants):
         raise ValueError('A probe build compiles its own original, and only it can reuse build objects')
     original = reference()
     verify_sources(original)
@@ -557,13 +558,13 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
     env = single_worker_environment(folder)
     features = ['source-program']
     control = None
-    if probe == 'variants':
-        from variant_probes import link_variants
-        common = compile_observers(cc, source, folder, env)
-        original_flags, rust_flags, names = link_variants(source, cc, folder, env)
-        link, rust_link = common + original_flags, common + rust_flags
-        labels = [*OBSERVERS, *names]
-        features.extend(['source-test-probes', 'openmx-source/source-variants'])
+    if variants:
+        import variant_probes
+        observers = dict(OBSERVERS, variants=variant_probes.OBSERVER)
+        link = compile_observers(cc, source, folder, env, observers)
+        rust_link = [*link, *variant_probes.rust_flags()]
+        labels = observers
+        features.extend(variant_probes.FEATURES)
     elif probe:
         from team_probes import CONTROL, SHARED_LOOPS, check_control, control_source, link_probe as team_link
         link, rust_link = (team_link(probe, source, cc, folder, env, rust) for rust in (False, True))
@@ -580,8 +581,12 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
         previous = checked_record(reuse_upstream, 'build.json', receipt)
         copy_artifact(reuse_upstream, folder, 'upstream', previous.get('binaries', {}).get('upstream'))
 
+    def compile_original(tree, name, cc, fc, **options):
+        units = variant_probes.compile_originals(tree, shlex.split(original_compiler(cc)), env) if variants else []
+        make_upstream(tree, folder / name, cc, fc, libs, [*units, *link], env, **options)
+
     def compile_upstream():
-        make_upstream(source, folder / 'upstream', cc, fc, libs, link, env, rebuild=not objects)
+        compile_original(source, 'upstream', cc, fc, rebuild=not objects)
         if control:
             copy = control_source(probe, source, folder)
             make_upstream(copy, folder / control, cc, fc, libs, link, env, rebuild=False)
@@ -592,7 +597,7 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
 
         (folder / 'coverage').mkdir(mode=0o700)
         copy = shutil.copytree(original / 'source', folder / 'coverage/source')
-        make_upstream(copy, folder / 'instrumented', *instrumented_compilers(cc, fc), libs, link, env)
+        compile_original(copy, 'instrumented', *instrumented_compilers(cc, fc))
 
     rust_env = program_environment(env)
 
@@ -674,8 +679,7 @@ def count_into(env, counters):
     env.update(GCOV_PREFIX=str(counters), GCOV_PREFIX_STRIP='0')
 
 
-def observe(executable, folder, name, content, saved=None, *, counters=None, optimization=False, variant=None,
-            ranks=1, launcher=''):
+def observe(executable, folder, name, content, saved=None, *, counters=None, optimization=False, ranks=1, launcher=''):
     folder.mkdir(mode=0o700)
     snapshots = {label: f'{label}.snapshot' for label in SNAPSHOTS if optimization or label != 'md'}
     files = ['run.log', *(path.name for filename in snapshots.values() for path in rank_files(Path(filename), ranks))]
@@ -683,8 +687,6 @@ def observe(executable, folder, name, content, saved=None, *, counters=None, opt
         raise ValueError('Input name would overwrite an observation')
     if saved is None:
         env = single_worker_environment(folder)
-        if variant:
-            env.update(PORT_SOURCE_VARIANT=variant, PORT_SOURCE_VARIANT_THREADS='1')
         if counters is not None:
             count_into(env, counters)
         for label, filename in snapshots.items():
@@ -774,10 +776,12 @@ def checked_pair(upstream, rust):
     return binaries, digests, data
 
 
-def recorded_pair(pair, probe=None):
-    """Check a pair against its own record, the current sources and the reference database."""
+def recorded_pair(pair, probes=(None, 'variants')):
+    """Check a pair with one of these probes against its record, the current sources and the reference database."""
     pair = private_directory(pair)
-    build = checked_record(pair, 'build.json', dict(sources=source_digest(), probe=probe))
+    build = checked_record(pair, 'build.json', dict(sources=source_digest()))
+    if build.get('probe') not in probes:
+        raise ValueError(f'Expected a pair that was built for {" or ".join(map(str, probes))}')
     return pair, build, *checked_pair(pair / 'upstream', pair / 'rust')
 
 
@@ -989,13 +993,12 @@ def main(argv=None):
     team.add_argument('--names', nargs='+', choices=NAMES, default=DEFAULT_NAMES)
     team.add_argument('--threads', nargs='+', type=int, choices=(1, 2, 4), default=(1, 2, 4))
     import variant_probes
-    variants = commands.add_parser('variants', help='compare selected alternative source units')
+    variants = commands.add_parser('variants', help='prepare copies of inputs that each select an alternative source unit')
     variants.set_defaults(action=variant_probes.variants)
     variants.add_argument('output', type=Path)
-    variants.add_argument('--names', nargs='+', choices=variant_probes.NAMES)
-    variants.add_argument('--coverage', action='store_true',
-                          help='also replay the cases with the variants compiled for gcov')
-    tolerance_options(variants)
+    variants.add_argument('inputs', nargs='+', type=Path)
+    variants.add_argument('--names', nargs='+', default=variant_probes.NAMES, metavar='UNIT[:PART,...]',
+                          help='of ' + ', '.join(variant_probes.NAMES))
     import unit_cases
     functions = commands.add_parser('unit-cases', help='compare the function-level cases of the unit driver')
     functions.set_defaults(action=unit_cases.unit_cases)
@@ -1031,6 +1034,8 @@ def main(argv=None):
     compile_pair = commands.add_parser('build', help='build an observed pair outside the source trees')
     compile_pair.set_defaults(action=build)
     compile_pair.add_argument('--coverage', action='store_true', help='also compile the original for gcov')
+    compile_pair.add_argument('--variants', dest='probe', action='store_const', const='variants',
+                              help='also link the alternative source units, which an input can select')
     batch = commands.add_parser('run', help='compare a batch of single-rank, single-thread cases')
     batch.set_defaults(action=run)
     combined = commands.add_parser('cycle', help='build and compare a batch in one allocation')
@@ -1039,15 +1044,15 @@ def main(argv=None):
         command.add_argument('output', type=Path)
         command.add_argument('--reuse-upstream', type=Path,
                              help='reuse checked OpenMX artifacts from an earlier output of this command')
-    for command in (compile_pair, combined, local, units, team, variants, functions, programs):
+    for command in (compile_pair, combined, local, units, team, functions, programs):
         command.add_argument('--target-dir', type=Path, help='existing private Cargo target for development builds')
-    for command in (compile_pair, combined, local, units, team, variants, functions, programs, declarations):
+    for command in (compile_pair, combined, local, units, team, functions, programs, declarations):
         command.add_argument('--cc', required=True)
-    for command in (measured, team, variants, functions, programs, whole, declarations):
+    for command in (measured, team, functions, programs, whole, declarations):
         command.add_argument('--workers', type=int, default=1)
-    for command in (compile_pair, combined, local, team, variants, functions):
+    for command in (compile_pair, combined, local, team, functions):
         command.add_argument('--fc', required=True)
-    for command in (compile_pair, combined, units, team, variants, functions, programs):
+    for command in (compile_pair, combined, units, team, functions, programs):
         command.add_argument('--libs', required=True)
     for command in (compile_pair, combined):
         command.add_argument('--parallel', action='store_true', help='build OpenMX and Rust concurrently in an allocation')

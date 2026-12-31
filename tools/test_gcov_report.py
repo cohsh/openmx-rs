@@ -118,7 +118,7 @@ class Coverage(unittest.TestCase):
         static = {'a.c': (required, set())}
         found = dict(matched=hits, failed=required)
         counters = SimpleNamespace(folder=root, total=lambda matched=True: found.get('matched' if matched else 'failed'))
-        with patch.object(gcov_report, 'reports', side_effect=lambda source, folder, total, objects: {
+        with patch.object(gcov_report, 'reports', side_effect=lambda source, folder, total: {
                 'a.c': (required, total)}):
             gcov_report.write_units(root, 'source', static, counters, [3, 5], 'units')
             unit = json.loads((root / 'coverage.json').read_text())['a.c']

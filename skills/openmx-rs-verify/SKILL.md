@@ -433,6 +433,31 @@ python3 -IB tools/regression.py files "$OUTPUT_PARENT/unopened" "$OUTPUT_PARENT/
   "$OUTPUT_PARENT"/blocked/*.dat --stops --workers "$N"
 ```
 
+The release contains eleven source units that no rule of its makefile builds, for example
+`Occupation_Number_LDA_U-2.c`. `build --variants` links them into both programs besides the built
+units, under names of their own, and a run uses one of them if its input has the keyword
+`Port.Source.Variant`. `variants` copies each input once for each named unit and puts this
+keyword at the top. Such copies can be the inputs of `settings` or `blocked` like any others.
+
+```sh
+python3 -IB tools/regression.py build "$OUTPUT_PARENT/pair" --cc="$CC" --fc="$FC" --libs="$LIB" --coverage --variants
+python3 -IB tools/regression.py variants "$OUTPUT_PARENT/chosen" "$INPUTS"/*.dat \
+  --names Occupation_Number_LDA_U-0 Occupation_Number_LDA_U-2
+python3 -IB tools/regression.py settings "$OUTPUT_PARENT/hubbard" "$OUTPUT_PARENT"/chosen/*.dat --groups scf.Hubbard scf.dc
+python3 -IB tools/regression.py files "$OUTPUT_PARENT/alternative" "$OUTPUT_PARENT/pair" \
+  "$OUTPUT_PARENT"/hubbard/*.dat --stops --workers "$N" --coverage
+```
+
+`tests/Port_source_variants_observer.c` passes the calls of the built function to the unit and prints
+what the unit returns. `entries` in `results.jsonl` counts these calls. A part after a colon, for example
+`Embedded_GFM:coupling`, gives the unit a state that no input reaches. The file explains each part.
+Four of these units do not compile or link with the release: `Cluster_DFT_OptOrb.c`,
+`Embedded_GFM.c`, `TRAN_Band.c` and `Unfolding_Bands.c.c` call or define a function with other
+parameters or call one that no unit defines. The C compiler gets a copy of them with every
+original line. Only the lines with such a callee or with the header that contradicts the unit
+differ, and one loop of `Unfolding_Bands.c.c` whose index the workers share stands behind
+`omp critical`. The observer supplies the callees for both programs.
+
 `--start-within SECONDS` lets a long batch end before its allocation does. An input whose turn
 comes later is recorded as not started and needs another batch. The summary and
 `coverage.json` then describe the inputs that ran.

@@ -398,7 +398,7 @@ def run(pair, output, inputs, name, threads, workers):
     if name not in NAMES or not inputs or workers < 1:
         raise ValueError('Expected a probe, inputs and a positive worker count')
     validate_threads((name,), threads)
-    pair, receipt, binaries, digests, data = regression.recorded_pair(pair, name)
+    pair, receipt, binaries, digests, data = regression.recorded_pair(pair, [name])
     folder = regression.fresh_directory(output)
     workers = min(workers, len(inputs) * len(threads))
     config = dict(probe=name, upstream=digests[0], rust=digests[1], threads=threads, ranks=1,

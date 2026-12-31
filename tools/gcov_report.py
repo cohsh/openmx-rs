@@ -82,13 +82,10 @@ def instrumented_compilers(*compilers):
     return [' '.join((compiler, *INSTRUMENTED)) for compiler in compilers]
 
 
-def reports(source, folder, counters=None, objects=None):
-    """Use the same notes for the static inventory and every isolated case.
-
-    The notes are beside the objects, in the source directory unless another one compiled them."""
+def reports(source, folder, counters=None):
+    """Use the same notes, which lie beside the objects, for the static inventory and every isolated case."""
     folder.mkdir(mode=0o700)
-    objects = objects or source
-    notes = sorted(objects.glob('*.gcno'))
+    notes = sorted(source.glob('*.gcno'))
     if not notes:
         raise ValueError('No coverage notes')
     for note in notes:
@@ -97,7 +94,7 @@ def reports(source, folder, counters=None, objects=None):
         for note in notes:
             show_regions(note)
     else:
-        data = counters / objects.relative_to('/')
+        data = counters / source.relative_to('/')
         filenames = {note.name for note in notes}
         samples = sorted(data.glob('*.gcda'))
         if not samples:
@@ -204,11 +201,11 @@ class Counters:
         return None if sums.empty() else sums.get()
 
 
-def write_units(folder, source, static, counters, failed, noun, *, objects=None):
+def write_units(folder, source, static, counters, failed, noun):
     """Write the lines that the matched cases and only the failed cases reached. No outcome changes SOURCES.tsv."""
     def read(matched):
         total = counters.total(matched)
-        return None if total is None else reports(source, counters.folder / f'report-{matched}', total, objects)
+        return None if total is None else reports(source, counters.folder / f'report-{matched}', total)
 
     matched = read(True)
     cases = [] if matched is None else [('matched', True, matched)]
@@ -271,7 +268,7 @@ def remaining(records, units=()):
         print(f'{count:6} {-size:6} {total:7} {name} {spans(left[name])}')
 
 
-def replay_batch(work, folder, source, static, requests, replay, noun, *, objects=None, workers=1):
+def replay_batch(work, folder, source, static, requests, replay, noun, *, workers=1):
     """Replay every request under work. Combine the counters of all replays in folder, also after a failed replay."""
     from port2rust_pin import core
 
@@ -292,8 +289,7 @@ def replay_batch(work, folder, source, static, requests, replay, noun, *, object
         rows = [json.loads(line) for line in (work / 'results.jsonl').read_bytes().splitlines()]
         if not core.case_coverage((key for key, _ in requests), (row['case'] for row in rows))['complete']:
             raise ValueError('Missing coverage replays')
-        write_units(folder, source, static, counters, [row['case'] for row in rows if 'error' in row], noun,
-                    objects=objects)
+        write_units(folder, source, static, counters, [row['case'] for row in rows if 'error' in row], noun)
 
 
 def counted(summary, row):
