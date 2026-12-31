@@ -186,15 +186,18 @@ gives both programs the same files, arguments and answers on standard input.
 ```sh
 python3 -IB tools/regression.py programs "$OUTPUT_PARENT/programs" \
   --cc="$CC" --libs="$LIB" --workers "$N" --coverage \
-  --names find_Emin find_Emin2 chi_symmetry DosMain cohp OpticalConductivityMain
+  --names find_Emin find_Emin2 chi_symmetry DosMain cohp OpticalConductivityMain jx
 ```
 
-`tools/dos_cases.py` writes the files of the last three programs. Fixed formulas
-give every level, population and matrix element, so no SCF calculation is needed.
+`tools/dos_cases.py` and `tools/jx_cases.py` write the files of the last four
+programs. Fixed formulas give every level, population and matrix element, so no
+SCF calculation is needed.
 Some cases of `DosMain` start the entry in `tests/Port_DosMain.c` in place of the
 main function. It reaches the histogram, which main disables, and the
 projections. Each projection adds an element of its own stack that OpenMX never
-sets. The entry fills that stack with zeros before the call.
+sets. The entry fills that stack with zeros before the call. `tests/Port_jx.c`
+fixes the clock and prints every value that `jx` reduces over its ranks. It can
+tell `jx` a rank and a number of ranks, so one process does the share of that rank.
 
 The units of an original program are compiled once with the flags of the
 makefile. Cargo builds the Rust program without link-time optimization. A case

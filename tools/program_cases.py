@@ -32,6 +32,9 @@ class Program(NamedTuple):
     times: bytes = rb'(?!)'         # printed times, each in the first group
 
 
+# The rows of the band solvers end with two times, and the program with the elapsed time.
+JX_TIMES = (rb'(?m)^(?: Elapsed time = |(?: *-?\d+){2,5}(?: +-?\d+\.\d{12}){2} )'
+            rb'( *-?\d{1,3}\.\d{5,6}(?: +-?\d{1,3}\.\d{5})?)(?: \(s\))?$')
 PROGRAMS = {
     'DosMain': Program('source-dos', ('DosMain', 'Inputtools', 'malloc_multidimarray', 'Tetrahedron_Blochl'),
                        'dos_cases', 'Port_DosMain'),
@@ -39,7 +42,7 @@ PROGRAMS = {
     'OpticalConductivityMain': Program(
         'source-dos', ('OpticalConductivityMain', 'Inputtools', 'malloc_multidimarray'), 'dos_cases'),
     'jx': Program('source-jx', ('Inputtools', 'read_scfout', 'jx_quicksort', 'jx_LNO', 'jx_config', 'jx_tools',
-                                'jx_cluster', 'jx_band_psum', 'jx_band_indiv', 'jx'), 'jx_cases', 'Port_jx'),
+                                'jx_cluster', 'jx_band_psum', 'jx_band_indiv', 'jx'), 'jx_cases', 'Port_jx', JX_TIMES),
     **{name: Program('source-standalone-tools', (name,)) for name in ('find_Emin', 'find_Emin2', 'chi_symmetry')},
 }
 

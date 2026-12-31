@@ -66,13 +66,18 @@ static void Port_print_real(const char *Port_label, double **Port_rows)
       Port_double(Port_label, Port_i, Port_j, Port_rows[Port_i][Port_j]);
 }
 
-static void Port_print_complex(const char *Port_label, dcomplex **Port_rows)
+static void Port_print_square(const char *Port_label, dcomplex **Port_rows, int Port_n)
 {
-  for (int Port_i=0; Port_i<PORT_DIM; Port_i++)
-    for (int Port_j=0; Port_j<PORT_DIM; Port_j++) {
+  for (int Port_i=0; Port_i<Port_n; Port_i++)
+    for (int Port_j=0; Port_j<Port_n; Port_j++) {
       Port_double(Port_label, Port_i, 2*Port_j, Port_rows[Port_i][Port_j].r);
       Port_double(Port_label, Port_i, 2*Port_j+1, Port_rows[Port_i][Port_j].i);
     }
+}
+
+static void Port_print_complex(const char *Port_label, dcomplex **Port_rows)
+{
+  Port_print_square(Port_label, Port_rows, PORT_DIM);
 }
 
 static void Port_print_vector(const char *Port_label, const double *Port_values, int Port_count)
