@@ -20,6 +20,8 @@ The inventory now records `work/MX_TRAP.sh`, `work/MX_TRAP2.sh` and their copies
 
 It also records 90 units compared [by function-level cases and by program cases](BUILD.md#functions-and-stand-alone-programs), with the original lines that remain unreached and the reason for each.
 
+The [declaration comparison](BUILD.md#declarations) covers 19 original headers and `mimic_sse.c`. The record lists the declared names that no unit of the release uses.
+
 ## 2026-12-30
 
 `FermiFunc` now processes all three entries per requested orbital in the supplied arrays, preserving the original order of repeated matches. The noncollinear entry shares the occupation filter and skips its spin test. The program connector routes calls with two scalar addresses to `port_FermiFunc_scalar`, which bounds the same calculation to the one available element and skips the unused midpoint read. The public five-argument ABI and its parameter names remain unchanged.

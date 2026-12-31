@@ -150,6 +150,35 @@ In 79 of these units the cases reach every executable line. At the other 151 lin
 
 The cases leave out arguments for which the original reads storage that it never set or that lies outside an array. Examples are mesh points outside a radial table, fewer than two iterations of the surface Green's function and special k-points for a species without atoms. `DosMain` adds one such element to several projected sums. Its driver clears the stack before each projection, so both programs start from zero. The comparison does not cover several MPI processes, several threads or optimized builds.
 
+### Declarations
+
+At `f893e56`, the [declaration comparison](skills/openmx-rs-verify/SKILL.md#compare-declarations-with-the-original-headers) of 2026-12-31 checked the translated C units against the original headers. It writes each Rust item that has a C counterpart as a C declaration, and GCC 11.4.1 compiles these behind the preprocessor lines of the original unit. A different type, parameter list, array bound, structure layout or constant is a compile error. The 393 units agree in 2,242 functions, 293,169 variables, 808 types, 296 structures and 951 constants, counted in every unit that declares them. The 2,023 functions that these units define have the names of the original and the same 9,083 parameters in the same order.
+
+The headers in the following table consist of such declarations, so this comparison covers them. The numbers count the names that each original header declares.
+
+| Headers | Upstream lines | Functions | Variables | Types | Macros |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `openmx_common.h` | 5,105 | 308 | 1,188 | 11 | 28 |
+| `tran_prototypes.h`, `tran_variables.h` | 978 | 82 | 132 | 3 | 8 |
+| `lapack_prototypes.h`, `f77func.h` | 333 | 48 | 0 | 6 | 6 |
+| `flpq_dm.h` | 179 | 8 | 15 | 0 | 0 |
+| `exx_log.h`, `exx_step1.h`, `exx_step2.h` | 98 | 14 | 0 | 0 | 11 |
+| `jx.h`, `jx_LNO.h`, `jx_config.h`, `jx_quicksort.h`, `jx_tools.h`, `jx_total_mem.h` | 141 | 33 | 17 | 5 | 4 |
+| `leakdetect.h`, `openmx_api.h`, `Inputtools.h`, `mimic_sse.h` | 75 | 28 | 0 | 1 | 0 |
+
+Some declared names have no Rust item of their own.
+
+| Names | Reason |
+| --- | --- |
+| `ABC_BandCol`, `AtomicCoreDenF`, `Calc_NAO_Band`, `Calc_polarization`, `Cluster_DFT_LNO`, `Diamond_structure`, `EC`, `FCC_structure`, `HCP_structure`, `RF_BesselF2`, `truncation_FEF` and eight functions of `tran_prototypes.h` | The release contains no definition and no active call |
+| `DGEMM`, `dgemm`, `pdgemm` | Arguments of the macro `F77_NAME`, which gives `dgemm_` and `pdgemm_` |
+| `cblas_dgemm`, `dsbev_`, `dsyev_`, `CBLAS_ORDER`, `CBLAS_TRANSPOSE`, five `MKL_*` macros, `doublereal`, `flag`, `ftnint`, `ftnlen`, `integer`, `BYTESIZE`, `YOUSO6`, `MPI_Type_Orbs_Grid`, `EXX_LOG_OPEN`, `EXX_LOG_CLOSE` | No unit uses them |
+| `NBLK`, `NfundamentalNum`, `fundamentalNum`, `Version_OpenMX` | The header defines them as static, so each unit that uses them has its own copy with the same value |
+| `MPI_Type_DS_VNA` | Stands for `MPI_FLOAT`, which `Force`, `Set_ProExpn_VNA` and `Stress` pass directly |
+| Macros with parameters | Expanded where the original uses them |
+
+`Inputtools.h` declares `input_cmpstring` without the `const` of its definition. `openmx_common.h` gives `Unfolding_Bands` two more parameters than `Unfolding_Bands.c.c`, which the makefile leaves out. The port follows the definitions. `mimic_sse.h` declares a structure and seven functions that replace SSE intrinsics if `nosse` is defined. `mimic_sse.c` only repeats these prototypes, and `Krylov.c` then uses ordinary loops, which the port translates. The comparison does not cover the branches for `LEAK_DETECT`, `nompi`, `kcomp`, `blaswrap` and `MKL_ILP64`, which no build of this port selects.
+
 ## Upstream source identification
 
 Use the [OpenMX 4.0 CPU archive](https://www.openmx-square.org/openmx4.0.tar.gz) and the [4.0.1 patch](https://www.openmx-square.org/bugfixed/26May08/patch4.0.1.tar.gz). These are the SHA-256 checksums of the archives used for the source inventory.
