@@ -109,6 +109,11 @@ def reports(source, folder, counters=None, objects=None):
     return result
 
 
+def identity(items):
+    """The digest by which separate records show that they count the same items of a unit."""
+    return reg.sha(json.dumps(sorted(items)).encode())
+
+
 def combine(static, cases):
     """Describe coverage for review. No outcome changes SOURCES.tsv."""
     from port2rust_pin import core
@@ -135,7 +140,7 @@ def combine(static, cases):
         for category in ('line', 'branch', 'function'):
             counts[category] = dict(total=sum(item[0] == category for item in required),
                                     hit=sum(item[0] == category for item in result['covered']))
-        rows[name] = dict(**counts, complete=result['complete'], failed=sorted(result['failed']),
+        rows[name] = dict(items=identity(required), **counts, complete=result['complete'], failed=sorted(result['failed']),
                           missing=sorted(missing), failed_only=sorted(result['failed_only']),
                           unexpected=sorted(result['unexpected']))
     return rows
@@ -154,6 +159,57 @@ def write_units(folder, source, static, rows, counts, noun, *, objects=None, wor
         units = combine(static, list(pool.map(read, rows)))
     (folder / 'coverage.json').write_text(json.dumps(units, sort_keys=True) + '\n')
     print(f'{len(units)} {noun} measured, {sum(row["complete"] for row in units.values())} with all items reached')
+
+
+def unreached(records):
+    """The items of each unit that no matched case of these coverage records reached."""
+    from port2rust_pin import core
+
+    units = {}
+    for path in records:
+        for name, unit in json.loads(path.read_bytes()).items():
+            units.setdefault(name, []).append((str(path), unit['items'], set(map(tuple, unit['missing']))))
+    result = {}
+    for name, found in units.items():
+        if len({items for _, items, _ in found}) > 1:
+            raise ValueError(f'The records count different items of {name}')
+        first = found[0][2]
+        result[name] = core.execution_coverage(first, [(path, True, first - left) for path, _, left in found])['unreached']
+    return result
+
+
+def spans(numbers):
+    """Write sorted numbers as single numbers and ranges."""
+    runs = []
+    for n in numbers:
+        if runs and runs[-1][1] == n - 1:
+            runs[-1][1] = n
+        else:
+            runs.append([n, n])
+    return ', '.join(str(a) if a == b else f'{a}-{b}' for a, b in runs)
+
+
+def remaining(records, units=()):
+    """Rank the units without a recorded comparison by the lines that these coverage records leave unreached.
+
+    For named units, print these lines of the original instead. The third column adds up the upstream lines.
+    """
+    from update_progress import read_inventory
+
+    left = {name: sorted(item[1] for item in items if item[0] == 'line') for name, items in unreached(records).items()}
+    if units:
+        for name in units:
+            text = reg.upstream_bytes(reg.reference(), name).decode('latin-1').splitlines()
+            print(f'{name}: {len(left[name])} lines', *(f'{n:6} {text[n - 1]}' for n in left[name]), sep='\n')
+        return
+    with (reg.PACKAGE / 'SOURCES.tsv').open(encoding='utf-8', newline='') as stream:
+        inventory = read_inventory(stream)
+    ranked = sorted((len(left[name]), -int(rows[0]['upstream_lines']), name) for name, rows in inventory.items()
+                    if name in left and rows[0]['port_status'] != 'differential_verified')
+    total = 0
+    for count, size, name in ranked:
+        total -= size
+        print(f'{count:6} {-size:6} {total:7} {name} {spans(left[name])}')
 
 
 def replay_batch(work, folder, source, static, requests, replay, noun, *, objects=None, workers=1):

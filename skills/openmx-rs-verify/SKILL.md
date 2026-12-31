@@ -484,6 +484,16 @@ replay passed and together they reached every item. The counts describe runs
 with one worker in each OpenMP team. The report describes the comparisons and
 leaves `SOURCES.tsv` unchanged.
 
+`remaining` combines the records of several batches with the same static items. It ranks the
+units without a recorded comparison by the lines that no matched case reached. The columns are
+the number of these lines, the upstream lines of the unit, their running sum and the line
+numbers. With `--units` it prints the unreached lines of the named upstream files.
+
+```sh
+python3 -IB tools/regression.py remaining "$OUTPUT_PARENT"/*/coverage.json
+python3 -IB tools/regression.py remaining "$OUTPUT_PARENT"/*/coverage.json --units source/FT_PAO.c
+```
+
 ## Compare OpenMP routines with several team sizes
 
 `teams` links one probe from `tests/` into both programs and stops each run

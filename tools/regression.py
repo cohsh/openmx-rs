@@ -948,7 +948,7 @@ def main(argv=None):
     trap.add_argument('output', type=Path)
     trap.add_argument('--workers', type=int, default=1, help='independent conversions to run at once in an allocation')
     trap.set_defaults(action=trap_probes)
-    from gcov_report import coverage
+    from gcov_report import coverage, remaining
     measured = commands.add_parser('coverage', help='measure C execution for previously compared batches')
     measured.set_defaults(action=coverage)
     measured.add_argument('output', type=Path)
@@ -956,6 +956,10 @@ def main(argv=None):
     measured.add_argument('batches', nargs='+', type=Path)
     launcher_help = 'command that starts several ranks; their number and the program are appended'
     measured.add_argument('--launcher', default='', help=launcher_help)
+    open_lines = commands.add_parser('remaining', help='rank the unrecorded units by the lines that no batch reached')
+    open_lines.set_defaults(action=remaining)
+    open_lines.add_argument('records', nargs='+', type=Path, help='coverage.json of each batch')
+    open_lines.add_argument('--units', nargs='+', default=(), help='print the unreached lines of these upstream files')
     commands.add_parser('check', help='run the focused Cargo checks').set_defaults(action=checks)
     commands.add_parser('check-tools', help='validate the porting tools and source inventory').set_defaults(
         action=tool_checks)

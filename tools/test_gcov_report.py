@@ -1,11 +1,15 @@
 """Synthetic coverage records with independent hit and comparison outcomes."""
+from contextlib import redirect_stdout
 from io import StringIO
+import json
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gcov_report import combine, counted, parse, replayed, show_regions
+import gcov_report
+from gcov_report import combine, counted, parse, remaining, replayed, show_regions
 from test_support import workspace
 
 
@@ -50,6 +54,35 @@ class Coverage(unittest.TestCase):
         self.assertFalse(counted(dict(passed=False, failed=[2]), different))
         # No case failed here, so a check of the whole batch did.
         self.assertFalse(counted(dict(passed=False, failed=[]), matched))
+
+    def test_units_are_ranked_by_the_lines_that_no_record_reached(self):
+        root = workspace(self)
+        lines = {('line', n) for n in range(1, 8)}
+        reached = dict(first={'a.c': {('line', 1)}, 'b.c': lines, 'c.c': set(), 'd.c': set()},
+                       second={'a.c': {('line', 2), ('line', 6)}, 'b.c': set(), 'c.c': lines - {('line', 3)}})
+        paths = []
+        for name, hits in reached.items():
+            static = {unit: (lines, set()) for unit in hits}
+            paths.append(root / f'{name}.json')
+            paths[-1].write_text(json.dumps(combine(static, [('case', True, {unit: (lines, hits[unit]) for unit in hits})])))
+        rows = ['upstream_file\tupstream_lines\tupstream_sha256\tport_status']
+        for name, size, status in (('a.c', 30, 'ported_unverified'), ('b.c', 20, 'partially_ported'),
+                                   ('c.c', 10, 'ported_unverified'), ('d.c', 5, 'differential_verified')):
+            rows.append(f'{name}\t{size}\t{"0" * 64}\t{status}')
+        (root / 'SOURCES.tsv').write_text('\n'.join(rows) + '\n')
+        with patch.object(gcov_report.reg, 'PACKAGE', root), redirect_stdout(StringIO()) as shown:
+            remaining(paths)
+        self.assertEqual([line.split(maxsplit=4) for line in shown.getvalue().splitlines()], [
+            ['0', '20', '20', 'b.c'], ['1', '10', '30', 'c.c', '3'], ['4', '30', '60', 'a.c', '3-5, 7']])
+        text = b'\n'.join(b'text %d' % n for n in range(1, 8))
+        with patch.object(gcov_report.reg, 'upstream_bytes', return_value=text), \
+                patch.object(gcov_report.reg, 'reference'), redirect_stdout(StringIO()) as shown:
+            remaining(paths, ['a.c'])
+        self.assertEqual(shown.getvalue(), 'a.c: 4 lines\n     3 text 3\n     4 text 4\n     5 text 5\n     7 text 7\n')
+        other = {'a.c': (lines | {('line', 9)}, set())}
+        paths[1].write_text(json.dumps(combine(other, [('case', True, other)])))
+        with self.assertRaisesRegex(ValueError, 'different items of a.c'):
+            remaining(paths)
 
     def test_only_compared_cases_are_replayed_and_the_others_are_listed(self):
         matched, different = dict(case=1), dict(case=2, error='Line 3 field 1')
