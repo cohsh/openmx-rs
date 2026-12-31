@@ -322,10 +322,13 @@ processes. Choose N to fit the CPU and memory available on that node. The
 default is one case at a time. With `--reuse-upstream` a case first checks the
 saved OpenMX observation and then runs Rust alone.
 
-With `--ranks R` each program starts R MPI processes through
-`mpirun --bind-to none -np R`, and N cases use 2NR processes. Every rank
-writes its own input and SCF streams, named with a `.rankK` suffix. The
-comparison pairs the streams of the same rank and requires the same steps on
+With `--ranks R` each program starts R MPI processes, and N cases use 2NR
+processes. `--launcher` names the command that starts them on this system, for
+example `--launcher='mpirun --bind-to none -np'`. R, the program and its
+arguments follow it. If several cases share a node, the launcher must not bind
+the ranks of each program to the same cores. `coverage` takes the same option.
+Every rank writes its own input and SCF streams, named with a `.rankK` suffix.
+The comparison pairs the streams of the same rank and requires the same steps on
 every rank. At each MD step the ranks together must own every atom once. Only
 the first rank records the cluster eigenvalues and the final geometry, forces,
 stress and energies. The geometry observer and the CPU suite need one rank.

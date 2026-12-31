@@ -185,7 +185,7 @@ def replayed(batches):
     return requests, skipped
 
 
-def coverage(output, pair, batches, workers):
+def coverage(output, pair, batches, workers, launcher=''):
     """Measure which original operations the recorded comparisons actually exercised."""
     from port2rust_pin import PIN, core
 
@@ -220,6 +220,7 @@ def coverage(output, pair, batches, workers):
         if (type(summary['passed']) is not bool or any(type(row['case']) is not int for row in rows)
                 or not core.case_coverage(range(1, summary['count'] + 1), (r['case'] for r in rows))['complete']):
             raise ValueError('Incomplete case list')
+        reg.ranked([], config['ranks'], launcher)
         recorded.append((batch, config, summary, rows))
     requests, skipped = replayed(recorded)
     (folder / 'configuration.json').write_text(json.dumps(dict(
@@ -240,7 +241,8 @@ def coverage(output, pair, batches, workers):
         counters = case / 'counts'
         restart = reg.private_directory(old / 'restart') if config.get('restart') else None
         files = reg.observe(program, case / 'observed', name, content, counters=counters,
-                            optimization=config['optimization'], ranks=config['ranks'], restart=restart)
+                            optimization=config['optimization'], ranks=config['ranks'], launcher=launcher,
+                            restart=restart)
         for filename in files:
             if filename != 'run.log' and files[filename] != saved.get('upstream_files', {}).get(filename):
                 raise ValueError(f'Instrumented {filename} differs from the numerical reference')

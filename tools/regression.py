@@ -637,16 +637,19 @@ def case_directory(folder, i, data):
     return case
 
 
-# Several comparisons share one node, so the launcher must leave the placement of the ranks to the system.
-LAUNCHER = ('mpirun', '--bind-to', 'none', '-np')
+def ranked(command, ranks, launcher):
+    """Start several ranks with the launcher of the system. The number of ranks and the program follow it."""
+    if ranks == 1:
+        return command
+    if not launcher:
+        raise ValueError('More than one rank needs the launcher of this system')
+    return [*shlex.split(launcher), str(ranks), *command]
 
 
-def launch(executable, folder, name, content, env, threads, ranks=1):
+def launch(executable, folder, name, content, env, threads, ranks=1, launcher=''):
     with (folder / name).open('xb') as stream:
         stream.write(content)
-    command = [executable, name, '-nt', str(threads)]
-    if ranks > 1:
-        command = [*LAUNCHER, str(ranks), *command]
+    command = ranked([executable, name, '-nt', str(threads)], ranks, launcher)
     with (folder / 'run.log').open('xb') as log:
         execute(command, cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT)
 
@@ -658,7 +661,7 @@ def count_into(env, counters):
 
 
 def observe(executable, folder, name, content, saved=None, *, counters=None, optimization=False, variant=None,
-            ranks=1, restart=None):
+            ranks=1, launcher='', restart=None):
     folder.mkdir(mode=0o700)
     if restart is not None and saved is None:
         shutil.copytree(restart, folder, dirs_exist_ok=True)
@@ -674,7 +677,7 @@ def observe(executable, folder, name, content, saved=None, *, counters=None, opt
             count_into(env, counters)
         for label, filename in snapshots.items():
             env[f'OPENMX_{label.upper()}_SNAPSHOT'] = str(folder / filename)
-        launch(executable, folder, name, content, env, 1, ranks)
+        launch(executable, folder, name, content, env, 1, ranks, launcher)
     else:
         (folder / name).write_bytes(content)
         previous, recorded = saved
@@ -711,7 +714,7 @@ def observe(executable, folder, name, content, saved=None, *, counters=None, opt
     return saved[1] if saved is not None else {filename: file_sha(folder / filename) for filename in files}
 
 
-def check_cases(inputs, atol, rtol, steps, workers, cpu_suite=False, optimization=False, ranks=1):
+def check_cases(inputs, atol, rtol, steps, workers, cpu_suite=False, optimization=False, ranks=1, launcher=''):
     check_tolerances(atol, rtol)
     if not inputs or workers < 1 or ranks < 1 or (steps is not None and steps < 1):
         raise ValueError('Specify at least one input and positive step, worker and rank counts')
@@ -719,6 +722,7 @@ def check_cases(inputs, atol, rtol, steps, workers, cpu_suite=False, optimizatio
         raise ValueError('The CPU suite requires one step and one rank')
     if optimization and ranks != 1:
         raise ValueError('The geometry observer reads one rank')
+    ranked([], ranks, launcher)
 
 
 def cpu_inputs():
@@ -924,11 +928,11 @@ def restart_directory(batch, content):
 
 
 def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upstream=None, cpu_suite=False,
-        optimization=False, ranks=1, restart_from=None):
+        optimization=False, ranks=1, launcher='', restart_from=None):
     """Run trusted inputs that use ../DFT_DATA19 and write into their current directory."""
     from port2rust_pin import PIN
 
-    check_cases(inputs, atol, rtol, steps, workers, cpu_suite, optimization, ranks)
+    check_cases(inputs, atol, rtol, steps, workers, cpu_suite, optimization, ranks, launcher)
     if workers > 1:
         require_step()
     workers = min(workers, len(inputs))
@@ -943,7 +947,7 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
         saved_rows = [json.loads(line) for line in artifact(reuse_upstream, 'results.jsonl').read_bytes().splitlines()]
     report.update(rust=digests[1], atol=atol, rtol=rtol, case_workers=workers,
                   comparator=file_sha(TOOLS / 'compare_scf.py'), port2rust_sha256=PIN,
-                  upstream_reused=bool(reuse_upstream),
+                  upstream_reused=bool(reuse_upstream), launcher=launcher,
                   restart=file_sha(artifact(restart_from, 'results.jsonl')) if restart_from else None)
     (folder / 'configuration.json').write_text(json.dumps(report, indent=2) + '\n')
 
@@ -968,11 +972,11 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
         # The two programs of a case are independent, so a case takes as long as the slower of them.
         with ThreadPoolExecutor(2) as both:
             original = both.submit(observe, binaries[0], runs[0], path.name, content, saved,
-                                   optimization=optimization, ranks=ranks, restart=restart)
+                                   optimization=optimization, ranks=ranks, launcher=launcher, restart=restart)
             if saved is not None:
                 original.result()  # Check a saved observation before the Rust program starts.
             port = both.submit(observe, binaries[1], runs[1], path.name, content, optimization=optimization,
-                               ranks=ranks, restart=restart)
+                               ranks=ranks, launcher=launcher, restart=restart)
         files = original.result()
         row['upstream_files'] = files
         compare_calculation(row, runs, files, port.result(), atol, rtol, steps, optimization=optimization,
@@ -1064,6 +1068,8 @@ def main(argv=None):
     measured.add_argument('output', type=Path)
     measured.add_argument('pair', type=Path)
     measured.add_argument('batches', nargs='+', type=Path)
+    launcher_help = 'command that starts several ranks; their number and the program are appended'
+    measured.add_argument('--launcher', default='', help=launcher_help)
     commands.add_parser('check', help='run the focused Cargo checks').set_defaults(action=checks)
     commands.add_parser('check-tools', help='validate the porting tools and source inventory').set_defaults(
         action=tool_checks)
@@ -1152,6 +1158,7 @@ def main(argv=None):
         command.add_argument('--workers', type=int, default=1,
                              help='independent cases to run at once in an allocation; each runs both programs together')
         command.add_argument('--ranks', type=int, default=1, help='MPI ranks of each program')
+        command.add_argument('--launcher', default='', help=launcher_help)
         command.add_argument('inputs', nargs='*', type=Path)
         command.add_argument('--cpu-suite', type=Path, metavar='INPUT_DIR',
                              help='prepare and check the five single-step CPU cases instead of explicit inputs')

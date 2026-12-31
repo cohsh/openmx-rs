@@ -52,8 +52,7 @@ class Regression(unittest.TestCase):
         stdout.write(b'The calculation was normally finished.\n')
 
     def simulate_ranks(self, argv, *, cwd, env, stdout, stderr):
-        self.assertEqual(argv[:5], ['mpirun', '--bind-to', 'none', '-np', '2'])
-        self.assertEqual(argv[6:], ['case.dat', '-nt', '1'])
+        self.assertEqual((argv[:3], argv[4:]), (['start', '-n', '2'], ['case.dat', '-nt', '1']))
         for rank in range(2):
             Path(env['OPENMX_INPUT_SNAPSHOT'] + f'.rank{rank}').write_bytes(f'MPI {rank} 2\n'.encode() + self.incoming)
             Path(env['OPENMX_SCF_SNAPSHOT'] + f'.rank{rank}').write_text(self.observed[rank])
@@ -255,10 +254,13 @@ class Regression(unittest.TestCase):
             self.batch()
         self.assertEqual({call.args[0][0] for call in runner.call_args_list}, set(self.programs))
 
-    def test_two_ranks_use_the_launcher_and_compare_the_streams_of_every_rank(self):
+    def test_several_ranks_need_a_launcher_and_every_rank_is_compared(self):
         self.observed = rank_stream(0, 1), rank_stream(1, 2)
-        with patch.object(regression, 'execute', side_effect=self.simulate_ranks):
+        with self.assertRaisesRegex(ValueError, 'launcher'):
             self.batch(ranks=2)
+        self.assertFalse(self.output.exists())
+        with patch.object(regression, 'execute', side_effect=self.simulate_ranks):
+            self.batch(ranks=2, launcher='start -n')
         row = json.loads((self.output / 'results.jsonl').read_text())
         self.assertEqual((row['md_steps'], row['values'], row['atoms']), (1, 126, 2))
         self.assertEqual(sorted(row['upstream_files']), ['input.snapshot.rank0', 'input.snapshot.rank1', 'run.log',
@@ -268,7 +270,7 @@ class Regression(unittest.TestCase):
         previous, self.output = self.output, self.output.with_name('reused')
         self.programs[1].write_bytes(b'new Rust')
         with patch.object(regression, 'execute', side_effect=self.simulate_ranks) as runner:
-            self.batch(ranks=2, previous=previous)
+            self.batch(ranks=2, launcher='start -n', previous=previous)
             runner.assert_called_once()
         self.output = self.output.with_name('other-rank')
         with self.assertRaisesRegex(ValueError, 'ranks'):
@@ -283,7 +285,7 @@ class Regression(unittest.TestCase):
 
         with patch.object(regression, 'execute', side_effect=repeat_first_rank):
             with self.assertRaisesRegex(ValueError, 'Failed cases'):
-                self.batch(ranks=2)
+                self.batch(ranks=2, launcher='start -n')
         self.assertIn('rank at the start', json.loads((self.output / 'results.jsonl').read_text())['error'])
         self.output = self.output.with_name('geometry')
         with self.assertRaisesRegex(ValueError, 'one rank'):
@@ -727,7 +729,8 @@ class Regression(unittest.TestCase):
         build.assert_called_once_with(pair, 'mpicc', 'mpifort', '-lm', parallel=False, target_dir=target,
                                       reuse_upstream=old / 'pair')
         run.assert_called_once_with(self.output / 'batch', pair / 'upstream', pair / 'rust', inputs=[self.input],
-                                    atol=0, rtol=0, steps=1, workers=2, ranks=1, reuse_upstream=old / 'batch')
+                                    atol=0, rtol=0, steps=1, workers=2, ranks=1, launcher='',
+                                    reuse_upstream=old / 'batch')
         self.assertEqual(json.loads((self.output / 'timing.json').read_bytes()),
                          dict(build_seconds=7, batch_seconds=3, total_seconds=10, passed=True))
 
