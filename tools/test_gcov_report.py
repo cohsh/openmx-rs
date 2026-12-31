@@ -1,16 +1,18 @@
 """Synthetic coverage records with independent hit and comparison outcomes."""
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gcov_report
 from gcov_report import combine, counted, parse, remaining, replayed, show_regions
-from test_support import workspace
+from test_support import joined_counters, workspace
 
 
 TRACE = """function select_grid called 2 returned 100% blocks executed 75%
@@ -54,6 +56,47 @@ class Coverage(unittest.TestCase):
         self.assertFalse(counted(dict(passed=False, failed=[2]), different))
         # No case failed here, so a check of the whole batch did.
         self.assertFalse(counted(dict(passed=False, failed=[]), matched))
+
+    def test_the_counters_of_all_runs_are_added_before_gcov_reads_them(self):
+        root = workspace(self)
+        joined_counters(self, gcov_report)
+        counters = gcov_report.Counters(root / 'sums')
+
+        def run(name, files=1):
+            folder = root / name / 'home/tree'
+            folder.mkdir(parents=True)
+            for n in range(files):
+                (folder / f'{n}.gcda').write_text(f'{name}\n')
+            return root / name
+
+        with ThreadPoolExecutor(4) as pool:
+            list(pool.map(counters.add, [run(f'run{n}') for n in range(9)]))
+        counters.add(run('refused'), matched=False)
+        counters.add(run('killed', 0), matched=False)
+        with self.assertRaisesRegex(ValueError, 'No counters'):
+            counters.add(run('silent', 0))
+        self.assertEqual(counters.total(False), root / 'refused')
+        total = counters.total()
+        self.assertEqual(sorted((total / '0.gcda').read_text().split()), [f'run{n}' for n in range(9)])
+        self.assertEqual([path for path in (root / 'sums').iterdir()], [total])
+        self.assertFalse(any((root / f'run{n}').exists() for n in range(9)))
+        self.assertIsNone(counters.total())
+
+    def test_only_the_first_failed_case_carries_the_lines_of_all_failed_runs(self):
+        root = workspace(self)
+        required, hits = parse(StringIO(TRACE))
+        static = {'a.c': (required, set())}
+        found = dict(matched=hits, failed=required)
+        counters = SimpleNamespace(folder=root, total=lambda matched=True: found.get('matched' if matched else 'failed'))
+        with patch.object(gcov_report, 'reports', side_effect=lambda source, folder, total, objects: {
+                'a.c': (required, total)}):
+            gcov_report.write_units(root, 'source', static, counters, [3, 5], 'units')
+            unit = json.loads((root / 'coverage.json').read_text())['a.c']
+            self.assertEqual((unit['failed'], unit['line']), ([3, 5], dict(total=3, hit=2)))
+            self.assertEqual(sorted(map(tuple, unit['failed_only'])), sorted(required - hits))
+            del found['matched']
+            gcov_report.write_units(root, 'source', static, counters, [3], 'units')
+        self.assertEqual(json.loads((root / 'coverage.json').read_text())['a.c']['line'], dict(total=3, hit=0))
 
     def test_units_are_ranked_by_the_lines_that_no_record_reached(self):
         root = workspace(self)

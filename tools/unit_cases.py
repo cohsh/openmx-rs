@@ -98,15 +98,15 @@ def observe(command, folder, env, inputs=None, answers=b'', links=None):
     return dict(status=status, files=written)
 
 
-def compare_case(row, folder, run, check_original, env, counted=False):
+def compare_case(row, folder, run, check_original, env, counters=None):
     """Run both programs of a case at once. A wrong end of the original is an error, also if the Rust program repeats it.
 
-    With `counted` the instrumented original runs beside them. Its counters are used only if it repeats the original.
+    With `counters` the instrumented original runs beside them. Its lines count only if it repeats the original.
     """
     runs = folder / str(row['case'])
     runs.mkdir(mode=0o700)
     sides = dict(upstream=env, rust=env)
-    if counted:
+    if counters:
         sides['instrumented'] = dict(env)
         regression.count_into(sides['instrumented'], runs / 'counts')
     with ThreadPoolExecutor(len(sides)) as programs:
@@ -115,8 +115,10 @@ def compare_case(row, folder, run, check_original, env, counted=False):
     if first != second:
         raise ValueError('Different exit status, streams or written files')
     row['observation'] = first
-    if counted:
+    if counters:
         row['counted'] = third == [first]
+        if row['counted']:
+            counters.add(runs / 'counts')
 
 
 def complete(folder, observation, case):
@@ -145,15 +147,13 @@ def original_objects(source):
     return objects
 
 
-def count_lines(folder, source, workers):
-    """Combine the counters of every matched case that the instrumented original repeated. No outcome changes SOURCES.tsv."""
+def count_lines(folder, source, counters):
+    """Report the lines of every matched case that the instrumented original repeated. No outcome changes SOURCES.tsv."""
     rows = [json.loads(line) for line in (folder / 'results.jsonl').read_bytes().splitlines()]
-    counted = [row for row in rows if row.get('counted')]
-    if not counted:
+    if not any(row.get('counted') for row in rows):
         raise ValueError('No case to count')
     static = gcov_report.reports(source, folder / 'static')
-    gcov_report.write_units(folder, source, static, counted, lambda row: folder / str(row['case']) / 'counts', 'units',
-                            workers=workers)
+    gcov_report.write_units(folder, source, static, counters, (), 'units')
     different = [row['case'] for row in rows if row.get('counted') is False]
     if different:
         raise ValueError(f'The instrumented original differs in cases {different}')
@@ -202,6 +202,8 @@ def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False)
         runner=regression.file_sha(regression.TOOLS / 'unit_cases.py'),
         probes={side: regression.file_sha(probe) for side, probe in probes.items()}), indent=2) + '\n')
 
+    counters = gcov_report.Counters(folder / 'counts') if coverage else None
+
     def check(row, case):
         row['arguments'] = list(case)
 
@@ -210,10 +212,10 @@ def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False)
                 raise ValueError(f'Incomplete original run with exit status {observation["status"]}')
 
         compare_case(row, folder, lambda side, run, env: observe(command(probes[side], case), run, env), ended, env,
-                     coverage)
+                     counters)
 
     try:
         regression.batch_results(folder, enumerate(CASES, 1), check, workers=min(workers, len(CASES)))
     finally:
         if coverage:
-            count_lines(folder, counted, workers)
+            count_lines(folder, counted, counters)

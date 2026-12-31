@@ -70,6 +70,8 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
         runner=regression.file_sha(regression.TOOLS / 'file_cases.py'),
         after=[regression.file_sha(batch / 'results.jsonl') for batch in after]), indent=2) + '\n')
 
+    counters = gcov_report.Counters(folder / 'counts') if coverage else None
+
     def observe(program, row, run, env):
         name = row['input']
         command = regression.ranked([program, name, '-nt', '1'], ranks, launcher)
@@ -92,7 +94,7 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
         row.update(input=inputs[row['case'] - 1].name, input_sha256=regression.sha(content))
         start = perf_counter()
         unit_cases.compare_case(row, folder, lambda side, run, env: observe(programs[side], row, run, env), ended, env,
-                                coverage)
+                                counters)
         row['seconds'] = round(perf_counter() - start, 1)
         # The digests describe every run, so one copy of equal files is enough.
         for side in ('rust', 'instrumented')[:1 + row.get('counted', False)]:
@@ -103,4 +105,4 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
                                  start_within=start_within)
     finally:
         if coverage:
-            unit_cases.count_lines(folder, source, workers)
+            unit_cases.count_lines(folder, source, counters)

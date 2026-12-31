@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_support import reference_tree, workspace
+from test_support import counted_runs, joined_counters, reference_tree, workspace
 import file_cases
 import regression
 
@@ -139,7 +139,8 @@ class FileCases(unittest.TestCase):
 
     def test_the_lines_of_a_case_count_if_the_instrumented_original_leaves_the_same_files(self):
         a, b = self.inputs(a='System.Name a\n', b='System.Name b\n')
-        self.programs(instrumented='test "$name" = b && echo rounded >b.hks')
+        self.programs(instrumented='echo "$name" >"$GCOV_PREFIX/0.gcda"; test "$name" = b && echo rounded >b.hks')
+        joined_counters(self, file_cases.gcov_report)
         with patch.object(file_cases.gcov_report, 'reports', return_value='static') as static, \
                 patch.object(file_cases.gcov_report, 'write_units') as units, \
                 self.assertRaisesRegex(ValueError, r'instrumented original differs in cases \[2\]'):
@@ -147,10 +148,9 @@ class FileCases(unittest.TestCase):
         self.assertEqual(static.call_args.args[0], self.pair / 'coverage/source')
         rows = self.rows('counted')
         self.assertEqual([row['counted'] for row in rows], [True, False])
-        self.assertEqual(units.call_args.args[3], rows[:1])
+        self.assertEqual(counted_runs(units.call_args.args[3]), ['a'])
         folder = self.results / 'counted'
         self.assertEqual([(folder / f'{case}/instrumented').exists() for case in (1, 2)], [False, True])
-        self.assertTrue((folder / '1/counts').is_dir())
         (self.pair / 'instrumented').write_text('changed')
         with self.assertRaisesRegex(ValueError, 'instrumented original differs from the build record'):
             self.compare('changed', [a], coverage=True)

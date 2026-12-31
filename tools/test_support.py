@@ -9,6 +9,22 @@ def workspace(case):
     return Path(case.enterContext(TemporaryDirectory(dir=Path.home()))).resolve()
 
 
+def joined_counters(case, module):
+    """Let gcov_report join text files instead of adding counters, so that a test can read which runs count."""
+    def join(first, second, output):
+        for path in (*first.rglob('*.gcda'), *second.rglob('*.gcda')):
+            output.mkdir(exist_ok=True)
+            with (output / path.name).open('a') as stream:
+                stream.write(path.read_text())
+
+    case.enterContext(patch.object(module, 'merge', side_effect=join))
+
+
+def counted_runs(counters):
+    """The sorted lines of the joined files."""
+    return sorted(line for path in counters.total().rglob('*.gcda') for line in path.read_text().splitlines())
+
+
 def reference_tree(case, root):
     """Make an empty original tree and a private parent for results. Return the tree and a new output path."""
     tree, output = root / 'reference', root / 'results/output'

@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_support import reference_tree, workspace
+from test_support import counted_runs, joined_counters, reference_tree, workspace
 from test_unit_cases import driver
 import program_cases as cases
 from program_cases import Case, Program
@@ -79,10 +79,12 @@ class ProgramCases(unittest.TestCase):
         _, output = reference_tree(self, self.root)
         script = 'test -e table.dat || exit 1\n' + ENTRY
         changed = script + 'if grep -q rust table.dat; then echo changed; fi\n'
+        note = 'echo "${0##*/} $*" >"$GCOV_PREFIX/0.gcda"\n'
+        joined_counters(self, cases.gcov_report)
 
         def original(names, compiler, libs, source, folder, *_):
             counted = '--coverage' in compiler
-            return {key: driver(folder, '-'.join(map(str, key)), changed if counted else script)
+            return {key: driver(folder, '-'.join(map(str, key)), note + changed if counted else script)
                     for key in (('first', False), ('first', True))}
 
         def rust(names, source, folder, *_):
@@ -117,9 +119,8 @@ class ProgramCases(unittest.TestCase):
 
     def test_only_matched_cases_are_counted(self):
         output, rows, units = self.compared(coverage=True)
-        counted = units.call_args.args[3]
-        self.assertEqual([row['label'] for row in counted], ['equal', 'entry', 'refused'])
-        self.assertEqual(counted, [row for row in rows.values() if 'error' not in row])
+        self.assertEqual([label for label, row in rows.items() if row.get('counted')], ['equal', 'entry', 'refused'])
+        self.assertEqual(counted_runs(units.call_args.args[3]), ['first-False ', 'first-False table.dat', 'first-True '])
 
 
 if __name__ == '__main__':

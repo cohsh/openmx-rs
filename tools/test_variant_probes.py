@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_support import workspace
+from test_support import joined_counters, workspace
 import gcov_report
 import regression
 import variant_probes as probes
@@ -102,6 +102,8 @@ class VariantProbes(unittest.TestCase):
             self.assertEqual((source, objects.name), (pair / 'source', 'coverage'))
             return static if counters is None else {f'source/{unit}.c': (static[f'source/{unit}.c'][0], {('line', 10)})}
 
+        joined_counters(self, gcov_report)
+
         def measure():
             with (patch.object(regression, 'compile_observers', side_effect=observers),
                   patch.object(probes, 'link_variants', side_effect=link),
@@ -125,7 +127,7 @@ class VariantProbes(unittest.TestCase):
         self.assertEqual((report['line'], report['complete'], report['missing'], report['failed']),
                          (dict(total=2, hit=1), False, [['line', 20]], []))
         for key, value, message in (('scf', b'other', 'Failed cases'), ('observer', b'other', 'Different observer'),
-                                    ('silent', True, 'Inconsistent source set in 2')):
+                                    ('silent', True, 'Failed cases')):
             changed.clear()
             changed[key] = value
             shutil.rmtree(folder / 'coverage')

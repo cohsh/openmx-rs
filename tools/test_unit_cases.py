@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_support import reference_tree, workspace
+from test_support import counted_runs, joined_counters, reference_tree, workspace
 import regression
 import unit_cases as cases
 
@@ -89,6 +89,7 @@ class UnitCases(unittest.TestCase):
 
     def compared(self, coverage=False):
         """Run the whole comparison with stand-in drivers: the candidate differs in one case, another one is cut."""
+        joined_counters(self, cases.gcov_report)
         tree, output = reference_tree(self, self.root)
         end = 'case "$1" in asbessel-unsupported) echo; echo "exit 0, MPI finalized";; smoothing) ;; *) echo "done $1";; esac\n'
         made = []
@@ -152,12 +153,9 @@ class UnitCases(unittest.TestCase):
         self.assertEqual({row['arguments'][0] for row in rows if 'counted' not in row}, {'angular', 'smoothing'})
         self.assertEqual([row['arguments'] for row in rows if row.get('counted') is False], [['gauss']])
         static.assert_called_once()
-        folder, source, inventory, counted, counts, noun = units.call_args.args
-        self.assertEqual((folder, inventory, noun), (output, 'static', 'units'))
-        self.assertEqual(counted, [row for row in rows if row.get('counted')])
-        # Each run of the instrumented original has counters of its own.
-        for row in counted:
-            self.assertEqual((counts(row) / '0.gcda').read_text(), row['arguments'][0] + '\n')
+        folder, source, inventory, counters, failed, noun = units.call_args.args
+        self.assertEqual((folder, inventory, failed, noun), (output, 'static', (), 'units'))
+        self.assertEqual(counted_runs(counters), sorted(row['arguments'][0] for row in rows if row.get('counted')))
 
 
 if __name__ == '__main__':

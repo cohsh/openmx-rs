@@ -466,6 +466,9 @@ units keep their flags. GCC marks the functions that it outlines for OpenMP regi
 artificial, and gcov leaves such functions out of its report. The tools clear this mark in
 the notes of each object, so the lines of a region are counted like all others.
 
+The counters of all matched runs are added with `gcov-tool merge`, and `gcov` reads the
+sum once. Both tools must belong to the compiler that built the pair.
+
 `coverage` replays the matched inputs of the given batches with this program and one
 process. Each instrumented run must reproduce the recorded reference snapshots, and the
 saved pair must still agree, before its counters count.

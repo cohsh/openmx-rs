@@ -1,7 +1,8 @@
 """Replay paired runs with a separately instrumented OpenMX build and inspect GNU gcov records."""
-from concurrent.futures import ThreadPoolExecutor
+from itertools import count
 import json
 from pathlib import Path
+from queue import Empty, SimpleQueue
 import re
 import shutil
 import subprocess
@@ -146,17 +147,56 @@ def combine(static, cases):
     return rows
 
 
-def write_units(folder, source, static, rows, counts, noun, *, objects=None, workers=1):
-    """Combine the report of every replayed case into coverage.json. No outcome changes SOURCES.tsv."""
-    def read(row):
-        data = counts(row)
-        report = None
-        if data.is_dir() and any(data.rglob('*.gcda')):
-            report = reports(source, data.parent / 'report', data, objects)
-        return row['case'], 'error' not in row, report
+def merge(first, second, output):
+    """Add the counters of two directories with the tool of GCC."""
+    reg.execute(['gcov-tool', 'merge', '-o', output, first, second])
 
-    with ThreadPoolExecutor(min(workers, len(rows))) as pool:
-        units = combine(static, list(pool.map(read, rows)))
+
+class Counters:
+    """Add the counters of separate runs, so that gcov reads one set for any number of runs."""
+
+    def __init__(self, folder):
+        folder.mkdir(mode=0o700)
+        self.folder, self.numbers = folder, count(1)
+        self.sums = {True: SimpleQueue(), False: SimpleQueue()}
+
+    def add(self, run, matched=True):
+        """Take over the directory of one run. Several threads can do this at once, each with a partial sum."""
+        sums = self.sums[matched]
+        if not any(run.rglob('*.gcda')):
+            if matched:
+                raise ValueError('No counters from the instrumented run')
+            return
+        try:
+            partial = sums.get_nowait()
+        except Empty:
+            sums.put(run)
+            return
+        output = self.folder / str(next(self.numbers))
+        merge(partial, run, output)
+        shutil.rmtree(partial)
+        shutil.rmtree(run)
+        sums.put(output)
+
+    def total(self, matched=True):
+        """The sum of all matched or of all failed runs, if there is one."""
+        sums = self.sums[matched]
+        while sums.qsize() > 1:
+            self.add(sums.get(), matched)
+        return None if sums.empty() else sums.get()
+
+
+def write_units(folder, source, static, counters, failed, noun, *, objects=None):
+    """Write the lines that the matched cases and only the failed cases reached. No outcome changes SOURCES.tsv."""
+    def read(matched):
+        total = counters.total(matched)
+        return None if total is None else reports(source, counters.folder / f'report-{matched}', total, objects)
+
+    matched = read(True)
+    cases = [] if matched is None else [('matched', True, matched)]
+    # The sum of the failed runs stands beside the first of them.
+    cases += [(label, False, None if number else read(False)) for number, label in enumerate(failed)]
+    units = combine(static, cases)
     (folder / 'coverage.json').write_text(json.dumps(units, sort_keys=True) + '\n')
     print(f'{len(units)} {noun} measured, {sum(row["complete"] for row in units.values())} with all items reached')
 
@@ -217,14 +257,24 @@ def replay_batch(work, folder, source, static, requests, replay, noun, *, object
     from port2rust_pin import core
 
     requests = list(requests)
+    counters = Counters(work / 'sums')
+
+    def measured(row, request):
+        matched = False
+        try:
+            replay(row, request)
+            matched = True
+        finally:
+            counters.add(work / str(row['case']) / 'counts', matched)
+
     try:
-        reg.batch_results(work, requests, replay, workers=min(workers, len(requests)))
+        reg.batch_results(work, requests, measured, workers=min(workers, len(requests)))
     finally:
         rows = [json.loads(line) for line in (work / 'results.jsonl').read_bytes().splitlines()]
         if not core.case_coverage((key for key, _ in requests), (row['case'] for row in rows))['complete']:
             raise ValueError('Missing coverage replays')
-        write_units(folder, source, static, rows, lambda row: work / str(row['case']) / 'counts', noun,
-                    objects=objects, workers=workers)
+        write_units(folder, source, static, counters, [row['case'] for row in rows if 'error' in row], noun,
+                    objects=objects)
 
 
 def counted(summary, row):

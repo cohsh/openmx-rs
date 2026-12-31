@@ -209,6 +209,8 @@ def programs(output, cc, libs, names=None, workers=1, target_dir=None, coverage=
         binaries={side: {path.name: regression.file_sha(path) for path in made.values()}
                   for side, made in binaries.items()}), indent=2) + '\n')
 
+    counters = gcov_report.Counters(folder / 'counts') if coverage else None
+
     def check(row, case):
         row.update(program=case.program, label=case.label)
 
@@ -218,10 +220,10 @@ def programs(output, cc, libs, names=None, workers=1, target_dir=None, coverage=
                                  f'and files {sorted(written(observation, case))}')
 
         unit_cases.compare_case(row, folder, lambda side, run, env: observe(
-            binaries[side][case.program, case.entry], case, run, env), ended, env, coverage)
+            binaries[side][case.program, case.entry], case, run, env), ended, env, counters)
 
     try:
         regression.batch_results(folder, enumerate(requests, 1), check, workers=min(workers, len(requests)))
     finally:
         if coverage:
-            unit_cases.count_lines(folder, counted, workers)
+            unit_cases.count_lines(folder, counted, counters)
