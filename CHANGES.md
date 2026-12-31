@@ -6,6 +6,8 @@ The [regression runner](skills/openmx-rs-verify/SKILL.md) gained four comparison
 
 In three regions the original `Stress` and `Total_Energy` leave the loop index `i` shared among their workers. The port runs these five loops one worker at a time. The team comparison therefore uses a second original build whose only change is a critical section around the same loops. It records the outcome of the unmodified original with more than one worker separately.
 
+A batch now runs the original and the Rust program of each case at the same time. A case with a saved original observation still checks that observation before it starts the Rust program.
+
 ## 2026-12-30
 
 `FermiFunc` now processes all three entries per requested orbital in the supplied arrays, preserving the original order of repeated matches. The noncollinear entry shares the occupation filter and skips its spin test. The program connector routes calls with two scalar addresses to `port_FermiFunc_scalar`, which bounds the same calculation to the one available element and skips the unused midpoint read. The public five-argument ABI and its parameter names remain unchanged.

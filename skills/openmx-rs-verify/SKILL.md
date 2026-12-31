@@ -214,9 +214,11 @@ python3 -IB tools/regression.py run "$OUTPUT_PARENT/batch" "$OPENMX_REFERENCE/wo
 
 Pass more input paths together after the first input to run a batch.
 For independent cases on an allocated compute node, use `--workers N`
-to run up to N cases concurrently. Choose N to fit the CPU and memory
-available on that node. The default is one case at a time. Each case still
-runs OpenMX and Rust in sequence with one MPI process and one thread each.
+to run up to N cases concurrently. Each case runs OpenMX and Rust at the
+same time with one MPI process and one thread each, so N cases use 2N
+processes. Choose N to fit the CPU and memory available on that node. The
+default is one case at a time. With `--reuse-upstream` a case first checks the
+saved OpenMX observation and then runs Rust alone.
 The numbered directories and results follow the input order.
 
 Match the binary digests in `build.json` and `configuration.json`. Check every row

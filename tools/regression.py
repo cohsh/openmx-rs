@@ -809,10 +809,16 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
             if not prior.get('upstream_files') or any(prior.get(k) != v for k, v in row.items()):
                 raise ValueError('Missing or different upstream case')
             saved = private_directory(reuse_upstream / str(i) / 'upstream'), prior['upstream_files']
-        files = observe(binaries[0], runs[0], path.name, content, saved, optimization=optimization)
+        # The two programs of a case are independent, so a case takes as long as the slower of them.
+        with ThreadPoolExecutor(2) as both:
+            original = both.submit(observe, binaries[0], runs[0], path.name, content, saved,
+                                   optimization=optimization)
+            if saved is not None:
+                original.result()  # Check a saved observation before the Rust program starts.
+            port = both.submit(observe, binaries[1], runs[1], path.name, content, optimization=optimization)
+        files = original.result()
         row['upstream_files'] = files
-        candidate = observe(binaries[1], runs[1], path.name, content, optimization=optimization)
-        compare_calculation(row, runs, files, candidate, atol, rtol, steps, optimization=optimization)
+        compare_calculation(row, runs, files, port.result(), atol, rtol, steps, optimization=optimization)
 
     batch_results(folder, enumerate(inputs, 1), compare_case, workers=workers,
                   verify=verify_cpu_suite if cpu_suite else None)
@@ -964,7 +970,8 @@ def main(argv=None):
                           help='the same with --optimization, which requires convergence for MD.Type Opt')
         command.add_argument('--optimization', action='store_true', default=argparse.SUPPRESS,
                              help='also check every MD_pac update for a fresh MD.Type Opt run')
-        command.add_argument('--workers', type=int, default=1, help='independent cases to run at once in an allocation')
+        command.add_argument('--workers', type=int, default=1,
+                             help='independent cases to run at once in an allocation; each runs both programs together')
         command.add_argument('inputs', nargs='*', type=Path)
         command.add_argument('--cpu-suite', type=Path, metavar='INPUT_DIR',
                              help='prepare and check the five single-step CPU cases instead of explicit inputs')

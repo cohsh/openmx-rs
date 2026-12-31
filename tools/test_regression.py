@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -39,11 +40,13 @@ class Regression(unittest.TestCase):
         self.incoming = INPUT
 
     def simulate(self, argv, *, cwd, env, stdout, stderr):
+        """Both programs of a case run at once, so every reply depends on the call alone."""
         self.assertNotIn('OPENMX_INPUT_STOP', env)
         self.assertEqual(argv[1:], ['case.dat', '-nt', '1'])
         self.assertEqual((cwd / argv[1]).read_bytes(), self.input.read_bytes())
         self.assertEqual(Path(env['TMPDIR']), cwd)
-        Path(env['OPENMX_INPUT_SNAPSHOT']).write_bytes(self.incoming)
+        incoming = self.incoming(argv) if callable(self.incoming) else self.incoming
+        Path(env['OPENMX_INPUT_SNAPSHOT']).write_bytes(incoming)
         Path(env['OPENMX_SCF_SNAPSHOT']).write_text(self.observed)
         stdout.write(b'The calculation was normally finished.\n')
 
@@ -225,14 +228,22 @@ class Regression(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def test_input_mismatch_is_not_an_scf_match(self):
-        def change_input(*args, **kwargs):
-            self.simulate(*args, **kwargs)
-            self.incoming = self.incoming.replace(b'3ff0', b'3ff1')
-
-        with patch.object(regression, 'execute', side_effect=change_input):
+        self.incoming = lambda argv: INPUT if argv[0] == self.programs[0] else INPUT.replace(b'3ff0', b'3ff1')
+        with patch.object(regression, 'execute', side_effect=self.simulate):
             with self.assertRaisesRegex(ValueError, 'Failed cases'):
                 self.batch()
         self.assertEqual(json.loads((self.output / 'results.jsonl').read_text())['error'], 'Input snapshots differ')
+
+    def test_both_programs_of_a_case_run_at_the_same_time(self):
+        together = threading.Barrier(2, timeout=10)
+
+        def meet(argv, **options):
+            together.wait()
+            self.simulate(argv, **options)
+
+        with patch.object(regression, 'execute', side_effect=meet) as runner:
+            self.batch()
+        self.assertEqual({call.args[0][0] for call in runner.call_args_list}, set(self.programs))
 
     def test_focused_checks_use_the_locked_offline_manifest(self):
         with patch.object(subprocess, 'run') as runner:
