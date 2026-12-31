@@ -1,5 +1,11 @@
 # Changes from upstream
 
+## 2026-12-31
+
+The [regression runner](skills/openmx-rs-verify/SKILL.md) gained four comparisons. A third observer on `MD_pac` checks the [stress inputs and steepest-descent geometry updates](skills/openmx-rs-verify/SKILL.md#compare-stress-and-geometry-optimization) of derived CPU cases. A separately instrumented OpenMX build reports the [original lines and branches reached](skills/openmx-rs-verify/SKILL.md#measure-the-original-lines-reached-by-a-batch) by compared batches. Probes stop after the first real entry of `Force`, `Stress`, `Total_Energy`, `truncation` or `Set_OLP_Kin` and compare their [record streams for one, two and four workers](skills/openmx-rs-verify/SKILL.md#compare-openmp-routines-with-several-team-sizes). Both [BoltzTraP converters](skills/openmx-rs-verify/SKILL.md#compare-the-boltztrap-converters) run against the original Bash scripts on the shipped band outputs and on variants for each optional branch. A traced replay of each script lists the command rows it executed. With `--original-steps` a [paired run](skills/openmx-rs-verify/SKILL.md#compare-stress-and-geometry-optimization) compares every geometry step that OpenMX completes, for any optimizer.
+
+In three regions the original `Stress` and `Total_Energy` leave the loop index `i` shared among their workers. The port runs these five loops one worker at a time. The team comparison therefore uses a second original build whose only change is a critical section around the same loops. It records the outcome of the unmodified original with more than one worker separately.
+
 ## 2026-12-30
 
 `FermiFunc` now processes all three entries per requested orbital in the supplied arrays, preserving the original order of repeated matches. The noncollinear entry shares the occupation filter and skips its spin test. The program connector routes calls with two scalar addresses to `port_FermiFunc_scalar`, which bounds the same calculation to the one available element and skips the unused midpoint read. The public five-argument ABI and its parameter names remain unchanged.

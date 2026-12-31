@@ -1,6 +1,6 @@
 ---
 name: openmx-rs-verify
-description: Run openmx-rs regressions for input readers, local ELPA kernels and C99 complex arithmetic, build observed OpenMX and Rust executables, compare SCF iterations and forces, or diagnose a numerical discrepancy.
+description: Run openmx-rs regressions for input readers, local ELPA kernels and C99 complex arithmetic, build observed OpenMX and Rust executables, compare SCF iterations, forces, stress, geometry updates, OpenMP teams and converter scripts, measure execution coverage, or diagnose a numerical discrepancy.
 ---
 
 # Verify a Rust port against OpenMX
@@ -236,6 +236,139 @@ step count. Report the tested revision, configuration, input and data
 digests, criteria, observed differences and remaining gaps. Keep the
 reference independent. Only a documented whole-unit comparison supports
 a verified entry in `$openmx-rs-progress`.
+
+## Compare stress and geometry optimization
+
+`mechanics` writes five inputs derived from the two CPU examples into a new
+private directory. `Distorted.dat`, `Crystal.dat` and `Spin.dat` request the
+stress tensor for a distorted methane with DFT-D3, a diamond cell with one
+displaced atom and the methyl radical. `Opt.dat` and `Relax.dat` run
+`MD.Type Opt` on methane for three steps and for up to 40 steps.
+
+```sh
+python3 -IB tools/regression.py mechanics "$OUTPUT_PARENT/mechanics"
+python3 -IB tools/regression.py run "$OUTPUT_PARENT/stress" \
+  "$OUTPUT_PARENT"/mechanics/{Distorted,Crystal,Spin}.dat --steps 1 --workers 3 \
+  --upstream "$OUTPUT_PARENT/pair/upstream" --rust "$OUTPUT_PARENT/pair/rust" --atol "$ATOL" --rtol "$RTOL"
+python3 -IB tools/regression.py run "$OUTPUT_PARENT/opt" "$OUTPUT_PARENT/mechanics/Opt.dat" \
+  --optimization --steps 3 \
+  --upstream "$OUTPUT_PARENT/pair/upstream" --rust "$OUTPUT_PARENT/pair/rust" --atol "$ATOL" --rtol "$RTOL"
+python3 -IB tools/regression.py run "$OUTPUT_PARENT/relax" "$OUTPUT_PARENT/mechanics/Relax.dat" \
+  --until-converged \
+  --upstream "$OUTPUT_PARENT/pair/upstream" --rust "$OUTPUT_PARENT/pair/rust" --atol "$ATOL" --rtol "$RTOL"
+```
+
+With `--optimization`, a third observer wraps `MD_pac`. For every step it
+records the maximum force, the step scale, the energy history, each
+displacement and the unchanged gradient. The comparison applies the same
+tolerances and also requires the same convergence decision, the same moved
+steps and no movement on fixed axes or at termination. `--until-converged`
+includes these checks and requires both programs to meet the force
+criterion within the input's iteration limit. The observer accepts only a
+new single-rank `MD.Type Opt` run that reads no restart file.
+
+For other optimizers and molecular dynamics, replace `--steps N` with
+`--original-steps`. Both programs then run the unchanged input to its end.
+The SCF observer compares the cell, positions, forces, stress and energies
+of every step that OpenMX completes, and the row records their number.
+
+## Measure the original lines reached by a batch
+
+`coverage` builds OpenMX again from the same sources and replays the matched
+inputs of the given batches with one process. Its C units are compiled with
+GCC's `--coverage` option and `-fno-openmp`. The Fortran units keep their
+flags. GCC 8 leaves the functions that it outlines for parallel regions out
+of the gcov report. Without OpenMP each statement stays in its function and
+is counted, and the command fails if a counted object still holds an OpenMP
+construct. Each instrumented run must reproduce the recorded reference
+snapshots, and the saved pair must still agree, before its counters count.
+
+```sh
+python3 -IB tools/regression.py coverage "$OUTPUT_PARENT/lines" "$OUTPUT_PARENT/pair" \
+  "$OUTPUT_PARENT/batch" "$OUTPUT_PARENT/stress" --workers "$N"
+```
+
+The pair and all batches must share their sources, binaries and data. A
+case counts by its own comparison. Cases that differed are left out and
+listed as `skipped` in `configuration.json`, and so is every case of a
+batch whose check of the whole batch failed. `coverage.json` gives for each
+upstream unit the numbers of executable lines, branch outcomes and
+functions, the numbers reached by passing replays, and the `missing`,
+`failed_only` and `unexpected` items. A unit is `complete` only if every
+replay passed and together they reached every item. The counts describe a
+build without OpenMP whose observations equal those of the compared build.
+They say nothing about teams of several workers. The report describes the
+comparisons and leaves `SOURCES.tsv` unchanged.
+
+## Compare OpenMP routines with several team sizes
+
+`teams` links one probe from `tests/` into both programs and stops each run
+after the first real call of the selected routine returns. The input prefix
+before that call runs with one thread, except for `truncation`, which runs
+its whole prefix with the requested team.
+
+```sh
+python3 -IB tools/regression.py teams "$OUTPUT_PARENT/teams" \
+  "$OUTPUT_PARENT"/mechanics/{Distorted,Spin}.dat --names Force Stress Total_Energy truncation \
+  --threads 1 2 4 --workers "$N" --cc="$CC" --fc="$FC" --libs="$LIB"
+```
+
+Each probe has its own pair under `NAME-pair` and its results under `NAME`.
+The first pair compiles the original objects and later pairs link them
+again with their own probe. `Stress` needs inputs that request the stress
+tensor. The two record streams of a case must agree byte for byte,
+including signed zeros. Only the second record of `Set_OLP_Kin`, which holds
+the clock counters of each program, is checked against the observed number
+of pairs instead. The comparison also checks the record grammar, the team
+and worker sequence and the totals in the final record.
+
+In three regions the original `Stress` and `Total_Energy` leave the loop
+index `i` shared among the workers. `SHARED_LOOPS` in `tools/team_probes.py`
+lists these loops. The port runs each of them one worker at a time. For
+these two probes the reference is therefore a second original build,
+`upstream-synchronized`, whose only change is a named critical section
+around the same loops. The build fails unless only the object of that
+unit changed and it enters the named section. The port must match this
+control at every team size. The unmodified original must match with one
+worker. With larger teams each row records in `original_matched` whether
+it agreed and in `original_race` how it differed. This outcome does not
+decide the case. Report such rows as a property of the original, not as
+agreement with it.
+
+`Set_OLP_Kin` accepts only `--threads 1`: neighboring pairs of the original
+can add to the same per-atom clock.
+
+## Compare the BoltzTraP converters
+
+`trap-probes` checks the digests of `work/MX_TRAP.sh`, `work/MX_TRAP2.sh` and
+their copies under `work/work4.0`, builds the two Rust converters and runs
+each pair on the three band outputs shipped in `work/input_example` and on
+variants of them. The variants reach the optional lattice, unit and
+temperature forms of each spin branch, the odd last index of the
+noncollinear branch and the rejection of an invalid name.
+
+```sh
+python3 -IB tools/regression.py trap-probes "$OUTPUT_PARENT/trap" --workers "$N"
+```
+
+Each script runs with `/bin/bash` in its own directory with a fixed
+environment. The products, messages and diagnostics must be identical. Only
+the order of the progress lines of the eight background workers may differ.
+In the spin-polarized branch of `MX_TRAP.sh`, one `rm` warning about a
+missing energy file of each spin is removed from both diagnostics before
+they are compared.
+`MX_TRAP2.sh` can fail when its asynchronous `rm` and `touch` of one file
+run in the other order. The runner records this as `original_race` and
+repeats the unchanged script with the `touch` finished first.
+
+After a case agrees, the runner repeats the original script with `-x` and
+`BASH_XTRACEFD`. The traced run must reproduce the compared run. Its trace
+names the script rows whose commands were executed. `coverage.json` then
+reports for each script the number of command rows, the number reached by
+agreeing cases and the `missing` and `unexpected` rows. The classification
+accepts a script only if each row holds one pipeline, one `if` or `for`
+head or one block keyword, so that a traced row means that all of its
+commands ran.
 
 ## Repeat a comparison after a Rust change
 
