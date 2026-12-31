@@ -942,6 +942,7 @@ def main(argv=None):
     changed = commands.add_parser('settings', help='prepare copies of inputs that each change one keyword')
     changed.add_argument('output', type=Path)
     changed.add_argument('inputs', nargs='+', type=Path)
+    changed.add_argument('--groups', nargs='+', default=(), help='only keywords that start with one of these words')
     changed.set_defaults(action=input_cases.settings)
     from trap_probes import trap_probes
     trap = commands.add_parser('trap-probes', help='compare the two transport converters with the CPU scripts')
