@@ -84,6 +84,28 @@ class InputCases(unittest.TestCase):
                 cases.settings(output, [base], [group])
             self.assertEqual({path.name for path in output.iterdir()}, set(expected))
 
+    def test_each_block_of_an_input_is_changed_in_every_way_that_fits_its_rows(self):
+        atoms = b'<Atoms.SpeciesAndCoordinates # Unit=Ang\n 1 H 0.0 0.1 0.2 1.0 0.5\n 2 C 0.0 0.1 0.3 2.0 2.0 off\n'
+        species = b'<Definition.of.Atomic.Species\n H H5.0-s1 H_PBE19\n'
+        content = (species + b'Definition.of.Atomic.Species>\nAtoms.Number 2\n' + atoms
+                   + b'atoms.speciesandcoordinates>\nlast 1\n<Open.block\n 1\n')
+        with patch.object(cases.regression, 'upstream_bytes', return_value=b''):
+            for group in 'definition.of', 'atoms':
+                base = self.root / 'Base.dat'
+                base.write_bytes(content)
+                cases.settings(self.output.parent / group, [base], [group])
+        found = {path.name: path.read_bytes() for path in (self.output.parent / 'definition.of').iterdir()}
+        rest = content.partition(b'Species>\n')[2]
+        self.assertEqual(found, {
+            'Base-Definition.of.Atomic.Species-missing.dat': rest,
+            'Base-Definition.of.Atomic.Species-short.dat':
+                b'<Definition.of.Atomic.Species\nDefinition.of.Atomic.Species>\n' + rest,
+            'Base-Definition.of.Atomic.Species-open.dat': species + rest})
+        found = {path.name.split('-')[2]: path.read_bytes() for path in (self.output.parent / 'atoms').iterdir()}
+        self.assertEqual({*found}, {'missing.dat', 'short.dat', 'open.dat', 'renumbered.dat', 'flipped.dat'})
+        self.assertEqual(found['renumbered.dat'], content.replace(b' 1 H ', b' 2 H '))
+        self.assertEqual(found['flipped.dat'], content.replace(b'1.0 0.5', b'0.5 1.0'))
+
     def test_every_continued_input_names_the_files_of_one_first_input(self):
         rows = ''.join(f'{i} {name} 0.0 0.1 0.2 1.0 1.0\n' for i, name in enumerate('CHHHH', 1))
         methane = f'System.Name met\nC C5.0-s1p1 C_PBE19\n{rows}scf.SpinPolarization off\nscf.criterion 1.0e-10\n'

@@ -944,7 +944,7 @@ def main(argv=None):
     shortened.add_argument('output', type=Path)
     shortened.add_argument('--atoms', type=int, required=True, help='largest number of atoms')
     shortened.set_defaults(action=input_cases.examples)
-    changed = commands.add_parser('settings', help='prepare copies of inputs that each change one keyword')
+    changed = commands.add_parser('settings', help='prepare copies of inputs that each change one keyword or block')
     changed.add_argument('output', type=Path)
     changed.add_argument('inputs', nargs='+', type=Path)
     changed.add_argument('--groups', nargs='+', default=(), help='only keywords that start with one of these words')

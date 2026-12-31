@@ -209,17 +209,48 @@ def choices(text):
     return found
 
 
+def changed_blocks(content):
+    """Yield the name of every block of an input, one change of it, and the input with this change.
+
+    A changed block is missing, lacks its last row or its end, starts at another number, or gives every atom its initial
+    numbers of up and down electrons in the other order.
+    """
+    lines = content.splitlines(keepends=True)
+    start = None
+    for end, line in enumerate(lines):
+        word = (line.split() or [b''])[0]
+        if word.startswith(b'<'):
+            start = end
+        elif start is not None and word.lower() == lines[start].split()[0][1:].lower() + b'>':
+            head, rows, tail = lines[:start + 1], lines[start + 1:end], lines[end:]
+            name = word[:-1].decode('latin-1')
+            changes = dict(missing=head[:-1] + tail[1:], short=head + rows[:-1] + tail, open=head + rows + tail[1:])
+            if rows and re.match(rb'\s*\d+\s', rows[0]):
+                changes['renumbered'] = head + [re.sub(rb'\d+', lambda m: b'%d' % (int(m[0]) + 1), rows[0], count=1),
+                                                *rows[1:]] + tail
+            if name.lower().endswith('.speciesandcoordinates'):
+                changes['flipped'] = head + [re.sub(rb'^((?:\s*\S+){5}\s+)(\S+)(\s+)(\S+)', rb'\1\4\3\2', row)
+                                             for row in rows] + tail
+            for change, made in changes.items():
+                yield name, change, b''.join(made)
+            start = None
+
+
 def settings(output, inputs, groups=()):
-    """Write copies of inputs that each change one keyword, for every keyword of the original program.
+    """Write copies of inputs that each change one keyword of the original program or one block of the input.
 
     OpenMX uses the first line of a keyword, so the new one goes to the top. A group is the first words of its keywords.
     """
     groups = tuple(f'{name.lower()}.' for name in groups)
+
+    def grouped(name):
+        return not groups or f'{name.lower()}.'.startswith(groups)
+
     keys = {}
     for name in READERS:
         text = regression.upstream_bytes(regression.reference(), f'source/{name}').decode('latin-1')
         for keyword, values in choices(text).items():
-            if not groups or f'{keyword.lower()}.'.startswith(groups):
+            if grouped(keyword):
                 keys.setdefault(keyword.lower(), (keyword, values))
     cases = {}
     for path in inputs:
@@ -229,6 +260,9 @@ def settings(output, inputs, groups=()):
             for value in values:
                 if value.lower() != present.get(key, '').lower():
                     cases[f'{path.stem}-{keyword}-{value}.dat'] = f'{keyword} {value}\n'.encode() + content
+        for name, change, made in changed_blocks(content):
+            if grouped(name) and made != content:
+                cases[f'{path.stem}-{name}-{change}.dat'] = made
     write_inputs(output, cases)
 
 
