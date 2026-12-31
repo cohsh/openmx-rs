@@ -11,7 +11,7 @@ import regression
 
 
 # The file with main and the wrappers, and one file for each further group of cases.
-DRIVERS = tuple(f'tests/Port_unit_{name}.c' for name in ('harness', 'numeric', 'tran', 'eigen'))
+DRIVERS = tuple(f'tests/Port_unit_{name}.c' for name in ('harness', 'numeric', 'tran', 'eigen', 'kpoints'))
 # The unchanged original file with an entry to its private function. It takes the place of the original object.
 PRIVATE = ('Gauss_Legendre', 'tests/Port_unit_harness_Gauss_Legendre1.c')
 # Original units that the driver calls and that the makefile target of the program leaves out, each with the functions
@@ -51,6 +51,10 @@ CASES = (
     ('dst-wrappers',), *(('dst-refused', str(k)) for k in range(9)), ('dsteqr-unconverged',), ('eigen-lapack',),
     ('eigen-lapack-d',), ('eigen-lapack2',), ('eigen-lapack3',), *(('eigen-refused', str(k)) for k in range(4)),
     ('eigen-band',), ('eigen-band-refused',), ('eigen-prehh',), ('eigen-phh',),
+    # Port_unit_kpoints.c
+    *(('kpt-lattice', name) for name in ('cubic', 'tetragonal', 'orthorhombic', 'hexagonal', 'monoclinic', 'triclinic')),
+    ('kpt-crystals',), ('kpt-spins',), ('kpt-cells',), ('kpt-criteria',), ('kpt-steps', 'lattices'),
+    ('kpt-steps', 'crystals'), ('kpt-bravais',), ('kpt-operators',), ('kpt-atoms',), ('kpt-mesh',), ('kpt-special',),
 )
 # The last line of a complete stream: the end of the driver, the printed call of a routine that ends the
 # process, or the results that the driver prints when zero_cfrac2 itself ends the process.
