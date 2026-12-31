@@ -374,9 +374,9 @@ class Regression(unittest.TestCase):
         self.assertEqual((self.output / 'observations.txt').read_bytes(), b'MISMATCH\n')
         self.assertIn(str(self.output / 'observations.txt'), errors.getvalue())
 
-    def report_library(self, args, options, name):
+    def report_library(self, args, options, name, file=None):
         target = Path(args[args.index('--target-dir') + 1])
-        path = target / 'platform/debug' / f'lib{name}.a'
+        path = target / 'platform/debug' / (file or f'lib{name}.a')
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b'library')
         message = dict(reason='compiler-artifact', target=dict(name=name), fresh=True, filenames=[str(path)])
@@ -587,6 +587,10 @@ class Regression(unittest.TestCase):
             with patch.object(regression.subprocess, 'check_output', return_value=f'{others}{symbol} T 0 1\n'):
                 self.assertEqual(regression.private_entries(Path('library.a'), dict(Eigen_lapack=('Eigen_HHQR',))),
                                  [f'-Wl,--undefined={symbol}', f'-Wl,--defsym={name}={symbol}'])
+        external = 'Eigen_HHQR T 0 1\nEigen_HHQR2 T 0 1\nmy_Eigen_HHQR T 0 1\n'
+        with patch.object(regression.subprocess, 'check_output', return_value=others + external):
+            self.assertEqual(regression.private_entries(Path('library.a'), dict(Eigen_lapack=('Eigen_HHQR',))),
+                             ['-Wl,--undefined=Eigen_HHQR', f'-Wl,--defsym={name}=Eigen_HHQR'])
         with patch.object(regression.subprocess, 'check_output', return_value=others), \
                 self.assertRaisesRegex(ValueError, 'Eigen_HHQR of Eigen_lapack'):
             regression.private_entries(Path('library.a'), dict(Eigen_lapack=('Eigen_HHQR',)))
@@ -600,6 +604,8 @@ class Regression(unittest.TestCase):
             self.assertTrue(options['check'])
             if args[0] == 'make':
                 (options['cwd'] / 'openmx').write_bytes(b'original')
+            elif '--lib' in args:
+                self.report_library(args, options, 'openmx_source', 'libopenmx_source-0123abcd.a')
             elif args[0] == 'cargo':
                 binary = Path(args[args.index('--target-dir') + 1]) / 'release/openmx'
                 binary.parent.mkdir(parents=True, exist_ok=True)
@@ -746,18 +752,28 @@ class Regression(unittest.TestCase):
 
         with (patch.object(regression, 'require_step'),
               patch.object(variant_probes, 'rust_flags', return_value=['-kept']),
-              patch.object(variant_probes, 'compile_originals', side_effect=compile_originals)):
+              patch.object(regression, 'private_entries', return_value=['-uncalled']) as entries,
+              patch.object(variant_probes, 'compile_originals', side_effect=compile_originals),
+              patch.dict(os.environ, RUSTFLAGS='-C linker=gcc')):
             commands = self.simulated_build(probe='variants', coverage=True)
         self.assertEqual(made, [(self.output / 'source', False), (self.output / 'coverage/source', True)])
-        libraries = [arg for command in commands if command[0] == 'make' for arg in command if arg.startswith('LIB=')]
-        for (source, _), library in zip(made, libraries, strict=True):
+        makes = [command for command in commands if command[0] == 'make']
+        libraries = [arg for command in makes for arg in command if arg.startswith('LIB=')]
+        for (source, _), command, library in zip(made, makes, libraries, strict=True):
             self.assertIn(f'{source}/alternative.o', library)
             self.assertIn(' -Wl,--wrap=Occupation_Number_LDA_U ', library)
-        cargo, = (command for command in commands if command[0] == 'cargo')
-        self.assertIn(','.join(('source-program', *variant_probes.FEATURES)), cargo)
+            # The functions that nothing calls have external names in the objects of these units.
+            self.assertEqual([arg for arg in command if arg.startswith('--old-file=')],
+                             [f'--old-file={unit}.o' for unit in variant_probes.UNCALLED])
+        library, cargo = (command for command in commands if command[0] == 'cargo')
+        self.assertEqual(entries.call_args.args[0].name, 'libopenmx_source-0123abcd.a')
+        for command in library, cargo:
+            self.assertIn(','.join(('source-program', *variant_probes.FEATURES)), command)
         self.assertNotIn('alternative.o', ' '.join(cargo))
+        self.assertLessEqual({'-Clink-arg=-uncalled', '-Clink-arg=-Wl,--gc-sections'}, {*cargo})
         record = json.loads((self.output / 'build.json').read_bytes())
         self.assertEqual(record['probe'], 'variants')
+        self.assertEqual(record['rust_settings']['RUSTFLAGS'], '-C linker=gcc -Clink-dead-code')
         self.assertEqual(set(record['observer_objects']), {*regression.OBSERVERS, 'variants'})
 
     def test_external_target_is_private_and_must_report_a_new_link(self):

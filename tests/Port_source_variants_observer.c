@@ -7,9 +7,11 @@
  * - beside it: the built function runs as always, and the unit runs on the same arguments into storage of its own;
  * - at the entry of DFT, for TRAN_Band, which ends the run.
  * The makefile also builds units that nothing calls any more. A run selects them in the same way, under their own names.
- * A part gives the unit a state that no input can give. Each is explained where it is made. What the unit returns goes to
- * the standard output of its rank, printed exactly. Without PORT_SOURCE_VARIANT every wrapper only calls the built
- * function. No numerical routine of OpenMX is written here. */
+ * A part gives the unit a state that no input can give. Each is explained where it is made.
+ * Other built units hold functions that nothing calls. PORT_SOURCE_VARIANT is <unit>:<function>[,<function>] then, and
+ * the test build exports the function as Port_<module>_<function>, too. A run calls it where the unit called it before.
+ * What a unit or a function returns goes to the standard output of its rank, printed exactly. Without PORT_SOURCE_VARIANT
+ * every wrapper only calls the built function. No numerical routine of OpenMX is written here. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -301,6 +303,9 @@ int __wrap_MPI_Finalize(void)
   return __real_MPI_Finalize();
 }
 
+void Port_Occupation_Number_LDA_U_mixing_occupation(int SCF_iter);
+void Port_Occupation_Number_LDA_U_Calc_dSxyz(PORT_DERIVATIVE_PARAMETERS);
+
 /* Calc_dSxyz, whose only call (Occupation_Number_LDA_U-0.c:4384) is a comment, with the arguments that stand before it. */
 static void Port_spin_derivatives(void (*Port_function)(PORT_DERIVATIVE_PARAMETERS))
 {
@@ -346,14 +351,23 @@ void __wrap_Occupation_Number_LDA_U(int SCF_iter, int SucceedReadingDMfile, doub
   Hub_Type = Port_type;
   if (Port_0) Port_spin_derivatives(Port_Occupation_Number_LDA_U_0_Calc_dSxyz);
   if (Port_2) Port_spin_derivatives(Port_Occupation_Number_LDA_U_2_Calc_dSxyz);
+  if (!Port_enters("Occupation_Number_LDA_U")) return;
+  /* A comment calls it at the end of a collinear run (Occupation_Number_LDA_U.c:109-110). */
+  if (Port_part("mixing_occupation") && SpinP_switch != 3) Port_Occupation_Number_LDA_U_mixing_occupation(SCF_iter);
+  if (Port_part("Calc_dSxyz")) Port_spin_derivatives(Port_Occupation_Number_LDA_U_Calc_dSxyz);
 }
 
+void Port_OutData_out_atomxsf(void);
 double __real_OutData(char *inputfile);
 double __wrap_OutData(char *inputfile)
 {
   double Port_time;
   int Port_switch, i, j, k, Port_atom;
-  if (!Port_enters("OutData_Binary")) return __real_OutData(inputfile);
+  if (!Port_enters("OutData_Binary")) {
+    Port_time = __real_OutData(inputfile);
+    if (Port_enters("OutData")) Port_OutData_out_atomxsf();
+    return Port_time;
+  }
   if (Port_part("orbitals")) Port_unusual_orbitals();
   Port_switch = Port_coupling();
   if (Port_part("coupling")) /* the imaginary parts, which a collinear run leaves at zero */
@@ -509,13 +523,59 @@ double __wrap_Cluster_DFT_NonCol(PORT_CLUSTER_NC_PARAMETERS)
 #define PORT_CLUSTER_COL_ARGUMENTS mode, SCF_iter, SpinP_switch, ko, nh, CntOLP, CDM, EDM, Eele0, Eele1, myworld1, NPROCS_ID1, \
     Comm_World1, NPROCS_WD1, Comm_World_StartID1, MPI_CommWD1, MP, is2, ie2, Ss, Cs, Hs, CDM1, EDM1, PDM1, size_H1, \
     SP_NZeros, SP_Atoms, EVec1, Work1
+/* The two functions for the exact exchange on the grid, which comments call after the last energies of a step
+ * (Cluster_DFT_Col.c:1239-1249). Another comment allocates their matrices (lines 287-293). */
+#define PORT_ORBITAL_PARAMETERS int myid0, int numprocs0, int myid1, int numprocs1, int myworld1, int size_H1, int *is2, \
+    int *ie2, int *MP, int n, MPI_Comm *MPI_CommWD1, int *Comm_World_StartID1, double *****CDM, double *****EDM, double **ko, \
+    double *DM1, double *EDM1, double *PDM1, double *Work1, double **EVec1, int *SP_NZeros, int *SP_Atoms
+double Port_Cluster_DFT_Col_Calc_KS_orbitals_on_grid_single(PORT_ORBITAL_PARAMETERS);
+double Port_Cluster_DFT_Col_Calc_HF_Vx_single(PORT_ORBITAL_PARAMETERS);
+void Port_Cluster_DFT_Col_Patch2Full_Cluster(double ****RH, double *H, int *MP);
+extern double *Hex0, *Hex;
+
+static void Port_cluster_functions(PORT_CLUSTER_COL_PARAMETERS)
+{
+  int n = Port_orbitals(), myid0, numprocs0, myid1, numprocs1;
+  MPI_Comm_rank(mpi_comm_level1, &myid0);
+  MPI_Comm_size(mpi_comm_level1, &numprocs0);
+  MPI_Comm_rank(MPI_CommWD1[myworld1], &myid1);
+  MPI_Comm_size(MPI_CommWD1[myworld1], &numprocs1);
+  if (!Hex) {
+    Hex0 = (double*)calloc(n*n, sizeof(double));
+    Hex = (double*)calloc(n*n, sizeof(double));
+  }
+#define PORT_ORBITAL_ARGUMENTS myid0, numprocs0, myid1, numprocs1, myworld1, size_H1, is2, ie2, MP, n, MPI_CommWD1, \
+    Comm_World_StartID1, CDM, EDM, ko, CDM1, EDM1, PDM1, Work1, EVec1, SP_NZeros, SP_Atoms
+  if (Port_part("Calc_KS_orbitals_on_grid_single")) {
+    Port_Cluster_DFT_Col_Calc_KS_orbitals_on_grid_single(PORT_ORBITAL_ARGUMENTS);
+    Port_d("Work1", Work1, n);
+  }
+  if (Port_part("Calc_HF_Vx_single")) {
+    Port_Cluster_DFT_Col_Calc_HF_Vx_single(PORT_ORBITAL_ARGUMENTS);
+    Port_d("Hex", Hex, n*n);
+  }
+  if (Port_part("Patch2Full_Cluster")) {
+    int *Port_MP = (int*)malloc(sizeof(int)*(atomnum+1));
+    double *Port_H = (double*)malloc(sizeof(double)*n*n);
+    Port_Cluster_DFT_Col_Patch2Full_Cluster(nh[0], Port_H, Port_MP);
+    Port_i("MP", Port_MP + 1, atomnum);
+    Port_d("H", Port_H, n*n);
+    free(Port_MP);
+    free(Port_H);
+  }
+}
+
 double __real_Cluster_DFT_Col(PORT_CLUSTER_COL_PARAMETERS);
 double __wrap_Cluster_DFT_Col(PORT_CLUSTER_COL_PARAMETERS)
 {
   int Port_switch;
   double Port_time;
   if (!strcasecmp(mode, "dos") && Port_enters("Cluster_DFT_Dosout")) return Port_cluster_dos(SpinP_switch, nh, iHNL, CntOLP);
-  if (!Port_enters("Cluster_DFT_OptOrb")) return __real_Cluster_DFT_Col(PORT_CLUSTER_COL_ARGUMENTS);
+  if (!Port_enters("Cluster_DFT_OptOrb")) {
+    Port_time = __real_Cluster_DFT_Col(PORT_CLUSTER_COL_ARGUMENTS);
+    if (!strcasecmp(mode, "scf") && Port_enters("Cluster_DFT_Col")) Port_cluster_functions(PORT_CLUSTER_COL_ARGUMENTS);
+    return Port_time;
+  }
   Port_states();
   if (Port_part("exchange")) Port_exchange(EXX_SYSTEM_CLUSTER, 0.0);
   Port_switch = Port_coupling();
@@ -599,7 +659,114 @@ void __wrap_Unfolding_Bands(int SpinP_switch, double *****nh, double *****ImNL, 
   Port_Unfolding_Bands_c_Unfolding_Bands(unfold_Nkpoint, unfold_kpoint, SpinP_switch, nh, ImNL, CntOLP);
 }
 
-/* TRAN_Band.c, a driver of its own, runs at the entry of DFT. */
+/* ---------------- functions that nothing calls ---------------- */
+
+/* Comments call two further schemes of Mixing_H.c in place of the one that the unit uses (lines 47-55). */
+void Port_Mixing_H_Pulay_Mixing_H_MultiSecant(int MD_iter, int SCF_iter, int SCF_iter0);
+void Port_Mixing_H_Pulay_Mixing_H_with_One_Shot_Hessian(int MD_iter, int SCF_iter, int SCF_iter0);
+double __real_Mixing_H(int MD_iter, int SCF_iter, int SCF_iter0);
+double __wrap_Mixing_H(int MD_iter, int SCF_iter, int SCF_iter0)
+{
+  if (SCF_iter < Pulay_SCF || !Port_enters("Mixing_H")) return __real_Mixing_H(MD_iter, SCF_iter, SCF_iter0);
+  if (Port_part("Pulay_Mixing_H_MultiSecant")) Port_Mixing_H_Pulay_Mixing_H_MultiSecant(MD_iter, SCF_iter, SCF_iter0);
+  if (Port_part("Pulay_Mixing_H_with_One_Shot_Hessian"))
+    Port_Mixing_H_Pulay_Mixing_H_with_One_Shot_Hessian(MD_iter, SCF_iter, SCF_iter0);
+  if (SCF_iter0 == 1) NormRD[0] = 1.0;
+  return 0.0;
+}
+
+/* The same for the localized orbitals of a collinear run (LNO.c:55-65). */
+#define PORT_LNO_PARAMETERS char *mode, int SCF_iter, double ****OLP0, double *****Hks, double *****CDM
+double Port_LNO_LNO_Col_Schur(PORT_LNO_PARAMETERS);
+double Port_LNO_LNO_Col_Projection(PORT_LNO_PARAMETERS);
+double __real_LNO(PORT_LNO_PARAMETERS);
+double __wrap_LNO(PORT_LNO_PARAMETERS)
+{
+  if (SpinP_switch == 3 || !Port_enters("LNO")) return __real_LNO(mode, SCF_iter, OLP0, Hks, CDM);
+  return (Port_part("LNO_Col_Schur") ? Port_LNO_LNO_Col_Schur : Port_LNO_LNO_Col_Projection)(mode, SCF_iter, OLP0, Hks, CDM);
+}
+
+/* The same for the optimization of one set of orbitals for each species (Opt_Contraction.c:104-138). */
+#define PORT_CONTRACTION_PARAMETERS int orbitalOpt_iter, double TotalE, double *****H, double *****OLP, double *****CDM, \
+    double *****EDM, double ****His_CntCoes, double ****His_D_CntCoes, double ****His_CntCoes_Species, \
+    double ****His_D_CntCoes_Species, double *His_OrbOpt_Etot, double **OrbOpt_Hessian
+double Port_Opt_Contraction_Species_Opt_Contraction_EDIIS(PORT_CONTRACTION_PARAMETERS);
+double __real_Opt_Contraction(PORT_CONTRACTION_PARAMETERS);
+double __wrap_Opt_Contraction(PORT_CONTRACTION_PARAMETERS)
+{
+  return (ACnt_switch == 1 && Port_enters("Opt_Contraction") ? Port_Opt_Contraction_Species_Opt_Contraction_EDIIS
+                                                             : __real_Opt_Contraction)(
+      orbitalOpt_iter, TotalE, H, OLP, CDM, EDM, His_CntCoes, His_D_CntCoes, His_CntCoes_Species, His_D_CntCoes_Species,
+      His_OrbOpt_Etot, OrbOpt_Hessian);
+}
+
+/* The same for the orbital moments (Orbital_Moment.c:35-39). */
+void Port_Orbital_Moment_OM_onsite(char *mode);
+void __real_Orbital_Moment(char *mode);
+void __wrap_Orbital_Moment(char *mode)
+{
+  (Port_enters("Orbital_Moment") ? Port_Orbital_Moment_OM_onsite : __real_Orbital_Moment)(mode);
+}
+
+/* Three tests of the poles that init has just made. They print their sums. */
+void Port_init_MM(void);
+void Port_init_Matsubara(void);
+void Port_init_HGF(void);
+void __real_init(void);
+void __wrap_init(void)
+{
+  __real_init();
+  if (!Port_enters("init")) return;
+  if (Port_part("MM")) Port_init_MM();
+  if (Port_part("Matsubara")) Port_init_Matsubara();
+  if (Port_part("HGF")) Port_init_HGF();
+}
+
+/* The spin directions of the Wannier functions, which a comment calls before Generate_Wannier.c frees the coefficients
+ * (line 3965). These have plain values here, in three cells of which the last one lies outside the range of the function. */
+void Port_Generate_Wannier_Calc_SpinDirection_WF(int rnum, int **rvect);
+extern dcomplex *****Wannier_Coef;
+
+static void Port_spin_direction(void)
+{
+  int Port_cells[3][3] = {{0, 1, 4}, {0, 0, 0}, {0, -1, 0}}, *Port_rows[3] = {Port_cells[0], Port_cells[1], Port_cells[2]};
+  int r, spin, orbit, Gc_AN, i, Port_seed = 0;
+  Wannier_Coef = (dcomplex*****)malloc(sizeof(dcomplex****)*3);
+  for (r = 0; r < 3; r++) {
+    Wannier_Coef[r] = (dcomplex****)malloc(sizeof(dcomplex***)*2);
+    for (spin = 0; spin < 2; spin++) {
+      Wannier_Coef[r][spin] = (dcomplex***)malloc(sizeof(dcomplex**)*Wannier_Func_Num);
+      for (orbit = 0; orbit < Wannier_Func_Num; orbit++) {
+        Wannier_Coef[r][spin][orbit] = (dcomplex**)malloc(sizeof(dcomplex*)*(atomnum+1));
+        for (Gc_AN = 1; Gc_AN <= atomnum; Gc_AN++) {
+          int Port_n = Spe_Total_CNO[WhatSpecies[Gc_AN]];
+          Wannier_Coef[r][spin][orbit][Gc_AN] = (dcomplex*)malloc(sizeof(dcomplex)*Port_n);
+          for (i = 0; i < Port_n; i++, Port_seed++)
+            Wannier_Coef[r][spin][orbit][Gc_AN][i] = Complex(Port_value(Port_seed), Port_value(3*Port_seed + 1));
+        }
+      }
+    }
+  }
+  Port_Generate_Wannier_Calc_SpinDirection_WF(3, Port_rows);
+}
+
+void __real_Generate_Wannier(char *inputfile);
+void __wrap_Generate_Wannier(char *inputfile)
+{
+  __real_Generate_Wannier(inputfile);
+  if (Port_enters("Generate_Wannier")) Port_spin_direction();
+}
+
+/* Port_repeatable.c calls this behind DFT. Its last lines hold the call in a comment (DFT.c:2523). */
+void Port_DFT_Output_Energies_Forces(FILE *fp);
+void Port_leaves_DFT(void)
+{
+  if (Port_enters("DFT")) Port_DFT_Output_Energies_Forces(stdout);
+}
+
+/* ---------------- a driver of its own ---------------- */
+
+/* TRAN_Band.c runs at the entry of DFT. */
 static void Port_grid_data(void)
 {
   int Port_spin, Port_m, Port_spins = SpinP_switch == 0 ? 1 : SpinP_switch == 1 ? 2 : 3;

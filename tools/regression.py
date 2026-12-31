@@ -76,7 +76,8 @@ def cargo_product(folder, target, env, name, *options, link=None, rustc=()):
             if record.get('reason') != 'compiler-artifact' or record['target']['name'] != name:
                 continue
             if link is None:
-                paths.extend(Path(p) for p in record['filenames'] if Path(p).name == f'lib{name}.a')
+                # Cargo adds a hash to the name of a dependency.
+                paths.extend(Path(p) for p in record['filenames'] if re.fullmatch(rf'lib{name}(-\w+)?\.a', Path(p).name))
             elif record.get('fresh') is False and record.get('executable'):
                 paths.append(Path(record['executable']))
     if len(paths) != 1:
@@ -506,7 +507,7 @@ def expose_private(source, unit, names, compiler, env):
 
 
 def private_entries(library, functions):
-    """Link options for the private functions of a Rust library that was built with ALL_FUNCTIONS.
+    """Link options for the private or uncalled functions of a Rust library that was built with ALL_FUNCTIONS.
 
     `functions` names them by unit. Each gets the name that expose_private() gives the original function.
     """
@@ -517,7 +518,9 @@ def private_entries(library, functions):
     for unit, names in functions.items():
         for name in names:
             path = ''.join(f'{len(word)}{word}' for word in (module_name(unit), name))
-            found = set(re.findall(rf'^(_[RZ]\w*{path}(?:17h[0-9a-f]{{16}}E)?) T ', symbols, re.M))
+            # An external function of the original keeps its plain name in the library.
+            found = (set(re.findall(rf'^(_[RZ]\w*{path}(?:17h[0-9a-f]{{16}}E)?) T ', symbols, re.M))
+                     or set(re.findall(rf'^{name}(?= T )', symbols, re.M)))
             if len(found) != 1:
                 raise ValueError(f'Expected one Rust function {name} of {unit}')
             symbol, = found
@@ -525,9 +528,12 @@ def private_entries(library, functions):
     return flags
 
 
-def make_upstream(source, dest, cc, fc, libs, link, env, *, rebuild=True):
-    """Build the distribution target. Relink only with objects from this same comparison."""
-    execute(['make', '-f', 'makefile', *(['-B'] if rebuild else []), 'openmx',
+def make_upstream(source, dest, cc, fc, libs, link, env, *, rebuild=True, made=()):
+    """Build the distribution target. Relink only with objects from this same comparison.
+
+    `made` names the units whose objects it takes as they are.
+    """
+    execute(['make', '-f', 'makefile', *(['-B'] if rebuild else []), *(f'--old-file={unit}.o' for unit in made), 'openmx',
              f'CC={original_compiler(cc)}', f'FC={fc} -I./elpa-2018.05.001',
              'LIB=' + shlex.join(link) + ' ' + libs], cwd=source, env=env)
     (source / 'openmx').rename(dest)
@@ -543,7 +549,7 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
     """Use the original make target unchanged, with the observer objects appended to LIB.
 
     With `coverage` the pair also gets an original that gcov can count. With `probe='variants'` every program of the pair
-    holds the units of variant_probes.py besides the built ones.
+    holds the units of variant_probes.py besides the built ones, and an input can also select functions that nothing calls.
     """
     if parallel or probe:
         require_step()
@@ -584,7 +590,8 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
 
     def compile_original(tree, name, cc, fc, **options):
         units = variant_probes.compile_originals(tree, shlex.split(original_compiler(cc)), env) if variants else []
-        make_upstream(tree, folder / name, cc, fc, libs, [*units, *link], env, **options)
+        make_upstream(tree, folder / name, cc, fc, libs, [*units, *link], env,
+                      made=variant_probes.UNCALLED if variants else (), **options)
 
     def compile_upstream():
         compile_original(source, 'upstream', cc, fc, rebuild=not objects)
@@ -601,11 +608,16 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
         compile_original(copy, 'instrumented', *instrumented_compilers(cc, fc))
 
     rust_env = program_environment(env)
+    if variants:
+        rust_env['RUSTFLAGS'] = ' '.join((*filter(None, [rust_env.get('RUSTFLAGS')]), *ALL_FUNCTIONS))
 
     def compile_rust():
+        options, more = ('--release', '--features', ','.join(features)), ()
+        if variants:
+            library = cargo_product(folder, target, rust_env, 'openmx_source', *options, '--lib')
+            more = *private_entries(library, variant_probes.UNCALLED), '-Wl,--gc-sections'
         # Reuse Cargo dependencies, but require a new link with this pair's observer objects.
-        binary = cargo_product(folder, target, rust_env, 'openmx', '--release', '--features', ','.join(features),
-                               '--bin', 'openmx', link=rust_link)
+        binary = cargo_product(folder, target, rust_env, 'openmx', *options, '--bin', 'openmx', link=[*rust_link, *more])
         shutil.copy2(binary, folder / 'rust')
 
     originals = [compile_upstream] * (not reuse_upstream) + [compile_instrumented] * coverage
@@ -1018,9 +1030,8 @@ def main(argv=None):
     variants.set_defaults(action=variant_probes.variants)
     variants.add_argument('output', type=Path)
     variants.add_argument('inputs', nargs='+', type=Path)
-    choices = variant_probes.NAMES + variant_probes.FORMER
-    variants.add_argument('--names', nargs='+', default=choices, metavar='UNIT[:PART,...]',
-                          help='of ' + ', '.join(choices))
+    variants.add_argument('--names', nargs='+', default=variant_probes.CHOICES, metavar='UNIT[:PART,...]',
+                          help='of ' + ', '.join(variant_probes.CHOICES))
     import unit_cases
     functions = commands.add_parser('unit-cases', help='compare the function-level cases of the unit driver')
     functions.set_defaults(action=unit_cases.unit_cases)
@@ -1060,7 +1071,7 @@ def main(argv=None):
     compile_pair.set_defaults(action=build)
     compile_pair.add_argument('--coverage', action='store_true', help='also compile the original for gcov')
     compile_pair.add_argument('--variants', dest='probe', action='store_const', const='variants',
-                              help='also link the alternative source units, which an input can select')
+                              help='let an input select the alternative source units and the functions that nothing calls')
     batch = commands.add_parser('run', help='compare a batch of single-rank, single-thread cases')
     batch.set_defaults(action=run)
     combined = commands.add_parser('cycle', help='build and compare a batch in one allocation')

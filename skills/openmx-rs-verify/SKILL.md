@@ -461,8 +461,10 @@ The release contains eleven source units that no rule of its makefile builds, fo
 `Occupation_Number_LDA_U-2.c`. `build --variants` links them into both programs besides the built
 units, under names of their own, and a run uses one of them if its input has the keyword
 `Port.Source.Variant`. The same keyword selects one of seven units that are built but that
-nothing calls any more, for example `Cluster_DFT_Dosout.c`. `variants` copies each input once
-for each named unit and puts this keyword at the top. Such copies can be the inputs of
+nothing calls any more, for example `Cluster_DFT_Dosout.c`, and functions of ten other units
+that nothing calls, for example `Mixing_H:Pulay_Mixing_H_MultiSecant`. A run calls such a function
+where a comment of the unit still holds the call. `variants` copies each input once
+for each named choice and puts this keyword at the top. Such copies can be the inputs of
 `settings` or `blocked` like any others.
 
 ```sh

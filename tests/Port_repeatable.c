@@ -76,12 +76,17 @@ void Port_clear_stack(void)
 
 /* Several solvers do not return the band energies, which DFT prints nevertheless. */
 double __real_DFT(int MD_iter, int Cnt_Now);
-void Port_enters_DFT(void) __attribute__((weak));  /* what another observer does first */
+/* What another observer does before and after it. */
+void Port_enters_DFT(void) __attribute__((weak));
+void Port_leaves_DFT(void) __attribute__((weak));
 double __wrap_DFT(int MD_iter, int Cnt_Now)
 {
+  double Port_time;
   if (Port_enters_DFT) Port_enters_DFT();
   if (Port_repeatable) Port_clear_stack();
-  return __real_DFT(MD_iter, Cnt_Now);
+  Port_time = __real_DFT(MD_iter, Cnt_Now);
+  if (Port_leaves_DFT) Port_leaves_DFT();
+  return Port_time;
 }
 
 /* The titles of the binary grid files are whole character arrays, of which only the text is set. All other data that
