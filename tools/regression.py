@@ -718,18 +718,18 @@ def cpu_cases(output):
     return write_inputs(output, cpu_inputs())
 
 
+def displace(data, atom, symbol, dx, dz):
+    pattern = rb'^([ \t]*%d[ \t]+%s[ \t]+)([-.0-9]+)([ \t]+[-.0-9]+[ \t]+)([-.0-9]+)' % (atom, symbol)
+
+    def shifted(m):
+        return m[1] + b'%.6f' % (float(m[2]) + dx) + m[3] + b'%.6f' % (float(m[4]) + dz)
+
+    return substituted(pattern, shifted, data)
+
+
 def mechanical_inputs():
     """Break the symmetry of the CPU examples and request explicit stress or geometry updates."""
     examples = cpu_inputs()
-
-    def displace(data, atom, symbol, dx, dz):
-        pattern = rb'^([ \t]*%d[ \t]+%s[ \t]+)([-.0-9]+)([ \t]+[-.0-9]+[ \t]+)([-.0-9]+)' % (atom, symbol)
-
-        def shifted(m):
-            return m[1] + b'%.6f' % (float(m[2]) + dx) + m[3] + b'%.6f' % (float(m[4]) + dz)
-
-        return substituted(pattern, shifted, data)
-
     stress = b'\nscf.stress.tensor on\n'
     opt = substituted(rb'^(MD\.Type[ \t]+)nomd\b', rb'\g<1>Opt', examples['Methane.dat'])
     opt += b'\ngeoopt.restart off\n'
@@ -743,6 +743,59 @@ def mechanical_inputs():
 
 def mechanics(output):
     write_inputs(output, mechanical_inputs())
+
+
+def restart_inputs():
+    """Pair first calculations of methane and of the methyl radical with inputs that continue from their files.
+
+    Both inputs of a pair have the same name and use the same restart files. The first Missing.dat asks for files
+    that do not exist. In two second inputs a hydrogen atom has left the neighbor list that the files describe.
+    """
+    examples = cpu_inputs()
+    methane, methyl = examples['Methane.dat'], examples['Methyl.dat']
+    orbit = 'scf.SpinOrbit.Coupling on'
+    hubbard = f'{orbit}\nscf.Hubbard.U on\n<Hubbard.U.values\n H 1s 0.0\n C 1s 0.0 1p 4.0\nHubbard.U.values>'
+    turned = 'scf.Restart.Spin.Angle.Theta 30.0\nscf.Restart.Spin.Angle.Phi 40.0'
+
+    def case(data, system, *settings):
+        data = substituted(rb'^(System\.Name[ \t]+)met\b', rb'\g<1>' + system.encode(), data)
+        data = substituted(rb'^(scf\.criterion[ \t]+)1\.0e-10', rb'\g<1>1.0e-7', data)
+        return data + '\n'.join(('', *settings, '')).encode()
+
+    def far(data):
+        return displace(data, 2, b'H', -5.5, 0.0)
+
+    def noncollinear(data, atoms):
+        data = substituted(rb'^(scf\.SpinPolarization[ \t]+)\w+', rb'\g<1>NC', data)
+        return substituted(rb'^([ \t]*\d[ \t]+[CH](?:[ \t]+[-.0-9]+){5})[ \t]*$', rb'\g<1> 50.0 20.0 50.0 20.0 0 off',
+                           data, atoms)
+
+    spin, spinor = methyl, noncollinear(methyl, 4)
+    large = substituted(rb'C5\.0-s1p1', b'C5.0-s2p1', methane)
+    return dict(
+        first={
+            'Closed.dat': case(methane, 'closed'), 'Missing.dat': case(methane, 'missing', 'scf.restart on'),
+            'Basis.dat': case(methane, 'basis'), 'Cutoff.dat': case(methane, 'cutoff'),
+            'Tilted.dat': case(methane, 'tilted'), 'Spin.dat': case(spin, 'spin'), 'Turned.dat': case(spin, 'turned'),
+            'SpinCutoff.dat': case(spin, 'spincutoff'), 'Orbit.dat': case(spinor, 'orbit', orbit),
+            'Hubbard.dat': case(spinor, 'hubbard', hubbard)},
+        second={
+            'Closed.dat': case(methane, 'closed', 'scf.restart on'), 'Basis.dat': case(large, 'basis', 'scf.restart on'),
+            'Cutoff.dat': case(methane, 'cutoff2', 'scf.restart on', 'scf.restart.filename cutoff',
+                               'scf.coulomb.cutoff on'),
+            'Tilted.dat': case(noncollinear(methane, 5), 'tilted', 'scf.restart c2n', turned),
+            'Spin.dat': case(far(spin), 'spin', 'scf.restart on'),
+            'Turned.dat': case(spinor, 'turned', 'scf.restart c2n', turned),
+            'SpinCutoff.dat': case(spin, 'spincutoff2', 'scf.restart on', 'scf.restart.filename spincutoff',
+                                   'scf.coulomb.cutoff on'),
+            'Orbit.dat': case(far(spinor), 'orbit', orbit, 'scf.restart on'),
+            'Hubbard.dat': case(spinor, 'hubbard', hubbard, 'scf.restart on')})
+
+
+def restarts(output):
+    folder = fresh_directory(output)
+    for stage, cases in restart_inputs().items():
+        write_inputs(folder / stage, cases)
 
 
 def verify_cpu_suite(folder):
@@ -806,11 +859,11 @@ def compare_calculation(row, runs, files, candidate, atol, rtol, steps, *, optim
 
 
 def restart_directory(batch, content):
-    """Find the restart files of this system in an earlier batch. Both programs must have written the same bytes."""
-    system = re.search(rb'^[ \t]*System\.Name[ \t]+(\S+)', content, re.M | re.I)
-    if not system:
+    """Find the restart files that this input names in an earlier batch. Both programs must have written the same bytes."""
+    names = dict(re.findall(rb'^[ \t]*(System\.Name|scf\.restart\.filename)[ \t]+(\S+)', content, re.M))
+    if b'System.Name' not in names:
         raise ValueError('Missing System.Name')
-    name = f'{os.fsdecode(system[1])}_rst'
+    name = os.fsdecode(names.get(b'scf.restart.filename', names[b'System.Name'])) + '_rst'
     rows = [json.loads(line) for line in artifact(batch, 'results.jsonl').read_bytes().splitlines()]
     cases = [batch / str(row['case']) for row in rows if 'error' not in row]
     found = [case for case in cases if (case / 'upstream' / name).is_dir()]
@@ -949,6 +1002,9 @@ def main(argv=None):
     inputs = commands.add_parser('mechanics', help='prepare stress and geometry optimization inputs')
     inputs.add_argument('output', type=Path)
     inputs.set_defaults(action=mechanics)
+    pairs = commands.add_parser('restarts', help='prepare first calculations and inputs that continue from them')
+    pairs.add_argument('output', type=Path)
+    pairs.set_defaults(action=restarts)
     from trap_probes import trap_probes
     trap = commands.add_parser('trap-probes', help='compare the two transport converters with the CPU scripts')
     trap.add_argument('output', type=Path)
@@ -1035,7 +1091,7 @@ def main(argv=None):
     batch.add_argument('--upstream', type=Path, required=True)
     batch.add_argument('--rust', type=Path, required=True)
     batch.add_argument('--restart-from', type=Path, metavar='BATCH',
-                       help='start from the restart files that both programs wrote for the same System.Name in BATCH')
+                       help='start from the restart files that both programs wrote for the same system in BATCH')
     for command in (batch, combined):
         stop = command.add_mutually_exclusive_group(required=True)
         stop.add_argument('--steps', type=int, help='expected MD steps for each input')

@@ -301,11 +301,25 @@ the first rank records the cluster eigenvalues and the final geometry, forces,
 stress and energies. The geometry observer and the CPU suite need one rank.
 The numbered directories and results follow the input order.
 
-Use `--restart-from BATCH` for an input with `scf.restart on`. The runner looks
-in that earlier batch for the matched case with the same `System.Name`. OpenMX
-and Rust must have written byte-identical files into its `_rst` directory. Both
-programs then start from a copy of these files, which stays in
-`CASE/restart` for the coverage replay.
+Use `--restart-from BATCH` for an input with `scf.restart on` or `c2n`. The
+runner takes the system from `scf.restart.filename` or `System.Name` and looks
+for its one matched case in that earlier batch. OpenMX and Rust must have
+written byte-identical files into its `_rst` directory. Both programs then
+start from a copy of these files, which stays in `CASE/restart` for the coverage
+replay. `restarts` prepares such pairs from the methane example and the methyl
+radical: unchanged systems, a removed neighbor, another basis, a Coulomb cutoff,
+spin-orbit coupling with and without DFT+U, and noncollinear runs that start
+from collinear files.
+
+```sh
+python3 -IB tools/regression.py restarts "$OUTPUT_PARENT/restarts"
+for stage in first second; do
+  test "$stage" = first && from= || from="--restart-from $OUTPUT_PARENT/batch-first"
+  python3 -IB tools/regression.py run "$OUTPUT_PARENT/batch-$stage" "$OUTPUT_PARENT/restarts/$stage"/*.dat \
+    $from --steps 1 --workers "$N" --atol "$ATOL" --rtol "$RTOL" \
+    --upstream "$OUTPUT_PARENT/pair/upstream" --rust "$OUTPUT_PARENT/pair/rust"
+done
+```
 
 Match the binary digests in `build.json` and `configuration.json`. Check every row
 of `results.jsonl`. A failed case gives the batch a nonzero exit status.
