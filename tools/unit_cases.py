@@ -12,8 +12,12 @@ import regression
 
 # The file with main and the wrappers, and one file for each further group of cases.
 DRIVERS = tuple(f'tests/Port_unit_{name}.c' for name in ('harness', 'numeric', 'tran', 'eigen', 'kpoints'))
-# The unchanged original file with an entry to its private function. It takes the place of the original object.
-PRIVATE = ('Gauss_Legendre', 'tests/Port_unit_harness_Gauss_Legendre1.c')
+# Private functions that no other function calls. Both links give them the names of regression.export_name().
+PRIVATE = {
+    'Gauss_Legendre': ('Gauss_Legendre1',), 'EigenBand_lapack': ('Eigen_zheev',),
+    'Eigen_lapack': ('Eigen_lapack_r', 'Eigen_HHQR'), 'Eigen_lapack2': ('Eigen_HH2', 'Eigen_lapack_d2'),
+    'TRAN_Calc_SurfGreen': ('TRAN_Calc_SurfGreen_Multiple_Inverse', 'TRAN_Calc_SurfGreen_transfer'),
+}
 # Original units that the driver calls and that the makefile target of the program leaves out, each with the functions
 # that take the names under which the Rust library exports them.
 UNBUILT = {'Set_Initial_DM': (), 'TRAN_Calc_SurfGreen_Sanvito': ('TRAN_Calc_SurfGreen_Sanvito',)}
@@ -49,8 +53,9 @@ CASES = (
     ('tran-ngrid-invalid', '2'), ('tran-ngrid-invalid', '3'),
     # Port_unit_eigen.c
     ('dst-wrappers',), *(('dst-refused', str(k)) for k in range(9)), ('dsteqr-unconverged',), ('eigen-lapack',),
-    ('eigen-lapack-d',), ('eigen-lapack2',), ('eigen-lapack3',), *(('eigen-refused', str(k)) for k in range(4)),
-    ('eigen-band',), ('eigen-band-refused',), ('eigen-prehh',), ('eigen-phh',),
+    ('eigen-lapack-d',), ('eigen-lapack-r',), ('eigen-hhqr',), ('eigen-lapack2',), ('eigen-hh2',), ('eigen-lapack-d2',),
+    ('eigen-lapack3',), *(('eigen-refused', str(k)) for k in range(7)), ('eigen-band',), ('eigen-band-refused',),
+    ('eigen-zheev',), ('eigen-prehh',), ('eigen-phh',),
     # Port_unit_kpoints.c
     *(('kpt-lattice', name) for name in ('cubic', 'tetragonal', 'orthorhombic', 'hexagonal', 'monoclinic', 'triclinic')),
     ('kpt-crystals',), ('kpt-spins',), ('kpt-cells',), ('kpt-criteria',), ('kpt-steps', 'lattices'),
@@ -107,16 +112,18 @@ def complete(folder, observation, case):
 
 
 def build_original(source, program, cc, fc, libs, env):
-    """Build the original program in its tree and compile the units that its makefile leaves out the same way."""
+    """Build the original program in its tree. Compile the units that its makefile leaves out the same way."""
     regression.make_upstream(source, program, cc, fc, libs, [], env)
+    compiler = shlex.split(regression.original_compiler(cc))
     for name, functions in UNBUILT.items():
-        regression.execute([*shlex.split(regression.original_compiler(cc)), *regression.export_names(name, functions),
-                            '-c', f'{name}.c'], cwd=source, env=env)
+        regression.execute([*compiler, *regression.export_names(name, functions), '-c', f'{name}.c'], cwd=source, env=env)
+    for name, functions in PRIVATE.items():
+        regression.expose_private(source, name, {f: regression.export_name(name, f) for f in functions}, compiler, env)
 
 
 def original_objects(source):
-    """Every object of the original tree except its main function and the unit that PRIVATE replaces."""
-    objects = sorted(path for path in source.glob('*.o') if path.stem not in ('openmx', PRIVATE[0]))
+    """Every object of the original tree except its main function."""
+    objects = sorted(path for path in source.glob('*.o') if path.stem != 'openmx')
     if not objects:
         raise ValueError('No original objects')
     return objects
@@ -144,18 +151,6 @@ def count_lines(folder, source, env, replay, workers):
                              workers=workers)
 
 
-def instrumented_probe(source, compiler, libs, env, drivers):
-    """Link the driver with the instrumented original tree, including the unit with the entry to its private function."""
-    work = source.parent
-    name, private = PRIVATE
-    for suffix in ('.o', '.gcno'):
-        regression.artifact(source, name + suffix).unlink()
-    regression.execute([*compiler, *gcov_report.INSTRUMENTED, f'-I{source}', f'-I{source}/elpa-2018.05.001', '-c',
-                        regression.PACKAGE / private, '-o', source / f'{name}.o'], env=env, cwd=work)
-    return link(compiler, drivers, [source / f'{name}.o', *original_objects(source)],
-                [*shlex.split(libs), '--coverage', '-lgomp'], work / 'link', env)
-
-
 def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False):
     """Build the original once, link the driver against it and against the Rust library, and compare every case."""
     from port2rust_pin import PIN
@@ -170,12 +165,10 @@ def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False)
     compiler = shlex.split(cc)
     source = shutil.copytree(original / 'source', folder / 'source')
     include = [f'-I{source}', f'-I{source}/elpa-2018.05.001']
-    private = folder / f'{PRIVATE[0]}.o'
     drivers = []
     for path in map(regression.PACKAGE.__truediv__, DRIVERS):
         drivers.append(folder / f'{path.stem}.o')
         regression.execute([*compiler, *include, '-c', path, '-o', drivers[-1]], env=env, cwd=folder)
-    regression.execute([*compiler, *include, '-c', regression.PACKAGE / PRIVATE[1], '-o', private], env=env, cwd=folder)
     flags = shlex.split(libs)
     with ThreadPoolExecutor(2) as pool:
         builds = [pool.submit(build_original, source, folder / 'program', cc, fc, libs, env)]
@@ -186,14 +179,16 @@ def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False)
             builds.append(pool.submit(build_original, counted, folder / 'coverage' / 'program',
                                       ' '.join((cc, *gcov_report.INSTRUMENTED)), fc, libs + ' -lgomp', env))
         # The library stays in the Cargo target. Link while this build still holds the target.
-        with regression.source_library(folder, target_dir, env, 'port-test-probes,source-variants') as library:
-            probes = dict(rust=link(compiler, drivers, [library], flags, folder / 'rust', env, *RUST_ONLY))
+        with regression.source_library(folder, target_dir, env, 'port-test-probes,source-variants',
+                                       regression.ALL_FUNCTIONS) as library:
+            probes = dict(rust=link(compiler, drivers, [library], flags, folder / 'rust', env, *RUST_ONLY,
+                                    *regression.private_entries(library, PRIVATE)))
         for build in builds:
             build.result()
-    probes['upstream'] = link(compiler, drivers, [private, *original_objects(source)], flags, folder / 'upstream', env)
+    probes['upstream'] = link(compiler, drivers, original_objects(source), flags, folder / 'upstream', env)
     (folder / 'configuration.json').write_text(json.dumps(dict(
         sources=regression.source_digest(), port2rust_sha256=PIN, ranks=1, threads=1, cc=cc, fc=fc, libs=libs,
-        drivers={name: regression.file_sha(regression.PACKAGE / name) for name in (*DRIVERS, PRIVATE[1])},
+        drivers={name: regression.file_sha(regression.PACKAGE / name) for name in DRIVERS},
         runner=regression.file_sha(regression.TOOLS / 'unit_cases.py'),
         probes={side: regression.file_sha(probe) for side, probe in probes.items()}), indent=2) + '\n')
 
@@ -210,7 +205,8 @@ def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False)
         regression.batch_results(folder, enumerate(CASES, 1), check, workers=min(workers, len(CASES)))
     finally:
         if coverage:
-            probe = instrumented_probe(counted, compiler, libs, env, drivers)
+            probe = link(compiler, drivers, original_objects(counted), [*flags, '--coverage', '-lgomp'],
+                         counted.parent / 'link', env)
 
             def replay(row, folder, counters):
                 return observe(command(probe, row['arguments']), folder, counters)

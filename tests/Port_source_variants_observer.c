@@ -7,7 +7,7 @@
  *   variant with the same arguments, or with those that its former caller passed;
  * - beside it: the built function runs as always, and the variant runs on the same
  *   arguments into storage of its own;
- * - at the entry of DFT, for TRAN_Band and for the part `chains`, which end the run.
+ * - at the entry of DFT, for TRAN_Band, which ends the run.
  * A part gives the variant what no input can: `supplied` the functions that it calls and
  * the reference does not have, the others a state (each is explained where it is made).
  * What the variant returns goes to the standard output of its rank, printed exactly.
@@ -20,7 +20,6 @@
 #include <omp.h>
 #include <sys/stat.h>
 #include "openmx_common.h"
-#include "tran_prototypes.h"
 #include "tran_variables.h"
 #include "mpi.h"
 #include "exx_file_eri.h"
@@ -38,9 +37,6 @@ double ***ReRhok, ***ImRhok, **Residual_ReRhok, **Residual_ImRhok;
 
 void Port_Hamiltonian_NC_Hs2_Hamiltonian_NC_Hs2(double *rHs11, double *rHs22, double *rHs12,
     double *iHs11, double *iHs22, double *iHs12, dcomplex *Hs2);
-void Port_TRAN_Calc_SurfGreen_Sanvito_TRAN_Calc_SurfGreen_Sanvito(int side, dcomplex w, int n,
-    dcomplex *h00, dcomplex *h01, dcomplex *s00, dcomplex *s01, int iteration_max, double eps,
-    dcomplex *gr);
 void Port_TRAN_Input_std_Atoms0_TRAN_Input_std_Atoms(MPI_Comm comm1, int Solver);
 void Port_Occupation_Number_LDA_U_0_Occupation_Number_LDA_U(int SCF_iter, int SucceedReadingDMfile,
     double dUele, double ECE[], char *mode);
@@ -286,55 +282,6 @@ void __wrap_Hamiltonian_Cluster_NC_Hs2(double *rHs11, double *rHs22, double *rHs
   Port_d("Hs2", (double*)Port_Hs2, 2*Port_size);
   Port_d("built Hs2", (double*)Hs2, 2*Port_size);
   free(Port_Hs2);
-}
-
-void __real_TRAN_Calc_SurfGreen_direct(dcomplex w, int n, dcomplex *h00, dcomplex *h01,
-    dcomplex *s00, dcomplex *s01, int iteration_max, double eps, dcomplex *gr);
-void __wrap_TRAN_Calc_SurfGreen_direct(dcomplex w, int n, dcomplex *h00, dcomplex *h01,
-    dcomplex *s00, dcomplex *s01, int iteration_max, double eps, dcomplex *gr)
-{
-  int Port_side;
-  dcomplex *Port_gr;
-  __real_TRAN_Calc_SurfGreen_direct(w, n, h00, h01, s00, s01, iteration_max, eps, gr);
-  if (!Port_enters("TRAN_Calc_SurfGreen_Sanvito")) return;
-  /* TRAN_DFT passes S00_e[side] of the left (0) or the right (1) electrode. */
-  Port_side = (S00_e && s00 == S00_e[0]) ? 0 : (S00_e && s00 == S00_e[1]) ? 1 : -1;
-  printf("side %d n %d iteration_max %d\n", Port_side, n, iteration_max);
-  Port_d("w", &w.r, 1); Port_d("w", &w.i, 1); Port_d("eps", &eps, 1);
-  if (Port_side < 0) return;
-  Port_gr = (dcomplex*)calloc((size_t)n*n, sizeof(dcomplex));
-  Port_TRAN_Calc_SurfGreen_Sanvito_TRAN_Calc_SurfGreen_Sanvito(Port_side, w, n, h00, h01, s00, s01,
-                                                              iteration_max, eps, Port_gr);
-  Port_d("gr", (double*)Port_gr, 2*n*n);
-  free(Port_gr);
-}
-
-/* Electrodes with one orbital, for the kinds of states that those of the inputs do not have. The states of the chain have
- * the phase factors x of K01*x*x + K00*x + K10 = 0 with K00 = h00-w*s00, K10 = h01-w*s01 and K01 = conj(h01)-w*conj(s01). */
-static void Port_small_chains(void)
-{
-  static const struct { double Port_w[2], Port_h00, Port_h01[2], Port_s01; int Port_iterations; } Port_chain[] = {
-    /* x + 1/x = w: real and imaginary x of both signs, x in every quadrant, |x| = 1 */
-    {{2.5, 0.0}, 0.0, {1.0, 0.0}, 0.0, 100}, {{-2.5, 0.0}, 0.0, {1.0, 0.0}, 0.0, 100},
-    {{0.0, 1.5}, 0.0, {1.0, 0.0}, 0.0, 100}, {{1.0, 1.0}, 0.0, {1.0, 0.0}, 0.0, 100},
-    {{-1.0, 1.0}, 0.0, {1.0, 0.0}, 0.0, 100}, {{0.7, 0.0}, 0.0, {1.0, 0.0}, 0.0, 100},
-    /* K10 = 0: x = 0; K01 = 0: x infinite */
-    {{0.0, 1.0}, 3.0, {0.0, 1.0}, 1.0, 100}, {{0.0, 1.0}, 3.0, {0.0, -1.0}, 1.0, 100},
-    /* the recursive method, which stops before it has converged */
-    {{0.0, 1.0e+10}, 0.3, {1.0, 0.0}, 0.1, 2}};
-  int Port_k, Port_side;
-  for (Port_k = 0; Port_k < (int)(sizeof(Port_chain)/sizeof(Port_chain[0])); Port_k++) {
-    dcomplex w = {Port_chain[Port_k].Port_w[0], Port_chain[Port_k].Port_w[1]}, h00 = {Port_chain[Port_k].Port_h00, 0.0};
-    dcomplex h01 = {Port_chain[Port_k].Port_h01[0], Port_chain[Port_k].Port_h01[1]}, s00 = {1.0, 0.0};
-    dcomplex s01 = {Port_chain[Port_k].Port_s01, 0.0};
-    for (Port_side = 0; Port_side < 2; Port_side++) {
-      dcomplex gr = {0.0, 0.0};
-      Port_TRAN_Calc_SurfGreen_Sanvito_TRAN_Calc_SurfGreen_Sanvito(Port_side, w, 1, &h00, &h01, &s00, &s01,
-                                                                  Port_chain[Port_k].Port_iterations, 0.0, &gr);
-      printf("chain %d side %d ", Port_k, Port_side);
-      Port_d("gr", &gr.r, 2);
-    }
-  }
 }
 
 /* ---------------- in place of the built function ---------------- */
@@ -734,6 +681,5 @@ double __wrap_DFT(int MD_iter, int Cnt_Now)
     }
     Port_end();
   }
-  if (Port_part("chains") && Port_enters("TRAN_Calc_SurfGreen_Sanvito")) { Port_small_chains(); Port_end(); }
   return __real_DFT(MD_iter, Cnt_Now);
 }

@@ -42,8 +42,8 @@ class UnitCases(unittest.TestCase):
         self.assertNotIn(cases.RUST_ONLY[0], original)
         self.assertIn(cases.RUST_ONLY[0], rust)
 
-    def test_original_objects_leave_out_main_and_the_replaced_unit(self):
-        for name in ('openmx.o', 'Gauss_Legendre.o', 'Force.o', 'elpa1.o', 'notes.gcno'):
+    def test_original_objects_leave_out_main(self):
+        for name in ('openmx.o', 'Force.o', 'elpa1.o', 'notes.gcno'):
             (self.root / name).write_bytes(b'')
         self.assertEqual([path.name for path in cases.original_objects(self.root)], ['Force.o', 'elpa1.o'])
         with self.assertRaisesRegex(ValueError, 'No original objects'):
@@ -97,11 +97,12 @@ class UnitCases(unittest.TestCase):
                        link='echo "$@"; echo kept >kept.txt; test "$1" = gauss && echo counted\n' + end)
 
         def make(source, program, *_):
-            for name in ('openmx.o', 'Gauss_Legendre.o', 'Gauss_Legendre.gcno', 'Force.o'):
+            for name in ('openmx.o', 'Force.o'):
                 (source / name).write_bytes(b'')
             made.append(source)
 
         def link(compiler, entry, objects, libs, folder, env, *extra):
+            self.assertEqual('-Wl,--defsym=entry=symbol' in extra, folder.name == 'rust')
             return driver(folder, 'probe', scripts[folder.name])
 
         class Library:
@@ -112,8 +113,9 @@ class UnitCases(unittest.TestCase):
                 return False
 
         with patch.object(regression, 'require_step'), patch.object(regression, 'verify_sources'), \
-                patch.object(regression, 'execute') as execute, \
-                patch.object(regression, 'source_library', return_value=Library()), \
+                patch.object(regression, 'execute') as execute, patch.object(regression, 'expose_private') as expose, \
+                patch.object(regression, 'source_library', return_value=Library()) as library, \
+                patch.object(regression, 'private_entries', return_value=['-Wl,--defsym=entry=symbol']), \
                 patch.object(regression, 'make_upstream', side_effect=make), patch.object(cases, 'link', side_effect=link), \
                 patch.object(cases.gcov_report, 'reports', return_value='static') as static, \
                 patch.object(cases.gcov_report, 'write_units') as units:
@@ -123,6 +125,10 @@ class UnitCases(unittest.TestCase):
         unbuilt = [call.kwargs['cwd'] for call in execute.call_args_list if call.args[0][-1] == 'Set_Initial_DM.c']
         self.assertEqual(sorted(unbuilt), sorted(made))
         self.assertEqual(len(made), 2 if coverage else 1)
+        # The private functions keep external names in each of them, and the Rust library keeps all its functions.
+        self.assertEqual(sorted(call.args[:2] for call in expose.call_args_list),
+                         sorted((source, unit) for source in made for unit in cases.PRIVATE))
+        self.assertIn(regression.ALL_FUNCTIONS, library.call_args.args)
         rows = [json.loads(line) for line in (output / 'results.jsonl').read_text().splitlines()]
         return output, rows, static, units
 
@@ -152,7 +158,6 @@ class UnitCases(unittest.TestCase):
         self.assertEqual((folder, inventory, noun), (output, 'static', 'units'))
         self.assertEqual(counted, replayed)
         self.assertEqual(counts(replayed[0]), output / 'coverage' / str(replayed[0]['case']) / 'counts')
-        self.assertFalse((source / 'Gauss_Legendre.gcno').exists())
 
 
 if __name__ == '__main__':

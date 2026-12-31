@@ -19,11 +19,8 @@
  *
  * The same object is linked unchanged against
  *   C:  the original target units compiled with the command of the reference
- *       build (Gauss_Legendre.c through
- *       tests/Port_unit_harness_Gauss_Legendre1.c, which includes the
- *       unchanged file to reach its private Gauss_Legendre1) plus the
- *       objects of that build for every other callee (elpa1.f90 and
- *       map_global_to_local.F90 among them),
+ *       build plus the objects of that build for every other callee
+ *       (elpa1.f90 and map_global_to_local.F90 among them),
  *   C0: the same target units with -ftrivial-auto-var-init=zero,
  *   R:  the staticlib of runtime/source with the feature port-test-probes
  *       (dtime through --defsym=dtime=reference_dtime).
@@ -36,9 +33,9 @@
  * wrappers pass every call through unless a case arms them: fixed addresses
  * for the allocations of leakdetect.c (its hash table order depends on the
  * pointer values), injected failures of malloc, calloc and dggevx, fixed clock
- * values for dtime.c, the printed record of the cluster cases, and the printed
- * end of routines that end the process. The driver also takes the place of
- * XERBLA of LAPACK.
+ * values, memory filled with zeros, the printed record of the cluster cases,
+ * and the printed end of routines that end the process. The driver also takes
+ * the place of XERBLA of LAPACK.
  *
  * PORT_COMMON_MAIN selects the standalone openmx_common.c comparison below.
  * It uses no wrappers and needs function and data sections with linker GC.
@@ -69,8 +66,8 @@ void Inverse2(int n, double **a, double **ia);
 int LU_Zinverse_Ozaki(int n, dcomplex *A);
 double getStress(int al, int be, double Volume);
 void array1(void);
-/* C: tests/Port_unit_harness_Gauss_Legendre1.c; R: the Rust test probe. */
-void Port_Gauss_Legendre1(int n, double x[], double w[], int *ncof, int *flag);
+/* Private. PRIVATE in tools/unit_cases.py lists these names. */
+void Port_Gauss_Legendre_Gauss_Legendre1(int n, double x[], double w[], int *ncof, int *flag);
 
 /* A wrapper that cannot serve a call ends the process. */
 static void Port_stop(const char *Port_message)
@@ -149,9 +146,11 @@ static uintptr_t Port_queue[16];
 static size_t Port_queue_size[16];
 static int Port_queue_len = -1, Port_queue_pos;
 static int Port_calloc_fail, Port_calloc_failed, Port_arena_frees;
+int Port_clean_memory;
 
 void *__wrap_malloc(size_t Port_size)
 {
+  if (Port_clean_memory) return __real_calloc(1, Port_size);
   if (Port_queue_len >= 0) {
     if (Port_queue_pos >= Port_queue_len) Port_stop("allocation queue exhausted");
     Port_queue_size[Port_queue_pos] = Port_size;
@@ -232,9 +231,11 @@ int __wrap_gettimeofday(struct timeval *Port_tv, void *Port_tz)
 
 static double Port_wtime_values[8];
 static int Port_wtime_len = -1, Port_wtime_pos;
+int Port_ticks;
 
 double __wrap_omp_get_wtime(void)
 {
+  if (Port_ticks) return Port_ticks++/1024.0;
   if (Port_wtime_len >= 0) {
     if (Port_wtime_pos >= Port_wtime_len) Port_stop("omp_get_wtime queue exhausted");
     return Port_wtime_values[Port_wtime_pos++];
@@ -273,6 +274,7 @@ int Port_ends;
 static void Port_end(const char *Port_call, int Port_status)
 {
   int Port_finalized;
+  Port_recording = 0;
   MPI_Finalized(&Port_finalized);
   printf("\n%s %d, MPI %s\n", Port_call, Port_status, Port_finalized ? "finalized" : "not finalized");
   if (!Port_finalized) MPI_Finalize();
@@ -583,7 +585,7 @@ static void Port_case_gauss(void)
   for (n=-3; n<=100; n++) {
     for (k=0; k<128; k++) { x[k] = Port_value(k + 3*n); w[k] = 1.0 + 0.5*Port_value(k + 7*n + 1); }
     ncof = -77; flag = -77;
-    Port_Gauss_Legendre1(n, x, w, &ncof, &flag);
+    Port_Gauss_Legendre_Gauss_Legendre1(n, x, w, &ncof, &flag);
     printf("Gauss_Legendre1 n=%d flag=%d ncof=%d\n", n, flag, ncof);
     Port_d(" x", x, 104);
     Port_d(" w", w, 104);
@@ -1824,6 +1826,9 @@ static void Port_case_small(void)
   array1();
   Port_record_stop();
   printf("Set_OLP_p = %a\n", Set_OLP_p(NULL));
+  /* A file that cannot be opened. */
+  memoryusage_fileout = 1;
+  PrintMemory("absent/memory", 0, "init");
 }
 
 /* ---- elpa1.f90 -------------------------------------------------------------------------- */

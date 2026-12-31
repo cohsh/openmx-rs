@@ -50,10 +50,15 @@ def static_library(module, library, env, *flags):
              '-o', library], env=env, cwd=library.parent)
 
 
-def cargo_product(folder, target, env, name, *options, link=None):
+# Private functions that nothing calls stay in the library.
+ALL_FUNCTIONS = ('-Clink-dead-code',)
+
+
+def cargo_product(folder, target, env, name, *options, link=None, rustc=()):
     """Use only the file reported by this Cargo invocation, including with a custom build target."""
     log = 'cargo.jsonl' if link is not None else f'{name}.jsonl'
-    flags = [] if link is None else ['--', *(f'-Clink-arg={arg}' for arg in link)]
+    flags = [*rustc, *(f'-Clink-arg={arg}' for arg in link or ())]
+    flags = ['--', *flags] if flags else []
     paths = []
     with (folder / log).open('x+b') as messages:
         cargo('rustc', '--target-dir', target, *options, '--message-format=json-render-diagnostics',
@@ -72,9 +77,9 @@ def cargo_product(folder, target, env, name, *options, link=None):
     return artifact(target, paths[0].relative_to(target))
 
 
-def probe_library(folder, target, env, directory, name, features):
+def probe_library(folder, target, env, directory, name, features, rustc=()):
     return cargo_product(folder, target, env, name, '--manifest-path', PACKAGE / 'runtime' / directory / 'Cargo.toml',
-                         '--lib', '--crate-type', 'staticlib', *features)
+                         '--lib', '--crate-type', 'staticlib', *features, rustc=rustc)
 
 
 def link_probe(compiler, inputs, folder, env):
@@ -335,9 +340,9 @@ def local_setup(output, cc):
 
 
 @contextmanager
-def source_library(folder, target_dir, env, features='port-test-probes'):
+def source_library(folder, target_dir, env, features='port-test-probes', rustc=()):
     with cargo_target(folder, target_dir, None) as target:
-        yield probe_library(folder, target, env, 'source', 'openmx_source', ('--features', features))
+        yield probe_library(folder, target, env, 'source', 'openmx_source', ('--features', features), rustc)
 
 
 def source_local(output, cc, libs, units, target_dir=None):
@@ -470,11 +475,47 @@ def original_compiler(cc):
     return f'{cc} -fno-builtin-sin -fno-builtin-cos -I./elpa-2018.05.001'
 
 
-def export_names(unit, functions):
-    """Compile an original unit under the names with which the test configuration of the Rust library exports it."""
+def export_name(unit, function):
+    """The name under which the tests call a function that other units also define or that its unit keeps private."""
     from unit_connection import module_name
 
-    return [f'-D{name}=Port_{module_name(unit)}_{name}' for name in functions]
+    return f'Port_{module_name(unit)}_{function}'
+
+
+def export_names(unit, functions):
+    """Compile an original unit under the names with which the test configuration of the Rust library exports it."""
+    return [f'-D{name}={export_name(unit, name)}' for name in functions]
+
+
+def expose_private(source, unit, names, compiler, env):
+    """Compile an unchanged original unit again and give its private functions external names.
+
+    GCC leaves out a static function that nothing calls. The option keeps it and leaves the others as they are.
+    """
+    execute([*compiler, '-fkeep-static-functions', '-c', f'{unit}.c'], cwd=source, env=env)
+    execute(['objcopy', *(option for old, new in names.items() for option in (
+        f'--redefine-sym={old}={new}', f'--globalize-symbol={old}', f'--globalize-symbol={new}')), f'{unit}.o'],
+            cwd=source, env=env)
+
+
+def private_entries(library, functions):
+    """Link options for the private functions of a Rust library that was built with ALL_FUNCTIONS.
+
+    `functions` names them by unit. Each gets the name that expose_private() gives the original function.
+    """
+    from unit_connection import module_name
+
+    symbols = subprocess.check_output(['nm', '--defined-only', '-P', library], text=True, stderr=subprocess.DEVNULL)
+    flags = []
+    for unit, names in functions.items():
+        for name in names:
+            path = ''.join(f'{len(word)}{word}' for word in (module_name(unit), name))
+            found = set(re.findall(rf'^(_[RZ]\w*{path}(?:17h[0-9a-f]{{16}}E)?) T ', symbols, re.M))
+            if len(found) != 1:
+                raise ValueError(f'Expected one Rust function {name} of {unit}')
+            symbol, = found
+            flags += [f'-Wl,--undefined={symbol}', f'-Wl,--defsym={export_name(unit, name)}={symbol}']
+    return flags
 
 
 def make_upstream(source, dest, cc, fc, libs, link, env, *, rebuild=True):

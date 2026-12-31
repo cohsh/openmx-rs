@@ -28,6 +28,11 @@ int Port_tran_case(const char *Port_name, int argc, char **argv);
  * argument (xerbla_ of Port_unit_harness.c). */
 extern int Port_ends;
 
+/* A routine that prints its times or reads memory that it never sets needs both
+ * programs alike. Port_ticks>0 replaces the clock by a counter in steps of
+ * 1/1024 s. Port_clean_memory fills every block of malloc with zeros. */
+extern int Port_ticks, Port_clean_memory;
+
 /* A result known without either implementation. */
 #define PORT_REQUIRE(Port_condition) \
   ((Port_condition) ? (void)0 : Port_unexpected(#Port_condition, __LINE__))

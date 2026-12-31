@@ -4166,7 +4166,3 @@ const _: [(); 500] = [(); self::YOUSO10 as usize];
 const _: [(); 500] = [(); self::YOUSO10 as usize];
 const _: [(); 500] = [(); self::YOUSO10 as usize];
 const _: [(); 500] = [(); self::YOUSO10 as usize];
-
-// Rust-only optional test access; original private function/body unchanged.
-#[cfg(feature = "port-test-probes")]
-pub mod port_test_probe;

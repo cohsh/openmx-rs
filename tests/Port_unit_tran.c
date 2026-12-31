@@ -11,6 +11,13 @@
 void Port_TRAN_Calc_SurfGreen_Sanvito_TRAN_Calc_SurfGreen_Sanvito(
   int side, dcomplex w, int n, dcomplex *h00, dcomplex *h01, dcomplex *s00, dcomplex *s01, int iteration_max,
   double eps, dcomplex *gr);
+/* Private functions that nothing calls. PRIVATE in tools/unit_cases.py lists
+ * these names. */
+void Port_TRAN_Calc_SurfGreen_TRAN_Calc_SurfGreen_transfer(
+  dcomplex w, int n, dcomplex *h00, dcomplex *h01, dcomplex *s00, dcomplex *s01, int iteration_max, double eps,
+  dcomplex *G00);
+void Port_TRAN_Calc_SurfGreen_TRAN_Calc_SurfGreen_Multiple_Inverse(
+  dcomplex w, int n, double *h00, double *h01, double *s00, double *s01, int iteration_max, double eps, dcomplex *gr);
 void Set_GL(double x1, double x2, double *x, double *w, int n);
 void TRAN_Calc_Diagonalize(int n, dcomplex *evec, double *eval, int lscale);
 int TRAN_Calc_OrtSpace(int NUM_c, dcomplex *SCC, dcomplex *rtS, dcomplex *rtSinv);
@@ -133,23 +140,34 @@ static void Port_lead_blocks(dcomplex **Port_b, int n, int Port_seed)
   Port_b[3] = Port_matrix(n, n, 0.01, 0.05, Port_seed + 300);
 }
 
-typedef void Port_solver(int side, dcomplex w, int n, dcomplex *h00, dcomplex *h01, dcomplex *s00,
-                         dcomplex *s01, int iteration_max, double eps, dcomplex *gr);
+/* The methods of the first unit, which leaves the calls of the second and third
+ * in comments, and that of the second unit. Only the last one knows the side. */
+enum { PORT_DIRECT, PORT_TRANSFER, PORT_INVERSE, PORT_SANVITO };
 
-/* This unit leaves the calls of its two other methods in comments. */
-static void Port_direct(int side, dcomplex w, int n, dcomplex *h00, dcomplex *h01, dcomplex *s00,
-                        dcomplex *s01, int iteration_max, double eps, dcomplex *gr)
+static void Port_surface(int Port_method, int side, dcomplex w, int n, dcomplex **Port_b, int iteration_max,
+                         double eps)
 {
-  TRAN_Calc_SurfGreen_direct(w, n, h00, h01, s00, s01, iteration_max, eps, gr);
-}
-
-static void Port_surface(Port_solver *Port_solve, int side, dcomplex w, int n, dcomplex **Port_b,
-                         int iteration_max, double eps)
-{
-  int Port_k;
+  int Port_j, Port_k;
+  dcomplex *h00 = Port_b[0], *h01 = Port_b[1], *s00 = Port_b[2], *s01 = Port_b[3];
   dcomplex *gr = Port_new_z(n*n + PORT_GUARD, 700);
+  double *Port_real[4];
   printf("side %d w (%a,%a) n %d iteration_max %d eps %a\n", side, w.r, w.i, n, iteration_max, eps);
-  Port_solve(side, w, n, Port_b[0], Port_b[1], Port_b[2], Port_b[3], iteration_max, eps, gr);
+  if (Port_method == PORT_DIRECT)
+    TRAN_Calc_SurfGreen_direct(w, n, h00, h01, s00, s01, iteration_max, eps, gr);
+  else if (Port_method == PORT_TRANSFER)
+    Port_TRAN_Calc_SurfGreen_TRAN_Calc_SurfGreen_transfer(w, n, h00, h01, s00, s01, iteration_max, eps, gr);
+  else if (Port_method == PORT_SANVITO)
+    Port_TRAN_Calc_SurfGreen_Sanvito_TRAN_Calc_SurfGreen_Sanvito(side, w, n, h00, h01, s00, s01, iteration_max,
+                                                                eps, gr);
+  else {        /* It takes real blocks. */
+    for (Port_j=0; Port_j<4; Port_j++) {
+      Port_real[Port_j] = malloc(sizeof(double)*n*n);
+      for (Port_k=0; Port_k<n*n; Port_k++) Port_real[Port_j][Port_k] = Port_b[Port_j][Port_k].r;
+    }
+    Port_TRAN_Calc_SurfGreen_TRAN_Calc_SurfGreen_Multiple_Inverse(
+      w, n, Port_real[0], Port_real[1], Port_real[2], Port_real[3], iteration_max, eps, gr);
+    for (Port_j=0; Port_j<4; Port_j++) Port_d("real input", Port_real[Port_j], n*n);
+  }
   Port_z("gr", gr, n*n + PORT_GUARD);
   for (Port_k=0; Port_k<4; Port_k++) Port_z("input", Port_b[Port_k], n*n);
 }
@@ -163,13 +181,14 @@ static void Port_case_surface_green(const char *Port_argument)
     {5, {0.2, 0.3}, 100, 1.0e-12}, {4, {0.0, 1.0e+12}, 100, 1.0e-12}, {4, {0.1, 0.05}, 100, 1.0e+3},
     {3, {0.1, 0.01}, 2, 1.0e-12}, {2, {0.1, 0.01}, 4, 0.0}
   };
-  int Port_k;
+  int Port_method, Port_k;
   dcomplex *Port_b[4];
-  for (Port_k=0; Port_k<PORT_RUNS(Port_runs); Port_k++) {
-    Port_lead_blocks(Port_b, Port_runs[Port_k].n, 40*Port_k);
-    Port_surface(Port_direct, 0, Port_runs[Port_k].w, Port_runs[Port_k].n, Port_b,
-                 Port_runs[Port_k].iteration_max, Port_runs[Port_k].eps);
-  }
+  for (Port_method=PORT_DIRECT; Port_method<=PORT_INVERSE; Port_method++)
+    for (Port_k=0; Port_k<PORT_RUNS(Port_runs); Port_k++) {
+      Port_lead_blocks(Port_b, Port_runs[Port_k].n, 40*Port_k);
+      Port_surface(Port_method, 0, Port_runs[Port_k].w, Port_runs[Port_k].n, Port_b,
+                   Port_runs[Port_k].iteration_max, Port_runs[Port_k].eps);
+    }
 }
 
 /* The element of one chain, or the block of two chains behind a unitary
@@ -213,33 +232,32 @@ static void Port_case_sanvito(const char *Port_argument)
 {
   /* Every quadrant, and both directions of both axes. */
   static const double Port_angles[][2] = {{0.25, 0.75}, {1.25, 1.75}, {0.5, 1.5}, {0.0, 1.0}};
-  Port_solver *Port_solve = Port_TRAN_Calc_SurfGreen_Sanvito_TRAN_Calc_SurfGreen_Sanvito;
   const dcomplex w = {0.1, 0.05};
   int side, n, Port_k;
   dcomplex *Port_b[4];
   for (side=0; side<2; side++) {
     for (n=1; n<=5; n++) {
       Port_lead_blocks(Port_b, n, 50*n + side);
-      Port_surface(Port_solve, side, w, n, Port_b, 100, 1.0e-12);
-      Port_surface(Port_solve, side, (dcomplex){-0.3, 0.01}, n, Port_b, 100, 1.0e-12);
+      Port_surface(PORT_SANVITO, side, w, n, Port_b, 100, 1.0e-12);
+      Port_surface(PORT_SANVITO, side, (dcomplex){-0.3, 0.01}, n, Port_b, 100, 1.0e-12);
       /* The recursive method: converged, and at its limit after three steps. */
-      Port_surface(Port_solve, side, (dcomplex){0.2, 2.0e+8}, n, Port_b, 100, 1.0e-22);
-      Port_surface(Port_solve, side, (dcomplex){0.2, 2.0e+8}, n, Port_b, 4, 0.0);
+      Port_surface(PORT_SANVITO, side, (dcomplex){0.2, 2.0e+8}, n, Port_b, 100, 1.0e-22);
+      Port_surface(PORT_SANVITO, side, (dcomplex){0.2, 2.0e+8}, n, Port_b, 4, 0.0);
     }
     for (Port_k=0; Port_k<PORT_RUNS(Port_angles); Port_k++) {
       Port_two_solutions(Port_b, side, w, Port_angles[Port_k]);
-      Port_surface(Port_solve, side, w, 1, Port_b, 100, 1.0e-12);
+      Port_surface(PORT_SANVITO, side, w, 1, Port_b, 100, 1.0e-12);
     }
     /* Cells without coupling: one solution is zero and the other infinite. */
     Port_one_chain(Port_b, (dcomplex){-0.3, 0.0}, (dcomplex){0.0, 0.0});
-    Port_surface(Port_solve, side, w, 1, Port_b, 100, 1.0e-12);
+    Port_surface(PORT_SANVITO, side, w, 1, Port_b, 100, 1.0e-12);
     /* A real energy, inside the band of the first chain and outside that of the second one. */
     for (n=1; n<=2; n++) {
       Port_b[0] = Port_chains(n, (dcomplex){0.2, 0.0}, (dcomplex){1.5, 0.0});
       Port_b[1] = Port_chains(n, (dcomplex){0.48, 0.15}, (dcomplex){0.27, -0.12});
       Port_b[2] = Port_chains(n, (dcomplex){1.0, 0.0}, (dcomplex){1.0, 0.0});
       Port_b[3] = Port_chains(n, (dcomplex){0.1, 0.0}, (dcomplex){0.05, 0.0});
-      Port_surface(Port_solve, side, (dcomplex){0.1, 0.0}, n, Port_b, 100, 1.0e-12);
+      Port_surface(PORT_SANVITO, side, (dcomplex){0.1, 0.0}, n, Port_b, 100, 1.0e-12);
     }
   }
 }

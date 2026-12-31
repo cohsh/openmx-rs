@@ -163,11 +163,17 @@ The command builds the original program once and links the driver against
 its objects, without the main function. `Set_Initial_DM.c` and
 `TRAN_Calc_SurfGreen_Sanvito.c`, which the makefile target leaves out,
 are compiled with the same command. The function of the second one gets the
-name under which the Rust library exports it. `Gauss_Legendre.c` is compiled through
-`tests/Port_unit_harness_Gauss_Legendre1.c`, which adds an entry to its
-private function. The same driver objects are linked against the Rust
-library with the features `port-test-probes` and `source-variants`. Both links
-wrap the same calls.
+name under which the Rust library exports it. The same driver objects are linked
+against the Rust library with the features `port-test-probes` and
+`source-variants`. Both links wrap the same calls.
+
+Some private functions have no caller, and both compilers drop them. `PRIVATE` in
+`tools/unit_cases.py` lists those that the driver calls. GCC compiles
+their unchanged units with `-fkeep-static-functions`, and `objcopy` gives the
+functions the external name `Port_UNIT_FUNCTION`. `rustc` keeps every function of
+the library with `-Clink-dead-code`, and the linker defines the same name for the
+Rust function.
+
 Each case runs in a directory of its own. A case passes if the original
 ends with exit status 0 and the end record of that case, and if the exit
 status, both output streams and every written file are equal byte for byte.
@@ -197,7 +203,9 @@ SCF calculation is needed.
 Some cases of `DosMain` start the entry in `tests/Port_DosMain.c` in place of the
 main function. It reaches the histogram, which main disables, and the
 projections. Each projection adds an element of its own stack that OpenMX never
-sets. The entry fills that stack with zeros before the call. `tests/Port_jx.c`
+sets. The entry fills that stack with zeros before the call. `find_Emin` and
+`find_Emin2` contain a generator of random numbers that they never call. The entry
+in `tests/Port_standalone_tools_helpers.c` calls it. `tests/Port_jx.c`
 fixes the clock and prints every value that `jx` reduces over its ranks. It can
 tell `jx` a rank and a number of ranks, so one process does the share of that rank.
 

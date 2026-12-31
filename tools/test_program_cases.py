@@ -30,9 +30,24 @@ class ProgramCases(unittest.TestCase):
     def setUp(self):
         self.root = workspace(self)
 
-    def test_a_program_without_input_has_one_case(self):
+    def test_a_program_without_input_has_one_case_and_one_per_private_function(self):
         self.assertEqual(list(cases.cases(['find_Emin', 'chi_symmetry'])),
-                         [Case('find_Emin', 'default', {}), Case('chi_symmetry', 'default', {})])
+                         [Case('find_Emin', 'default', {}), Case('find_Emin', 'rnd', {}, ('rnd',), entry=True),
+                          Case('chi_symmetry', 'default', {})])
+
+    def test_a_private_function_has_the_name_of_the_rust_test_entry(self):
+        names = ['find_Emin', 'jx']
+        with patch.object(regression, 'execute') as execute, patch.object(regression, 'expose_private') as expose, \
+                patch.object(cases, 'entry_flags', return_value=[]):
+            drivers = cases.compile_drivers(names, ['cc'], Path('source'), self.root, {})
+            cases.build_original(names, ['cc'], [], Path('source'), self.root / 'upstream', drivers, {}, 1)
+        first, second = (call.args[0] for call in execute.call_args_list[:2])
+        self.assertIn('-DPORT_UNIT_find_Emin', first)
+        self.assertIn('-DPort_standalone_tools_helpers=__wrap_main', first)
+        self.assertFalse([word for word in second if str(word).startswith('-D')])
+        expose.assert_called_once_with(Path('source'), 'find_Emin', dict(rnd='port_test_find_Emin_rnd'), ['cc'], {})
+        access = regression.PACKAGE / 'runtime/standalone_tools/find_Emin/port_test_probe.rs'
+        self.assertIn('fn port_test_find_Emin_rnd(', access.read_text())
 
     def test_cases_name_known_programs_and_what_the_original_writes(self):
         with patch.object(cases, 'PROGRAMS', PROGRAMS):
@@ -78,7 +93,7 @@ class ProgramCases(unittest.TestCase):
         with patch.object(cases, 'PROGRAMS', PROGRAMS), patch.object(regression, 'require_step'), \
                 patch.object(regression, 'verify_sources'), \
                 patch.object(cases, 'import_module', return_value=type('Module', (), dict(cases=lambda: CASES))), \
-                patch.object(cases, 'compile_drivers', return_value=dict(Port_first=entry)), \
+                patch.object(cases, 'compile_drivers', return_value=dict(first=entry)), \
                 patch.object(cases, 'build_original', side_effect=original), \
                 patch.object(cases, 'build_rust', side_effect=rust), \
                 patch.object(cases.gcov_report, 'reports', return_value='static'), \

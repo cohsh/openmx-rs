@@ -8,6 +8,14 @@
 /* Declared by no header of the reference version. */
 void Eigen_lapack_d(double **a, double *ko, int n, int EVmax);
 
+/* Private functions that nothing calls. PRIVATE in tools/unit_cases.py lists
+ * these names. */
+void Port_Eigen_lapack_Eigen_lapack_r(double **a, double *ko, int n0, int EVmax);
+void Port_Eigen_lapack_Eigen_HHQR(double **ac, double *ko, int n, int EVmax);
+void Port_Eigen_lapack2_Eigen_HH2(double *ac, int csize, double *ko, int n, int EVmax);
+int Port_Eigen_lapack2_Eigen_lapack_d2(double *a, int csize, double *ko, int n0, int EVmax);
+void Port_EigenBand_lapack_Eigen_zheev(dcomplex **A, double *W, int N0);
+
 /* ---- matrices -------------------------------------------------------- */
 
 /* The kind of a matrix tells the pairs of rows with an element between them:
@@ -16,13 +24,28 @@ void Eigen_lapack_d(double **a, double *ko, int n, int EVmax);
  *   chain     neighbours
  *   gap       all except neighbours
  *   halves    rows of the same half
+ *   twins     the same, with equal halves
  *   tiny      all, in a matrix of 1e-12 times the size. The absolute tolerance
  *             of the originals leaves its eigenvalues too inaccurate for the
  *             inverse iteration of the reference LAPACK, which then reports
  *             vectors that did not converge (INFO>0)
- *   nan       all, but the first element beside the diagonal is a NaN */
-enum { PORT_DENSE, PORT_DIAGONAL, PORT_CHAIN, PORT_GAP, PORT_HALVES, PORT_TINY, PORT_NAN };
-static const char *const Port_kinds[] = {"dense", "diagonal", "chain", "gap", "halves", "tiny", "nan"};
+ *   nan       all, but the first element beside the diagonal is a NaN
+ * The other kinds are the matrices of Port_rows, for one order each:
+ *   shifted   three equal eigenvalues beside another one
+ *   uniform   equal eigenvalues only
+ *   turn      a pair of complex eigenvalues
+ *   pivot     an elimination that meets a pivot of zero */
+enum { PORT_DENSE, PORT_DIAGONAL, PORT_CHAIN, PORT_GAP, PORT_HALVES, PORT_TWINS, PORT_TINY, PORT_NAN,
+       PORT_SHIFTED, PORT_UNIFORM, PORT_TURN, PORT_PIVOT };
+static const char *const Port_kinds[] = {
+  "dense", "diagonal", "chain", "gap", "halves", "twins", "tiny", "nan", "shifted", "uniform", "turn", "pivot"
+};
+static const double Port_rows[][16] = {
+  {1.25, 1.0, 1.0, 1.0,  1.0, 1.25, 1.0, 1.0,  1.0, 1.0, 1.25, 1.0,  1.0, 1.0, 1.0, 1.25},
+  {2.0, 0.0, 0.0,  0.0, 2.0, 0.0,  0.0, 0.0, 2.0},
+  {0.0, 1.0,  -1.0, 0.0},
+  {0.0, 0x1p24, 0.0,  0x1p24, 0.0, 1.0,  0.0, 1.0, -0x1p24}
+};
 
 /* Element (Port_row, Port_col), both from 1, of a symmetric (Port_parts 1) or
  * Hermitian (Port_parts 2) matrix of order n with separate eigenvalues. */
@@ -32,6 +55,12 @@ static dcomplex Port_element(int Port_kind, int Port_parts, int n, int Port_row,
   int Port_seed = 7*Port_low + 11*Port_apart, Port_coupled = 1;
   double Port_size = Port_kind==PORT_TINY ? 1.0e-12 : 1.0;
   dcomplex Port_v = {0.0, 0.0};
+  if (Port_kind>=PORT_SHIFTED) {
+    Port_v.r = Port_rows[Port_kind-PORT_SHIFTED][(Port_row-1)*n + Port_col-1];
+    return Port_v;
+  }
+  if (Port_kind==PORT_TWINS && Port_low>n/2)
+    return Port_element(Port_kind, Port_parts, n, Port_row - n/2, Port_col - n/2);
   if (Port_apart==0) {
     Port_v.r = Port_size*(1.5*Port_row + 0.25*Port_value(Port_row));
     return Port_v;
@@ -39,7 +68,7 @@ static dcomplex Port_element(int Port_kind, int Port_parts, int n, int Port_row,
   if (Port_kind==PORT_DIAGONAL) Port_coupled = 0;
   if (Port_kind==PORT_CHAIN) Port_coupled = Port_apart==1;
   if (Port_kind==PORT_GAP) Port_coupled = Port_apart>1;
-  if (Port_kind==PORT_HALVES) Port_coupled = (Port_row<=n/2)==(Port_col<=n/2);
+  if (Port_kind==PORT_HALVES || Port_kind==PORT_TWINS) Port_coupled = (Port_row<=n/2)==(Port_col<=n/2);
   /* The Hermitian reductions divide by the element between the last two rows. */
   if (Port_parts==2 && Port_low==n-1) Port_coupled = 1;
   if (!Port_coupled) return Port_v;
@@ -113,15 +142,19 @@ static void Port_end_matrix(const char *Port_label, Port_matrix a)
 
 /* ---- Eigen_lapack*.c, EigenBand_lapack.c, Eigen_PReHH.c, Eigen_PHH.c ---- */
 
-enum { PORT_LAPACK, PORT_LAPACK_D, PORT_LAPACK2, PORT_LAPACK3, PORT_PREHH, PORT_BAND, PORT_PHH };
+/* The first four take a real matrix without row pointers, and the last three a
+ * complex one. */
+enum { PORT_LAPACK2, PORT_HH2, PORT_LAPACK_D2, PORT_LAPACK3, PORT_LAPACK, PORT_LAPACK_D, PORT_LAPACK_R, PORT_HHQR,
+       PORT_PREHH, PORT_BAND, PORT_ZHEEV, PORT_PHH };
 static const char *const Port_units[] = {
-  "Eigen_lapack", "Eigen_lapack_d", "Eigen_lapack2", "Eigen_lapack3", "Eigen_PReHH", "EigenBand_lapack",
-  "Eigen_PHH"
+  "Eigen_lapack2", "Eigen_HH2", "Eigen_lapack_d2", "Eigen_lapack3", "Eigen_lapack", "Eigen_lapack_d",
+  "Eigen_lapack_r", "Eigen_HHQR", "Eigen_PReHH", "EigenBand_lapack", "Eigen_zheev", "Eigen_PHH"
 };
 
-/* One call. Port_extra is csize of Eigen_lapack2, ev_flag of EigenBand_lapack,
- * and bcast_flag of Eigen_PReHH and Eigen_PHH. By the last two members, these
- * two choose between ELPA1 and the Householder method. */
+/* One call. Port_extra is csize of the three routines of Eigen_lapack2.c,
+ * ev_flag of EigenBand_lapack, and bcast_flag of Eigen_PReHH and Eigen_PHH. By
+ * the last two members, these two choose between ELPA1 and the Householder
+ * method. */
 typedef struct {
   int n, EVmax, Port_kind, dste_flag, Port_extra, scf_eigen_lib_flag, rediagonalize_flag_overlap_matrix_ELPA1;
 } Port_run;
@@ -129,18 +162,24 @@ typedef struct {
 /* dste_flag of a run that stands for three: dstegr (0), dstedc (1), dstevx (2). */
 #define PORT_EACH (-1)
 
-/* Eigen_lapack2 takes element (i,j) at i*csize+j and Eigen_lapack3 at
- * (i-1)*n+j-1. Both return component j+1 of vector i+1 at i*n+j. */
+/* Eigen_lapack3 takes element (i,j) at (i-1)*n+j-1 and the others at
+ * i*csize+j. All return component j+1 of vector i+1 at i*n+j. */
 static void Port_solve_flat(int Port_unit, const Port_run *Port_call, double *ko)
 {
-  int n = Port_call->n, csize = Port_call->Port_extra, i, j;
-  int Port_cells = (Port_unit==PORT_LAPACK2 ? (n+1)*csize : n*n) + 2;
+  int n = Port_call->n, EVmax = Port_call->EVmax, csize = Port_call->Port_extra, i, j;
+  int Port_cells = (Port_unit==PORT_LAPACK3 ? n*n : (n+1)*csize) + 2;
   double *a = Port_unwritten(Port_cells);
   for (i=1; i<=n; i++)
     for (j=1; j<=n; j++)
-      a[Port_unit==PORT_LAPACK2 ? i*csize+j : (i-1)*n+j-1] = Port_element(Port_call->Port_kind, 1, n, i, j).r;
-  if (Port_unit==PORT_LAPACK2) Eigen_lapack2(a, csize, ko, n, Port_call->EVmax);
-  else Eigen_lapack3(a, ko, n, Port_call->EVmax);
+      a[Port_unit==PORT_LAPACK3 ? (i-1)*n+j-1 : i*csize+j] = Port_element(Port_call->Port_kind, 1, n, i, j).r;
+  switch (Port_unit) {
+    case PORT_LAPACK2: Eigen_lapack2(a, csize, ko, n, EVmax); break;
+    case PORT_HH2: Port_Eigen_lapack2_Eigen_HH2(a, csize, ko, n, EVmax); break;
+    case PORT_LAPACK_D2:
+      printf(" INFO %d\n", Port_Eigen_lapack2_Eigen_lapack_d2(a, csize, ko, n, EVmax));
+      break;
+    case PORT_LAPACK3: Eigen_lapack3(a, ko, n, EVmax); break;
+  }
   Port_end_vector(" a", a, Port_cells);
 }
 
@@ -152,8 +191,16 @@ static void Port_solve_rows(int Port_unit, const Port_run *Port_call, double *ko
   switch (Port_unit) {
     case PORT_LAPACK: Eigen_lapack(a.Port_real, ko, n, EVmax); break;
     case PORT_LAPACK_D: Eigen_lapack_d(a.Port_real, ko, n, EVmax); break;
+    case PORT_LAPACK_R: Port_Eigen_lapack_Eigen_lapack_r(a.Port_real, ko, n, EVmax); break;
+    case PORT_HHQR:
+      /* It prints its times and copies two elements beside its tridiagonal matrix that it never sets. */
+      Port_ticks = Port_clean_memory = 1;
+      Port_Eigen_lapack_Eigen_HHQR(a.Port_real, ko, n, EVmax);
+      Port_ticks = Port_clean_memory = 0;
+      break;
     case PORT_PREHH: Eigen_PReHH(MPI_COMM_WORLD, a.Port_real, ko, n, EVmax, Port_extra); break;
     case PORT_BAND: EigenBand_lapack(a.Port_complex, ko, n, EVmax, Port_extra); break;
+    case PORT_ZHEEV: Port_EigenBand_lapack_Eigen_zheev(a.Port_complex, ko, n); break;
     case PORT_PHH: Eigen_PHH(MPI_COMM_WORLD, a.Port_complex, ko, n, EVmax, Port_extra); break;
   }
   Port_end_matrix(" a", a);
@@ -169,7 +216,7 @@ static void Port_solve(int Port_unit, const Port_run *Port_call, int Port_dste)
   printf("%s n=%d EVmax=%d %s dste_flag=%d extra=%d library=%d,%d\n", Port_units[Port_unit], n,
          Port_call->EVmax, Port_kinds[Port_call->Port_kind], dste_flag, Port_call->Port_extra,
          scf_eigen_lib_flag, rediagonalize_flag_overlap_matrix_ELPA1);
-  if (Port_unit==PORT_LAPACK2 || Port_unit==PORT_LAPACK3) Port_solve_flat(Port_unit, Port_call, ko);
+  if (Port_unit<=PORT_LAPACK3) Port_solve_flat(Port_unit, Port_call, ko);
   else Port_solve_rows(Port_unit, Port_call, ko);
   Port_end_vector(" ko", ko, n+2);
 }
@@ -213,8 +260,28 @@ static const Port_run Port_lapack3_runs[] = {
   {1, 1}, {2, 2}, {3, 2}, {24, 24, PORT_HALVES}, {24, 9}, {6, 6, PORT_TINY}
 };
 
-/* A value of EVmax or n that LAPACK refuses, for the first four units. */
-static const Port_run Port_refused_runs[] = {{3, 0}, {0, 0}, {3, 0, PORT_DENSE, 0, 4}, {3, 0}};
+/* The private functions. dsyevr needs 10 rows for the workspace that Eigen_lapack_r gives it. */
+static const Port_run Port_lapack_r_runs[] = {{10, 10}, {24, 24, PORT_HALVES}, {24, 9}};
+static const Port_run Port_hhqr_runs[] = {
+  {1, 1}, {2, 2}, {3, 3}, {5, 5}, {9, 9}, {6, 6, PORT_GAP}, {6, 6, PORT_DIAGONAL}, {6, 6, PORT_TWINS},
+  {8, 8, PORT_TWINS}, {4, 4, PORT_SHIFTED}, {3, 3, PORT_UNIFORM}, {2, 2, PORT_TURN}, {3, 3, PORT_PIVOT}
+};
+static const Port_run Port_hh2_runs[] = {
+  {1, 1, PORT_DENSE, PORT_EACH, 2}, {2, 2, PORT_DENSE, PORT_EACH, 4}, {3, 3, PORT_DENSE, PORT_EACH, 4},
+  {5, 5, PORT_DENSE, PORT_EACH, 9}, {6, 6, PORT_DENSE, PORT_EACH, 7}, {7, 7, PORT_DENSE, PORT_EACH, 8},
+  {8, 8, PORT_DENSE, PORT_EACH, 9}, {12, 12, PORT_DIAGONAL, PORT_EACH, 13}, {13, 13, PORT_CHAIN, PORT_EACH, 14},
+  {14, 14, PORT_GAP, PORT_EACH, 15}, {24, 24, PORT_HALVES, PORT_EACH, 27}, {24, 9, PORT_DENSE, PORT_EACH, 25}
+};
+static const Port_run Port_lapack_d2_runs[] = {
+  {1, 1, PORT_DENSE, 0, 2}, {3, 2, PORT_DENSE, 0, 4}, {24, 24, PORT_HALVES, 0, 27}, {24, 9, PORT_DENSE, 0, 25}
+};
+static const Port_run Port_zheev_runs[] = {{1, 1}, {2, 2}, {3, 3}, {12, 12, PORT_CHAIN}, {24, 24, PORT_HALVES}};
+
+/* A value of EVmax or n that LAPACK refuses, or for Eigen_lapack_r the workspace of a small matrix. */
+static const struct { int Port_unit; Port_run Port_call; } Port_refused_runs[] = {
+  {PORT_LAPACK, {3, 0}}, {PORT_LAPACK_D, {0, 0}}, {PORT_LAPACK2, {3, 0, PORT_DENSE, 0, 4}}, {PORT_LAPACK3, {3, 0}},
+  {PORT_LAPACK_R, {3, 3}}, {PORT_LAPACK_D2, {0, 0, PORT_DENSE, 0, 2}}, {PORT_ZHEEV, {0, 0}}
+};
 
 /* zheevx, and for the tiny matrices the Householder method after it. That
  * method then starts from the matrix, or for ev_flag=1 from the vectors that
@@ -345,10 +412,15 @@ static const struct {
 } Port_lists[] = {
   {"eigen-lapack", PORT_LAPACK, 0, PORT_LIST(Port_lapack_runs)},
   {"eigen-lapack-d", PORT_LAPACK_D, 0, PORT_LIST(Port_lapack_d_runs)},
+  {"eigen-lapack-r", PORT_LAPACK_R, 0, PORT_LIST(Port_lapack_r_runs)},
+  {"eigen-hhqr", PORT_HHQR, 0, PORT_LIST(Port_hhqr_runs)},
   {"eigen-lapack2", PORT_LAPACK2, 0, PORT_LIST(Port_lapack2_runs)},
+  {"eigen-hh2", PORT_HH2, 0, PORT_LIST(Port_hh2_runs)},
+  {"eigen-lapack-d2", PORT_LAPACK_D2, 0, PORT_LIST(Port_lapack_d2_runs)},
   {"eigen-lapack3", PORT_LAPACK3, 0, PORT_LIST(Port_lapack3_runs)},
   {"eigen-band", PORT_BAND, 0, PORT_LIST(Port_band_runs)},
   {"eigen-band-refused", PORT_BAND, 1, PORT_LIST(Port_band_refused_runs)},
+  {"eigen-zheev", PORT_ZHEEV, 0, PORT_LIST(Port_zheev_runs)},
   {"eigen-prehh", PORT_PREHH, 0, PORT_LIST(Port_prehh_runs)},
   {"eigen-phh", PORT_PHH, 0, PORT_LIST(Port_phh_runs)}
 };
@@ -368,7 +440,7 @@ int Port_eigen_case(const char *Port_name, int argc, char **argv)
   else if (Port_choice<0) return 0;
   else if (!strcmp(Port_name, "eigen-refused") && Port_choice<PORT_RUNS(Port_refused_runs)) {
     Port_ends = 1;
-    Port_case_runs(Port_choice, &Port_refused_runs[Port_choice], 1);
+    Port_case_runs(Port_refused_runs[Port_choice].Port_unit, &Port_refused_runs[Port_choice].Port_call, 1);
   }
   else if (!strcmp(Port_name, "dst-refused") && Port_choice<PORT_RUNS(Port_wrappers))
     Port_case_wrapper_refused(Port_choice);

@@ -626,6 +626,29 @@ class Regression(unittest.TestCase):
         with patch.object(regression, 'cargo'), self.assertRaisesRegex(ValueError, 'static library'):
             regression.probe_library(self.output, target, {}, 'source', 'openmx_source', ())
 
+    def test_a_private_function_gets_the_same_name_on_both_sides(self):
+        name = 'Port_Eigen_lapack_Eigen_HHQR'
+        self.assertEqual(regression.export_name('Eigen_lapack', 'Eigen_HHQR'), name)
+        with patch.object(regression, 'execute') as execute:
+            regression.expose_private(self.root, 'Eigen_lapack', dict(Eigen_HHQR=name), ['cc', '-O0'], {})
+        compiled, renamed = (call.args[0] for call in execute.call_args_list)
+        self.assertEqual(compiled, ['cc', '-O0', '-fkeep-static-functions', '-c', 'Eigen_lapack.c'])
+        self.assertEqual(renamed, ['objcopy', f'--redefine-sym=Eigen_HHQR={name}', '--globalize-symbol=Eigen_HHQR',
+                                   f'--globalize-symbol={name}', 'Eigen_lapack.o'])
+        legacy = '_ZN13openmx_source12Eigen_lapack10Eigen_HHQR17h0123456789abcdefE'
+        current = '_RNvNtCsabc_13openmx_source12Eigen_lapack10Eigen_HHQR'
+        # A longer function name, another module, a local symbol and data are none of them.
+        others = ('_ZN13openmx_source12Eigen_lapack10Eigen_HHQR9inner_one17h0123456789abcdefE T 0 1\n'
+                  '_ZN13openmx_source13Eigen_lapack210Eigen_HHQR17h0123456789abcdefE T 0 1\n'
+                  '_ZN13openmx_source12Eigen_lapack10Eigen_HHQR17h1123456789abcdefE t 0 1\n')
+        for symbol in (legacy, current):
+            with patch.object(regression.subprocess, 'check_output', return_value=f'{others}{symbol} T 0 1\n'):
+                self.assertEqual(regression.private_entries(Path('library.a'), dict(Eigen_lapack=('Eigen_HHQR',))),
+                                 [f'-Wl,--undefined={symbol}', f'-Wl,--defsym={name}={symbol}'])
+        with patch.object(regression.subprocess, 'check_output', return_value=others), \
+                self.assertRaisesRegex(ValueError, 'Eigen_HHQR of Eigen_lapack'):
+            regression.private_entries(Path('library.a'), dict(Eigen_lapack=('Eigen_HHQR',)))
+
     def simulated_build(self, **settings):
         (self.reference / 'source').mkdir()
         commands = []

@@ -30,6 +30,7 @@ class Program(NamedTuple):
     cases: str = ''                 # module with the cases of a program that reads input
     entry: str = ''                 # test entry with __wrap_main for functions that main does not reach
     times: bytes = rb'(?!)'         # printed times, each in the first group
+    private: tuple[str, ...] = ()   # functions of the first unit that nothing calls, each with a case of the entry
 
 
 # The rows of the band solvers end with two times, and the program with the elapsed time.
@@ -43,17 +44,28 @@ PROGRAMS = {
         'source-dos', ('OpticalConductivityMain', 'Inputtools', 'malloc_multidimarray'), 'dos_cases'),
     'jx': Program('source-jx', ('Inputtools', 'read_scfout', 'jx_quicksort', 'jx_LNO', 'jx_config', 'jx_tools',
                                 'jx_cluster', 'jx_band_psum', 'jx_band_indiv', 'jx'), 'jx_cases', 'Port_jx', JX_TIMES),
-    **{name: Program('source-standalone-tools', (name,)) for name in ('find_Emin', 'find_Emin2', 'chi_symmetry')},
+    'chi_symmetry': Program('source-standalone-tools', ('chi_symmetry',)),
+    **{name: Program('source-standalone-tools,openmx-standalone-tools/port-test-probes', (name,),
+                     entry='Port_standalone_tools_helpers', private=('rnd',)) for name in ('find_Emin', 'find_Emin2')},
 }
 
 
+def private_names(name):
+    """The names of private functions in the test configuration of the Rust programs."""
+    unit = PROGRAMS[name].units[0]
+    return {function: f'port_test_{unit}_{function}' for function in PROGRAMS[name].private}
+
+
 def cases(names):
-    """A program without input runs once. The others take the cases of their module."""
+    """A program without input runs once, and its entry once per private function. The others have a module of cases."""
     for module in dict.fromkeys(PROGRAMS[name].cases for name in names):
         if module:
             yield from (case for case in import_module(module).cases() if case.program in names)
         else:
-            yield from (Case(name, 'default', {}) for name in names if not PROGRAMS[name].cases)
+            for name in names:
+                if not PROGRAMS[name].cases:
+                    yield Case(name, 'default', {})
+                    yield from (Case(name, function, {}, (function,), entry=True) for function in PROGRAMS[name].private)
 
 
 def check_cases(requests, names):
@@ -79,11 +91,17 @@ def entry_flags(driver, objects):
 
 def compile_drivers(names, compiler, source, folder, env):
     drivers = {}
-    for entry in dict.fromkeys(PROGRAMS[name].entry for name in names if PROGRAMS[name].entry):
-        drivers[entry] = folder / f'{entry}.o'
+    for name in names:
+        entry = PROGRAMS[name].entry
+        if not entry:
+            continue
+        drivers[name] = folder / f'{name}-entry.o'
+        # The driver of several programs takes its program from macros.
+        shared = [f'-DPORT_UNIT_{name}', f'-DPORT_STANDALONE_UNIT={name}', f'-D{entry}=__wrap_main']
         # Cargo links position-independent executables.
-        regression.execute([*compiler, '-fPIC', f'-I{source}', f'-I{source}/elpa-2018.05.001', '-c',
-                            regression.PACKAGE / f'tests/{entry}.c', '-o', drivers[entry]], cwd=folder, env=env)
+        regression.execute([*compiler, '-fPIC', *(shared if PROGRAMS[name].private else ()), f'-I{source}',
+                            f'-I{source}/elpa-2018.05.001', '-c', regression.PACKAGE / f'tests/{entry}.c', '-o',
+                            drivers[name]], cwd=folder, env=env)
     return drivers
 
 
@@ -91,9 +109,13 @@ def build_original(names, compiler, libs, source, folder, drivers, env, workers)
     """Compile every unit once with the command of the makefile. Return the executables by program and entry."""
     folder.mkdir(mode=0o700)
     units = dict.fromkeys(unit for name in names for unit in PROGRAMS[name].units)
+    private = {PROGRAMS[name].units[0]: private_names(name) for name in names if PROGRAMS[name].private}
 
     def compile_unit(unit):
-        regression.execute([*compiler, '-c', f'{unit}.c'], cwd=source, env=env)
+        if unit in private:
+            regression.expose_private(source, unit, private[unit], compiler, env)
+        else:
+            regression.execute([*compiler, '-c', f'{unit}.c'], cwd=source, env=env)
 
     with ThreadPoolExecutor(workers) as pool:
         list(pool.map(compile_unit, units))
@@ -103,7 +125,7 @@ def build_original(names, compiler, libs, source, folder, drivers, env, workers)
         objects = [str(source / f'{unit}.o') for unit in program.units]
         for entry in (False, True)[:1 + bool(program.entry)]:
             binary = folder / (name + ('-entry' if entry else ''))
-            regression.execute([*compiler, *objects, *(entry_flags(drivers[program.entry], objects) if entry else ()),
+            regression.execute([*compiler, *objects, *(entry_flags(drivers[name], objects) if entry else ()),
                                 *libs, '-lm', '-o', binary], cwd=folder, env=env)
             binaries[name, entry] = binary
     return binaries
@@ -123,7 +145,7 @@ def build_rust(names, source, folder, drivers, env, target_dir):
             for entry in (False, True)[:1 + bool(program.entry)]:
                 binary = folder / (name + ('-entry' if entry else ''))
                 log = regression.fresh_directory(folder / f'{binary.name}-build')
-                link = [f'-Wl,-Map={log / "link.map"}', *(entry_flags(drivers[program.entry], objects) if entry else ())]
+                link = [f'-Wl,-Map={log / "link.map"}', *(entry_flags(drivers[name], objects) if entry else ())]
                 shutil.copy2(regression.cargo_product(
                     log, target, regression.program_environment(env), name, '--release', '--features', program.feature,
                     '--bin', name, link=link), binary)
