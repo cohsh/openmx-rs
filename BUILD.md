@@ -117,21 +117,21 @@ An instrumented build of the original repeated ten full calculations whose SCF o
 
 ### Functions and stand-alone programs
 
-At `58b053e`, two comparisons on 2026-12-31 covered 90 source units without a self-consistent calculation. The [function-level cases](skills/openmx-rs-verify/SKILL.md#compare-function-level-cases) called the original objects and the Rust library from one C driver. The [program cases](skills/openmx-rs-verify/SKILL.md#compare-stand-alone-programs) ran whole executables on prepared files. The x86-64 build used GCC and GNU Fortran 11.4.1 with `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0, Open MPI 4.1.8, FFTW 3.3.10 and sequential oneMKL 2023.2 with `MKL_CBWR=COMPATIBLE`. Every case ran as one MPI process with one thread.
+At `3452067`, two comparisons on 2026-12-31 covered 98 source units without a self-consistent calculation. The [function-level cases](skills/openmx-rs-verify/SKILL.md#compare-function-level-cases) called the original objects and the Rust library from one C driver. The [program cases](skills/openmx-rs-verify/SKILL.md#compare-stand-alone-programs) ran whole executables on prepared files. The x86-64 build used GCC and GNU Fortran 11.4.1 with `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0, Open MPI 4.1.8, FFTW 3.3.10 and sequential oneMKL 2023.2 with `MKL_CBWR=COMPATIBLE`. Every case ran as one MPI process with one thread.
 
-All 132 function-level cases and all 161 program cases agreed in exit status, standard output, standard error and every written file, byte for byte. Only the digits of the elapsed times that `jx` prints were blanked first. The 90 units define 232 functions with 1,138 parameters. Their names, the names of the parameters and their order agree.
+All 140 function-level cases and all 163 program cases agreed in exit status, standard output, standard error and every written file, byte for byte. Only the digits of the elapsed times that `jx` prints were blanked first. The 98 units define 261 functions with 1,271 parameters. Their names, the names of the parameters and their order agree. The release never calls some private functions, for example the eigensolvers that `Eigen_lapack.c` contains besides the LAPACK calls. The test build exports these from both programs so that the driver can call them.
 
-A separate instrumented build of the original repeated the cases. A case counts only if this run reproduced the compared one, which excludes the two cases of `Make_Comm_Worlds.c` that end the process.
+A separate instrumented build of the original repeated the cases and reproduced the compared output of every one.
 
 | Units | Number | Upstream lines | Executable lines reached |
 | --- | ---: | ---: | ---: |
-| Exchange-correlation functions, radial tables, basis orbitals, special functions, matrix inversion and allocation | 37 | 7,965 | 3,391 of 3,439 |
-| Tridiagonal eigensolvers: `Eigen_lapack3.c` and the twelve `lapack_dst*.c` | 13 | 1,079 | 363 of 363 |
+| Exchange-correlation functions, radial tables, basis orbitals, special functions, matrix inversion, allocation and communicators | 39 | 8,295 | 3,495 of 3,543 |
+| Eigensolvers: `EigenBand_lapack.c`, `Eigen_lapack.c`, `Eigen_lapack2.c`, `Eigen_lapack3.c` and the twelve `lapack_dst*.c` | 16 | 3,963 | 1,531 of 1,531 |
 | Special k-points: `Generating_MP_Special_Kpt.c` | 1 | 4,226 | 1,777 of 1,777 |
-| Transport: 27 `TRAN_*.c` units | 27 | 4,955 | 1,749 of 1,760 |
-| Programs: `DosMain.c`, `cohp.c`, `OpticalConductivityMain.c`, `chi_symmetry.c` and the eight units of `jx` | 12 | 8,602 | 3,607 of 3,699 |
+| Transport: 28 `TRAN_*.c` units | 28 | 5,748 | 2,012 of 2,023 |
+| Programs: `DosMain.c`, `cohp.c`, `OpticalConductivityMain.c`, `chi_symmetry.c`, `find_Emin.c`, `find_Emin2.c` and the eight units of `jx` | 14 | 9,113 | 3,788 of 3,880 |
 
-In 71 of these units the cases reach every executable line. At the other 151 lines, no input leads there or the original has no defined result.
+In 79 of these units the cases reach every executable line. At the other 151 lines, no input leads there or the original has no defined result.
 
 | Unit | Reached | Remaining lines |
 | --- | ---: | --- |
