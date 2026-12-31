@@ -9,6 +9,11 @@ import subprocess
 import regression as reg
 
 
+# GCC 8 leaves the functions that it outlines for OpenMP regions out of the gcov report. Without OpenMP
+# every statement stays in its function. The runs that count must still reproduce the reference.
+INSTRUMENTED = ('--coverage', '-fprofile-abs-path', '-fno-openmp')
+
+
 def parse(stream):
     """Read gcov -b -c. Each branch number identifies one outgoing edge at a source line."""
     required, hits = set(), set()
@@ -45,16 +50,29 @@ def parse(stream):
     return required, hits
 
 
-def reports(source, folder, counters=None):
-    """Use the same notes for the static inventory and every isolated case."""
+def require_no_teams(notes):
+    """The counted objects must hold no OpenMP construct, whatever the makefile or a wrapper added."""
+    table = subprocess.check_output(['nm', '-u', '-A', '-P', *(note.with_suffix('.o') for note in notes)], text=True)
+    teams = sorted(set(re.findall(r'^(.*?):\s*GOMP_\w+\s+U\b', table, re.M)))
+    if teams:
+        raise ValueError(f'OpenMP constructs remain in {", ".join(Path(name).name for name in teams)}')
+
+
+def reports(source, folder, counters=None, objects=None):
+    """Use the same notes for the static inventory and every isolated case.
+
+    The notes are beside the objects, in the source directory unless another one compiled them."""
     folder.mkdir(mode=0o700)
-    notes = sorted(source.glob('*.gcno'))
+    objects = objects or source
+    notes = sorted(objects.glob('*.gcno'))
     if not notes:
         raise ValueError('No coverage notes')
     for note in notes:
         (folder / note.name).symlink_to(note)
-    if counters is not None:
-        data = counters / source.relative_to('/')
+    if counters is None:
+        require_no_teams(notes)
+    else:
+        data = counters / objects.relative_to('/')
         filenames = {note.name for note in notes}
         samples = sorted(data.glob('*.gcda'))
         if not samples:
@@ -117,15 +135,24 @@ def combine(static, cases):
     return rows
 
 
-def include_outlining_status(source, units):
-    """Some gcov versions omit functions that the OpenMP compiler outlines."""
-    for name, row in units.items():
-        path = source / Path(name).relative_to('source')
-        if re.search(rb'(?m)^[ \t]*#[ \t]*pragma\s+omp\s+parallel\b', path.read_bytes()):
-            # Even the presence of an outlined function cannot establish that
-            # all regions were recorded. Demand a separate review of the teams.
-            row['openmp_review'] = True
-            row['complete'] = False
+def counted(summary, row):
+    """A case counts by its own comparison, unless a check of the whole batch failed."""
+    return 'error' not in row and (summary['passed'] or bool(summary['failed']))
+
+
+def replayed(batches):
+    """Label every saved case by batch and case. Return the requests to replay and the labels left out."""
+    requests, skipped = [], []
+    for index, (batch, config, summary, rows) in enumerate(batches, 1):
+        for row in rows:
+            label = f'{index}-{row["case"]}'
+            if counted(summary, row):
+                requests.append((label, (batch, config, row)))
+            else:
+                skipped.append(label)
+    if not requests:
+        raise ValueError('No compared case to replay')
+    return requests, skipped
 
 
 def coverage(output, pair, batches, workers):
@@ -148,13 +175,14 @@ def coverage(output, pair, batches, workers):
     if observers != build['observer_objects']:
         raise ValueError('Different observer build')
     program = folder / 'instrumented'
-    reg.make_upstream(source, program, build['cc'] + ' --coverage -fprofile-abs-path', build['fc'],
-                      build['libs'], link, env)
+    # The Fortran units and the omp_* calls of the C units still need the OpenMP runtime.
+    reg.make_upstream(source, program, ' '.join((build['cc'], *INSTRUMENTED)), build['fc'],
+                      build['libs'] + ' -lgomp', link, env)
     static = reports(source, folder / 'static')
     expected = dict(upstream=digests[0], rust=digests[1], sources=build['sources'], ranks=1, threads=1,
                     data=reg.data_digests(data))
-    requests = []
-    for index, batch in enumerate(batches, 1):
+    recorded = []
+    for batch in batches:
         batch = reg.private_directory(batch)
         config = reg.checked_record(batch, 'configuration.json', expected)
         rows = [json.loads(line) for line in reg.artifact(batch, 'results.jsonl').read_bytes().splitlines()]
@@ -162,14 +190,14 @@ def coverage(output, pair, batches, workers):
         if (type(summary['passed']) is not bool or any(type(row['case']) is not int for row in rows)
                 or not core.case_coverage(range(1, summary['count'] + 1), (r['case'] for r in rows))['complete']):
             raise ValueError('Incomplete case list')
-        for row in rows:
-            requests.append((f'{index}-{row["case"]}', (batch, config, summary['passed'], row)))
+        recorded.append((batch, config, summary, rows))
+    requests, skipped = replayed(recorded)
     (folder / 'configuration.json').write_text(json.dumps(dict(
         sources=build['sources'], upstream=digests[0], rust=digests[1], port2rust_sha256=PIN,
-        instrumented=reg.file_sha(program), gcov=reg.file_sha(Path(__file__))), indent=2) + '\n')
+        instrumented=reg.file_sha(program), gcov=reg.file_sha(Path(__file__)), skipped=skipped), indent=2) + '\n')
 
     def replay(row, request):
-        batch, config, passed, saved = request
+        batch, config, saved = request
         name = saved['input']
         if Path(name).name != name:
             raise ValueError('Unexpected input path')
@@ -185,8 +213,6 @@ def coverage(output, pair, batches, workers):
         for filename in files:
             if filename.endswith('.snapshot') and files[filename] != saved.get('upstream_files', {}).get(filename):
                 raise ValueError(f'Instrumented {filename} differs from the numerical reference')
-        if not passed or 'error' in saved:
-            raise ValueError('Original batch failed')
         runs = [reg.private_directory(old / side) for side in ('upstream', 'rust')]
         for run in runs:
             if reg.file_sha(reg.artifact(run, name)) != row['input_sha256']:
@@ -213,6 +239,5 @@ def coverage(output, pair, batches, workers):
             raise ValueError('Missing coverage replays')
         with ThreadPoolExecutor(min(workers, len(rows))) as pool:
             units = combine(static, list(pool.map(read, rows)))
-        include_outlining_status(source, units)
         (folder / 'coverage.json').write_text(json.dumps(units, sort_keys=True) + '\n')
         print(f'{len(units)} units measured, {sum(r["complete"] for r in units.values())} with all items reached')

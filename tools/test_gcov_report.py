@@ -5,7 +5,10 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gcov_report import combine, parse
+import subprocess
+from unittest.mock import patch
+
+from gcov_report import combine, counted, parse, replayed, require_no_teams
 
 
 TRACE = """function select_grid called 2 returned 100% blocks executed 75%
@@ -41,6 +44,37 @@ class Coverage(unittest.TestCase):
         for bad in (None, {}, {'a.c': (hits, hits)}):
             with self.assertRaises(ValueError):
                 combine(static, [('mismatch', True, bad)])
+
+    def test_a_case_counts_by_its_own_comparison(self):
+        matched, different = dict(case=1), dict(case=2, error='Line 3 field 1')
+        self.assertTrue(counted(dict(passed=True, failed=[]), matched))
+        self.assertTrue(counted(dict(passed=False, failed=[2]), matched))
+        self.assertFalse(counted(dict(passed=False, failed=[2]), different))
+        # No case failed here, so a check of the whole batch did.
+        self.assertFalse(counted(dict(passed=False, failed=[]), matched))
+
+    def test_only_compared_cases_are_replayed_and_the_others_are_listed(self):
+        matched, different = dict(case=1), dict(case=2, error='Line 3 field 1')
+        whole = ('first', 'a', dict(passed=True, failed=[]), [matched])
+        partial = ('second', 'b', dict(passed=False, failed=[2]), [matched, different])
+        rejected = ('third', 'c', dict(passed=False, failed=[]), [matched])
+        requests, skipped = replayed([whole, partial, rejected])
+        self.assertEqual(requests, [('1-1', ('first', 'a', matched)), ('2-1', ('second', 'b', matched))])
+        self.assertEqual(skipped, ['2-2', '3-1'])
+        with self.assertRaisesRegex(ValueError, 'No compared case'):
+            replayed([rejected])
+
+    def test_counted_objects_must_hold_no_openmp_construct(self):
+        notes = [Path('/build/Force.gcno'), Path('/build/Stress.gcno')]
+        serial = '/build/Force.o: omp_get_thread_num U\n/build/Stress.o: MPI_Bcast U\n'
+        with patch.object(subprocess, 'check_output', return_value=serial) as nm:
+            require_no_teams(notes)
+        self.assertEqual(nm.call_args.args[0], ['nm', '-u', '-A', '-P', Path('/build/Force.o'), Path('/build/Stress.o')])
+        for symbol in ('GOMP_parallel', 'GOMP_critical_start'):
+            table = serial + f'/build/Stress.o: {symbol} U         \n'
+            with patch.object(subprocess, 'check_output', return_value=table), \
+                    self.assertRaisesRegex(ValueError, 'OpenMP constructs remain in Stress.o'):
+                require_no_teams(notes)
 
 
 if __name__ == '__main__':
