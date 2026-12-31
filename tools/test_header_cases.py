@@ -165,6 +165,28 @@ class HeaderCases(unittest.TestCase):
                 self.assertIn(message, failure[1])
                 self.assertIn('declarations differ', error)
 
+    def test_a_header_that_the_unit_does_not_include(self):
+        tree = self.root / 'reference/source'
+        (tree / 'further.h').write_text('#define Count long   /* names a type */\nint Extra(Count n);\n')
+        (tree / 'unit.c').write_text(UNIT + 'int Extra(long n) { return n > 1; }\n')
+        rust = RUST + ('pub type Count = ::core::ffi::c_long;\n#[no_mangle]\n'
+                       'pub unsafe extern "C" fn Extra(mut n: Count) -> ::core::ffi::c_int { (n > 1) as _ }\n')
+        other = rust.replace('n: Count', 'n: ::core::ffi::c_int')
+        further = dict(FURTHER={'source/unit.c': ('further.h',)})
+        for name, unit, settings, compared in (
+                ('absent', rust, dict(FURTHER={}), False), ('added', rust, further, True),
+                ('different', other, further, None),
+                ('contradicted', other, dict(further, CONTRADICTED={'source/unit.c': {'Extra'}}), False)):
+            # The worker processes of headers() would not see these settings.
+            with self.subTest(name=name), patch.multiple(cases, **settings):
+                (self.root / 'unit.rs').write_text(unit)
+                folder = self.root / name
+                folder.mkdir()
+                row, _ = cases.compare_unit(folder, tree.resolve(), ['cc', '-std=gnu11'],
+                                            (1, 'source/unit.c', [self.root / 'unit.rs']))
+                self.assertEqual(row['failed'], [('function', 'Extra')] if compared is None else [])
+                self.assertEqual('Extra' in row['compared']['function'], compared is not False)
+
     def test_a_missing_header_fails_its_unit_alone(self):
         (self.root / 'reference/source/unit.c').write_text('#include "absent.h"\n' + UNIT)
         summary, row, error = self.compared()

@@ -28,6 +28,13 @@ KINDS = ('function', 'variable', 'type', 'record', 'macro')
 # Options of single units: the macros that select the translated branch, and the headers of the running Python.
 SWITCHES = {'source/Krylov.c': ('-Dnosse',), 'source/mimic_sse.c': ('-Dnosse',), 'source/kSpin.c': ('-DSIGMAEK',),
             'source/pyopenmx_api.c': (f'-I{sysconfig.get_path("include")}',)}
+# Headers that declare a function of these units, which do not include them.
+FURTHER = {'source/Inputtools.c': ('Inputtools.h',), 'source/openmx_api.c': ('openmx_api.h',),
+           'source/Make_Comm_Worlds.c': ('openmx_common.h',),
+           'source/TRAN_Distribute_Node.c': ('openmx_common.h', 'tran_prototypes.h')}
+# Definitions of the original that disagree with the header. The makefile leaves the second file out. The first one
+# compiles because it does not include its header, which lacks a const.
+CONTRADICTED = {'source/Inputtools.c': {'input_cmpstring'}, 'source/Unfolding_Bands.c.c': {'Unfolding_Bands'}}
 # The lines that select and define what a unit sees. Statements and OpenMP pragmas are left out.
 KEPT = re.compile(r'^[ \t]*#[ \t]*(?:include|define|undef|if|ifdef|ifndef|elif|else|endif)\b(?:[^\n]*\\\n)*[^\n]*',
                   re.M)
@@ -396,7 +403,7 @@ def compare_unit(folder, source, compiler, task):
     number, name, files = task
     work = folder / str(number)
     work.mkdir(mode=0o700)
-    context = unit_context(source.parent / name)
+    context = unit_context(source.parent / name) + ''.join(f'#include "{header}"\n' for header in FURTHER.get(name, ()))
     include = [f'-I{(source.parent / name).parent}', f'-I{source}', f'-I{source}/elpa-2018.05.001',
                *SWITCHES.get(name, ())]
     probe = work / 'context.c'
@@ -413,8 +420,10 @@ def compare_unit(folder, source, compiler, task):
     # The unit itself and its own headers. The declarations of the system are those of its libraries.
     names = {kind: set().union(*(header.names[kind] for path, header in headers.items()
                                  if path in own or path == str(probe))) for kind in KINDS}
-    # A typedef name takes the place of an equal tag.
-    spelled = {name: f'struct {name}' for header in headers.values() for name in header.names['record']}
+    names['function'] -= CONTRADICTED.get(name, set())
+    # A typedef name takes the place of an equal tag. Open MPI also names a type by a macro.
+    spelled = {name: name for header in headers.values() for name in header.names['macro']}
+    spelled.update((name, f'struct {name}') for header in headers.values() for name in header.names['record'])
     spelled.update((name, name) for header in headers.values() for name in header.names['type'])
     lines, origin, compared, unrendered, private = [], [], defaultdict(set), [], []
     for path in files:

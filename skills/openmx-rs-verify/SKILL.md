@@ -233,7 +233,9 @@ python3 -IB tools/regression.py headers "$OUTPUT_PARENT/headers" --cc="$CC" --wo
 
 `results.jsonl` lists the compared names of each unit. A unit that cannot be
 compiled fails alone. The headers of LIBERI are left out, because the release does
-not contain them. For each original header
+not contain them. `FURTHER` in `tools/header_cases.py` adds a header that declares a
+function of a unit without being included there. `CONTRADICTED` names the two
+definitions of the original that disagree with their header. For each original header
 `summary.json` gives the number of declared names and the names that no Rust item
 states. Explain every missing name before recording a header as compared, for
 example a prototype without definition or caller. Include guards and macros with
