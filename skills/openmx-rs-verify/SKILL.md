@@ -435,8 +435,10 @@ python3 -IB tools/regression.py files "$OUTPUT_PARENT/unopened" "$OUTPUT_PARENT/
 The release contains eleven source units that no rule of its makefile builds, for example
 `Occupation_Number_LDA_U-2.c`. `build --variants` links them into both programs besides the built
 units, under names of their own, and a run uses one of them if its input has the keyword
-`Port.Source.Variant`. `variants` copies each input once for each named unit and puts this
-keyword at the top. Such copies can be the inputs of `settings` or `blocked` like any others.
+`Port.Source.Variant`. The same keyword selects one of seven units that are built but that
+nothing calls any more, for example `Cluster_DFT_Dosout.c`. `variants` copies each input once
+for each named unit and puts this keyword at the top. Such copies can be the inputs of
+`settings` or `blocked` like any others.
 
 ```sh
 python3 -IB tools/regression.py build "$OUTPUT_PARENT/pair" --cc="$CC" --fc="$FC" --libs="$LIB" --coverage --variants

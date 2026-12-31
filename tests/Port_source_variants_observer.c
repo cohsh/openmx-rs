@@ -6,6 +6,7 @@
  *   those that its former caller passed;
  * - beside it: the built function runs as always, and the unit runs on the same arguments into storage of its own;
  * - at the entry of DFT, for TRAN_Band, which ends the run.
+ * The makefile also builds units that nothing calls any more. A run selects them in the same way, under their own names.
  * A part gives the unit a state that no input can give. Each is explained where it is made. What the unit returns goes to
  * the standard output of its rank, printed exactly. Without PORT_SOURCE_VARIANT every wrapper only calls the built
  * function. No numerical routine of OpenMX is written here. */
@@ -97,6 +98,15 @@ static int Port_orbitals(void)
   int i, n = 0;
   for (i = 1; i <= atomnum; i++) n += Spe_Total_CNO[WhatSpecies[i]];
   return n;
+}
+
+/* The arguments of the former caller for the matrices [size][size] of a unit. */
+static double **Port_matrix(int Port_size)
+{
+  int Port_k;
+  double **Port_rows = (double**)malloc(sizeof(double*)*Port_size);
+  for (Port_k = 0; Port_k < Port_size; Port_k++) Port_rows[Port_k] = (double*)malloc(sizeof(double)*Port_size);
+  return Port_rows;
 }
 
 static int Port_kpoints(int ***k_op, int knum_i, int knum_j, int knum_k)
@@ -211,6 +221,15 @@ static void Port_unusual_orbitals(void)
     sprintf(Port_name, "PAO/%s.pao", SpeBasisName[Port_k]);
     if ((Port_file = fopen(Port_name, "w")) != NULL) { fprintf(Port_file, "a head without its end\n"); fclose(Port_file); }
   }
+}
+
+/* Zeros in the stack below the caller. Cluster_DFT_Dosout.c reads the pointer fp_opt (line 250) and never sets it. The
+ * functions of that file have buffers of 6 MiB. */
+static void Port_clear_stack(void)
+{
+  volatile char Port_space[7*1024*1024];
+  size_t Port_k;
+  for (Port_k = 0; Port_k < sizeof(Port_space); Port_k++) Port_space[Port_k] = 0;
 }
 
 /* ---------------- beside the built function ---------------- */
@@ -409,11 +428,11 @@ double __wrap_Band_DFT_Col(PORT_BUILT_BAND_PARAMETERS)
 double __real_Divide_Conquer(PORT_DIVIDE_PARAMETERS);
 double __wrap_Divide_Conquer(PORT_DIVIDE_PARAMETERS)
 {
-  int Port_switch;
+  int Port_switch, Port_dos = !strcasecmp(mode, "dos") && Port_enters("Divide_Conquer_Dosout");
   double Port_time;
-  if (!Port_enters("Embedded_GFM")) return __real_Divide_Conquer(PORT_DIVIDE_ARGUMENTS);
+  if (!Port_dos && !Port_enters("Embedded_GFM")) return __real_Divide_Conquer(PORT_DIVIDE_ARGUMENTS);
   Port_switch = Port_coupling();
-  Port_time = Port_Embedded_GFM_Embedded_GFM(PORT_DIVIDE_ARGUMENTS);
+  Port_time = Port_dos ? Divide_Conquer_Dosout(Hks, ImNL, OLP0) : Port_Embedded_GFM_Embedded_GFM(PORT_DIVIDE_ARGUMENTS);
   SO_switch = Port_switch;
   return Port_energies(mode, Port_time, Eele0, Eele1);
 }
@@ -421,13 +440,49 @@ double __wrap_Divide_Conquer(PORT_DIVIDE_PARAMETERS)
 /* The global full overlap matrix S[Size_Total_Matrix+2][Size_Total_Matrix+2], which
  * openmx_common.h describes and an earlier SetPara_DFT allocated for cluster
  * calculations; the reference allocates only EV_S and IEV_S. */
-static double **Port_full_matrix(void)
+static void Port_overlap(void)
+{
+  if (!S) S = Port_matrix(Size_Total_Matrix+2);
+}
+
+/* Cluster_ReCoes[spin][n+2][n+2] and Cluster_ko[spin][n+2] of the former caller. */
+static double **Port_C[2], *Port_ko[2];
+
+static void Port_states(void)
 {
   int Port_k;
-  double **Port_matrix = (double**)malloc(sizeof(double*)*(Size_Total_Matrix+2));
-  for (Port_k = 0; Port_k < Size_Total_Matrix+2; Port_k++)
-    Port_matrix[Port_k] = (double*)malloc(sizeof(double)*(Size_Total_Matrix+2));
-  return Port_matrix;
+  Port_overlap();
+  for (Port_k = 0; Port_k < 2; Port_k++) if (!Port_C[Port_k]) {
+    Port_C[Port_k] = Port_matrix(Size_Total_Matrix+2);
+    Port_ko[Port_k] = (double*)malloc(sizeof(double)*(Size_Total_Matrix+2));
+  }
+}
+
+/* Cluster_DFT_Dosout was the solver of the density of states. */
+static double Port_cluster_dos(int SpinP_switch, double *****nh, double *****ImNL, double ****CntOLP)
+{
+  int Port_switch = Port_coupling();
+  double Port_time;
+  Port_overlap();
+  Port_clear_stack();
+  Port_time = Cluster_DFT_Dosout(SpinP_switch, nh, ImNL, CntOLP);
+  SO_switch = Port_switch;
+  return Port_time;
+}
+
+/* Hamiltonian_Cluster_SO makes the matrix of one spin with the imaginary part of the spin-orbit coupling. */
+static void Port_coupled_matrix(double ****RH, double ****IH)
+{
+  int Port_k, Port_n = Port_orbitals(), *Port_MP = (int*)malloc(sizeof(int)*(atomnum+1));
+  dcomplex **Port_H = (dcomplex**)malloc(sizeof(dcomplex*)*(Port_n+2));
+  for (Port_k = 0; Port_k < Port_n+2; Port_k++) Port_H[Port_k] = (dcomplex*)malloc(sizeof(dcomplex)*(Port_n+2));
+  Hamiltonian_Cluster_SO(RH, IH, Port_H, Port_MP);
+  Port_d("size", &Port_H[0][0].r, 1);
+  Port_i("MP", Port_MP + 1, atomnum);
+  for (Port_k = 1; Port_k <= Port_n; Port_k++) Port_d("H", &Port_H[Port_k][1].r, 2*Port_n);
+  for (Port_k = 0; Port_k < Port_n+2; Port_k++) free(Port_H[Port_k]);
+  free(Port_H);
+  free(Port_MP);
 }
 
 #define PORT_CLUSTER_NC_PARAMETERS char *mode, int SCF_iter, int SpinP_switch, double *ko, \
@@ -441,8 +496,10 @@ static double **Port_full_matrix(void)
 double __real_Cluster_DFT_NonCol(PORT_CLUSTER_NC_PARAMETERS);
 double __wrap_Cluster_DFT_NonCol(PORT_CLUSTER_NC_PARAMETERS)
 {
+  if (!strcasecmp(mode, "dos") && Port_enters("Cluster_DFT_Dosout")) return Port_cluster_dos(SpinP_switch, nh, ImNL, CntOLP);
+  if (Port_enters("Hamiltonian_Cluster_SO")) Port_coupled_matrix(nh[0], ImNL[0]);
   if (!Port_enters("Cluster_DFT_OptOrb")) return __real_Cluster_DFT_NonCol(PORT_CLUSTER_NC_ARGUMENTS);
-  if (!S) S = Port_full_matrix();
+  Port_overlap();
   /* SpinP_switch 3 selects Cluster_non_collinear, which reads no argument of the collinear case and of the exact exchange. */
   return Port_energies(mode, Port_Cluster_DFT_OptOrb_Cluster_DFT(mode, SCF_iter, SpinP_switch, NULL, NULL, nh, ImNL,
                                                                 CntOLP, CDM, EDM, NULL, NULL, NULL, Eele0, Eele1),
@@ -461,16 +518,11 @@ double __wrap_Cluster_DFT_NonCol(PORT_CLUSTER_NC_PARAMETERS)
 double __real_Cluster_DFT_Col(PORT_CLUSTER_COL_PARAMETERS);
 double __wrap_Cluster_DFT_Col(PORT_CLUSTER_COL_PARAMETERS)
 {
-  /* Cluster_ReCoes[spin][n+2][n+2] and Cluster_ko[spin][n+2] of the former caller. */
-  static double **Port_C[2], *Port_ko[2];
-  int Port_k, Port_switch;
+  int Port_switch;
   double Port_time;
+  if (!strcasecmp(mode, "dos") && Port_enters("Cluster_DFT_Dosout")) return Port_cluster_dos(SpinP_switch, nh, iHNL, CntOLP);
   if (!Port_enters("Cluster_DFT_OptOrb")) return __real_Cluster_DFT_Col(PORT_CLUSTER_COL_ARGUMENTS);
-  if (!S) S = Port_full_matrix();
-  for (Port_k = 0; Port_k <= SpinP_switch; Port_k++) if (!Port_C[Port_k]) {
-    Port_C[Port_k] = Port_full_matrix();
-    Port_ko[Port_k] = (double*)malloc(sizeof(double)*(Size_Total_Matrix+2));
-  }
+  Port_states();
   if (Port_part("exchange")) Port_exchange(EXX_SYSTEM_CLUSTER, 0.0);
   Port_switch = Port_coupling();
   Port_time = Port_Cluster_DFT_OptOrb_Cluster_DFT(mode, SCF_iter, SpinP_switch, Port_C, Port_ko, nh, NULL, CntOLP, CDM, EDM,
@@ -478,6 +530,71 @@ double __wrap_Cluster_DFT_Col(PORT_CLUSTER_COL_PARAMETERS)
   if (g_exx_switch) Port_exchange_shown(NULL);
   SO_switch = Port_switch; g_exx_switch = 0;
   return Port_energies(mode, Port_time, Eele0, Eele1);
+}
+
+#define PORT_OPTICAL_PARAMETERS char *mode, int SCF_iter, int SpinP_switch, double **Cluster_ko, double *****nh, \
+    double *****ImNL, double ****OLP0, double *****CDM, double *****EDM, EXX_t *exx, dcomplex ****exx_CDM, double *Uexx, \
+    double Eele0[2], double Eele1[2], int myworld1, int *NPROCS_ID1, int *Comm_World1, int *NPROCS_WD1, \
+    int *Comm_World_StartID1, MPI_Comm *MPI_CommWD1, int *is2, int *ie2, double *Ss, double *Cs, double *Hs, double *CDM1, \
+    int size_H1, int *SP_NZeros, int *SP_Atoms, double **EVec1, double *Work1
+#define PORT_OPTICAL_ARGUMENTS mode, SCF_iter, SpinP_switch, Cluster_ko, nh, ImNL, OLP0, CDM, EDM, exx, exx_CDM, Uexx, \
+    Eele0, Eele1, myworld1, NPROCS_ID1, Comm_World1, NPROCS_WD1, Comm_World_StartID1, MPI_CommWD1, is2, ie2, Ss, Cs, Hs, \
+    CDM1, size_H1, SP_NZeros, SP_Atoms, EVec1, Work1
+double __real_Cluster_DFT_Optical_ScaLAPACK(PORT_OPTICAL_PARAMETERS);
+double __wrap_Cluster_DFT_Optical_ScaLAPACK(PORT_OPTICAL_PARAMETERS)
+{
+  int Port_switch;
+  double Port_time;
+  if (!Port_enters("Cluster_DFT_Optical")) return __real_Cluster_DFT_Optical_ScaLAPACK(PORT_OPTICAL_ARGUMENTS);
+  Port_states();
+  Port_switch = Port_coupling();
+  Port_time = Cluster_DFT_Optical(mode, SCF_iter, SpinP_switch, Port_C, Port_ko, nh, ImNL, OLP0, CDM, EDM, exx, exx_CDM,
+                                  Uexx, Eele0, Eele1);
+  SO_switch = Port_switch;
+  return Port_energies(mode, Port_time, Eele0, Eele1);
+}
+
+#define PORT_LOCALIZED_PARAMETERS char *mode, int SCF_iter, int SpinP_switch, int n, int TNum_LNOs, double **ko, \
+    double *****nh, double ****CntOLP, double *****CDM, double *****EDM, double Eele0[2], double Eele1[2], int myworld1, \
+    int *NPROCS_ID1, int *Comm_World1, int *NPROCS_WD1, int *Comm_World_StartID1, MPI_Comm *MPI_CommWD1, int *MP, int *is2, \
+    int *ie2, double **Ss_LNO, double *Cs, double *Hs, double *CDM1, double *EDM1, double *PDM1, int size_H1, \
+    int *SP_NZeros, int *SP_Atoms, double **EVec1, double *Work1
+#define PORT_LOCALIZED_ARGUMENTS mode, SCF_iter, SpinP_switch, n, TNum_LNOs, ko, nh, CntOLP, CDM, EDM, Eele0, Eele1, \
+    myworld1, NPROCS_ID1, Comm_World1, NPROCS_WD1, Comm_World_StartID1, MPI_CommWD1, MP, is2, ie2, Ss_LNO, Cs, Hs, CDM1, \
+    EDM1, PDM1, size_H1, SP_NZeros, SP_Atoms, EVec1, Work1
+double __real_Cluster_DFT_Col_LNO(PORT_LOCALIZED_PARAMETERS);
+double __wrap_Cluster_DFT_Col_LNO(PORT_LOCALIZED_PARAMETERS)
+{
+  if (Port_enters("Set_ContMat_Cluster_LNO")) {
+    /* The matrices in the basis of the localized orbitals, which the solver makes in distributed form. */
+    int Port_s, Port_k, Port_n = Port_orbitals() + 1, *Port_MP = (int*)malloc(sizeof(int)*(atomnum+1));
+    double **Port_S[2], **Port_H[2];
+    for (Port_s = 0; Port_s < 2; Port_s++) { Port_S[Port_s] = Port_matrix(Port_n); Port_H[Port_s] = Port_matrix(Port_n); }
+    Set_ContMat_Cluster_LNO(CntOLP, nh, Port_S, Port_H, Port_MP);
+    Port_i("MP", Port_MP + 1, atomnum);
+    for (Port_s = 0; Port_s <= SpinP_switch; Port_s++) for (Port_k = 0; Port_k <= (int)Port_S[Port_s][0][0]; Port_k++) {
+      Port_d("S", Port_S[Port_s][Port_k] + !!Port_k, Port_k ? (int)Port_S[Port_s][0][0] : 1);
+      Port_d("H", Port_H[Port_s][Port_k] + !!Port_k, Port_k ? (int)Port_S[Port_s][0][0] : 1);
+    }
+    for (Port_s = 0; Port_s < 2; Port_s++) {
+      for (Port_k = 0; Port_k < Port_n; Port_k++) { free(Port_S[Port_s][Port_k]); free(Port_H[Port_s][Port_k]); }
+      free(Port_S[Port_s]); free(Port_H[Port_s]);
+    }
+    free(Port_MP);
+  }
+  return __real_Cluster_DFT_Col_LNO(PORT_LOCALIZED_ARGUMENTS);
+}
+
+void __real_Initial_CntCoes2(double *****nh, double *****OLP);
+void __wrap_Initial_CntCoes2(double *****nh, double *****OLP)
+{
+  (Port_enters("Initial_CntCoes") ? Initial_CntCoes : __real_Initial_CntCoes2)(nh, OLP);
+}
+
+void __real_Population_Analysis_Wannier2(char *argv[]);
+void __wrap_Population_Analysis_Wannier2(char *argv[])
+{
+  (Port_enters("Population_Analysis_Wannier") ? Population_Analysis_Wannier : __real_Population_Analysis_Wannier2)(argv);
 }
 
 void __real_Unfolding_Bands(int SpinP_switch, double *****nh, double *****ImNL, double ****CntOLP);

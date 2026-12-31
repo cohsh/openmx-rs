@@ -993,12 +993,13 @@ def main(argv=None):
     team.add_argument('--names', nargs='+', choices=NAMES, default=DEFAULT_NAMES)
     team.add_argument('--threads', nargs='+', type=int, choices=(1, 2, 4), default=(1, 2, 4))
     import variant_probes
-    variants = commands.add_parser('variants', help='prepare copies of inputs that each select an alternative source unit')
+    variants = commands.add_parser('variants', help='prepare copies of inputs that each select a unit that OpenMX never runs')
     variants.set_defaults(action=variant_probes.variants)
     variants.add_argument('output', type=Path)
     variants.add_argument('inputs', nargs='+', type=Path)
-    variants.add_argument('--names', nargs='+', default=variant_probes.NAMES, metavar='UNIT[:PART,...]',
-                          help='of ' + ', '.join(variant_probes.NAMES))
+    choices = variant_probes.NAMES + variant_probes.FORMER
+    variants.add_argument('--names', nargs='+', default=choices, metavar='UNIT[:PART,...]',
+                          help='of ' + ', '.join(choices))
     import unit_cases
     functions = commands.add_parser('unit-cases', help='compare the function-level cases of the unit driver')
     functions.set_defaults(action=unit_cases.unit_cases)

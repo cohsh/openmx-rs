@@ -28,6 +28,9 @@ class VariantProbes(unittest.TestCase):
             self.assertTrue(called, unit)
             for name in called:
                 self.assertIn(f'-Wl,--undefined={name}', flags)
+        for name in probes.FORMER:
+            self.assertIn(f'Port_enters("{name}")', text)
+            self.assertIn(f'-Wl,--undefined={name}', flags)
 
     def test_a_copy_for_the_compiler_names_the_original_file(self):
         for unit in probes.NAMES:
@@ -54,12 +57,12 @@ class VariantProbes(unittest.TestCase):
         path = self.root / 'Base.dat'
         path.write_bytes(b'System.Name base\n')
         self.assertIsNone(probes.selected(path.read_bytes()))
-        names = ['Embedded_GFM', 'Band_DFT_Col_NEGF:special,exchange']
+        names = ['Initial_CntCoes', 'Band_DFT_Col_NEGF:special,exchange']
         output = self.root / 'copies'
         with patch.object(regression, 'fresh_directory', side_effect=lambda folder: folder.mkdir() or folder):
             probes.variants(output, [path], names)
             self.assertEqual({copy.name: probes.selected(copy.read_bytes()) for copy in output.iterdir()}, {
-                'Embedded_GFM-Base.dat': names[0], 'Band_DFT_Col_NEGF-special-exchange-Base.dat': names[1]})
+                'Initial_CntCoes-Base.dat': names[0], 'Band_DFT_Col_NEGF-special-exchange-Base.dat': names[1]})
             with self.assertRaisesRegex(ValueError, 'Unknown source variant other'):
                 probes.variants(self.root / 'other', [path], ['other'])
         self.assertFalse((self.root / 'other').exists())
