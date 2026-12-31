@@ -146,11 +146,13 @@ the defined array interface of `FermiFunc` and uses a one-rank BLACS grid.
 
 ## Compare function-level cases
 
-`unit-cases` runs the cases of `tests/Port_unit_harness.c` with one
-process each. The header of that driver lists what each case observes: functions
-that the compared inputs do not execute, exits on invalid arguments, and
-the order of allocations and releases in the preparation of the cluster
-solver. Use the same CPU build settings as for a paired build.
+`unit-cases` runs the cases of `tests/Port_unit_harness.c` and of the groups in
+`tests/Port_unit_cases.h` with one process each. The header of the driver lists
+what each case observes: functions that the compared inputs do not execute, exits
+on invalid arguments, and the order of allocations and releases in the
+preparation of the cluster solver. The groups call the routines of a unit with
+arguments that reach every line that defined arguments can reach. Use the same CPU
+build settings as for a paired build.
 
 ```sh
 python3 -IB tools/regression.py unit-cases "$OUTPUT_PARENT/cases" \
@@ -162,7 +164,7 @@ its objects, without the main function. `Set_Initial_DM.c`, which the
 makefile target leaves out, is compiled with the same command.
 `Gauss_Legendre.c` is compiled through
 `tests/Port_unit_harness_Gauss_Legendre1.c`, which adds an entry to its
-private function. The same driver object is linked against the Rust
+private function. The same driver objects are linked against the Rust
 library with the feature `port-test-probes`. Both links wrap the same calls.
 Each case runs in a directory of its own. A case passes if the original
 ends with exit status 0 and the end record of that case, and if the exit
@@ -183,8 +185,16 @@ gives both programs the same files, arguments and answers on standard input.
 
 ```sh
 python3 -IB tools/regression.py programs "$OUTPUT_PARENT/programs" \
-  --cc="$CC" --libs="$LIB" --workers "$N" --coverage --names find_Emin find_Emin2 chi_symmetry
+  --cc="$CC" --libs="$LIB" --workers "$N" --coverage \
+  --names find_Emin find_Emin2 chi_symmetry DosMain cohp OpticalConductivityMain
 ```
+
+`tools/dos_cases.py` writes the files of the last three programs. Fixed formulas
+give every level, population and matrix element, so no SCF calculation is needed.
+Some cases of `DosMain` start the entry in `tests/Port_DosMain.c` in place of the
+main function. It reaches the histogram, which main disables, and the
+projections. Each projection adds an element of its own stack that OpenMX never
+sets. The entry fills that stack with zeros before the call.
 
 The units of an original program are compiled once with the flags of the
 makefile. Cargo builds the Rust program without link-time optimization. A case

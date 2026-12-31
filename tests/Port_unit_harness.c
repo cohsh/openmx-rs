@@ -14,6 +14,8 @@
  *     BLACS system handles, the arguments of PrintMemory, the exits on
  *     invalid input, ranks without atoms, set_flag=-3 and the NULL matrices
  *     of the spins that a rank does not own.
+ * The files that Port_unit_cases.h names add groups of cases that reach every
+ * line of a unit that defined arguments can reach.
  *
  * The same object is linked unchanged against
  *   C:  the original target units compiled with the command of the reference
@@ -46,10 +48,6 @@
  * the comparison procedure starts each driver.
  * Every value is printed exactly (%a, %d); the streams of each rank and the
  * written files are compared byte for byte. */
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <math.h>
 #include <stdint.h>
 #include <sys/mman.h>
 #include <sys/time.h>
@@ -57,12 +55,9 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #endif
-#include "openmx_common.h"
-#include "tran_prototypes.h"
-#include "lapack_prototypes.h"
+#include "Port_unit_cases.h"
 #include "leakdetect.h"
 #include "Inputtools.h"
-#include "Port_observer.h"
 #include "Port_d3.h"
 #include "Port_elpa_grid.h"
 
@@ -76,51 +71,12 @@ double getStress(int al, int be, double Volume);
 void array1(void);
 /* C: tests/Port_unit_harness_Gauss_Legendre1.c; R: the Rust test probe. */
 void Port_Gauss_Legendre1(int n, double x[], double w[], int *ncof, int *flag);
-/* A result known without either implementation. */
-#define PORT_REQUIRE(Port_condition) \
-  ((Port_condition) ? (void)0 : Port_unexpected(#Port_condition, __LINE__))
-
-static void Port_unexpected(const char *Port_condition, int Port_line)
-{
-  fprintf(stderr, "Port: line %d expects %s\n", Port_line, Port_condition);
-  MPI_Abort(MPI_COMM_WORLD, 9);
-}
 
 /* A wrapper that cannot serve a call ends the process. */
 static void Port_stop(const char *Port_message)
 {
   fprintf(stderr, "Port: %s\n", Port_message);
   abort();
-}
-
-/* ---- shared by the cases --------------------------------------------- */
-
-static void Port_z(const char *Port_label, const dcomplex *Port_v, int Port_n)
-{
-  int Port_k;
-  printf("%s[%d]", Port_label, Port_n);
-  for (Port_k=0; Port_k<Port_n; Port_k++) printf(" (%a,%a)", Port_v[Port_k].r, Port_v[Port_k].i);
-  printf("\n");
-}
-
-/* Port_m rows of Port_n elements behind an array of pointers, as the originals
- * take a matrix. */
-#define PORT_ROWS(Port_a, Port_m, Port_n) do { \
-    int Port_row; \
-    (Port_a) = malloc(sizeof(*(Port_a))*(Port_m)); \
-    for (Port_row=0; Port_row<(Port_m); Port_row++) \
-      (Port_a)[Port_row] = malloc(sizeof(**(Port_a))*(Port_n)); \
-  } while (0)
-
-/* A logarithmic mesh, and a decaying oscillation on its points. */
-static void Port_mesh(double *Port_r, int Port_n, double Port_first, double Port_step)
-{
-  while (--Port_n >= 0) Port_r[Port_n] = exp(Port_first + Port_step*Port_n);
-}
-
-static void Port_radial(double *Port_f, int Port_n, int Port_seed, double Port_decay)
-{
-  while (--Port_n >= 0) Port_f[Port_n] = Port_value(Port_seed + Port_n)*exp(-Port_decay*Port_n);
 }
 
 /* ---- link-time wrappers ---------------------------------------------- */
@@ -312,12 +268,7 @@ int __wrap_MPI_Allreduce(const void *Port_send, void *Port_receive, int Port_cou
   return __real_MPI_Allreduce(Port_send, Port_receive, Port_count, Port_type, Port_op, Port_comm);
 }
 
-/* The cases of routines that end the process arm Port_ends before the last
- * call. The call that ends the process is then printed with its status, and
- * the process ends with status 0 in its place, after MPI_Finalize where the
- * routine leaves that out. It is armed too while LAPACK or BLAS refuses an
- * argument (xerbla_ below). */
-static int Port_ends;
+int Port_ends;
 
 static void Port_end(const char *Port_call, int Port_status)
 {
@@ -2341,7 +2292,11 @@ int main(int argc, char *argv[])
   else if (!strcmp(c, "elpa1-squares")) Port_on_grids(Port_elpa1_squares);
   else if (!strcmp(c, "elpa1-products")) Port_on_grids(Port_elpa1_products);
   else if (!strcmp(c, "elpa1-stop") && argc > 5) Port_elpa1_stop(atoi(argv[3]), atoi(argv[4]), atoi(argv[5]));
-  else { fprintf(stderr, "unknown case %s\n", c); MPI_Finalize(); return 2; }
+  else if (!Port_numeric_case(c, argc, argv)) {
+    fprintf(stderr, "unknown case %s\n", c);
+    MPI_Finalize();
+    return 2;
+  }
   printf("done %s\n", c);
   fflush(stdout);
   MPI_Finalize();

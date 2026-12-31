@@ -11,7 +11,7 @@ import regression
 
 
 # The file with main and the wrappers, and one file for each further group of cases.
-DRIVERS = tuple(f'tests/Port_unit_{name}.c' for name in ('harness',))
+DRIVERS = tuple(f'tests/Port_unit_{name}.c' for name in ('harness', 'numeric'))
 # The unchanged original file with an entry to its private function. It takes the place of the original object.
 PRIVATE = ('Gauss_Legendre', 'tests/Port_unit_harness_Gauss_Legendre1.c')
 # Original units that the driver calls and that the makefile target of the program leaves out.
@@ -35,6 +35,11 @@ CASES = (
     ('common-singular',), ('asbessel-unsupported',), ('tridiagonal',),
     *(('tridiagonal-invalid', str(k)) for k in range(3)), ('input-stringv',), ('multidimarray',),
     ('multidimarray-unsupported',), ('neutral-atom',), ('small',), ('elpa1-squares',), ('elpa1-products',),
+    # Port_unit_numeric.c
+    ('xc-lda',), ('xc-pbe',), ('radial-tables',), ('uniform-mesh',), ('damping',), ('spherical-coordinates',),
+    ('spherical-bessel',), ('spherical-bessel-negative',), ('spherical-bessel-order',), ('gaunt',),
+    ('fractional-coordinates',), ('find-cgrids',), ('orbitals',), ('orbital-derivatives',), ('contracted-orbitals',),
+    ('contracted-derivatives',),
 )
 # The last line of a complete stream: the end of the driver, the printed call of a routine that ends the
 # process, or the results that the driver prints when zero_cfrac2 itself ends the process.
