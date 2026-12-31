@@ -84,7 +84,7 @@ A separate instrumented C run reached all 296 executable lines reported by GCC. 
 
 The [source comparison](skills/openmx-rs-verify/SKILL.md#check-common-functions-and-dft-d3-tables) on 2026-12-30 used the same unoptimized x86-64 CPU configuration for `openmx_common.c`. The Port2Rust 0.3.1 run checked 49 function names and 133 parameter positions, including spelling. The 7,242-line observer streams matched byte for byte. The comparison includes all 3,822 rows in the three Lebedev grids, complex arithmetic, harmonics, grid and string operations, matrix inversion, occupations, five exit paths and one-rank BLACS descriptors.
 
-A separate instrumented C run reached all 49 functions and 15,844 of 15,847 executable lines. With binary64 arithmetic the Legendre threshold `1.0 - 1e-24` rounds to one. The two process-grid adjustment lines need multiple ranks. The comparison does not cover distributed grids. Singular arithmetic diagnostics apply only to this floating-point environment.
+A separate instrumented C run reached all 49 functions and 15,844 of 15,847 executable lines. With binary64 arithmetic the Legendre threshold `1.0 - 1e-24` rounds to one. The two process-grid adjustment lines need multiple ranks. On another reached line the assignment behind `if(nblk_m<1)` never ran, because the block size starts at 128 and is halved only while it exceeds one. The comparison does not cover distributed grids. Singular arithmetic diagnostics apply only to this floating-point environment.
 
 The public `FermiFunc` entry accepts full arrays. The 48 occupation cases include matches beyond the first slot and multiple matches. Six band and cluster units pass addresses of individual scalars. Their 25 calls use the bounded Rust entry described in [the change record](CHANGES.md). Reads beyond a scalar in the original have no defined result to reproduce.
 
@@ -148,6 +148,18 @@ In 79 of these units the cases reach every executable line. At the other 151 lin
 | `XC_CA_LSDA.c` | 111 of 112 | A second test for the smallest density inside the branch that excludes it |
 | `XC_EX.c` | 30 of 31 | Two spin densities above the threshold. The original then uses two variables that it has not set |
 
+A line counts as reached as soon as one of its statements ran. The branch counts show 16 reached lines on which the statement behind a condition never did. No input leads to these statements with a defined result either.
+
+| Unit | Lines | Condition that never held |
+| --- | ---: | --- |
+| `Gaunt.c` | 7 | A sum of quantum numbers that is not an integer. All callers pass integers |
+| `Generating_MP_Special_Kpt.c` | 2 | The second and third repetition of a test whose first statement has already changed the value |
+| `OpticalConductivityMain.c` | 2 | A different range of states for one spin. The preprocessor removes the statements that would read such a range |
+| `find_Emin.c`, `find_Emin2.c` | 2 | A matrix of fewer than 20 rows. Both programs use 400 rows |
+| `XC_PBE.c` | 1 | A spin polarization below -1. Both densities have a positive lower limit |
+| `cohp.c` | 1 | An input name that ends in a slash. The program cannot read such an input |
+| `TRAN_Calc_SurfGreen_Sanvito.c` | 1 | Unequal numbers of modes in the two directions. After its message the original leaves a part of its arrays unset or writes behind their end |
+
 The cases leave out arguments for which the original reads storage that it never set or that lies outside an array. Examples are mesh points outside a radial table, fewer than two iterations of the surface Green's function and special k-points for a species without atoms. `DosMain` adds one such element to several projected sums. Its driver clears the stack before each projection, so both programs start from zero. The comparison does not cover several MPI processes, several threads or optimized builds.
 
 ### Full calculations
@@ -176,6 +188,8 @@ The [line counts](skills/openmx-rs-verify/SKILL.md#measure-the-original-lines-re
 | `redist_band.F90`, included by `mod_redist_band_real.F90` and `mod_redist_band_complex.F90` | 1 real, 1 complex | 182 of 182 |
 | `pack_unpack_cpu.F90`, included by `mod_pack_unpack_cpu_real.F90` and `mod_pack_unpack_cpu_complex.F90` | 2 real, 2 complex | 34 of 34 |
 | `elpa_transpose_vectors.F90` | 1 real, 1 complex | 52 of 52 |
+
+On 11 of these lines the statement behind a condition never ran. The two drivers in `solve_evp_*.f90` print their run times on six lines only if `elpa_print_times` is set, and nothing in the release sets it. `real_template.F90` stops at a leading dimension that is not a multiple of four, but its caller rounds this dimension up. Two lines of `redist_band.F90` go on to the next receiving process, and two of `pack_unpack_cpu.F90` leave a loop for a thread without eigenvectors. These four need several processes or threads.
 
 The four including modules contain only the declaration of the module and the lines that select and include a template. All these functions have the names of the original and the same parameters in the same order. The CPU makefile does not select the branches for other precisions, GPUs or a build without MPI or OpenMP. With one process these routines exchange data only with themselves. Several processes, several threads and optimized builds require separate comparisons.
 
