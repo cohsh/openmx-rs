@@ -20,7 +20,7 @@ LIMITS = {
 # The number of points on each line of a band path.
 PATH_POINTS = 4
 # The original files that read the keywords of openmx, and their calls with the names that a choice lists before its call.
-READERS = ('Input_std.c', 'TRAN_Input_std.c', 'neb_check.c', 'neb.c')
+READERS = ('Input_std.c', 'TRAN_Input_std.c', 'TRAN_Main_Analysis.c', 'neb_check.c', 'neb.c')
 READ = re.compile(r's_vec\s*\[\s*(\w+)\s*\]\s*=\s*"([^"]*)"|'
                   r'\binput_(string2int|logical|int|double)\s*\(\s*"([^"]+)"([^;]*);')
 # The values to try for a keyword of each other kind: both states, a selection by number, and the limits of a quantity.

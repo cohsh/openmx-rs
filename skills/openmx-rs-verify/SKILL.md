@@ -407,15 +407,16 @@ earlier. The atoms, the basis and all options stay as they are.
 
 `settings OUTPUT INPUT ...` copies each input once for every value of every keyword and puts
 the new line at the top, where OpenMX finds it first. The keywords and the names of their
-choices come from the calls in the original `Input_std.c`, `TRAN_Input_std.c`, `neb.c` and
-`neb_check.c`. A logical keyword gets both values, an integer `-1` to `3` and a real number
-`-1.0` and `0.0`. Further copies change one block of the input. The block is missing, lacks its
-last row or its end, starts at another number, or gives the atoms their initial up and down
-electrons in the other order. `--groups` selects keywords and blocks by their first words, for
-example `CWF` for an input that constructs closest Wannier functions or `scf.Hubbard`. OpenMX
+choices come from the calls in the original `Input_std.c`, `TRAN_Input_std.c`,
+`TRAN_Main_Analysis.c`, `neb.c` and `neb_check.c`. A logical keyword gets both values, an
+integer `-1` to `3` and a real number `-1.0` and `0.0`. Further copies change one block of the
+input. The block is missing, lacks its last row or its end, starts at another number, or gives the
+atoms their initial up and down electrons in the other order. `--groups` selects keywords and
+blocks by their first words, for example `CWF` for an input that constructs closest Wannier
+functions or `scf.Hubbard`. OpenMX
 refuses some of these inputs. With `--stops`, `files` also compares an input at which OpenMX
-ends itself with a status below 128 and without its message of a normal end. Such a case has
-the entry `stopped` in `results.jsonl`. A signal still fails it.
+ends itself with a status below 128 and without its message of a normal end. The entry
+`stopped` of such a case in `results.jsonl` is its last message. A signal still fails it.
 
 ```sh
 python3 -IB tools/regression.py settings "$OUTPUT_PARENT/settings" Methane.dat Cdia.dat

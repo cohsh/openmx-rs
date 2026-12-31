@@ -95,7 +95,7 @@ class FileCases(unittest.TestCase):
         for status in (0, 10):
             self.programs(upstream=f'echo refused; exit {status}', rust=f'echo refused; exit {status} # rust')
             row, = self.compare(f'status{status}', [a], stops=True)
-            self.assertEqual((row['stopped'], row['observation']['status']), (True, status))
+            self.assertEqual((row['stopped'], row['observation']['status']), ('refused', status))
         self.programs()
         self.assertNotIn('stopped', self.compare('complete', [a], stops=True)[0])
         for label, body in (('killed', 'kill -9 $$'), ('launched', 'exit 137')):

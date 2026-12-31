@@ -140,7 +140,8 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
             # A signal gives a negative status, or one of at least 128 through a launcher.
             if not stops or not 0 <= status < 128:
                 raise ValueError(f'Incomplete original run with exit status {status}')
-            row['stopped'] = True
+            # The last message usually tells why.
+            row['stopped'] = next(filter(None, reversed(output.decode('latin-1').split('\n'))), 'no output')
 
         name = inputs[row['case'] - 1].name
         row.update(input=name, input_sha256=regression.sha(content), arguments=command_line(name, content),
