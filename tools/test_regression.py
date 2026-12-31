@@ -530,6 +530,35 @@ class Regression(unittest.TestCase):
         regression.build(self.output, 'mpicc', 'mpifort', '-lm', **settings)
         return commands
 
+    def test_a_shared_index_probe_also_builds_a_checked_synchronized_original(self):
+        import team_probes
+
+        def link(name, source, cc, folder, env, rust):
+            obj = folder / ('probe-rust.o' if rust else 'probe-upstream.o')
+            obj.write_bytes(b'probe')
+            return [str(obj)]
+
+        def copy_tree(name, source, folder):
+            (folder / 'synchronized').mkdir()
+            return folder / 'synchronized'
+
+        with (patch.object(regression, 'require_step'), patch.object(team_probes, 'link_probe', side_effect=link),
+              patch.object(team_probes, 'control_source', side_effect=copy_tree) as copied,
+              patch.object(team_probes, 'check_control') as checked):
+            commands = self.simulated_build(probe='Stress')
+            with self.assertRaisesRegex(ValueError, 'compiles its own original'):
+                regression.build(self.output.with_name('reused'), 'mpicc', 'mpifort', '-lm', probe='Stress',
+                                 reuse_upstream=self.output)
+        source = self.output / 'source'
+        copied.assert_called_once_with('Stress', source, self.output)
+        self.assertEqual(checked.call_args.args[:3], ('Stress', source, self.output / 'synchronized'))
+        # Only the first make compiles every unit. The second one finds the copied objects.
+        self.assertEqual(['-B' in command for command in commands if command[0] == 'make'], [True, False])
+        record = json.loads((self.output / 'build.json').read_bytes())
+        self.assertEqual(set(record['binaries']), {'upstream', 'rust', team_probes.CONTROL})
+        self.assertEqual(record['binaries'][team_probes.CONTROL],
+                         regression.file_sha(self.output / team_probes.CONTROL))
+
     def cycle_args(self):
         return ['cycle', str(self.output), str(self.input), '--cc=mpicc', '--fc=mpifort', '--libs=-lm',
                 '--steps=1', '--atol=0', '--rtol=0', '--workers=2']

@@ -471,8 +471,8 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
     """Use the original make target unchanged, with the observer objects appended to LIB."""
     if parallel or probe:
         require_step()
-    if objects and (not probe or reuse_upstream):
-        raise ValueError('Only the current team comparison can reuse its own build objects')
+    if (objects and not probe) or (probe and reuse_upstream):
+        raise ValueError('A probe build compiles its own original, and only it can reuse build objects')
     original = reference()
     verify_sources(original)
     folder = working_directory(output, reuse_upstream)
@@ -480,10 +480,13 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
     if not reuse_upstream and not objects:
         source = shutil.copytree(source, folder / 'source')
     env = single_worker_environment(folder)
+    control = None
     if probe:
-        from team_probes import link_probe as team_link
+        from team_probes import CONTROL, SHARED_LOOPS, check_control, control_source, link_probe as team_link
         link, rust_link = (team_link(probe, source, cc, folder, env, rust) for rust in (False, True))
         labels = ('probe-upstream', 'probe-rust')
+        if probe in SHARED_LOOPS:
+            control = CONTROL
     else:
         link = rust_link = compile_observers(cc, source, folder, env)
         labels = OBSERVERS
@@ -495,6 +498,10 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
 
     def compile_upstream():
         make_upstream(source, folder / 'upstream', cc, fc, libs, link, env, rebuild=not objects)
+        if control:
+            copy = control_source(probe, source, folder)
+            make_upstream(copy, folder / control, cc, fc, libs, link, env, rebuild=False)
+            check_control(probe, source, copy, env)
 
     rust_env = dict(env, CARGO_PROFILE_RELEASE_LTO='off', CARGO_PROFILE_RELEASE_CODEGEN_UNITS='256')
 
@@ -520,7 +527,7 @@ def build(output, cc, fc, libs, reuse_upstream=None, parallel=False, target_dir=
                 'CARGO_INCREMENTAL')
     receipt.update(upstream_reused=bool(reuse_upstream), parallel=concurrent, external_target=bool(target_dir),
                    rust_settings={key: rust_env.get(key) for key in settings},
-                   binaries={name: file_sha(folder / name) for name in ('upstream', 'rust')})
+                   binaries={name: file_sha(folder / name) for name in ('upstream', 'rust', control) if name})
     (folder / 'build.json').write_text(json.dumps(receipt, indent=2) + '\n')
 
 

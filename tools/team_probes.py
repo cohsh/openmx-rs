@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 
 import regression
@@ -20,6 +21,12 @@ PROFILES = {
 }
 DEFAULT_NAMES = tuple(PROFILES)
 OVERLAP = 'Set_OLP_Kin'
+# The original shares the index i of these loops among the workers of one region: the line of the
+# pragma and the first line of each loop. The connectors record the same loops, SHARED_I in
+# Stress_openmp.py and scope 30781 in Total_Energy_openmp.py, and the port runs each of them one
+# worker at a time. The control makes the same change to the original C and nothing else.
+SHARED_LOOPS = {'Stress': {729: (750,), 1132: (1157, 1163, 1265)}, 'Total_Energy': {1891: (1916,)}}
+CONTROL = 'upstream-synchronized'
 NAMES = (*DEFAULT_NAMES, OVERLAP)
 WORDS = {b'D': re.compile(rb'(?![7f]ff)[0-9a-f]{16}'), b'F': re.compile(rb'(?![7f]f[89a-f])[0-9a-f]{8}'),
          b'I': re.compile(rb'-?[0-9]+')}
@@ -90,6 +97,40 @@ def record(name, kind, fields, number):
     if not valid:
         raise ValueError(f'Invalid {name} record at line {number}: {kind!r}')
     return kind
+
+
+def synchronized(name, text):
+    """Put each loop over the shared index of the original unit into one named critical section."""
+    rows = text.split(b'\n')
+    loops = []
+    for region, lines in SHARED_LOOPS[name].items():
+        private = re.fullmatch(rb'#pragma omp parallel shared\([^()]*\) private\(([^()]*)\)\s*', rows[region - 1])
+        if not private or b'i' in [item.strip() for item in private[1].split(b',')]:
+            raise ValueError(f'Expected a region sharing i at line {region} of {name}.c')
+        loops.extend(lines)
+    for line in sorted(loops, reverse=True):
+        if not re.match(rb'[ \t]*for ?\(i=0; i<', rows[line - 1]):
+            raise ValueError(f'Expected a loop over i at line {line} of {name}.c')
+        rows.insert(line - 1, b'#pragma omp critical(port_shared_i)')
+    return b'\n'.join(rows)
+
+
+def control_source(name, source, folder):
+    """Copy the compiled original tree, synchronize one unit and remove its object."""
+    copy = Path(shutil.copytree(source, folder / 'synchronized'))
+    unit = copy / f'{name}.c'
+    unit.write_bytes(synchronized(name, unit.read_bytes()))
+    regression.artifact(copy, f'{name}.o').unlink()
+    return copy
+
+
+def check_control(name, source, copy, env):
+    """After the build, only the synchronized object differs, and it enters a named critical section."""
+    changed = [str(path.relative_to(source)) for path in sorted(source.rglob('*.o'))
+               if regression.file_sha(path) != regression.file_sha(regression.artifact(copy, path.relative_to(source)))]
+    table = subprocess.check_output(['nm', '-u', '-P', copy / f'{name}.o'], env=env, text=True)
+    if changed != [f'{name}.o'] or not re.search(r'^GOMP_critical_name_start\b', table, re.M):
+        raise ValueError(f'Expected the synchronized build to change only {name}.o')
 
 
 def link_probe(name, source, cc, folder, env, rust):
@@ -358,12 +399,18 @@ def run(pair, output, inputs, name, threads, workers):
         raise ValueError('Expected a probe, inputs and a positive worker count')
     validate_threads((name,), threads)
     pair = regression.private_directory(pair)
-    regression.checked_record(pair, 'build.json', {'probe': name})
+    receipt = regression.checked_record(pair, 'build.json', {'probe': name})
     binaries, digests, data = regression.checked_pair(pair / 'upstream', pair / 'rust')
     folder = regression.fresh_directory(output)
     workers = min(workers, len(inputs) * len(threads))
     config = dict(probe=name, upstream=digests[0], rust=digests[1], threads=threads, ranks=1,
                   case_workers=workers, port2rust_sha256=PIN, comparator=regression.file_sha(Path(__file__)))
+    control = None
+    if name in SHARED_LOOPS:
+        control = regression.artifact(pair, CONTROL)
+        config['synchronized'] = regression.file_sha(control)
+        if receipt.get('binaries', {}).get(CONTROL) != config['synchronized']:
+            raise ValueError('The synchronized original differs from the build record')
     (folder / 'configuration.json').write_text(json.dumps(config, indent=2) + '\n')
 
     def check(row, case):
@@ -374,11 +421,33 @@ def run(pair, output, inputs, name, threads, workers):
         content = path.read_bytes()
         row['input_sha256'] = regression.sha(content)
         destination = regression.case_directory(folder, row['case'], data)
-        streams = [observe(binary, destination / label, path, content, name, count)
-                   for binary, label in zip(binaries, ('upstream', 'rust'), strict=True)]
-        row.update(compare(name, count, *streams))
-        row['snapshot_sha256'] = regression.file_sha(streams[0])
-        if name == OVERLAP:
-            row['rust_snapshot_sha256'] = regression.file_sha(streams[1])
 
-    regression.batch_results(folder, enumerate(product(inputs, threads), 1), check, workers=workers)
+        def stream(binary, label):
+            return observe(binary, destination / label, path, content, name, count)
+
+        reference = stream(binaries[0], 'upstream') if control is None else stream(control, 'synchronized')
+        candidate = stream(binaries[1], 'rust')
+        row.update(compare(name, count, reference, candidate))
+        row['snapshot_sha256'] = regression.file_sha(reference)
+        if name == OVERLAP:
+            row['rust_snapshot_sha256'] = regression.file_sha(candidate)
+        if control is not None:
+            # One worker cannot race. Larger teams of the unmodified original share the loop index, so
+            # an abnormal exit or a different stream there is an outcome. A failure to start or to
+            # write its files is an error of this comparison.
+            try:
+                compare(name, count, stream(binaries[0], 'upstream'), candidate)
+                row['original_matched'] = True
+            except (ValueError, subprocess.CalledProcessError) as error:
+                if count == 1:
+                    raise
+                row.update(original_matched=False, original_race=str(error))
+
+    try:
+        regression.batch_results(folder, enumerate(product(inputs, threads), 1), check, workers=workers)
+    finally:
+        if control is not None:
+            rows = [json.loads(line) for line in (folder / 'results.jsonl').read_bytes().splitlines()]
+            larger = [row for row in rows if row.get('threads', 1) > 1 and 'original_matched' in row]
+            print(f'The unmodified original matched {sum(row["original_matched"] for row in larger)} of '
+                  f'{len(larger)} completed comparisons with more than one worker')

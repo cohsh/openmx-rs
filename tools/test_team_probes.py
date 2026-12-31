@@ -1,7 +1,9 @@
 """Small synthetic observations for the single-rank OpenMP entry probes."""
+import inspect
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import unittest
 from unittest.mock import patch
@@ -199,7 +201,8 @@ class TeamProbes(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Incomplete|Missing'):
             team_probes.compare(name, 1, *self.streams)
 
-    def test_real_entry_uses_its_requested_team_and_an_isolated_working_directory(self):
+    def linked_pair(self):
+        """One input, a data directory and a pair whose record names the synchronized original."""
         source = self.work / 'single.dat'
         source.write_bytes(b'case')
         pair = self.work / 'pair'
@@ -210,6 +213,19 @@ class TeamProbes(unittest.TestCase):
         self.enterContext(patch.object(regression, 'require_step'))
         binaries = [pair / 'upstream', pair / 'rust']
         self.enterContext(patch.object(regression, 'checked_pair', return_value=(binaries, ['a', 'b'], data)))
+        control = pair / team_probes.CONTROL
+        control.write_bytes(b'synchronized')
+        results = self.work / 'results'
+        results.mkdir(mode=0o700)
+
+        def record(name):
+            (pair / 'build.json').write_text(json.dumps(
+                {'probe': name, 'binaries': {team_probes.CONTROL: regression.file_sha(control)}}))
+
+        return source, pair, data, binaries, control, results, record
+
+    def test_real_entry_uses_its_requested_team_and_an_isolated_working_directory(self):
+        source, pair, data, binaries, control, results, record = self.linked_pair()
 
         def simulate(argv, *, cwd, env, stdout, stderr):
             self.assertEqual((cwd / 'single.dat').read_bytes(), b'case')
@@ -231,20 +247,137 @@ class TeamProbes(unittest.TestCase):
             stdout.write(b'PORT_TRUNCATION_RETURNED: finite entry fixture; SCF not executed\n' if early
                          else b'PORT_STRESS_RETURNED: finite prefix\n')
 
-        results = self.work / 'results'
-        results.mkdir(mode=0o700)
         for name in ('Stress', 'truncation', 'Set_OLP_Kin'):
             counts = [1] if name == 'Set_OLP_Kin' else [1, 2, 4]
-            (pair / 'build.json').write_text(json.dumps({'probe': name}))
+            record(name)
             output = results / name
             with patch.object(regression, 'execute', side_effect=simulate) as execute:
                 team_probes.run(pair, output, [source], name, counts, 2)
-            self.assertEqual(execute.call_count, 2 * len(counts))
+            # Stress also runs its synchronized original.
+            programs = 3 if name == 'Stress' else 2
+            self.assertEqual(execute.call_count, programs * len(counts))
+            self.assertEqual({call.args[0][0] for call in execute.call_args_list},
+                             {*binaries, control} if name == 'Stress' else set(binaries))
             rows = list(map(json.loads, (output / 'results.jsonl').read_text().splitlines()))
             self.assertEqual([row['threads'] for row in rows], counts)
+            self.assertFalse(any('original_race' in row for row in rows))
+            # Only a unit with a synchronized control records the outcome of the unmodified original.
+            self.assertEqual([row.get('original_matched') for row in rows],
+                             [True] * 3 if name == 'Stress' else [None] * len(counts))
             if name == 'Set_OLP_Kin':
                 self.assertNotEqual(rows[0]['snapshot_sha256'], rows[0]['rust_snapshot_sha256'])
             self.assertTrue(json.loads((output / 'summary.json').read_bytes())['passed'])
+        record('Stress')
+        control.write_bytes(b'another build')
+        with self.assertRaisesRegex(ValueError, 'differs from the build record'):
+            team_probes.run(pair, results / 'changed', [source], 'Stress', [1], 1)
+
+    def test_only_larger_teams_of_the_unmodified_original_may_differ(self):
+        source, pair, _, _, _, results, record = self.linked_pair()
+        record('Stress')
+        changed = {}
+
+        def simulate(argv, *, cwd, env, stdout, stderr):
+            threads = int(env['OPENMX_FORCE_ENERGY_WORKERS'])
+            if changed.get((cwd.name, threads)) == 'abort':
+                raise subprocess.CalledProcessError(134, argv)
+            if changed.get((cwd.name, threads)) == 'unwritable':
+                raise OSError(122, 'Disk quota exceeded')
+            data = observation('Stress', threads)
+            if (cwd.name, threads) in changed:
+                data = data.replace(ONE, '3ff0000000000001', 1)
+            Path(env['OPENMX_FORCE_ENERGY_SNAPSHOT'] + '.rank0').write_text(data)
+            stdout.write(b'PORT_STRESS_RETURNED: finite prefix\n')
+
+        def run(label):
+            output = results / label
+            with patch.object(regression, 'execute', side_effect=simulate):
+                team_probes.run(pair, output, [source], 'Stress', [1, 2, 4], 1)
+            return list(map(json.loads, (output / 'results.jsonl').read_text().splitlines()))
+
+        changed.update({('upstream', 2): 'value', ('upstream', 4): 'abort'})
+        rows = run('races')
+        self.assertEqual(['original_race' in row for row in rows], [False, True, True])
+        self.assertEqual([row['original_matched'] for row in rows], [True, False, False])
+        self.assertIn('Line 9 field 3', rows[1]['original_race'])
+        self.assertFalse(any('error' in row for row in rows))
+        # A run that could not start or write is no property of the original.
+        for case, kind in ((('upstream', 1), 'value'), (('synchronized', 2), 'value'), (('rust', 4), 'value'),
+                           (('upstream', 2), 'unwritable'), (('upstream', 4), 'unwritable')):
+            changed.clear()
+            changed[case] = kind
+            with self.subTest(case=case, kind=kind), self.assertRaisesRegex(ValueError, 'Failed cases'):
+                run('-'.join(map(str, (*case, kind))))
+            rows = list(map(json.loads, (results / '-'.join(map(str, (*case, kind))) / 'results.jsonl')
+                            .read_text().splitlines()))
+            self.assertFalse(any('original_race' in row for row in rows))
+
+    def test_control_serializes_exactly_the_recorded_shared_loops(self):
+        import Stress_openmp
+        import Total_Energy_openmp
+
+        loops = team_probes.SHARED_LOOPS
+        self.assertEqual({line: len(scopes) for line, scopes in Stress_openmp.SHARED_I.items()},
+                         {line: len(lines) for line, lines in loops['Stress'].items()})
+        record = inspect.getsource(Total_Energy_openmp.restore)
+        self.assertIn("line == 1891", record)
+        self.assertIn("region.serialize_loops('i', 30781)", record)
+        self.assertEqual(loops['Total_Energy'], {1891: (1916,)})
+        region = b'#pragma omp parallel shared(My_sumr,Dr) private(OMPID,ir,ia,sumt)'
+        loop = b'\t  for (i=0; i<(FNAN[Gc_AN]+1); i++){'
+        for name, regions in loops.items():
+            rows = [b''] * 1920
+            lines = sorted(line for group in regions.values() for line in group)
+            for line in regions:
+                rows[line - 1] = region
+            for line in lines:
+                rows[line - 1] = loop
+            result = team_probes.synchronized(name, b'\n'.join(rows)).split(b'\n')
+            # One row before each recorded loop and nothing else.
+            added = [line - 1 + k for k, line in enumerate(lines)]
+            self.assertEqual([i for i, row in enumerate(result) if row == b'#pragma omp critical(port_shared_i)'],
+                             added)
+            self.assertEqual([row for i, row in enumerate(result) if i not in added], rows)
+        rows = [b''] * 1920
+        rows[1890], rows[1915] = region, loop
+        for line, row in ((1891, region.replace(b'ir,ia', b'ir,i,ia')), (1891, region.replace(b'ir,ia', b'ir, i ,ia')),
+                          (1891, b'#pragma omp parallel for'), (1916, b'\t  for (j=0; j<3; j++){')):
+            broken = list(rows)
+            broken[line - 1] = row
+            with self.subTest(row=row), self.assertRaisesRegex(ValueError, f'line {line} of Total_Energy.c'):
+                team_probes.synchronized('Total_Energy', b'\n'.join(broken))
+
+    def test_control_build_must_change_only_the_synchronized_object(self):
+        source = self.work / 'source'
+        (source / 'elpa').mkdir(parents=True)
+        unit = b'\n'.join([b''] * 1890 + [b'#pragma omp parallel shared(My_sumr,Dr) private(OMPID,ir,ia,sumt)']
+                          + [b''] * 24 + [b'\t  for (i=0; i<(FNAN[Gc_AN]+1); i++){', b''])
+        for name, data in (('Total_Energy.c', unit), ('Total_Energy.o', b'object'), ('Force.o', b'force'),
+                           ('elpa/real.o', b'kernel')):
+            (source / name).write_bytes(data)
+        copy = team_probes.control_source('Total_Energy', source, self.work)
+        self.assertEqual(copy, self.work / 'synchronized')
+        self.assertEqual((copy / 'Total_Energy.c').read_bytes().count(b'#pragma omp critical(port_shared_i)'), 1)
+        # The object of the changed unit is gone, so that make has to compile it again.
+        self.assertFalse((copy / 'Total_Energy.o').exists())
+        self.assertEqual((source / 'Total_Energy.o').read_bytes(), b'object')
+        symbols = 'GOMP_critical_name_start U\nGOMP_parallel U\n'
+        with patch.object(subprocess, 'check_output', side_effect=lambda *args, **kwargs: symbols) as nm:
+            with self.assertRaises(FileNotFoundError):
+                team_probes.check_control('Total_Energy', source, copy, {})
+            (copy / 'Total_Energy.o').write_bytes(b'object')
+            with self.assertRaisesRegex(ValueError, 'change only Total_Energy.o'):
+                team_probes.check_control('Total_Energy', source, copy, {})
+            (copy / 'Total_Energy.o').write_bytes(b'synchronized object')
+            team_probes.check_control('Total_Energy', source, copy, {})
+            self.assertEqual(nm.call_args.args[0], ['nm', '-u', '-P', copy / 'Total_Energy.o'])
+            (copy / 'elpa/real.o').write_bytes(b'another kernel')
+            with self.assertRaisesRegex(ValueError, 'change only Total_Energy.o'):
+                team_probes.check_control('Total_Energy', source, copy, {})
+            (copy / 'elpa/real.o').write_bytes(b'kernel')
+            symbols = 'GOMP_critical_start U\nGOMP_parallel U\n'
+            with self.assertRaisesRegex(ValueError, 'change only Total_Energy.o'):
+                team_probes.check_control('Total_Energy', source, copy, {})
 
 
 if __name__ == '__main__':
