@@ -1,0 +1,139 @@
+"""Exercise the comparison of whole runs with stand-in programs."""
+import json
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_support import reference_tree, workspace
+import file_cases
+import regression
+
+# Write a density, a restart directory and the inputs of the clock and the observers.
+PROGRAM = '''#!/bin/sh
+name=$(sed -n 's/^System.Name *//p' "$1")
+echo "$PORT_REPEATABLE $OPENMX_INPUT_SNAPSHOT $OPENMX_SCF_SNAPSHOT $2 $3" >settings.txt
+ls -d ../DFT_DATA19/VPS >>settings.txt
+test -f "${name}_rst/$name.crst" && cp "${name}_rst/$name.crst" read.txt
+test -f lead.hks && cat lead.hks >device.txt
+mkdir -p "${name}_rst"
+echo density >"${name}_rst/$name.crst"
+echo lead >"$name.hks"
+%s
+echo 'The calculation was normally finished.'
+'''
+
+
+class FileCases(unittest.TestCase):
+    def setUp(self):
+        self.root = workspace(self)
+        tree, output = reference_tree(self, self.root)
+        self.results = output.parent
+        for kind in ('VPS', 'PAO'):
+            (tree / 'DFT_DATA19' / kind).mkdir(parents=True)
+            (tree / 'DFT_DATA19' / kind / 'sample').write_bytes(b'')
+        self.enterContext(patch.object(regression, 'require_step'))
+        self.pair = self.results / 'pair'
+        self.pair.mkdir(mode=0o700)
+        self.programs()
+
+    def programs(self, **bodies):
+        for side in ('upstream', 'rust', 'instrumented'):
+            path = self.pair / side
+            path.write_text(PROGRAM % bodies.get(side, f': {side}'))
+            path.chmod(0o700)
+        binaries = {side: regression.file_sha(self.pair / side) for side in ('upstream', 'rust')}
+        (self.pair / 'build.json').write_text(json.dumps(dict(
+            sources=regression.source_digest(), probe=None, binaries=binaries)))
+
+    def inputs(self, **contents):
+        paths = [self.root / f'{name}.dat' for name in contents]
+        for path, content in zip(paths, contents.values()):
+            path.write_text(content)
+        return paths
+
+    def compare(self, label, inputs, **options):
+        file_cases.files(self.results / label, self.pair, inputs, **options)
+        return self.rows(label)
+
+    def rows(self, label):
+        return [json.loads(line) for line in (self.results / label / 'results.jsonl').read_text().splitlines()]
+
+    def test_keywords_ignore_case_and_use_the_first_line(self):
+        content = b'#scf.restart on\nSCF.Restart off # comment\nscf.restart on\n<Atoms.x\n 1 H\nempty\n'
+        self.assertEqual(file_cases.keywords(content), {'scf.restart': 'off', '1': 'H'})
+
+    def test_every_written_file_is_compared_and_the_second_copy_removed(self):
+        a, b = self.inputs(a='System.Name a\n', b='System.Name b\n')
+        rows = self.compare('first', [a, b], workers=2)
+        self.assertEqual([row['input'] for row in rows], ['a.dat', 'b.dat'])
+        self.assertEqual(sorted(rows[0]['observation']['files']), [
+            'files/a.dat', 'files/a.hks', 'files/a_rst/a.crst', 'files/settings.txt', 'stderr.txt', 'stdout.txt'])
+        case = self.results / 'first/1'
+        self.assertEqual((case / 'upstream/files/settings.txt').read_text(),
+                         '1 input.snapshot scf.snapshot -nt 1\n../DFT_DATA19/VPS\n')
+        self.assertFalse((case / 'rust').exists())
+        self.assertTrue((regression.reference() / 'DFT_DATA19/VPS/sample').exists())
+
+    def test_a_different_file_or_an_early_end_fails_the_case(self):
+        a, = self.inputs(a='System.Name a\n')
+        for label, body in (('byte', dict(rust='echo changed >a.hks')), ('extra', dict(rust='echo >new.txt')),
+                            ('status', dict(rust='echo "The calculation was normally finished."; exit 3'))):
+            self.programs(**body)
+            with self.assertRaisesRegex(ValueError, 'Failed cases'):
+                self.compare(label, [a])
+            self.assertIn('Different exit status', self.rows(label)[0]['error'])
+            self.assertTrue((self.results / label / '1/rust/files/a.dat').exists())
+        self.programs(upstream='echo stopped; exit 0', rust='echo stopped; exit 0 # rust')
+        with self.assertRaisesRegex(ValueError, 'Failed cases'):
+            self.compare('stopped', [a])
+        self.assertIn('Incomplete original run with exit status 0', self.rows('stopped')[0]['error'])
+
+    def test_an_input_continues_from_the_files_that_it_names(self):
+        a, lead = self.inputs(a='System.Name a\n', lead='System.Name lead\n')
+        self.compare('first', [a, lead])
+        again, device, other = self.inputs(
+            again='System.Name again\nscf.restart.filename a\n',
+            device='System.Name device\nNEGF.filename.hks.l lead.hks\nNEGF.filename.hks.r lead.hks\n',
+            other='System.Name other\n')
+        rows = self.compare('second', [a, again, device], after=[self.results / 'first'])
+        self.assertIn('files/read.txt', rows[0]['observation']['files'])
+        self.assertIn('files/a_rst/a.crst', rows[1]['observation']['files'])
+        self.assertEqual((self.results / 'second/3/upstream/files/device.txt').read_text(), 'lead\n')
+        for error, inputs, batches in (('No earlier run wrote', [other], ['first']),
+                                       ('Several earlier runs wrote a_rst', [a], ['first', 'second'])):
+            with self.assertRaisesRegex(ValueError, error):
+                self.compare('third', inputs, after=[self.results / name for name in batches])
+            self.assertFalse((self.results / 'third').exists())
+
+    def test_a_launcher_starts_the_ranks_and_may_mix_their_output(self):
+        launcher = self.root / 'launch'
+        launcher.write_text('#!/bin/sh\necho "$1 ranks $$"\nshift\nexec "$@"\n')
+        launcher.chmod(0o700)
+        a, = self.inputs(a='System.Name a\n')
+        row, = self.compare('ranks', [a], ranks=2, launcher=str(launcher))
+        self.assertNotIn('stdout.txt', row['observation']['files'])
+        self.assertIn(b'2 ranks', (self.results / 'ranks/1/upstream/stdout.txt').read_bytes())
+        with self.assertRaisesRegex(ValueError, 'needs the launcher'):
+            self.compare('none', [a], ranks=2)
+
+    def test_only_a_replay_with_the_same_files_is_counted(self):
+        a, b = self.inputs(a='System.Name a\n', b='System.Name b\n')
+        self.programs(instrumented='test "$name" = b && echo rounded >b.hks')
+        with patch.object(file_cases.gcov_report, 'instrumented',
+                          side_effect=lambda work, *_: (work / 'source', self.pair / 'instrumented')) as build, \
+                patch.object(file_cases.gcov_report, 'reports', return_value='static'), \
+                patch.object(file_cases.gcov_report, 'write_units') as units, \
+                self.assertRaisesRegex(ValueError, 'Failed cases'):
+            self.compare('counted', [a, b], coverage=True)
+        build.assert_called_once()
+        replayed = units.call_args.args[3]
+        self.assertEqual([row['input'] for row in replayed], ['a.dat', 'b.dat'])
+        self.assertNotIn('error', replayed[0])
+        self.assertIn('Instrumented observations differ', replayed[1]['error'])
+        self.assertFalse((self.results / 'counted/coverage/1/observed/files').exists())
+
+
+if __name__ == '__main__':
+    unittest.main()

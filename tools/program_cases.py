@@ -222,9 +222,8 @@ def programs(output, cc, libs, names=None, workers=1, target_dir=None, coverage=
             work = folder / 'coverage'
             work.mkdir(mode=0o700)
             counted = shutil.copytree(original / 'source', work / 'source')
-            instrumented = build_original(names, [*compiler, *gcov_report.INSTRUMENTED],
-                                          [*libs, '--coverage', '-lgomp'], counted, work / 'programs', drivers, env,
-                                          workers)
+            instrumented = build_original(names, [*compiler, *gcov_report.INSTRUMENTED], libs, counted,
+                                          work / 'programs', drivers, env, workers)
 
             def replay(row, folder, counters):
                 case = requests[row['case'] - 1]

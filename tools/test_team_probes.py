@@ -220,7 +220,8 @@ class TeamProbes(unittest.TestCase):
 
         def record(name):
             (pair / 'build.json').write_text(json.dumps(
-                {'probe': name, 'binaries': {team_probes.CONTROL: regression.file_sha(control)}}))
+                {'probe': name, 'sources': regression.source_digest(),
+                 'binaries': {team_probes.CONTROL: regression.file_sha(control)}}))
 
         return source, pair, data, binaries, control, results, record
 

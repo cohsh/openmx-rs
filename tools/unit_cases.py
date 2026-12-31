@@ -78,13 +78,19 @@ def command(probe, case):
     return [probe, case[0], '.', *case[1:]]
 
 
-def observe(command, folder, env, inputs=None, answers=b''):
-    """Run one case in a directory of its own. Return the exit status and every stream and written file."""
+def observe(command, folder, env, inputs=None, answers=b'', links=None):
+    """Run one case in a directory of its own. Return the exit status and every stream and written file.
+
+    The inputs give the content or the source of each file in that directory. The links lie beside it.
+    """
     folder.mkdir(mode=0o700)
     files = folder / 'files'
     files.mkdir(mode=0o700)
+    for name, target in (links or {}).items():
+        (folder / name).symlink_to(target)
     for name, data in (inputs or {}).items():
-        (files / name).write_bytes(data)
+        (files / name).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        (files / name).write_bytes(data if isinstance(data, bytes) else data.read_bytes())
     with (folder / 'stdout.txt').open('xb') as out, (folder / 'stderr.txt').open('xb') as err:
         status = subprocess.run(command, cwd=files, env=env, input=answers, stdout=out, stderr=err).returncode
     written = {path.relative_to(folder).as_posix(): regression.file_sha(path)
@@ -93,10 +99,11 @@ def observe(command, folder, env, inputs=None, answers=b''):
 
 
 def compare_case(row, folder, run, check_original):
-    """Run both programs of a case. A wrong end of the original is an error, also if the Rust program repeats it."""
+    """Run both programs of a case at once. A wrong end of the original is an error, also if the Rust program repeats it."""
     runs = folder / str(row['case'])
     runs.mkdir(mode=0o700)
-    first, second = [run(side, runs / side) for side in ('upstream', 'rust')]
+    with ThreadPoolExecutor(2) as both:
+        first, second = both.map(lambda side: run(side, runs / side), ('upstream', 'rust'))
     check_original(runs / 'upstream', first)
     if first != second:
         raise ValueError('Different exit status, streams or written files')
@@ -173,11 +180,10 @@ def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False)
     with ThreadPoolExecutor(2) as pool:
         builds = [pool.submit(build_original, source, folder / 'program', cc, fc, libs, env)]
         if coverage:
-            # The Fortran units and the omp_* calls of the C units still need the OpenMP runtime.
             (folder / 'coverage').mkdir(mode=0o700)
             counted = shutil.copytree(original / 'source', folder / 'coverage' / 'source')
             builds.append(pool.submit(build_original, counted, folder / 'coverage' / 'program',
-                                      ' '.join((cc, *gcov_report.INSTRUMENTED)), fc, libs + ' -lgomp', env))
+                                      ' '.join((cc, *gcov_report.INSTRUMENTED)), fc, libs, env))
         # The library stays in the Cargo target. Link while this build still holds the target.
         with regression.source_library(folder, target_dir, env, 'port-test-probes,source-variants',
                                        regression.ALL_FUNCTIONS) as library:
@@ -205,8 +211,8 @@ def unit_cases(output, cc, fc, libs, workers=1, target_dir=None, coverage=False)
         regression.batch_results(folder, enumerate(CASES, 1), check, workers=min(workers, len(CASES)))
     finally:
         if coverage:
-            probe = link(compiler, drivers, original_objects(counted), [*flags, '--coverage', '-lgomp'],
-                         counted.parent / 'link', env)
+            probe = link(compiler, drivers, original_objects(counted), [*flags, '--coverage'], counted.parent / 'link',
+                         env)
 
             def replay(row, folder, counters):
                 return observe(command(probe, row['arguments']), folder, counters)

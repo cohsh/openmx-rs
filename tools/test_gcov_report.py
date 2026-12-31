@@ -5,10 +5,8 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import subprocess
-from unittest.mock import patch
-
-from gcov_report import combine, counted, parse, replayed, require_no_teams
+from gcov_report import combine, counted, parse, replayed, show_regions
+from test_support import workspace
 
 
 TRACE = """function select_grid called 2 returned 100% blocks executed 75%
@@ -64,17 +62,21 @@ class Coverage(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'No compared case'):
             replayed([rejected])
 
-    def test_counted_objects_must_hold_no_openmp_construct(self):
-        notes = [Path('/build/Force.gcno'), Path('/build/Stress.gcno')]
-        serial = '/build/Force.o: omp_get_thread_num U\n/build/Stress.o: MPI_Bcast U\n'
-        with patch.object(subprocess, 'check_output', return_value=serial) as nm:
-            require_no_teams(notes)
-        self.assertEqual(nm.call_args.args[0], ['nm', '-u', '-A', '-P', Path('/build/Force.o'), Path('/build/Stress.o')])
-        for symbol in ('GOMP_parallel', 'GOMP_critical_start'):
-            table = serial + f'/build/Stress.o: {symbol} U         \n'
-            with patch.object(subprocess, 'check_output', return_value=table), \
-                    self.assertRaisesRegex(ValueError, 'OpenMP constructs remain in Stress.o'):
-                require_no_teams(notes)
+    def test_gcov_also_reports_the_functions_of_openmp_regions(self):
+        # A function record holds the padded name, the mark of artificial functions and the source file.
+        def notes(marks, end):
+            names = b'add._omp_fn.0', b'main', b'add._omp_fn.12'
+            return b''.join(name + end + bytes((mark, 0, 0, 0)) + b'\4\0\0\0a.c\0' for name, mark in zip(names, marks))
+
+        note = workspace(self) / 'a.gcno'
+        for end in (b'\0' * n for n in range(1, 5)):
+            for marks in ((1, 1, 1), (0, 1, 0)):
+                note.write_bytes(notes(marks, end))
+                show_regions(note)
+                self.assertEqual(note.read_bytes(), notes((0, 1, 0), end))
+        note.write_bytes(notes((2, 0, 1), b'\0'))
+        with self.assertRaisesRegex(ValueError, 'Unexpected record of an OpenMP region in a.gcno'):
+            show_regions(note)
 
 
 if __name__ == '__main__':

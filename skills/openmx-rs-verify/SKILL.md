@@ -174,7 +174,8 @@ functions the external name `Port_UNIT_FUNCTION`. `rustc` keeps every function o
 the library with `-Clink-dead-code`, and the linker defines the same name for the
 Rust function.
 
-Each case runs in a directory of its own. A case passes if the original
+Each case runs in a directory of its own, both programs at once, so N workers use
+2N processes. A case passes if the original
 ends with exit status 0 and the end record of that case, and if the exit
 status, both output streams and every written file are equal byte for byte.
 
@@ -334,26 +335,6 @@ the first rank records the cluster eigenvalues and the final geometry, forces,
 stress and energies. The geometry observer and the CPU suite need one rank.
 The numbered directories and results follow the input order.
 
-Use `--restart-from BATCH` for an input with `scf.restart on` or `c2n`. The
-runner takes the system from `scf.restart.filename` or `System.Name` and looks
-for its one matched case in that earlier batch. OpenMX and Rust must have
-written byte-identical files into its `_rst` directory. Both programs then
-start from a copy of these files, which stays in `CASE/restart` for the coverage
-replay. `restarts` prepares such pairs from the methane example and the methyl
-radical: unchanged systems, a removed neighbor, another basis, a Coulomb cutoff,
-spin-orbit coupling with and without DFT+U, and noncollinear runs that start
-from collinear files.
-
-```sh
-python3 -IB tools/regression.py restarts "$OUTPUT_PARENT/restarts"
-for stage in first second; do
-  test "$stage" = first && from= || from="--restart-from $OUTPUT_PARENT/batch-first"
-  python3 -IB tools/regression.py run "$OUTPUT_PARENT/batch-$stage" "$OUTPUT_PARENT/restarts/$stage"/*.dat \
-    $from --steps 1 --workers "$N" --atol "$ATOL" --rtol "$RTOL" \
-    --upstream "$OUTPUT_PARENT/pair/upstream" --rust "$OUTPUT_PARENT/pair/rust"
-done
-```
-
 Match the binary digests in `build.json` and `configuration.json`. Check every row
 of `results.jsonl`. A failed case gives the batch a nonzero exit status.
 Inspect its numbered directories for both run logs and the first divergent
@@ -371,6 +352,49 @@ step count. Report the tested revision, configuration, input and data
 digests, criteria, observed differences and remaining gaps. Keep the
 reference independent. Only a documented whole-unit comparison supports
 a verified entry in `$openmx-rs-progress`.
+
+## Compare every written file
+
+`files` runs both programs of a pair on each input and compares the exit status,
+both output streams, the streams of the input and SCF observers and every written
+file byte for byte. It needs no tolerance and no convergence, so a few SCF steps of
+an input are enough to compare the output of an option.
+
+```sh
+python3 -IB tools/regression.py files "$OUTPUT_PARENT/whole" "$OUTPUT_PARENT/pair" "$INPUTS"/*.dat \
+  --workers "$N" --coverage
+```
+
+OpenMX prints run times and the date, and it writes some array elements that it
+never sets. Every pair therefore links `tests/Port_repeatable.c`. This command sets
+`PORT_REPEATABLE`, and each reading of the clock then advances a counter, the date is
+fixed and new memory holds zeros in both programs. Without the variable the object
+passes every call on to the real function. An input passes if the original ends with
+status 0 and its message of a normal end and if the Rust program leaves the same files.
+One copy of the files stays in `CASE/upstream/files`. If the outcomes differ, the files of
+the Rust program stay in `CASE/rust/files`.
+
+N workers use 2N processes. `--ranks` and `--launcher` work as for `run`. With several
+ranks the output streams are left out, because a launcher may mix them. With
+`--coverage` the command also builds the original
+[as described below](#measure-the-original-lines-reached-by-a-batch) and replays the
+matched cases. Only a replay that leaves the same files counts for `coverage.json`.
+
+Use `--after BATCH` for inputs that continue from the files of earlier runs. The command
+copies the restart directory named by `scf.restart.filename` or `System.Name` and the files
+named by `NEGF.filename.hks.l` and `NEGF.filename.hks.r` from the matched case that wrote
+them. `restarts` prepares such inputs from the methane example and the methyl
+radical: unchanged systems, a removed neighbor, another basis, a Coulomb cutoff,
+spin-orbit coupling with and without DFT+U, and noncollinear runs that start
+from collinear files.
+
+```sh
+python3 -IB tools/regression.py restarts "$OUTPUT_PARENT/restarts"
+python3 -IB tools/regression.py files "$OUTPUT_PARENT/first" "$OUTPUT_PARENT/pair" \
+  "$OUTPUT_PARENT"/restarts/first/*.dat --workers "$N"
+python3 -IB tools/regression.py files "$OUTPUT_PARENT/second" "$OUTPUT_PARENT/pair" \
+  "$OUTPUT_PARENT"/restarts/second/*.dat --after "$OUTPUT_PARENT/first" --workers "$N"
+```
 
 ## Compare stress and geometry optimization
 
@@ -410,12 +434,12 @@ of every step that OpenMX completes, and the row records their number.
 ## Measure the original lines reached by a batch
 
 `coverage` builds OpenMX again from the same sources and replays the matched
-inputs of the given batches with one process. Its C units are compiled with
-GCC's `--coverage` option and `-fno-openmp`. The Fortran units keep their
-flags. GCC 8 leaves the functions that it outlines for parallel regions out
-of the gcov report. Without OpenMP each statement stays in its function and
-is counted, and the command fails if a counted object still holds an OpenMP
-construct. Each instrumented run must reproduce the recorded reference
+inputs of the given batches with one process. Its C units are compiled with the
+flags of the pair and GCC's `--coverage` option. The Fortran units keep their
+flags. GCC marks the functions that it outlines for OpenMP regions as artificial,
+and gcov leaves such functions out of its report. The command clears this mark in
+the notes of each object, so the lines of a region are counted like all others.
+Each instrumented run must reproduce the recorded reference
 snapshots, and the saved pair must still agree, before its counters count.
 
 ```sh
@@ -430,10 +454,9 @@ batch whose check of the whole batch failed. `coverage.json` gives for each
 upstream unit the numbers of executable lines, branch outcomes and
 functions, the numbers reached by passing replays, and the `missing`,
 `failed_only` and `unexpected` items. A unit is `complete` only if every
-replay passed and together they reached every item. The counts describe a
-build without OpenMP whose observations equal those of the compared build.
-They say nothing about teams of several workers. The report describes the
-comparisons and leaves `SOURCES.tsv` unchanged.
+replay passed and together they reached every item. The counts describe runs
+with one worker in each OpenMP team. The report describes the comparisons and
+leaves `SOURCES.tsv` unchanged.
 
 ## Compare OpenMP routines with several team sizes
 

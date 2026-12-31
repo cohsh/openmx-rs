@@ -9,9 +9,8 @@ import subprocess
 import regression as reg
 
 
-# GCC 8 leaves the functions that it outlines for OpenMP regions out of the gcov report. Without OpenMP
-# every statement stays in its function. The runs that count must still reproduce the reference.
-INSTRUMENTED = ('--coverage', '-fprofile-abs-path', '-fno-openmp')
+# The options that the instrumented build adds to those of the compared build.
+INSTRUMENTED = ('--coverage', '-fprofile-abs-path')
 
 
 def parse(stream):
@@ -50,12 +49,18 @@ def parse(stream):
     return required, hits
 
 
-def require_no_teams(notes):
-    """The counted objects must hold no OpenMP construct, whatever the makefile or a wrapper added."""
-    table = subprocess.check_output(['nm', '-u', '-A', '-P', *(note.with_suffix('.o') for note in notes)], text=True)
-    teams = sorted(set(re.findall(r'^(.*?):\s*GOMP_\w+\s+U\b', table, re.M)))
-    if teams:
-        raise ValueError(f'OpenMP constructs remain in {", ".join(Path(name).name for name in teams)}')
+def show_regions(note):
+    """Let gcov report the functions that GCC outlines for OpenMP regions.
+
+    The notes of an object mark these functions as artificial, and gcov leaves such functions out. The mark is the
+    word after the name of a function, which ends with one to four zero bytes.
+    """
+    data = note.read_bytes()
+    shown, count = re.subn(rb'(\._omp_fn\.\d+\0{1,4})[\0\1](?=\0{3})', rb'\1\0', data)
+    if count != data.count(b'._omp_fn.'):
+        raise ValueError(f'Unexpected record of an OpenMP region in {note.name}')
+    if shown != data:
+        note.write_bytes(shown)
 
 
 def reports(source, folder, counters=None, objects=None):
@@ -70,7 +75,8 @@ def reports(source, folder, counters=None, objects=None):
     for note in notes:
         (folder / note.name).symlink_to(note)
     if counters is None:
-        require_no_teams(notes)
+        for note in notes:
+            show_regions(note)
     else:
         data = counters / objects.relative_to('/')
         filenames = {note.name for note in notes}
@@ -185,6 +191,17 @@ def replayed(batches):
     return requests, skipped
 
 
+def instrumented(folder, build, env):
+    """Build the original of a pair for gcov in a new tree below folder, with the observers of that pair."""
+    source = shutil.copytree(reg.reference() / 'source', folder / 'source')
+    link = reg.compile_observers(build['cc'], source, folder, env)
+    if {k: reg.file_sha(folder / f'{k}.o') for k in reg.OBSERVERS} != build['observer_objects']:
+        raise ValueError('Different observer build')
+    program = folder / 'instrumented'
+    reg.make_upstream(source, program, ' '.join((build['cc'], *INSTRUMENTED)), build['fc'], build['libs'], link, env)
+    return source, program
+
+
 def coverage(output, pair, batches, workers, launcher=''):
     """Measure which original operations the recorded comparisons actually exercised."""
     from port2rust_pin import PIN, core
@@ -192,22 +209,11 @@ def coverage(output, pair, batches, workers, launcher=''):
     reg.require_step()
     if workers < 1 or not batches:
         raise ValueError('Expected a positive worker count and at least one batch')
-    pair = reg.private_directory(pair)
-    _, digests, data = reg.checked_pair(pair / 'upstream', pair / 'rust')
-    build = reg.checked_record(pair, 'build.json', dict(sources=reg.source_digest(), probe=None))
+    pair, build, _, digests, data = reg.recorded_pair(pair)
     root = reg.reference()
     reg.verify_sources(root)
     folder = reg.fresh_directory(output, pair, *batches)
-    env = reg.single_worker_environment(folder)
-    source = shutil.copytree(root / 'source', folder / 'source')
-    link = reg.compile_observers(build['cc'], source, folder, env)
-    observers = {k: reg.file_sha(folder / f'{k}.o') for k in reg.OBSERVERS}
-    if observers != build['observer_objects']:
-        raise ValueError('Different observer build')
-    program = folder / 'instrumented'
-    # The Fortran units and the omp_* calls of the C units still need the OpenMP runtime.
-    reg.make_upstream(source, program, ' '.join((build['cc'], *INSTRUMENTED)), build['fc'],
-                      build['libs'] + ' -lgomp', link, env)
+    source, program = instrumented(folder, build, reg.single_worker_environment(folder))
     static = reports(source, folder / 'static')
     expected = dict(upstream=digests[0], rust=digests[1], sources=build['sources'], threads=1,
                     data=reg.data_digests(data))
@@ -239,10 +245,8 @@ def coverage(output, pair, batches, workers, launcher=''):
             raise ValueError('Input changed since comparison')
         case = reg.case_directory(folder, row['case'], data)
         counters = case / 'counts'
-        restart = reg.private_directory(old / 'restart') if config.get('restart') else None
         files = reg.observe(program, case / 'observed', name, content, counters=counters,
-                            optimization=config['optimization'], ranks=config['ranks'], launcher=launcher,
-                            restart=restart)
+                            optimization=config['optimization'], ranks=config['ranks'], launcher=launcher)
         for filename in files:
             if filename != 'run.log' and files[filename] != saved.get('upstream_files', {}).get(filename):
                 raise ValueError(f'Instrumented {filename} differs from the numerical reference')

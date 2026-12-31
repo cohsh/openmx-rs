@@ -22,7 +22,13 @@ from site_environment import (PACKAGE, cargo, fresh_directory, input_index, priv
                               require_step, setting, single_worker_environment, source_digest, upstream_bytes,
                               verify_sources)
 
-OBSERVERS = {'input': 'readfile', 'scf': 'outputfile1', 'md': 'MD_pac'}
+# The objects that every pair links: a source file in tests and the functions that it wraps.
+OBSERVERS = {
+    'input': ('methane_input_observer.c', 'readfile'), 'scf': ('methane_scf_observer.c', 'outputfile1'),
+    'md': ('Port_md_observer.c', 'MD_pac'),
+    'repeatable': ('Port_repeatable.c', 'malloc', 'realloc', 'omp_get_wtime', 'MPI_Wtime', 'mpi_wtime_', 'time')}
+SNAPSHOTS = ('input', 'scf', 'md')
+NORMAL_END = b'The calculation was normally finished.'
 
 
 def execute(command, **kwargs):
@@ -396,14 +402,15 @@ def elpa_local(output, cc, fc, target_dir=None):
 
 def compile_observers(cc, source, folder, env):
     link = []
-    for label, symbol in OBSERVERS.items():
+    for label, (filename, *symbols) in OBSERVERS.items():
         obj = folder / f'{label}.o'
-        filename = 'Port_md_observer.c' if label == 'md' else f'methane_{label}_observer.c'
         execute([*shlex.split(cc), '-fcommon', '-fPIC', f'-I{source}', f'-I{source}/elpa-2018.05.001', '-c',
                  PACKAGE / 'tests' / filename, '-o', obj], env=env, cwd=folder)
-        # Cargo places the observers after the Rust archive. Pull in the real
-        # function even when its only reference comes from a later wrapper.
-        link.extend([str(obj), f'-Wl,--wrap={symbol}', f'-Wl,--undefined={symbol}'])
+        link.extend([str(obj), *(f'-Wl,--wrap={symbol}' for symbol in symbols)])
+        if label in SNAPSHOTS:
+            # Cargo places the observers after the Rust archive. Pull in the real
+            # function even when its only reference comes from a later wrapper.
+            link.extend(f'-Wl,--undefined={symbol}' for symbol in symbols)
     return link
 
 
@@ -660,11 +667,9 @@ def count_into(env, counters):
 
 
 def observe(executable, folder, name, content, saved=None, *, counters=None, optimization=False, variant=None,
-            ranks=1, launcher='', restart=None):
+            ranks=1, launcher=''):
     folder.mkdir(mode=0o700)
-    if restart is not None and saved is None:
-        shutil.copytree(restart, folder, dirs_exist_ok=True)
-    snapshots = {label: f'{label}.snapshot' for label in OBSERVERS if optimization or label != 'md'}
+    snapshots = {label: f'{label}.snapshot' for label in SNAPSHOTS if optimization or label != 'md'}
     files = ['run.log', *(path.name for filename in snapshots.values() for path in rank_files(Path(filename), ranks))]
     if name in files:
         raise ValueError('Input name would overwrite an observation')
@@ -683,7 +688,7 @@ def observe(executable, folder, name, content, saved=None, *, counters=None, opt
         for filename in files:
             copy_artifact(previous, folder, filename, recorded.get(filename))
     with (folder / 'run.log').open('rb') as log:
-        if not any(b'The calculation was normally finished.' in line for line in log):
+        if not any(NORMAL_END in line for line in log):
             raise ValueError(f'No normal termination in {folder.name}')
     for rank, snapshot in enumerate(rank_files(folder / 'input.snapshot', ranks)):
         with snapshot.open('rb') as stream:
@@ -761,6 +766,13 @@ def checked_pair(upstream, rust):
     return binaries, digests, data
 
 
+def recorded_pair(pair, probe=None):
+    """Check a pair against its own record, the current sources and the reference database."""
+    pair = private_directory(pair)
+    build = checked_record(pair, 'build.json', dict(sources=source_digest(), probe=probe))
+    return pair, build, *checked_pair(pair / 'upstream', pair / 'rust')
+
+
 def data_digests(data):
     return {str(p.relative_to(data)): file_sha(p) for p in sorted(data.rglob('*')) if p.is_file()}
 
@@ -784,25 +796,8 @@ def compare_calculation(row, runs, files, candidate, atol, rtol, steps, *, optim
             raise ValueError('Geometry did not converge before the input iteration limit')
 
 
-def restart_directory(batch, content):
-    """Find the restart files that this input names in an earlier batch. Both programs must have written the same bytes."""
-    names = dict(re.findall(rb'^[ \t]*(System\.Name|scf\.restart\.filename)[ \t]+(\S+)', content, re.M))
-    if b'System.Name' not in names:
-        raise ValueError('Missing System.Name')
-    name = os.fsdecode(names.get(b'scf.restart.filename', names[b'System.Name'])) + '_rst'
-    rows = [json.loads(line) for line in artifact(batch, 'results.jsonl').read_bytes().splitlines()]
-    cases = [batch / str(row['case']) for row in rows if 'error' not in row]
-    found = [case for case in cases if (case / 'upstream' / name).is_dir()]
-    if len(found) != 1:
-        raise ValueError(f'Expected one matched case with {name}')
-    first, second = (found[0] / side / name for side in ('upstream', 'rust'))
-    if data_digests(first) != data_digests(second):
-        raise ValueError(f'Different restart files in {name}')
-    return first
-
-
 def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upstream=None, cpu_suite=False,
-        optimization=False, ranks=1, launcher='', restart_from=None):
+        optimization=False, ranks=1, launcher=''):
     """Run trusted inputs that use ../DFT_DATA19 and write into their current directory."""
     from port2rust_pin import PIN
 
@@ -821,8 +816,7 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
         saved_rows = [json.loads(line) for line in artifact(reuse_upstream, 'results.jsonl').read_bytes().splitlines()]
     report.update(rust=digests[1], atol=atol, rtol=rtol, case_workers=workers,
                   comparator=file_sha(TOOLS / 'compare_scf.py'), port2rust_sha256=PIN,
-                  upstream_reused=bool(reuse_upstream), launcher=launcher,
-                  restart=file_sha(artifact(restart_from, 'results.jsonl')) if restart_from else None)
+                  upstream_reused=bool(reuse_upstream), launcher=launcher)
     (folder / 'configuration.json').write_text(json.dumps(report, indent=2) + '\n')
 
     def compare_case(row, path):
@@ -838,19 +832,14 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
             if not prior.get('upstream_files') or any(prior.get(k) != v for k, v in row.items()):
                 raise ValueError('Missing or different upstream case')
             saved = private_directory(reuse_upstream / str(i) / 'upstream'), prior['upstream_files']
-        restart = None
-        if restart_from:
-            source = restart_directory(restart_from, content)
-            restart = case / 'restart'
-            shutil.copytree(source, restart / source.name)
         # The two programs of a case are independent, so a case takes as long as the slower of them.
         with ThreadPoolExecutor(2) as both:
             original = both.submit(observe, binaries[0], runs[0], path.name, content, saved,
-                                   optimization=optimization, ranks=ranks, launcher=launcher, restart=restart)
+                                   optimization=optimization, ranks=ranks, launcher=launcher)
             if saved is not None:
                 original.result()  # Check a saved observation before the Rust program starts.
             port = both.submit(observe, binaries[1], runs[1], path.name, content, optimization=optimization,
-                               ranks=ranks, launcher=launcher, restart=restart)
+                               ranks=ranks, launcher=launcher)
         files = original.result()
         row['upstream_files'] = files
         compare_calculation(row, runs, files, port.result(), atol, rtol, steps, optimization=optimization,
@@ -977,7 +966,7 @@ def main(argv=None):
     variants.add_argument('output', type=Path)
     variants.add_argument('--names', nargs='+', choices=variant_probes.NAMES)
     variants.add_argument('--coverage', action='store_true',
-                          help='also replay the cases with the variants compiled for gcov and without OpenMP')
+                          help='also replay the cases with the variants compiled for gcov')
     tolerance_options(variants)
     import unit_cases
     functions = commands.add_parser('unit-cases', help='compare the function-level cases of the unit driver')
@@ -988,9 +977,17 @@ def main(argv=None):
     programs.set_defaults(action=program_cases.programs)
     programs.add_argument('output', type=Path)
     programs.add_argument('--names', nargs='+', choices=program_cases.PROGRAMS)
-    for command in (functions, programs):
+    import file_cases
+    whole = commands.add_parser('files', help='compare every file that both programs of a pair write for whole inputs')
+    whole.set_defaults(action=file_cases.files)
+    whole.add_argument('output', type=Path)
+    whole.add_argument('pair', type=Path)
+    whole.add_argument('inputs', nargs='+', type=Path)
+    whole.add_argument('--after', nargs='+', type=Path, default=(), metavar='BATCH',
+                       help='earlier outputs of this command with the restart or lead files that every input reads')
+    for command in (functions, programs, whole):
         command.add_argument('--coverage', action='store_true',
-                             help='also replay the cases with the original compiled for gcov and without OpenMP')
+                             help='also replay the cases with the original compiled for gcov')
     import header_cases
     declarations = commands.add_parser('headers', help='compare the Rust declarations with the original headers')
     declarations.set_defaults(action=header_cases.headers)
@@ -1009,7 +1006,7 @@ def main(argv=None):
         command.add_argument('--target-dir', type=Path, help='existing private Cargo target for development builds')
     for command in (compile_pair, combined, local, units, team, variants, functions, programs, declarations):
         command.add_argument('--cc', required=True)
-    for command in (measured, team, variants, functions, programs, declarations):
+    for command in (measured, team, variants, functions, programs, whole, declarations):
         command.add_argument('--workers', type=int, default=1)
     for command in (compile_pair, combined, local, team, variants, functions):
         command.add_argument('--fc', required=True)
@@ -1017,10 +1014,11 @@ def main(argv=None):
         command.add_argument('--libs', required=True)
     for command in (compile_pair, combined):
         command.add_argument('--parallel', action='store_true', help='build OpenMX and Rust concurrently in an allocation')
+    for command in (batch, combined, whole):
+        command.add_argument('--ranks', type=int, default=1, help='MPI ranks of each program')
+        command.add_argument('--launcher', default='', help=launcher_help)
     batch.add_argument('--upstream', type=Path, required=True)
     batch.add_argument('--rust', type=Path, required=True)
-    batch.add_argument('--restart-from', type=Path, metavar='BATCH',
-                       help='start from the restart files that both programs wrote for the same system in BATCH')
     for command in (batch, combined):
         stop = command.add_mutually_exclusive_group(required=True)
         stop.add_argument('--steps', type=int, help='expected MD steps for each input')
@@ -1032,8 +1030,6 @@ def main(argv=None):
                              help='also check every MD_pac update for a fresh MD.Type Opt run')
         command.add_argument('--workers', type=int, default=1,
                              help='independent cases to run at once in an allocation; each runs both programs together')
-        command.add_argument('--ranks', type=int, default=1, help='MPI ranks of each program')
-        command.add_argument('--launcher', default='', help=launcher_help)
         command.add_argument('inputs', nargs='*', type=Path)
         command.add_argument('--cpu-suite', type=Path, metavar='INPUT_DIR',
                              help='prepare and check the five single-step CPU cases instead of explicit inputs')
