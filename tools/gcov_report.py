@@ -15,12 +15,14 @@ INSTRUMENTED = ('--coverage', '-fprofile-abs-path')
 
 
 def parse(stream):
-    """Read gcov -b -c. Each branch number identifies one outgoing edge at a source line.
+    """Read gcov -b -c. Return all items, the reached ones and the lines of which the run left a part.
 
+    Each branch number identifies one outgoing edge at a source line. gcov marks a reached line with an asterisk if it
+    holds a part that never ran, for example the statement behind a condition that was never true.
     For the functions that several units include from one Fortran template, gcov prints the sum of their lines and then,
     between lines of hyphens, every function with its name. The items of these functions replace those of the sum.
     """
-    required, hits = set(), set()
+    required, hits, partial = set(), set(), set()
     line, function = None, ()
     for raw in stream:
         if raw.rstrip() == '------------------':
@@ -40,8 +42,10 @@ def parse(stream):
                 raise ValueError(f'Invalid coverage count at line {line}')
             item, hit = ('line', line, *function), count.isdecimal() and int(count) > 0
             if function:
-                required.discard(('line', line))
-                hits.discard(('line', line))
+                for items in required, hits, partial:
+                    items.discard(('line', line))
+            if hit and '*' in fields[0]:
+                partial.add(item)
         elif raw.startswith('branch '):
             match = re.fullmatch(r'branch\s+(\d+)\s+(?:never executed|taken\s+(\d+))(?:\s+\([^)]+\))?', raw.strip())
             if not match or not line:
@@ -60,7 +64,7 @@ def parse(stream):
                 hits.add(item)
     if not any(key[0] == 'line' for key in required):
         raise ValueError('Missing executable source lines')
-    return required, hits
+    return required, hits, partial
 
 
 def show_regions(note):
@@ -142,14 +146,17 @@ def combine(static, cases):
         if report is None or not core.case_coverage(static, report)['complete']:
             raise ValueError(f'Inconsistent source set in {label}')
     rows = {}
-    for name, (required, baseline) in static.items():
+    for name, (required, baseline, _) in static.items():
         if baseline:
             raise ValueError(f'Stale baseline counters for {name}')
+        partial = lines = {item for item in required if item[0] == 'line'}
         runs = []
         for label, passed, report in cases:
             if report is not None and report[name][0] != required:
                 raise ValueError(f'Different static items in {label} for {name}')
             runs.append((label, passed, report[name][1] if report is not None else ()))
+            if passed:
+                partial = partial & (report[name][2] | lines - report[name][1])
         result = core.execution_coverage(required, runs)
         missing = required - result['covered']
         counts = {}
@@ -157,7 +164,8 @@ def combine(static, cases):
             counts[category] = dict(total=sum(item[0] == category for item in required),
                                     hit=sum(item[0] == category for item in result['covered']))
         rows[name] = dict(items=identity(required), **counts, complete=result['complete'], failed=sorted(result['failed']),
-                          missing=sorted(missing), failed_only=sorted(result['failed_only']),
+                          missing=sorted(missing), partial=sorted(partial & result['covered']),
+                          failed_only=sorted(result['failed_only']),
                           unexpected=sorted(result['unexpected']))
     return rows
 
@@ -217,19 +225,26 @@ def write_units(folder, source, static, counters, failed, noun):
 
 
 def unreached(records):
-    """The items of each unit that no matched case of these coverage records reached."""
+    """The items of each unit that no matched case of these coverage records reached, and the lines that ran in part."""
     from port2rust_pin import core
 
     units = {}
     for path in records:
         for name, unit in json.loads(path.read_bytes()).items():
-            units.setdefault(name, []).append((str(path), unit['items'], set(map(tuple, unit['missing']))))
+            units.setdefault(name, []).append(
+                (str(path), unit['items'], *(set(map(tuple, unit[key])) for key in ('missing', 'partial'))))
     result = {}
     for name, found in units.items():
-        if len({items for _, items, _ in found}) > 1:
+        if len({items for _, items, *_ in found}) > 1:
             raise ValueError(f'The records count different items of {name}')
         first = found[0][2]
-        result[name] = core.execution_coverage(first, [(path, True, first - left) for path, _, left in found])['unreached']
+        runs = [(path, True, first - missing) for path, _, missing, _ in found]
+        left = set(core.execution_coverage(first, runs)['unreached'])
+        in_part = set.intersection(*(missing | partial for *_, missing, partial in found)) - left
+        if len(found) > 1:
+            # Each record may lack another part of a line. Together they ran it whole if every branch was taken in one.
+            in_part &= {('line', item[1], *item[3:]) for item in left if item[0] == 'branch'}
+        result[name] = left, in_part
     return result
 
 
@@ -247,25 +262,31 @@ def spans(numbers):
 def remaining(records, units=()):
     """Rank the units without a recorded comparison by the lines that these coverage records leave unreached.
 
-    For named units, print these lines of the original instead. The third column adds up the upstream lines.
+    The columns are the number of these lines, of the lines that ran only in part and of the upstream lines, the sum of
+    the latter so far and both kinds of line numbers. For named units, print these lines of the original instead.
     """
     from update_progress import read_inventory
 
     # A line of a template counts while one of the functions that include it has not reached it.
-    left = {name: sorted({item[1] for item in items if item[0] == 'line'}) for name, items in unreached(records).items()}
+    left = {name: [sorted({item[1] for item in items if item[0] == 'line'}) for items in found]
+            for name, found in unreached(records).items()}
     if units:
         for name in units:
             text = reg.upstream_bytes(reg.reference(), name).decode('latin-1').splitlines()
-            print(f'{name}: {len(left[name])} lines', *(f'{n:6} {text[n - 1]}' for n in left[name]), sep='\n')
+            whole, part = left[name]
+            print(f'{name}: {len(whole)} lines, {len(part)} in part')
+            for n in sorted({*whole, *part}):
+                print(f'{n:6}{" " if n in whole else "*"} {text[n - 1]}')
         return
     with (reg.PACKAGE / 'SOURCES.tsv').open(encoding='utf-8', newline='') as stream:
         inventory = read_inventory(stream)
-    ranked = sorted((len(left[name]), -int(rows[0]['upstream_lines']), name) for name, rows in inventory.items()
+    ranked = sorted((*map(len, left[name]), -int(rows[0]['upstream_lines']), name) for name, rows in inventory.items()
                     if name in left and rows[0]['port_status'] != 'differential_verified')
     total = 0
-    for count, size, name in ranked:
+    for count, parts, size, name in ranked:
         total -= size
-        print(f'{count:6} {-size:6} {total:7} {name} {spans(left[name])}')
+        whole, part = map(spans, left[name])
+        print(f'{count:6} {parts:6} {-size:6} {total:7} {name} {whole}{" * " * bool(part)}{part}')
 
 
 def replay_batch(work, folder, source, static, requests, replay, noun, *, workers=1):

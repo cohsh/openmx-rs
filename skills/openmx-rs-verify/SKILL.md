@@ -544,15 +544,22 @@ listed as `skipped` in `configuration.json`, and so is every case of a
 batch whose check of the whole batch failed. `coverage.json` gives for each
 upstream unit the numbers of executable lines, branch outcomes and
 functions, the numbers reached by passing replays, and the `missing`,
-`failed_only` and `unexpected` items. A unit is `complete` only if every
+`partial`, `failed_only` and `unexpected` items. A unit is `complete` only if every
 replay passed and together they reached every item. The counts describe runs
 with one worker in each OpenMP team. The report describes the comparisons and
 leaves `SOURCES.tsv` unchanged.
 
+A line counts as reached as soon as one of its statements ran. The lines in `partial` hold
+another statement that never did, for example the second one of `if (x<0.0) return 0.0;` if the
+condition was never true. gcov marks them with an asterisk. Treat such a statement like an
+unreached line: compare it with a further case, or name it in the record of the unit.
+
 `remaining` combines the records of several batches with the same static items. It ranks the
 units without a recorded comparison by the lines that no matched case reached. The columns are
-the number of these lines, the upstream lines of the unit, their running sum and the line
-numbers. With `--units` it prints the unreached lines of the named upstream files.
+the number of these lines, the number of lines that ran only in part, the upstream lines of the
+unit, their running sum and the numbers of both kinds of lines, separated by an asterisk. With
+`--units` it prints these lines of the named upstream files and marks the second kind with an
+asterisk.
 
 ```sh
 python3 -IB tools/regression.py remaining "$OUTPUT_PARENT"/*/coverage.json

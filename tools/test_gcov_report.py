@@ -27,19 +27,19 @@ branch  1 taken 0
 
 # Two units include one template. The end of its file is a function of its own.
 TEMPLATE = """        3:    1:subroutine copy_&
-        3:    2:    b = a
+       3*:    2:    if (n > 0) b = a
         -:    3:end subroutine
 ------------------
 __single_MOD_copy_single:
 function __single_MOD_copy_single called 0 returned 0% blocks executed 0%
     #####:    1:subroutine copy_&
-    #####:    2:    b = a
+    #####:    2:    if (n > 0) b = a
 branch  0 never executed
 ------------------
 __double_MOD_copy_double:
 function __double_MOD_copy_double called 3 returned 100% blocks executed 100%
         3:    1:subroutine copy_&
-        3:    2:    b = a
+       3*:    2:    if (n > 0) b = a
 branch  0 taken 3
 ------------------
 function __double_MOD_last called 3 returned 100% blocks executed 100%
@@ -49,33 +49,37 @@ function __double_MOD_last called 3 returned 100% blocks executed 100%
 
 class Coverage(unittest.TestCase):
     def test_line_counts_do_not_imply_all_branch_outcomes(self):
-        required, reached = parse(StringIO(TRACE))
+        required, reached, partial = parse(StringIO(TRACE))
         self.assertEqual(required - reached, {('branch', 2, 1), ('line', 3)})
         self.assertEqual(reached, {('function', 'select_grid'), ('line', 1), ('line', 2), ('branch', 2, 0)})
+        self.assertEqual(partial, {('line', 2)})
         for bad in ('', TRACE + TRACE, TRACE.replace('taken 2', 'taken 100%'), 'branch 1 never executed\n'):
             with self.assertRaises(ValueError):
                 parse(StringIO(bad))
 
     def test_every_function_that_includes_a_template_counts(self):
-        required, reached = parse(StringIO(TEMPLATE))
+        required, reached, partial = parse(StringIO(TEMPLATE))
         single, double = '__single_MOD_copy_single', '__double_MOD_copy_double'
         self.assertEqual(required - reached, {
             ('function', single), ('line', 1, single), ('line', 2, single), ('branch', 2, 0, single)})
         self.assertEqual(reached, {('function', double), ('line', 1, double), ('line', 2, double), ('branch', 2, 0, double),
                                    ('function', '__double_MOD_last'), ('line', 4)})
+        self.assertEqual(partial, {('line', 2, double)})
 
     def test_failed_runs_cannot_complete_the_static_inventory(self):
-        required, hits = parse(StringIO(TRACE))
-        static = {'a.c': (required, set())}
-        passed = ('a', True, {'a.c': (required, hits)})
-        second = {'a.c': (required, required - hits)}
+        required, hits, partial = parse(StringIO(TRACE))
+        static = {'a.c': (required, set(), set())}
+        passed = ('a', True, {'a.c': (required, hits, partial)})
+        second = {'a.c': (required, required - hits, set())}
         row = combine(static, [passed, ('b', False, second)])['a.c']
-        self.assertFalse(row['complete'])
+        self.assertEqual((row['complete'], row['partial']), (False, [('line', 2)]))
         self.assertEqual(row['failed_only'], sorted(required - hits))
         self.assertEqual(row['function'], dict(total=1, hit=1))
         self.assertTrue(combine(static, [passed, ('b', True, second)])['a.c']['complete'])
         self.assertFalse(combine(static, [('a', False, None)])['a.c']['complete'])
-        for bad in (None, {}, {'a.c': (hits, hits)}):
+        whole = {'a.c': (required, {('line', 2)}, set())}
+        self.assertEqual(combine(static, [passed, ('c', True, whole)])['a.c']['partial'], [])
+        for bad in (None, {}, {'a.c': (hits, hits, set())}):
             with self.assertRaises(ValueError):
                 combine(static, [('mismatch', True, bad)])
 
@@ -114,12 +118,12 @@ class Coverage(unittest.TestCase):
 
     def test_only_the_first_failed_case_carries_the_lines_of_all_failed_runs(self):
         root = workspace(self)
-        required, hits = parse(StringIO(TRACE))
-        static = {'a.c': (required, set())}
+        required, hits, _ = parse(StringIO(TRACE))
+        static = {'a.c': (required, set(), set())}
         found = dict(matched=hits, failed=required)
         counters = SimpleNamespace(folder=root, total=lambda matched=True: found.get('matched' if matched else 'failed'))
         with patch.object(gcov_report, 'reports', side_effect=lambda source, folder, total: {
-                'a.c': (required, total)}):
+                'a.c': (required, total, set())}):
             gcov_report.write_units(root, 'source', static, counters, [3, 5], 'units')
             unit = json.loads((root / 'coverage.json').read_text())['a.c']
             self.assertEqual((unit['failed'], unit['line']), ([3, 5], dict(total=3, hit=2)))
@@ -131,13 +135,19 @@ class Coverage(unittest.TestCase):
     def test_units_are_ranked_by_the_lines_that_no_record_reached(self):
         root = workspace(self)
         lines = {('line', n) for n in range(1, 8)} | {('line', 7, 'copy')}
-        reached = dict(first={'a.c': {('line', 1)}, 'b.c': lines, 'c.c': set(), 'd.c': set()},
-                       second={'a.c': {('line', 2), ('line', 6)}, 'b.c': set(), 'c.c': lines - {('line', 3)}})
+        items = lines | {('branch', n, k) for n in (1, 2) for k in (0, 1)}
+        reached = dict(first={'a.c': {('line', 1), ('branch', 1, 0)}, 'b.c': items, 'c.c': set(), 'd.c': set()},
+                       second={'a.c': {('line', 1), ('line', 2), ('line', 6), ('branch', 1, 1), ('branch', 2, 0)},
+                               'b.c': set(), 'c.c': lines - {('line', 3)}})
+        # The records ran another part of line 1 and the same part of line 2.
+        in_part = {('line', 1), ('line', 2)}
         paths = []
         for name, hits in reached.items():
-            static = {unit: (lines, set()) for unit in hits}
+            static = {unit: (items, set(), set()) for unit in hits}
+            report = {unit: (items, hits[unit], hits[unit] & in_part) for unit in ('a.c', 'c.c')}
+            report |= {unit: (items, hits[unit], set()) for unit in hits.keys() - report.keys()}
             paths.append(root / f'{name}.json')
-            paths[-1].write_text(json.dumps(combine(static, [('case', True, {unit: (lines, hits[unit]) for unit in hits})])))
+            paths[-1].write_text(json.dumps(combine(static, [('case', True, report)])))
         rows = ['upstream_file\tupstream_lines\tupstream_sha256\tport_status']
         for name, size, status in (('a.c', 30, 'ported_unverified'), ('b.c', 20, 'partially_ported'),
                                    ('c.c', 10, 'ported_unverified'), ('d.c', 5, 'differential_verified')):
@@ -145,14 +155,17 @@ class Coverage(unittest.TestCase):
         (root / 'SOURCES.tsv').write_text('\n'.join(rows) + '\n')
         with patch.object(gcov_report.reg, 'PACKAGE', root), redirect_stdout(StringIO()) as shown:
             remaining(paths)
-        self.assertEqual([line.split(maxsplit=4) for line in shown.getvalue().splitlines()], [
-            ['0', '20', '20', 'b.c'], ['1', '10', '30', 'c.c', '3'], ['4', '30', '60', 'a.c', '3-5, 7']])
+        self.assertEqual([line.split(maxsplit=5) for line in shown.getvalue().splitlines()], [
+            ['0', '0', '20', '20', 'b.c'], ['1', '2', '10', '30', 'c.c', '3 * 1-2'],
+            ['4', '1', '30', '60', 'a.c', '3-5, 7 * 2']])
         text = b'\n'.join(b'text %d' % n for n in range(1, 8))
         with patch.object(gcov_report.reg, 'upstream_bytes', return_value=text), \
                 patch.object(gcov_report.reg, 'reference'), redirect_stdout(StringIO()) as shown:
             remaining(paths, ['a.c'])
-        self.assertEqual(shown.getvalue(), 'a.c: 4 lines\n     3 text 3\n     4 text 4\n     5 text 5\n     7 text 7\n')
-        other = {'a.c': (lines | {('line', 9)}, set())}
+        self.assertEqual(shown.getvalue().splitlines(), [
+            'a.c: 4 lines, 1 in part', '     2* text 2', '     3  text 3', '     4  text 4', '     5  text 5',
+            '     7  text 7'])
+        other = {'a.c': (items | {('line', 9)}, set(), set())}
         paths[1].write_text(json.dumps(combine(other, [('case', True, other)])))
         with self.assertRaisesRegex(ValueError, 'different items of a.c'):
             remaining(paths)
