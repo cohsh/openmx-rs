@@ -805,8 +805,8 @@ class Regression(unittest.TestCase):
                 self.assertIn(str(self.output / f'{key}.o'), line)
                 for symbol in symbols:
                     self.assertIn(f'--wrap={symbol}', line)
-                    # The replacements of the C library must not pull a function into only one of the programs.
-                    self.assertEqual(f'--undefined={symbol}' in line, key in regression.SNAPSHOTS)
+                    # The replaced library functions must not enter only one of the programs through this option.
+                    self.assertEqual(f'--undefined={symbol}' in line, symbol not in regression.CLOCK_AND_MEMORY)
         self.assertIn('--offline', commands[-1])
         self.assertIn('--locked', commands[-1])
 

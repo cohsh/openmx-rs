@@ -49,7 +49,7 @@ double __wrap_readfile(char *argv[]) {
   int rank,size;
   MPI_Comm_rank(MPI_COMM_WORLD,&rank);
   MPI_Comm_size(MPI_COMM_WORLD,&size);
-  port_stream = port_open_stream(path,rank,size);
+  port_stream = port_open_stream(path);
   if (!port_stream) exit(91);
   if (size>1) fprintf(port_stream,"MPI %d %d\n",rank,size);
 #define PORT_I(name) port_integer(#name, name)

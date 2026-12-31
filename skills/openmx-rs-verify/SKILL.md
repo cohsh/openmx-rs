@@ -367,22 +367,29 @@ python3 -IB tools/regression.py files "$OUTPUT_PARENT/whole" "$OUTPUT_PARENT/pai
 OpenMX prints run times and the date, and it writes some array elements that it
 never sets. Every pair therefore links `tests/Port_repeatable.c`. This command sets
 `PORT_REPEATABLE`, and each reading of the clock then advances a counter, the date is
-fixed and new memory holds zeros in both programs. Without the variable the object
-passes every call on to the real function. An input passes if the original ends with
-status 0 and its message of a normal end and if the Rust program leaves the same files.
-One copy of the files stays in `CASE/upstream/files`, or none with `--discard`. If the
-outcomes differ, the files of the Rust program stay in `CASE/rust/files`.
+fixed and new memory holds zeros in both programs. `--memory BYTE` gives every byte of new
+memory another value. A loop that clears an array then cannot be missing in the port without
+effect. Without the variable the object passes every call on to the real function.
 
-N workers use 2N processes. `--ranks` and `--launcher` work as for `run`. With several ranks
-the output streams are left out, because a launcher may mix them. `--coverage` needs a pair
+An input passes if the original ends with status 0 and its message of a normal end and if the
+Rust program leaves the same files, directories and modes. The observers must have recorded the
+input and the SCF steps of the original, and all recorded numbers must be finite. One copy of
+the files stays in `CASE/upstream/files`, or none with `--discard`. If the outcomes differ, the
+files of the Rust program stay in `CASE/rust/files`.
+
+N workers use 2N processes. `--ranks` and `--launcher` work as for `run`, and every rank has
+output streams of its own. `--coverage` needs a pair
 that was built with the same option. The Rust program is then compared with the
 [instrumented original](#measure-the-original-lines-reached-by-a-batch), and the lines of
 every matched case count for `coverage.json`.
 
 A run also finds the files and links in the directory with the name of its input, here
-`INPUTS/NAME` for `INPUTS/NAME.dat`, and its own program as `./openmx`. It looks for the commands
-that it starts first in `INPUTS/NAME/commands`. A line `Port.Arguments` in the input replaces the
-command line `NAME.dat -nt 1`, and `INPUT` stands there for the name of the input.
+`INPUTS/NAME` for `INPUTS/NAME.dat`. It looks for the commands that it starts first in
+`INPUTS/NAME/commands`. A line `Port.Arguments` in the input replaces the command line
+`NAME.dat -nt 1`, and `INPUT` stands there for the name of the input. OpenMX starts itself again
+in some modes. Every process goes through `./openmx`, which is `tests/Port_run.sh`. The script
+notes the exit status and the arguments of each process in `ends.txt`, and the comparison
+covers this file like all others.
 
 Use `--after BATCH` for inputs that continue from the files of earlier runs. The command
 copies the restart directory named by `scf.restart.filename` or `System.Name` and the files
@@ -427,7 +434,8 @@ python3 -IB tools/regression.py files "$OUTPUT_PARENT/changed" "$OUTPUT_PARENT/p
 `blocked OUTPUT BATCH` prepares the messages for files that OpenMX cannot open. For every
 matched case of the batch and every file of its run it writes a copy of the input, and beside
 the copy a link into a missing directory takes the place of that file. The file can then
-neither be read nor written. `--names` limits the inputs.
+neither be read nor written. The input itself, the commands of the run and the streams of the
+observers stay as they are. `--names` limits the inputs.
 
 ```sh
 python3 -IB tools/regression.py blocked "$OUTPUT_PARENT/blocked" "$OUTPUT_PARENT/whole" --names Methane.dat
@@ -467,7 +475,8 @@ python3 -IB tools/regression.py files "$OUTPUT_PARENT/alternative" "$OUTPUT_PARE
 ```
 
 `tests/Port_source_variants_observer.c` passes the calls of the built function to the unit and prints
-what the unit returns. `entries` in `results.jsonl` counts these calls. A part after a colon, for example
+what the unit returns. `entries` in `results.jsonl` counts these calls, and a normal end without one
+fails the case. A part after a colon, for example
 `Embedded_GFM:coupling`, gives the unit a state that no input reaches. The file explains each part.
 Four of these units do not compile or link with the release: `Cluster_DFT_OptOrb.c`,
 `Embedded_GFM.c`, `TRAN_Band.c` and `Unfolding_Bands.c.c` call or define a function with other

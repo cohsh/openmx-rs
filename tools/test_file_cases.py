@@ -10,10 +10,11 @@ from test_support import counted_runs, joined_counters, reference_tree, workspac
 import file_cases
 import regression
 
-# Write a density, a restart directory and the inputs of the clock and the observers. The messages of the shell name the
-# program, so they are dropped.
+# Write the streams of the observers, a density, a restart directory and the inputs of the clock and the observers.
 PROGRAM = '''#!/bin/sh
-exec 2>/dev/null
+for snapshot in "$OPENMX_INPUT_SNAPSHOT" "$OPENMX_SCF_SNAPSHOT"; do
+  echo 'F energy 0 3ff0000000000000' >>"$snapshot${PORT_RANKS:+.rank$PMI_RANK}"
+done
 name=$(sed -n 's/^System.Name *//p' "$1")
 echo "$PORT_REPEATABLE $OPENMX_INPUT_SNAPSHOT $OPENMX_SCF_SNAPSHOT $2 $3" >settings.txt
 ls -d ../DFT_DATA19/VPS >>settings.txt
@@ -67,42 +68,72 @@ class FileCases(unittest.TestCase):
         rows = self.compare('first', [a, b], workers=2)
         self.assertEqual([row['input'] for row in rows], ['a.dat', 'b.dat'])
         self.assertEqual(sorted(rows[0]['observation']['files']), [
-            'files/a.dat', 'files/a.hks', 'files/a_rst/a.crst', 'files/settings.txt', 'stderr.txt', 'stdout.txt'])
+            'ends.txt', 'files/a.dat', 'files/a.hks', 'files/a_rst/a.crst', 'files/input.snapshot', 'files/scf.snapshot',
+            'files/settings.txt', 'stderr.txt', 'stdout.txt'])
         case = self.results / 'first/1'
+        self.assertEqual((case / 'upstream/ends.txt').read_text(), '0 a.dat -nt 1\n')
         self.assertEqual((case / 'upstream/files/settings.txt').read_text(),
-                         '1 input.snapshot scf.snapshot -nt 1\n../DFT_DATA19/VPS\n')
+                         '0 input.snapshot scf.snapshot -nt 1\n../DFT_DATA19/VPS\n')
         self.assertFalse((case / 'rust').exists())
         self.assertTrue((regression.reference() / 'DFT_DATA19/VPS/sample').exists())
         self.assertEqual(self.compare('digests', [a], discard=True)[0]['observation'], rows[0]['observation'])
         self.assertEqual([*(self.results / 'digests/1').iterdir()], [])
+        self.compare('filled', [a], memory=63)
+        self.assertIn('63 input', (self.results / 'filled/1/upstream/files/settings.txt').read_text())
+        self.assertEqual(json.loads((self.results / 'filled/configuration.json').read_text())['settings'][
+            'PORT_REPEATABLE'], '63')
 
-    def test_a_different_file_or_an_early_end_fails_the_case(self):
-        a, = self.inputs(a='System.Name a\n')
-        for label, body in (('byte', dict(rust='echo changed >a.hks')), ('extra', dict(rust='echo >new.txt')),
-                            ('status', dict(rust='echo "The calculation was normally finished."; exit 3'))):
-            self.programs(**body)
-            with self.assertRaisesRegex(ValueError, 'Failed cases'):
-                self.compare(label, [a])
-            self.assertIn('Different exit status', self.rows(label)[0]['error'])
-            self.assertTrue((self.results / label / '1/rust/files/a.dat').exists())
-        self.programs(upstream='echo stopped; exit 0', rust='echo stopped; exit 0 # rust')
-        with self.assertRaisesRegex(ValueError, 'Failed cases'):
-            self.compare('stopped', [a])
-        self.assertIn('Incomplete original run with exit status 0', self.rows('stopped')[0]['error'])
+    def outcomes(self, label, cases, **options):
+        """Run one input for each case with the commands of its two sides. Return the errors or the reasons to stop."""
+        self.programs(**{side: 'case $name in\n' + '\n'.join(f'{name}) {both[k]};;' for name, both in cases.items())
+                         + f'\nesac # {side}' for k, side in enumerate(('upstream', 'rust'))})
+        inputs = self.inputs(**{name: f'System.Name {name}\n' for name in cases})
+        try:
+            self.compare(label, inputs, workers=4, **options)
+        except ValueError as error:
+            self.assertIn('Failed cases', str(error))
+        return {row['input'].removesuffix('.dat'): row.get('error', row.get('stopped')) for row in self.rows(label)}
+
+    def test_any_difference_fails_the_case(self):
+        changes = dict(byte='echo changed >byte.hks', extra='echo >new.txt', folder='mkdir new', output='echo more',
+                       error='echo more >&2', snapshot='echo more >>scf.snapshot', killed='kill -9 $$',
+                       status='echo "The calculation was normally finished."; exit 3')
+        cases = {name: (':', change) for name, change in changes.items()} | dict(original=('echo >new.txt', ':'))
+        found = self.outcomes('different', cases)
+        self.assertEqual({*found.values()}, {'Different exit status, streams or written files'})
+        self.assertTrue((self.results / 'different/1/rust/files/byte.dat').exists())
 
     def test_an_early_end_of_the_original_is_compared_on_request(self):
-        a, = self.inputs(a='System.Name a\n')
-        for status in (0, 10):
-            self.programs(upstream=f'echo refused; exit {status}', rust=f'echo refused; exit {status} # rust')
-            row, = self.compare(f'status{status}', [a], stops=True)
-            self.assertEqual((row['stopped'], row['observation']['status']), ('refused', status))
-        self.programs()
-        self.assertNotIn('stopped', self.compare('complete', [a], stops=True)[0])
-        for label, body in (('killed', 'kill -9 $$'), ('launched', 'exit 137')):
-            self.programs(upstream=body, rust=body + ' # rust')
-            with self.assertRaisesRegex(ValueError, 'Failed cases'):
-                self.compare(label, [a], stops=True)
-            self.assertIn('Incomplete original run', self.rows(label)[0]['error'])
+        later = 'echo "The calculation was normally finished."; echo " Welcome to OpenMX"; echo refused; exit 0'
+        cases = {name: (command, command) for name, command in dict(
+            status0='echo refused; exit 0', status10='echo refused; exit 10', later=later, complete=':',
+            killed='kill -9 $$', launched='exit 137', silent='exit 1').items()}
+        cases['refusals'] = 'echo solver; exit 1', 'echo file; exit 1'
+        found = self.outcomes('stops', cases, stops=True)
+        self.assertEqual({name: found.pop(name) for name in ('status0', 'status10', 'later', 'complete', 'refusals')}, dict(
+            status0='refused', status10='refused', later='refused', complete=None,
+            refusals='Different exit status, streams or written files'))
+        self.assertEqual({error.rpartition(' ')[0] for error in found.values()}, {'Incomplete original run with exit status'})
+        found = self.outcomes('ends', cases)
+        self.assertEqual([name for name, error in found.items() if error is None], ['complete'])
+
+    def test_a_run_without_finite_observations_is_no_evidence(self):
+        found = self.outcomes('empty', {name: (command, command) for name, command in dict(
+            absent='rm scf.snapshot', nan='echo "F energy 1 fff8000000000000" >>scf.snapshot', observer='exit 91',
+            outside='echo >../../new.txt').items()}, stops=True)
+        self.assertEqual(found, dict(
+            absent='The observers recorded nothing', nan='The original computed a number that is not finite',
+            observer='An observer could not record the original',
+            outside='A program wrote beside the directory of its run'))
+
+    def test_the_ends_of_started_processes_are_compared(self):
+        start = 'test "$2" = child && {}; test "$2" = child || ./openmx "$1" child 1 2>/dev/null'
+        good, bad = start.format('exit 0'), start.format('kill -9 $$')
+        found = self.outcomes('started', dict(alike=(good, good), one=(good, bad), both=(bad, bad)), stops=True)
+        self.assertEqual(found, dict(alike=None, one='Different exit status, streams or written files',
+                                     both='Incomplete original run with exit status 0'))
+        self.assertEqual((self.results / 'started/1/upstream/ends.txt').read_text(),
+                         '0 alike.dat child 1\n0 alike.dat -nt 1\n')
 
     def test_a_late_input_is_recorded_as_not_started(self):
         a, b, c = self.inputs(a='System.Name a\n', b='System.Name b\n', c='System.Name c\n')
@@ -141,9 +172,14 @@ class FileCases(unittest.TestCase):
         first, second = self.compare('variants', [a, b])
         self.assertEqual((first['entries'], 'entries' in second), (1, False))
         self.assertIn('ENTER Embedded_GFM:coupling 1', (self.results / 'variants/1/upstream/stdout.txt').read_text())
+        self.programs()
+        record.write_text(json.dumps(json.loads(record.read_text()) | dict(probe='variants')))
+        with self.assertRaisesRegex(ValueError, 'Failed cases'):
+            self.compare('unused', [a])
+        self.assertIn('never entered Embedded_GFM:coupling', self.rows('unused')[0]['error'])
 
     def test_an_input_can_give_the_command_line_and_the_commands_of_its_run(self):
-        a, = self.inputs(a='System.Name a\nPort.Arguments INPUT "two words" 3\n')
+        a, = self.inputs(a='System.Name a\n port.arguments INPUT "two words" 3\n')
         tool = self.root / 'a/commands/sizes'
         tool.parent.mkdir(parents=True)
         tool.write_text('#!/bin/sh\necho 5\n')
@@ -157,9 +193,20 @@ class FileCases(unittest.TestCase):
         file_cases.blocked(self.results / 'inputs', self.results / 'called')
         again = {row['input']: (row['arguments'][0], [*row['observation']['files']])
                  for row in self.compare('again', sorted((self.results / 'inputs').glob('*.dat')))}
-        for name, (called, written) in again.items():
-            self.assertEqual((called, 'files/commands/sizes' in written), (name, name != 'a-commands-sizes.dat'))
-        self.assertEqual(len(again), 5)
+        # The command itself and the observations stay.
+        self.assertEqual(sorted(again), ['a-a.hks.dat', 'a-a_rst-a.crst.dat', 'a-settings.txt.dat', 'a-sizes.txt.dat'])
+        self.assertTrue(all(called == name and 'files/commands/sizes' in written
+                            for name, (called, written) in again.items()))
+
+    def test_no_file_beside_an_input_can_stand_for_a_program(self):
+        a, = self.inputs(a='System.Name a\n')
+        (self.root / 'a').mkdir()
+        for name, error in (('openmx', 'already has a file named openmx'), ('lead.hks', 'no link to a file beside a.dat')):
+            path = self.root / 'a' / name
+            path.write_text('changed') if name == 'openmx' else path.symlink_to(a)
+            with self.assertRaisesRegex(ValueError, error):
+                self.compare('replaced', [a])
+            path.unlink()
 
     def test_a_blocked_file_can_neither_be_read_nor_written(self):
         a, = self.inputs(a='System.Name a\n')
@@ -168,6 +215,13 @@ class FileCases(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Name matched inputs'):
             file_cases.blocked(folder, batch, ['a.dat', 'b.dat'])
         file_cases.blocked(folder, batch, ['a.dat'])
+        self.programs(**{side: f'mkdir x; echo 1 >x/y; echo 2 >x-y # {side}' for side in ('upstream', 'rust')})
+        self.compare('alike', [a])
+        file_cases.blocked(self.results / 'distinct', self.results / 'alike')
+        closed = [path.relative_to(self.results / 'distinct').parts for path in (self.results / 'distinct').rglob('*')
+                  if path.is_symlink() and path.name in ('y', 'x-y')]
+        self.assertEqual({parts[1:]: parts[0].rstrip('-') for parts in closed}, {('x', 'y'): 'a-x-y', ('x-y',): 'a-x-y'})
+        self.programs()
         paths = sorted(folder.glob('*.dat'))
         self.assertEqual([path.stem for path in paths], ['a-a.hks', 'a-a_rst-a.crst', 'a-settings.txt'])
         written = [set(row['observation']['files']) for row in self.compare('second', paths)]
@@ -177,16 +231,28 @@ class FileCases(unittest.TestCase):
             row, = self.compare(f'third{number}', [paths[number]], after=[batch])
             self.assertEqual('files/read.txt' in row['observation']['files'], read)
 
-    def test_a_launcher_starts_the_ranks_and_may_mix_their_output(self):
+    def test_every_rank_has_streams_of_its_own(self):
         launcher = self.root / 'launch'
-        launcher.write_text('#!/bin/sh\necho "$1 ranks $$"\nshift\nexec "$@"\n')
+        launcher.write_text('#!/bin/sh\necho "$1 ranks $$"\nranks=$1 rank=0\nshift\nwhile test $rank -lt $ranks; do\n'
+                            '  PMI_RANK=$rank "$@" || status=$?\n  rank=$((rank + 1))\ndone\nexit ${status-0}\n')
         launcher.chmod(0o700)
-        a, = self.inputs(a='System.Name a\n')
-        row, = self.compare('ranks', [a], ranks=2, launcher=str(launcher))
-        self.assertNotIn('stdout.txt', row['observation']['files'])
+        differs = 'Different exit status, streams or written files'
+        found = self.outcomes('ranks', dict(alike=(':', ':'), second=(':', 'test $PMI_RANK = 1 && echo more'),
+                                            refusals=('echo solver; exit 1', 'echo file; exit 1')),
+                              ranks=2, launcher=str(launcher), stops=True)
+        self.assertEqual(found, dict(alike=None, second=differs, refusals=differs))
+        files = self.rows('ranks')[0]['observation']['files']
+        self.assertTrue({'stdout.0.txt', 'stderr.1.txt', 'ends.1.txt', 'files/scf.snapshot.rank1'} <= {*files})
+        self.assertNotIn('stdout.txt', files)
         self.assertIn(b'2 ranks', (self.results / 'ranks/1/upstream/stdout.txt').read_bytes())
+        for name, script in (('idle', 'exit 0'), ('partial', f'shift; exec {launcher} 1 "$@"')):
+            path = self.root / name
+            path.write_text(f'#!/bin/sh\n{script}\n')
+            path.chmod(0o700)
+            found = self.outcomes(f'{name}-ranks', dict(a=(':', ':')), ranks=2, launcher=str(path), stops=True)
+            self.assertIn('Not every rank started', found['a'])
         with self.assertRaisesRegex(ValueError, 'needs the launcher'):
-            self.compare('none', [a], ranks=2)
+            self.compare('none', self.inputs(a='System.Name a\n'), ranks=2)
 
     def test_the_original_that_counts_its_lines_is_compared_itself(self):
         a, b = self.inputs(a='System.Name a\n', b='System.Name b\n')

@@ -1,5 +1,6 @@
 """Exercise the build and the selection of the alternative source units with mocked compilers."""
 from pathlib import Path
+import re
 import sys
 import unittest
 from unittest.mock import patch
@@ -31,6 +32,7 @@ class VariantProbes(unittest.TestCase):
         for name in probes.FORMER:
             self.assertIn(f'Port_enters("{name}")', text)
             self.assertIn(f'-Wl,--undefined={name}', flags)
+        self.assertEqual({*re.findall(r'Port_part\("(\w+)"\)', text)}, {*probes.PARTS})
 
     def test_a_copy_for_the_compiler_names_the_original_file(self):
         for unit in probes.NAMES:
@@ -67,8 +69,9 @@ class VariantProbes(unittest.TestCase):
             probes.variants(output, [path], names)
             self.assertEqual({copy.name: probes.selected(copy.read_bytes()) for copy in output.iterdir()}, {
                 'Initial_CntCoes-Base.dat': names[0], 'Band_DFT_Col_NEGF-special-exchange-Base.dat': names[1]})
-            with self.assertRaisesRegex(ValueError, 'Unknown source variant other'):
-                probes.variants(self.root / 'other', [path], ['other'])
+            for name in ('other', 'Embedded_GFM:couplings', 'Embedded_GFM:coupling,'):
+                with self.assertRaisesRegex(ValueError, f'Unknown source variant {name}'):
+                    probes.variants(self.root / 'other', [path], [name])
         self.assertFalse((self.root / 'other').exists())
 
 

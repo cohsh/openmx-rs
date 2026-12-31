@@ -22,14 +22,16 @@ from site_environment import (PACKAGE, cargo, fresh_directory, input_index, priv
                               require_step, setting, single_worker_environment, source_digest, upstream_bytes,
                               verify_sources)
 
-# The objects that every pair links: a source file in tests and the functions that it wraps.
+# The objects that every pair links: a source file in tests and the functions that it wraps. These come from libraries.
+CLOCK_AND_MEMORY = ('malloc', 'realloc', 'omp_get_wtime', 'MPI_Wtime', 'mpi_wtime_', 'time', 'fwrite')
 OBSERVERS = {
     'input': ('methane_input_observer.c', 'readfile'), 'scf': ('methane_scf_observer.c', 'outputfile1'),
     'md': ('Port_md_observer.c', 'MD_pac'),
-    'repeatable': ('Port_repeatable.c', 'malloc', 'realloc', 'omp_get_wtime', 'MPI_Wtime', 'mpi_wtime_', 'time',
-                   'fwrite')}
+    'repeatable': ('Port_repeatable.c', 'DFT', *CLOCK_AND_MEMORY)}
 SNAPSHOTS = ('input', 'scf', 'md')
-NORMAL_END = b'The calculation was normally finished.'
+# The exit status with which an observer ends a program that it cannot record.
+OBSERVER_FAILURES = range(91, 99)
+START, NORMAL_END = b'Welcome to OpenMX', b'The calculation was normally finished.'
 
 
 def execute(command, **kwargs):
@@ -408,10 +410,9 @@ def compile_observers(cc, source, folder, env, observers=OBSERVERS):
         execute([*shlex.split(cc), '-fcommon', '-fPIC', f'-I{source}', f'-I{source}/elpa-2018.05.001', '-c',
                  PACKAGE / 'tests' / filename, '-o', obj], env=env, cwd=folder)
         link.extend([str(obj), *(f'-Wl,--wrap={symbol}' for symbol in symbols)])
-        if label != 'repeatable':
-            # Cargo places the observers after the Rust archive. Pull in the real
-            # function even when its only reference comes from a later wrapper.
-            link.extend(f'-Wl,--undefined={symbol}' for symbol in symbols)
+        # Cargo places the observers after the Rust archive. Pull in the real
+        # function even when its only reference comes from a later wrapper.
+        link.extend(f'-Wl,--undefined={symbol}' for symbol in symbols if symbol not in CLOCK_AND_MEMORY)
     return link
 
 
@@ -1039,6 +1040,8 @@ def main(argv=None):
                        help='earlier outputs of this command with the restart or lead files that every input reads')
     whole.add_argument('--stops', action='store_true', help='also compare inputs that OpenMX itself refuses or stops at')
     whole.add_argument('--discard', action='store_true', help='keep only the digests of the files of a matched case')
+    whole.add_argument('--memory', type=int, choices=range(256), default=0, metavar='BYTE',
+                       help='value of every byte of new memory in both programs')
     whole.add_argument('--start-within', type=float, metavar='SECONDS',
                        help='record the inputs whose turn comes later as not started, to end within an allocation')
     unopened = commands.add_parser('blocked', help='prepare copies of compared inputs that each cannot open one file')

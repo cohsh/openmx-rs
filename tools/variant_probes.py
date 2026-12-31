@@ -20,10 +20,12 @@ FORMER = ('Cluster_DFT_Dosout', 'Cluster_DFT_Optical', 'Divide_Conquer_Dosout', 
           'Population_Analysis_Wannier', 'Set_ContMat_Cluster_LNO')
 # The observer that passes the calls of these built functions to the unit that a run selects.
 OBSERVER = ('Port_source_variants_observer.c', 'Band_DFT_Col', 'Cluster_DFT_Col', 'Cluster_DFT_Col_LNO',
-            'Cluster_DFT_NonCol', 'Cluster_DFT_Optical_ScaLAPACK', 'DFT', 'Divide_Conquer', 'Hamiltonian_Cluster_NC_Hs2',
+            'Cluster_DFT_NonCol', 'Cluster_DFT_Optical_ScaLAPACK', 'Divide_Conquer', 'Hamiltonian_Cluster_NC_Hs2',
             'Initial_CntCoes2', 'MPI_Finalize', 'Occupation_Number_LDA_U', 'OutData', 'Population_Analysis_Wannier2',
             'TRAN_Input_std_Atoms', 'Unfolding_Bands')
 FEATURES = ('source-test-probes', 'openmx-source/source-variants', 'openmx-source/port-test-tran-band')
+# The states behind the colon of a unit, which the observer explains where it makes them.
+PARTS = ('constraint', 'coupling', 'exchange', 'orbitals', 'simplified', 'special')
 # The keyword that selects a unit. OpenMX passes over a keyword that it does not know.
 KEYWORD = 'Port.Source.Variant'
 
@@ -73,8 +75,10 @@ def rust_flags():
 def selected(content):
     """The unit that an input selects, with its parts after a colon, or None."""
     name = input_cases.keywords(content).get(KEYWORD.lower())
-    if name and name.partition(':')[0] not in NAMES + FORMER:
-        raise ValueError(f'Unknown source variant {name}')
+    if name:
+        unit, _, parts = name.partition(':')
+        if unit not in NAMES + FORMER or parts and not {*parts.split(',')} <= {*PARTS}:
+            raise ValueError(f'Unknown source variant {name}')
     return name
 
 

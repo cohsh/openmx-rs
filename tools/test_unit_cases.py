@@ -64,6 +64,17 @@ class UnitCases(unittest.TestCase):
         self.assertEqual(first['files']['stdout.txt'], second['files']['stdout.txt'])
         self.assertEqual(json.loads(json.dumps(first)), first)
 
+    def test_an_observation_holds_the_kind_and_the_mode_of_every_other_entry(self):
+        probe = driver(self.root / 'bin', 'probe', 'umask 077; mkdir sub; ln -s away link; mkfifo pipe; echo >run; chmod 700 run\n')
+        found = cases.observe([probe], self.root / 'run', dict(os.environ), links={'data': self.root})
+        self.assertEqual(found['others'], {
+            'files/link': 'link to away', 'files/pipe': 'prw-------', 'files/run': '-rwx------', 'files/sub': 'drwx------'})
+        self.assertEqual(sorted(found['files']), ['files/run', 'stderr.txt', 'stdout.txt'])
+        closed = driver(self.root / 'bin', 'closed', 'mkdir sub; chmod 000 sub\n')
+        with self.assertRaises(PermissionError):
+            cases.observe([closed], self.root / 'refused', dict(os.environ))
+        (self.root / 'refused/files/sub').chmod(0o700)
+
     def test_an_observed_program_reads_its_files_and_answers(self):
         probe = driver(self.root / 'bin', 'probe', 'cat table.dat -; echo >>table.dat\n')
         found = cases.observe([probe], self.root / 'run', dict(os.environ), {'table.dat': b'1 2\n'}, b'3\n')

@@ -223,14 +223,7 @@ static void Port_unusual_orbitals(void)
   }
 }
 
-/* Zeros in the stack below the caller. Cluster_DFT_Dosout.c reads the pointer fp_opt (line 250) and never sets it. The
- * functions of that file have buffers of 6 MiB. */
-static void Port_clear_stack(void)
-{
-  volatile char Port_space[7*1024*1024];
-  size_t Port_k;
-  for (Port_k = 0; Port_k < sizeof(Port_space); Port_k++) Port_space[Port_k] = 0;
-}
+void Port_clear_stack(void);  /* in Port_repeatable.c */
 
 /* ---------------- beside the built function ---------------- */
 
@@ -432,6 +425,7 @@ double __wrap_Divide_Conquer(PORT_DIVIDE_PARAMETERS)
   double Port_time;
   if (!Port_dos && !Port_enters("Embedded_GFM")) return __real_Divide_Conquer(PORT_DIVIDE_ARGUMENTS);
   Port_switch = Port_coupling();
+  Port_clear_stack();  /* Embedded_GFM prints variables that it has not set. */
   Port_time = Port_dos ? Divide_Conquer_Dosout(Hks, ImNL, OLP0) : Port_Embedded_GFM_Embedded_GFM(PORT_DIVIDE_ARGUMENTS);
   SO_switch = Port_switch;
   return Port_energies(mode, Port_time, Eele0, Eele1);
@@ -464,7 +458,7 @@ static double Port_cluster_dos(int SpinP_switch, double *****nh, double *****ImN
   int Port_switch = Port_coupling();
   double Port_time;
   Port_overlap();
-  Port_clear_stack();
+  Port_clear_stack();  /* Cluster_DFT_Dosout.c reads the pointer fp_opt (line 250) and never sets it. */
   Port_time = Cluster_DFT_Dosout(SpinP_switch, nh, ImNL, CntOLP);
   SO_switch = Port_switch;
   return Port_time;
@@ -716,18 +710,16 @@ double Port_Band_DFT_NonCol_TRAN_Band_arguments(PORT_BAND_GRID, PORT_BAND_STATE,
   return 0.0;
 }
 
-double __real_DFT(int MD_iter, int Cnt_Now);
-double __wrap_DFT(int MD_iter, int Cnt_Now)
+/* Port_repeatable.c calls this at the entry of DFT. */
+void Port_enters_DFT(void)
 {
   int Port_k;
-  if (Port_enters("TRAN_Band")) {
-    for (Port_k = 0; Port_k < 2; Port_k++) {
-      double Port_time;
-      Port_grid_data();
-      Port_time = Port_TRAN_Band_TRAN_Band();
-      Port_d("time", &Port_time, 1);
-    }
-    Port_end();
+  if (!Port_enters("TRAN_Band")) return;
+  for (Port_k = 0; Port_k < 2; Port_k++) {
+    double Port_time;
+    Port_grid_data();
+    Port_time = Port_TRAN_Band_TRAN_Band();
+    Port_d("time", &Port_time, 1);
   }
-  return __real_DFT(MD_iter, Cnt_Now);
+  Port_end();
 }

@@ -7,17 +7,22 @@ import shlex
 import shutil
 from time import perf_counter
 
+from compare_scf import rank_files
 import gcov_report
 from input_cases import COMMANDS, keywords
 import regression
 import unit_cases
 
 
-# Both programs read the same clock and get cleared memory from tests/Port_repeatable.c. The observers of the input and
-# of every SCF step write their streams beside the files of the program.
-SETTINGS = dict(PORT_REPEATABLE='1', OPENMX_INPUT_SNAPSHOT='input.snapshot', OPENMX_SCF_SNAPSHOT='scf.snapshot')
+# The observers of the input and of every SCF step write these streams beside the files of the program.
+SNAPSHOTS = ('input.snapshot', 'scf.snapshot')
+SETTINGS = dict(OPENMX_INPUT_SNAPSHOT=SNAPSHOTS[0], OPENMX_SCF_SNAPSHOT=SNAPSHOTS[1])
+# A run finds a copy of this script as ./openmx. The program itself lies one directory up.
+RUNNER = regression.PACKAGE / 'tests/Port_run.sh'
 # An input can give the command line of the programs itself. There, INPUT stands for its name.
-ARGUMENTS = re.compile(r'^Port\.Arguments\b(.*)$', re.M)
+ARGUMENTS = re.compile(r'^[ \t]*Port\.Arguments\b(.*)$', re.M | re.I)
+# An infinity or NaN in a stream of the observers, which print the bits of every number.
+NOT_FINITE = re.compile(rb' [7f]ff[0-9a-f]{13}\n')
 
 
 def command_line(name, content):
@@ -53,16 +58,22 @@ def earlier_files(runs, content):
 
 
 def beside(path):
-    """The files that an input finds in its directory: those in the directory with the name of the input."""
+    """The files that an input finds in its directory: those in the directory with the name of the input.
+
+    A link stands for a file that cannot be opened, so it must not lead to one.
+    """
     folder = path.with_suffix('')
-    return {found.relative_to(folder).as_posix(): found for found in sorted(folder.rglob('*'))
-            if found.is_symlink() or found.is_file()}
+    files = {found.relative_to(folder).as_posix(): found for found in sorted(folder.rglob('*'))
+             if found.is_symlink() or found.is_file()}
+    if any(found.is_symlink() and found.exists() for found in files.values()):
+        raise ValueError(f'Expected no link to a file beside {path.name}')
+    return files
 
 
 def blocked(output, batch, names=()):
     """Write copies of compared inputs that each cannot open one file of their run, neither to read nor to write it.
 
-    The files that a run found beside its input stay as this run left them.
+    The files that a run found beside its input stay as this run left them, and so do its commands and observations.
     """
     batch = regression.private_directory(batch)
     runs = [(row, run) for row, run in compared_runs(batch) if not names or row['input'] in names]
@@ -72,17 +83,21 @@ def blocked(output, batch, names=()):
     for row, run in runs:
         found = {name: run / name for name in row.get('found', ())}
         for path in map(Path, row['observation']['files']):
-            if path.parts[0] == 'files' and path.name not in (row['input'], *SETTINGS.values()):
-                case = '-'.join((Path(row['input']).stem, *path.parts[1:]))
-                regression.place_files(folder, {f'{case}.dat': regression.artifact(run, row['input'])})
-                regression.place_files(folder / case, {**found, path.relative_to('files').as_posix(): None})
+            if path.parts[0] != 'files' or path.parts[1] in (row['input'], COMMANDS) or path.name.startswith(SNAPSHOTS):
+                continue
+            case = '-'.join((Path(row['input']).stem, *path.parts[1:]))
+            while (folder / case).exists():
+                case += '-'
+            regression.place_files(folder, {f'{case}.dat': regression.artifact(run, row['input'])})
+            regression.place_files(folder / case, {**found, path.relative_to('files').as_posix(): None})
 
 
 def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), coverage=False, stops=False,
-          start_within=None, discard=False):
+          start_within=None, discard=False, memory=0):
     """Run both programs of a pair on every input. Trusted inputs use ../DFT_DATA19 and write below their directory.
 
-    A run finds the files in the directory with the name of its input, and its own program as ./openmx. With `stops`,
+    A run finds the files in the directory with the name of its input, and its own program through ./openmx. Both
+    programs read the same clock, and every byte of new memory is `memory` (tests/Port_repeatable.c). With `stops`,
     OpenMX may also end without a finished calculation, for example because it refuses the input. An input can select an
     alternative source unit if the pair holds these units. With `coverage` the original is the one of the pair that
     counts its lines.
@@ -107,24 +122,33 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
     found = [beside(path) for path in inputs]
     given = [{**(earlier_files(earlier, content) if after else {}), **files, path.name: content}
              for path, content, files in zip(inputs, contents, found)]
+    if any('openmx' in files for files in given):
+        raise ValueError('A run already has a file named openmx')
     folder = regression.fresh_directory(output, pair, *after)
-    env = regression.single_worker_environment(folder) | SETTINGS
+    runner = folder / 'openmx'
+    shutil.copyfile(RUNNER, runner)
+    runner.chmod(0o700)
+    settings = dict(SETTINGS, PORT_REPEATABLE=str(memory))
+    env = regression.single_worker_environment(folder) | settings
     env['PATH'] = os.pathsep.join((COMMANDS, env['PATH']))
+    if ranks > 1:
+        env['PORT_RANKS'] = '1'
+    streams = [f'stdout.{rank}.txt' if ranks > 1 else 'stdout.txt' for rank in range(ranks)]
     (folder / 'configuration.json').write_text(json.dumps(dict(
         sources=build['sources'], port2rust_sha256=PIN, upstream=regression.file_sha(programs['upstream']),
         rust=digests[1], probe=build.get('probe'), coverage=coverage, ranks=ranks, threads=1, launcher=launcher,
-        data=regression.data_digests(data), settings=SETTINGS, stops=stops,
+        data=regression.data_digests(data), settings=settings, stops=stops,
         runner=regression.file_sha(regression.TOOLS / 'file_cases.py'),
         after=[regression.file_sha(batch / 'results.jsonl') for batch in after]), indent=2) + '\n')
 
     counters = gcov_report.Counters(folder / 'counts') if coverage else None
 
     def observe(program, row, run, env):
-        command = regression.ranked([program, *row['arguments']], ranks, launcher)
+        command = regression.ranked(['./openmx', *row['arguments']], ranks, launcher)
         result = unit_cases.observe(command, run, env, given[row['case'] - 1],
-                                    links={'DFT_DATA19': data, 'files/openmx': program})
+                                    links={'DFT_DATA19': data, 'program': program, 'files/openmx': runner})
         if ranks > 1:
-            # A launcher may mix the output of its ranks.
+            # The launcher itself writes here.
             del result['files']['stdout.txt'], result['files']['stderr.txt']
         return result
 
@@ -132,16 +156,32 @@ def files(output, pair, inputs, workers=1, ranks=1, launcher='', after=(), cover
         variant = variants[row['case'] - 1]
 
         def ended(run, observation):
-            status, output = observation['status'], (run / 'stdout.txt').read_bytes()
+            status = observation['status']
+            if not all((run / stream).is_file() for stream in streams):
+                raise ValueError(f'Not every rank started. The launcher ended with status {status}')
+            output = (run / streams[0]).read_bytes()
+            # The processes of the run and those that they started.
+            statuses = {status, *(int(line.split()[0]) for path in run.glob('ends*.txt')
+                                  for line in path.read_bytes().splitlines())}
+            snapshots = [path for name in SNAPSHOTS for path in rank_files(run / 'files' / name, ranks)]
+            if not statuses.isdisjoint(regression.OBSERVER_FAILURES):
+                raise ValueError('An observer could not record the original')
+            if any(NOT_FINITE.search(path.read_bytes()) for path in snapshots if path.is_file()):
+                raise ValueError('The original computed a number that is not finite')
             if variant:
                 row['entries'] = output.count(f'ENTER {variant} '.encode())
-            if status == 0 and regression.NORMAL_END in output:
+            # A run may hold several calculations. The last one tells how it ended.
+            if statuses == {0} and output.rfind(regression.NORMAL_END) > output.rfind(regression.START):
+                if not all(path.is_file() for path in snapshots):
+                    raise ValueError('The observers recorded nothing')
+                if variant and not row['entries']:
+                    raise ValueError(f'The original never entered {variant}')
                 return
-            # A signal gives a negative status, or one of at least 128 through a launcher.
-            if not stops or not 0 <= status < 128:
+            # A signal gives a status of at least 128.
+            if not stops or not 0 <= min(statuses) <= max(statuses) < 128 or not output.strip():
                 raise ValueError(f'Incomplete original run with exit status {status}')
             # The last message usually tells why.
-            row['stopped'] = next(filter(None, reversed(output.decode('latin-1').split('\n'))), 'no output')
+            row['stopped'] = next(filter(None, reversed(output.decode('latin-1').split('\n'))))
 
         name = inputs[row['case'] - 1].name
         row.update(input=name, input_sha256=regression.sha(content), arguments=command_line(name, content),

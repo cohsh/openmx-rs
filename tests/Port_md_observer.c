@@ -21,7 +21,7 @@ double __wrap_MD_pac(int iter, char *fname_input)
       MD_Current_Iter!=0 || GeoOpt_RestartFromFile || Matomnum!=atomnum ||
       atomnum<1 || atomnum>INT_MAX/3) exit(95);
   if (!port_stream) {
-    port_stream = port_open_stream(path, rank, size);
+    port_stream = port_open_stream(path);
     if (!port_stream) exit(96);
     fprintf(port_stream, "OPT %d %d %d %d %d %d %d\n", size, openmp_threads_num, MD_switch,
             atomnum, MD_Current_Iter, MD_IterNumber, GeoOpt_RestartFromFile);

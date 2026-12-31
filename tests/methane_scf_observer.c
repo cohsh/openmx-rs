@@ -30,7 +30,7 @@ void __wrap_outputfile1(int f_switch,int MD_iter,int orbitalOpt_iter,
       || (SpinP_switch!=0 && SpinP_switch!=1 && SpinP_switch!=3)
       || (Cnt_switch!=0 && Cnt_switch!=1)) exit(91);
   if (!port_stream) {
-    port_stream=port_open_stream(path,rank,size);
+    port_stream=port_open_stream(path);
     if (!port_stream) exit(92);
     fprintf(port_stream,"PROFILE %d %d %d %d %d %d\n",size,openmp_threads_num,Solver,SpinP_switch,Cnt_switch,scf_eigen_lib_flag);
     if (size>1) fprintf(port_stream,"RANK %d\n",rank);

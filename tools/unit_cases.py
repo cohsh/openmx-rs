@@ -1,9 +1,12 @@
 """Compare the function-level cases of the unit driver between the original objects and the Rust library."""
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
+from pathlib import Path
 import re
 import shlex
 import shutil
+import stat
 import subprocess
 
 import gcov_report
@@ -78,8 +81,28 @@ def command(probe, case):
     return [probe, case[0], '.', *case[1:]]
 
 
+def left_behind(folder, given=()):
+    """What lies below a folder: the digest of every file, and the kind and mode of every other entry that was not given.
+
+    A file is also among the others if its mode differs from the one that every program gets here.
+    """
+    def refuse(error):
+        raise error
+
+    files, others = {}, {}
+    usual = (folder / 'stdout.txt').stat().st_mode
+    for place, folders, names in os.walk(folder, onerror=refuse):
+        for path in (Path(place, name) for name in (*folders, *names)):
+            name, mode = path.relative_to(folder).as_posix(), path.lstat().st_mode
+            if stat.S_ISREG(mode):
+                files[name] = regression.file_sha(path)
+            if mode != usual and name not in given:
+                others[name] = f'link to {os.readlink(path)}' if stat.S_ISLNK(mode) else stat.filemode(mode)
+    return dict(files=dict(sorted(files.items())), others=dict(sorted(others.items())))
+
+
 def observe(command, folder, env, inputs=None, answers=b'', links=None):
-    """Run one case in a directory of its own. Return the exit status and every stream and written file.
+    """Run one case in a directory of its own. Return the exit status, every stream and everything that it left.
 
     The inputs are files in that directory, as for regression.place_files(). The links lie beside it.
     """
@@ -91,9 +114,7 @@ def observe(command, folder, env, inputs=None, answers=b'', links=None):
     regression.place_files(files, inputs or {})
     with (folder / 'stdout.txt').open('xb') as out, (folder / 'stderr.txt').open('xb') as err:
         status = subprocess.run(command, cwd=files, env=env, input=answers, stdout=out, stderr=err).returncode
-    written = {path.relative_to(folder).as_posix(): regression.file_sha(path)
-               for path in sorted(folder.rglob('*')) if path.is_file() and not path.is_symlink()}
-    return dict(status=status, files=written)
+    return dict(status=status, **left_behind(folder, {'files', *(links or ())}))
 
 
 def compare_case(row, folder, run, check_original, env, counters=None):
@@ -108,6 +129,8 @@ def compare_case(row, folder, run, check_original, env, counters=None):
         regression.count_into(sides['upstream'], runs / 'counts')
     with ThreadPoolExecutor(2) as programs:
         first, second = programs.map(lambda side: run(side, runs / side, sides[side]), sides)
+    if {path.name for path in runs.iterdir()} - {*sides, 'counts'}:
+        raise ValueError('A program wrote beside the directory of its run')
     check_original(runs / 'upstream', first)
     if first != second:
         raise ValueError('Different exit status, streams or written files')
