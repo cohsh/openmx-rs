@@ -410,8 +410,8 @@ earlier. The atoms, the basis and all options stay as they are.
 the new line at the top, where OpenMX finds it first. The keywords and the names of their
 choices come from the calls in the original `Input_std.c`, `TRAN_Input_std.c`, `neb.c` and
 `neb_check.c`. A logical keyword gets both values, an integer `-1` to `3` and a real number
-`-1.0` and `0.0`. `--groups` selects keywords by their first word, for example `CWF` for an
-input that constructs closest Wannier functions. OpenMX refuses some of these inputs. With
+`-1.0` and `0.0`. `--groups` selects keywords by their first words, for example `CWF` for an
+input that constructs closest Wannier functions or `scf.Hubbard`. OpenMX refuses some of these inputs. With
 `--stops`, `files` also compares an input at which OpenMX ends itself with a status below
 128 and without its message of a normal end. Such a case has the entry `stopped` in
 `results.jsonl`. A signal still fails it.

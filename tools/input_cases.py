@@ -212,14 +212,14 @@ def choices(text):
 def settings(output, inputs, groups=()):
     """Write copies of inputs that each change one keyword, for every keyword of the original program.
 
-    OpenMX uses the first line of a keyword, so the new one goes to the top. A group is the first word of a keyword.
+    OpenMX uses the first line of a keyword, so the new one goes to the top. A group is the first words of its keywords.
     """
-    groups = [name.lower() for name in groups]
+    groups = tuple(f'{name.lower()}.' for name in groups)
     keys = {}
     for name in READERS:
         text = regression.upstream_bytes(regression.reference(), f'source/{name}').decode('latin-1')
         for keyword, values in choices(text).items():
-            if not groups or keyword.lower().split('.')[0] in groups:
+            if not groups or f'{keyword.lower()}.'.startswith(groups):
                 keys.setdefault(keyword.lower(), (keyword, values))
     cases = {}
     for path in inputs:

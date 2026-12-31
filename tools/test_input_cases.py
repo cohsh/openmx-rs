@@ -74,12 +74,15 @@ class InputCases(unittest.TestCase):
         self.assertEqual({path.name: path.read_bytes() for path in self.output.iterdir()}, {
             f'Base-{name}-{value}.dat': f'{name} {value}\n'.encode() + base.read_bytes()
             for name, value in (('scf.Spin', 'Off'), ('scf.new', 'on'), ('scf.new', 'off'))})
-        texts['source/neb.c'] += b'input_int("MD.maxIter",&k,1);'
-        output = self.output.parent / 'one'
-        with patch.object(cases.regression, 'upstream_bytes', side_effect=lambda root, name: texts.get(name, b'')):
-            cases.settings(output, [base], ['md'])
-        self.assertEqual({path.name for path in output.iterdir()},
-                         {f'Base-MD.maxIter-{n}.dat' for n in ('-1', '0', '1', '2', '3')})
+        texts['source/neb.c'] += (b'input_int("MD.maxIter",&k,1); input_logical("MD.Opt.a",&k,1); '
+                                  b'input_logical("MDx",&k,1);')
+        steps = [f'Base-MD.maxIter-{n}.dat' for n in ('-1', '0', '1', '2', '3')]
+        options = ['Base-MD.Opt.a-on.dat', 'Base-MD.Opt.a-off.dat']
+        for group, expected in (('md', steps + options), ('MD.opt', options), ('MD.maxIter', steps)):
+            output = self.output.parent / group
+            with patch.object(cases.regression, 'upstream_bytes', side_effect=lambda root, name: texts.get(name, b'')):
+                cases.settings(output, [base], [group])
+            self.assertEqual({path.name for path in output.iterdir()}, set(expected))
 
     def test_every_continued_input_names_the_files_of_one_first_input(self):
         rows = ''.join(f'{i} {name} 0.0 0.1 0.2 1.0 1.0\n' for i, name in enumerate('CHHHH', 1))
