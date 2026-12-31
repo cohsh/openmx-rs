@@ -8,13 +8,13 @@ An unofficial Rust port of the [OpenMX](https://www.openmx-square.org/) 4.0 CPU 
 
 <!-- porting-progress:start -->
 
-**28.10%** of upstream lines (156,110 of 555,529) belong to source units recorded as fully checked against OpenMX.
+**32.93%** of upstream lines (182,937 of 555,529) belong to source units recorded as fully checked against OpenMX.
 
 | Source status | Units | Upstream lines | Share of lines |
 | --- | ---: | ---: | ---: |
-| Verified against OpenMX | 152 | 156,110 | 28.10% |
-| Ported, awaiting checks | 50 | 41,471 | 7.47% |
-| Partially ported | 297 | 357,948 | 64.43% |
+| Verified against OpenMX | 242 | 182,937 | 32.93% |
+| Ported, awaiting checks | 48 | 40,483 | 7.29% |
+| Partially ported | 209 | 332,109 | 59.78% |
 | Not started | 0 | 0 | 0.00% |
 
 A Rust counterpart exists for all 499 tracked units (100.00% by upstream line count). This includes partial ports.

@@ -107,6 +107,41 @@ Each script ran 11 cases. Three are the band outputs shipped in `work/input_exam
 
 A traced repeat of every original run reproduced the compared run. Together the traces reached all 1,892 command rows of `MX_TRAP.sh` and all 1,506 of `MX_TRAP2.sh`. The inventory counts all 2,862 and 2,344 lines of the scripts. For spin-polarized input `MX_TRAP2.sh` starts an `rm` and a `touch` of the same file in the background. In three compared runs and two traced runs the unchanged script failed for that reason, and the runner repeated it with the `touch` finished first. Other shells, utilities and locales require separate checks.
 
+### Functions and stand-alone programs
+
+At `58b053e`, two comparisons on 2026-12-31 covered 90 source units without a self-consistent calculation. The [function-level cases](skills/openmx-rs-verify/SKILL.md#compare-function-level-cases) called the original objects and the Rust library from one C driver. The [program cases](skills/openmx-rs-verify/SKILL.md#compare-stand-alone-programs) ran whole executables on prepared files. The x86-64 build used GCC and GNU Fortran 11.4.1 with `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0, Open MPI 4.1.8, FFTW 3.3.10 and sequential oneMKL 2023.2 with `MKL_CBWR=COMPATIBLE`. Every case ran as one MPI process with one thread.
+
+All 132 function-level cases and all 161 program cases agreed in exit status, standard output, standard error and every written file, byte for byte. Only the digits of the elapsed times that `jx` prints were blanked first. The 90 units define 232 functions with 1,138 parameters. Their names, the names of the parameters and their order agree.
+
+A separate instrumented build of the original repeated the cases. A case counts only if this run reproduced the compared one, which excludes the two cases of `Make_Comm_Worlds.c` that end the process.
+
+| Units | Number | Upstream lines | Executable lines reached |
+| --- | ---: | ---: | ---: |
+| Exchange-correlation functions, radial tables, basis orbitals, special functions, matrix inversion and allocation | 37 | 7,965 | 3,391 of 3,439 |
+| Tridiagonal eigensolvers: `Eigen_lapack3.c` and the twelve `lapack_dst*.c` | 13 | 1,079 | 363 of 363 |
+| Special k-points: `Generating_MP_Special_Kpt.c` | 1 | 4,226 | 1,777 of 1,777 |
+| Transport: 27 `TRAN_*.c` units | 27 | 4,955 | 1,749 of 1,760 |
+| Programs: `DosMain.c`, `cohp.c`, `OpticalConductivityMain.c`, `chi_symmetry.c` and the eight units of `jx` | 12 | 8,602 | 3,607 of 3,699 |
+
+In 71 of these units the cases reach every executable line. At the other 151 lines, no input leads there or the original has no defined result.
+
+| Unit | Reached | Remaining lines |
+| --- | ---: | --- |
+| `DosMain.c` | 1,246 of 1,334 | Trapezoidal sums behind `sw == 1`. Each function sets `sw` to 2 just before the test |
+| `Get_dOrbitals.c`, `Get_Orbitals.c` | 792 of 804, 162 of 165 | Below the first mesh point the index is fixed at 4, so the corrections for the first interval never apply. Beyond the last mesh point the original multiplies angular factors that it has not set |
+| `TRAN_Deallocate_RestartFile.c` | 99 of 108 | Tests for atom 0 in loops that start at 1 |
+| `RadialF.c`, `Dr_RadialF.c`, `PhiF.c`, `VNAF.c`, `RF_BesselF.c` | 43 of 51, 52 of 55, 66 of 69, 66 of 69, 52 of 53 | Corrections for the outermost intervals, which the preceding search never returns |
+| `dampingF.c`, `deri_dampingF.c` | 55 of 58, 56 of 59 | A branch of the private matrix inversion for order 0. Its only caller asks for order 3 |
+| `xyz2spherical.c` | 27 of 30 | Guards against a distance smaller than one of its components |
+| `OpticalConductivityMain.c`, `cohp.c` | 113 of 116, 458 of 459 | An output or input file that cannot be opened. The original then uses the null stream or mesh sizes that it has not read |
+| `Lapack_LU_inverse.c` | 123 of 125 | A failure of `zgetri` after a successful `zgetrf` |
+| `leakdetect.c` | 131 of 133 | Guards that repeat a test of every caller |
+| `TRAN_Channel_Functions.c` | 119 of 121 | Statements after `MPI_Abort` |
+| `XC_CA_LSDA.c` | 111 of 112 | A second test for the smallest density inside the branch that excludes it |
+| `XC_EX.c` | 30 of 31 | Two spin densities above the threshold. The original then uses two variables that it has not set |
+
+The cases leave out arguments for which the original reads storage that it never set or that lies outside an array. Examples are mesh points outside a radial table, fewer than two iterations of the surface Green's function and special k-points for a species without atoms. `DosMain` adds one such element to several projected sums. Its driver clears the stack before each projection, so both programs start from zero. The comparison does not cover several MPI processes, several threads or optimized builds.
+
 ## Upstream source identification
 
 Use the [OpenMX 4.0 CPU archive](https://www.openmx-square.org/openmx4.0.tar.gz) and the [4.0.1 patch](https://www.openmx-square.org/bugfixed/26May08/patch4.0.1.tar.gz). These are the SHA-256 checksums of the archives used for the source inventory.
