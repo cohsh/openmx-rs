@@ -25,6 +25,8 @@ READ = re.compile(r's_vec\s*\[\s*(\w+)\s*\]\s*=\s*"([^"]*)"|'
                   r'\binput_(string2int|logical|int|double)\s*\(\s*"([^"]+)"([^;]*);')
 # The values to try for a keyword of each other kind: both states, a selection by number, and the limits of a quantity.
 TRIED = dict(logical=('on', 'off'), int=('-1', '0', '1', '2', '3'), double=('-1.0', '0.0'))
+# A name that no choice lists, which the original refuses.
+UNLISTED = 'unlisted'
 # The end of the options -maketest and -runtest for each folder of examples that they run in one process.
 MODE = re.compile(r'strcasecmp\(mode,"(\w+)"\)==0\)\{\s*dir = "(\w+)";')
 # The modes that start ./openmx for every example of a folder, with their selections of energy terms. The last selection
@@ -207,7 +209,8 @@ def restart_inputs():
 
 
 def choices(text):
-    """The keywords that an original source reads, each with all of its names or with some values of its kind."""
+    """The keywords that an original source reads, each with all of its names and an unlisted one, or with some values
+    of its kind."""
     found, names, position, size = {}, {}, 0, 0
     for place, name, kind, keyword, arguments in READ.findall(without_comments(text)):
         if place:
@@ -217,7 +220,10 @@ def choices(text):
         elif kind == 'string2int':
             # The names of the next choice start again at the first place.
             count = arguments.split(',')[-3].strip()
-            found.setdefault(keyword, tuple(names[k] for k in range(int(count) if count.isdigit() else size)))
+            listed = tuple(names[k] for k in range(int(count) if count.isdigit() else size))
+            if UNLISTED in map(str.lower, listed):
+                raise ValueError(f'{keyword} lists the name that stands for an unlisted one')
+            found.setdefault(keyword, (*listed, UNLISTED))
             position = 0
         else:
             found.setdefault(keyword, TRIED[kind])

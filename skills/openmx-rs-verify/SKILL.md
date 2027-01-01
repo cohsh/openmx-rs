@@ -415,7 +415,8 @@ earlier. The atoms, the basis and all options stay as they are.
 `settings OUTPUT INPUT ...` copies each input once for every value of every keyword and puts
 the new line at the top, where OpenMX finds it first. The keywords and the names of their
 choices come from the calls in the original `Input_std.c`, `TRAN_Input_std.c`,
-`TRAN_Main_Analysis.c`, `neb.c` and `neb_check.c`. A logical keyword gets both values, an
+`TRAN_Main_Analysis.c`, `neb.c` and `neb_check.c`. A choice gets each of its names and the
+name `unlisted`, which OpenMX refuses. A logical keyword gets both values, an
 integer `-1` to `3` and a real number `-1.0` and `0.0`. Further copies change one block of the
 input. The block is missing, lacks its last row or its end, starts at another number, or gives the
 atoms their initial up and down electrons in the other order. `--groups` selects keywords and

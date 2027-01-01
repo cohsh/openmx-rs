@@ -61,7 +61,8 @@ class InputCases(unittest.TestCase):
           input_string("System.Name",filename,"default"); input_int("SCF.maxIter",&k,1);
         """
         self.assertEqual(cases.choices(text), {
-            'MD.Type': ('NOMD', 'Opt'), 'scf.Spin': ('Off', 'On'), 'scf.Again': ('Off', 'On', 'NC'),
+            'MD.Type': ('NOMD', 'Opt', 'unlisted'), 'scf.Spin': ('Off', 'On', 'unlisted'),
+            'scf.Again': ('Off', 'On', 'NC', 'unlisted'),
             'Dos.fileout': ('on', 'off'), 'scf.maxIter': ('-1', '0', '1', '2', '3'), 'scf.criterion': ('-1.0', '0.0'),
             'SCF.maxIter': ('-1', '0', '1', '2', '3')})
 
@@ -74,7 +75,7 @@ class InputCases(unittest.TestCase):
             cases.settings(self.output, [base])
         self.assertEqual({path.name: path.read_bytes() for path in self.output.iterdir()}, {
             f'Base-{name}-{value}.dat': f'{name} {value}\n'.encode() + base.read_bytes()
-            for name, value in (('scf.Spin', 'Off'), ('scf.new', 'on'), ('scf.new', 'off'))})
+            for name, value in (('scf.Spin', 'Off'), ('scf.Spin', 'unlisted'), ('scf.new', 'on'), ('scf.new', 'off'))})
         texts['source/neb.c'] += (b'input_int("MD.maxIter",&k,1); input_logical("MD.Opt.a",&k,1); '
                                   b'input_logical("MDx",&k,1);')
         steps = [f'Base-MD.maxIter-{n}.dat' for n in ('-1', '0', '1', '2', '3')]
