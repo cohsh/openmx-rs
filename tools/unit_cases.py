@@ -23,8 +23,10 @@ PRIVATE = {
     'Eigen_PReHH': ('Eigen_Original_PReHH', 'call_dsytrd'), 'Eigen_PHH': ('Eigen_Original_PHH',),
     'TRAN_Calc_SurfGreen': ('TRAN_Calc_SurfGreen_Multiple_Inverse', 'TRAN_Calc_SurfGreen_transfer'),
     'Gaunt': ('s3j',), 'Cutoff': ('factorize',), 'Cluster_DFT_ON2': ('qsort_complex',),
-    'DIIS_Mixing_Rhok': ('Complex_Inverse',), 'Mixing_V': ('Complex_Inverse',), 'LNO': ('Calc_Inverse', 'myselect'),
-    'Poisson_ESM': ('One_dim_FFT',), 'neb': ('Steepest_Decent',),
+    'DIIS_Mixing_Rhok': ('Complex_Inverse', 'Inverse'), 'Mixing_V': ('Complex_Inverse', 'Inverse'),
+    'LNO': ('Calc_Inverse', 'myselect'), 'Poisson_ESM': ('One_dim_FFT',), 'neb': ('Steepest_Decent', 'Inverse'),
+    'ADIIS_Mixing_DM': ('Inverse',), 'DIIS_Mixing_DM': ('Inverse',), 'GR_Pulay_DM': ('Inverse',), 'Mixing_H': ('Inverse',),
+    'Opt_Contraction': ('Inverse',), 'SetPara_DFT': ('Inverse',),
 }
 # Original units that the driver calls and that the makefile target of the program leaves out, each with the functions
 # that take the names under which the Rust library exports them.
@@ -53,7 +55,8 @@ CASES = (
     ('spherical-bessel',), ('spherical-bessel-negative',), ('spherical-bessel-order',), ('gaunt',),
     ('fractional-coordinates',), ('find-cgrids',), ('orbitals',), ('orbital-derivatives',), ('contracted-orbitals',),
     ('contracted-derivatives',), ('cell-cutoff',), ('cell-cutoff-invalid',), ('fuzzy-weight',), ('sort',),
-    ('complex-inverse',), ('lno-inverse',), ('esm-fft',), ('neb-descent',), ('stored-names',),
+    ('complex-inverse',), ('complex-inverse-singular',), ('private-inverse',), ('lno-inverse',), ('esm-fft',),
+    ('neb-descent',), ('stored-names',),
     # Port_unit_tran.c
     ('tran-surface-green',), ('tran-sanvito',), ('tran-path',), ('tran-path-invalid', 'bias'),
     ('tran-path-invalid', 'poles'), ('tran-channels',), ('tran-channels-invalid',), ('tran-leads',), ('tran-central',),

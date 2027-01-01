@@ -78,4 +78,75 @@ static void Port_radial(double *Port_f, int Port_n, int Port_seed, double Port_d
   while (--Port_n >= 0) Port_f[Port_n] = Port_value(Port_seed + Port_n)*exp(-Port_decay*Port_n);
 }
 
+/* ---- the routines that invert a matrix ---- */
+
+/* Matrix kinds: 0 diagonally dominant, 1 zero first pivot, 2 zero pivot in
+ * the second step (singular), 3 anti-diagonal permutation (zero pivots; the
+ * routines that do not pivot divide by them), 4 as 2 with 2^-40 for the pivot
+ * of the second step (nearly singular). Port_part is 0 for the real and 1 for
+ * the imaginary part. */
+static double Port_matrix_entry(int Port_kind, int Port_n, int Port_i, int Port_j, int Port_part)
+{
+  double Port_v = Port_value(31*Port_i + 7*Port_j + 3*Port_part + 5*Port_n);
+  if (Port_kind==3) return (Port_i+Port_j==Port_n && Port_part==0) ? 1.0 + 0.25*Port_i : 0.0;
+  if (Port_kind==2 || Port_kind==4) {
+    if (Port_part==1) return 0.0;
+    if (Port_i<=1 && Port_j<=1) return Port_kind==4 && Port_i+Port_j==2 ? 1.0 + 0x1p-40 : 1.0;
+  }
+  if (Port_kind==1 && Port_i==0 && Port_j==0) return 0.0;
+  if (Port_i==Port_j && Port_part==0) Port_v += 2.0*(Port_n+1);
+  if (Port_i==Port_j && Port_part==1 && Port_i%2==1) Port_v += 3.0*(Port_n+1);
+  return Port_v;
+}
+
+typedef struct { int n, size, kind; } Port_inverse_run;
+/* Regular matrices, and (the "-singular" cases) zero pivots whose NaN and
+ * infinity results are kept apart: IEEE 754 leaves the sign of a NaN result
+ * of an arithmetic operation unspecified. */
+static const Port_inverse_run Port_inverse_regular[] = {
+  {-1, 3, 0}, {0, 1, 0}, {1, 2, 0}, {2, 3, 0}, {3, 4, 0}, {4, 5, 0}, {5, 6, 0}, {1, 4, 0}, {2, 5, 0}
+};
+static const Port_inverse_run Port_inverse_singular[] = {
+  {0, 1, 1}, {1, 2, 1}, {2, 3, 2}, {3, 4, 3}, {4, 5, 3}
+};
+static const Port_inverse_run Port_inverse_near[] = {{1, 2, 4}, {3, 5, 4}};
+
+/* A routine that inverts the real matrix a into ia, or the complex matrix
+ * a + i ia into b + i ib. n is the last index. It takes the size of its work
+ * arrays from *Port_room, which gets the size of the run less Port_less, or
+ * from n if Port_room is NULL. */
+typedef void Port_inverse_real(int n, double **a, double **ia);
+typedef void Port_inverse_complex(int n, double **a, double **ia, double **b, double **ib);
+
+static void Port_case_inverse(const char *Port_name, Port_inverse_real *Port_real, Port_inverse_complex *Port_complex,
+                              int *Port_room, int Port_less, const Port_inverse_run *Port_inverse_runs, int Port_runs)
+{
+  static const char *const Port_labels[] = {" a", " ia", " b", " ib"};
+  int Port_r, Port_k, Port_i, Port_j, n, size, Port_kind, Port_given = Port_complex ? 2 : 1;
+  double **Port_matrices[4];
+  for (Port_r=0; Port_r<Port_runs; Port_r++) {
+    n = Port_inverse_runs[Port_r].n;
+    size = Port_inverse_runs[Port_r].size;
+    Port_kind = Port_inverse_runs[Port_r].kind;
+    if (Port_room) *Port_room = size - Port_less;
+    for (Port_k=0; Port_k<2*Port_given; Port_k++) {
+      PORT_ROWS(Port_matrices[Port_k], size, size);
+      for (Port_i=0; Port_i<size; Port_i++)
+        for (Port_j=0; Port_j<size; Port_j++)
+          Port_matrices[Port_k][Port_i][Port_j] = Port_k<Port_given ? Port_matrix_entry(Port_kind, n, Port_i, Port_j, Port_k)
+                                                                    : -1000.0 - Port_i - 0.125*Port_j;   /* unwritten cells stay */
+    }
+    if (Port_complex) Port_complex(n, Port_matrices[0], Port_matrices[1], Port_matrices[2], Port_matrices[3]);
+    else Port_real(n, Port_matrices[0], Port_matrices[1]);
+    printf("%s n=%d size=%d kind=%d\n", Port_name, n, size, Port_kind);
+    for (Port_k=0; Port_k<2*Port_given; Port_k++) {
+      for (Port_i=0; Port_i<size; Port_i++) {
+        Port_d(Port_labels[Port_k], Port_matrices[Port_k][Port_i], size);
+        free(Port_matrices[Port_k][Port_i]);
+      }
+      free(Port_matrices[Port_k]);
+    }
+  }
+}
+
 #endif

@@ -12,8 +12,10 @@ int stringcomp(const void *a, const void *b);
 double Port_Gaunt_s3j(double j1, double j2, double j3, double m1, double m2, double m3);
 int Port_Cutoff_factorize(int num0, int N, int *fund, int *pow, int must);
 void Port_Cluster_DFT_ON2_qsort_complex(long n, long *a, double _Complex *b);
-void Port_DIIS_Mixing_Rhok_Complex_Inverse(int n, double **a, double **ia, double **b, double **ib);
-void Port_Mixing_V_Complex_Inverse(int n, double **a, double **ia, double **b, double **ib);
+Port_inverse_complex Port_DIIS_Mixing_Rhok_Complex_Inverse, Port_Mixing_V_Complex_Inverse;
+Port_inverse_real Port_ADIIS_Mixing_DM_Inverse, Port_DIIS_Mixing_DM_Inverse, Port_GR_Pulay_DM_Inverse,
+    Port_Opt_Contraction_Inverse, Port_SetPara_DFT_Inverse, Port_DIIS_Mixing_Rhok_Inverse, Port_Mixing_V_Inverse,
+    Port_Mixing_H_Inverse, Port_neb_Inverse;
 void Port_LNO_Calc_Inverse(int n, double *A);
 logical Port_LNO_myselect(double wr, double wi);
 void Port_Poisson_ESM_One_dim_FFT(FILE *fp, int sgn1, int sgn2, int k23, double *ReF2, double *ImF2, double prefac);
@@ -800,39 +802,59 @@ static void Port_case_sort(void)
   for (i=0; i<n; i++) printf("qsort_complex %ld %a %a\n", a[i], b[i][0], b[i][1]);
 }
 
-/* ---- DIIS_Mixing_Rhok.c, Mixing_V.c, LNO.c ------------------------------- */
+/* ---- the private inversions of the mixing units and others, LNO.c -------- */
 
-static void Port_inverse(const char *Port_name,
-                         void (*Port_routine)(int, double **, double **, double **, double **), int n)
+/* Complex_Inverse of two units eliminates without pivoting. -1 for the last
+ * index asks for zeros. */
+static void Port_complex_inverse(const Port_inverse_run *Port_inverse_runs, int Port_runs)
 {
-  int Port_size = List_YOUSO[38], i, j;
-  double **a, **ia, **b, **ib;
-  PORT_ROWS(a, Port_size, Port_size); PORT_ROWS(ia, Port_size, Port_size);
-  PORT_ROWS(b, Port_size, Port_size); PORT_ROWS(ib, Port_size, Port_size);
-  for (i=0; i<Port_size; i++) {
-    for (j=0; j<Port_size; j++) {
-      a[i][j] = Port_value(13*i + j) + (i==j ? 3.0 : 0.0);
-      ia[i][j] = Port_value(1000 + 17*i + 5*j);
-    }
-    Port_fill(b[i], Port_size); Port_fill(ib[i], Port_size);
-  }
-  Port_routine(n, a, ia, b, ib);
-  printf("%s n=%d\n", Port_name, n);
-  for (i=0; i<Port_size; i++) {
-    Port_d(" a", a[i], Port_size); Port_d(" ia", ia[i], Port_size);
-    Port_d(" b", b[i], Port_size); Port_d(" ib", ib[i], Port_size);
-  }
+  Port_case_inverse("DIIS_Mixing_Rhok.c Complex_Inverse", NULL, Port_DIIS_Mixing_Rhok_Complex_Inverse, &List_YOUSO[38], 0,
+                    Port_inverse_runs, Port_runs);
+  Port_case_inverse("Mixing_V.c Complex_Inverse", NULL, Port_Mixing_V_Complex_Inverse, &List_YOUSO[38], 0,
+                    Port_inverse_runs, Port_runs);
 }
 
-/* n is the last index of the matrix, and -1 asks for zeros. */
 static void Port_case_complex_inverse(void)
 {
-  static const int Port_last[] = {-1, 0, 1, 2, 5, 8};
+  Port_complex_inverse(Port_inverse_regular, PORT_RUNS(Port_inverse_regular));
+  Port_complex_inverse(Port_inverse_near, PORT_RUNS(Port_inverse_near));
+}
+
+static void Port_case_complex_inverse_singular(void)
+{
+  Port_complex_inverse(Port_inverse_singular, PORT_RUNS(Port_inverse_singular));
+}
+
+/* Inverse is a private function of nine units. In five of them it eliminates
+ * without pivoting, and -1 for the last index asks for zeros, which no caller
+ * does. That of SetPara_DFT.c has no caller at all. In the other four a
+ * constant selects LAPACK or the eigenvalues of the matrix, both of which
+ * refuse a matrix without rows. */
+static void Port_case_private_inverse(void)
+{
+  static const struct {
+    const char *Port_unit;
+    Port_inverse_real *Port_routine;
+    int *Port_room, Port_less, Port_first;
+  } Port_units[] = {
+    {"ADIIS_Mixing_DM.c Inverse", Port_ADIIS_Mixing_DM_Inverse, &List_YOUSO[16], 0, 0},
+    {"DIIS_Mixing_DM.c Inverse", Port_DIIS_Mixing_DM_Inverse, &List_YOUSO[16], 0, 0},
+    {"GR_Pulay_DM.c Inverse", Port_GR_Pulay_DM_Inverse, &List_YOUSO[16], 0, 0},
+    {"Opt_Contraction.c Inverse", Port_Opt_Contraction_Inverse, &orbitalOpt_History, 2, 0},
+    {"SetPara_DFT.c Inverse", Port_SetPara_DFT_Inverse, NULL, 0, 0},
+    {"DIIS_Mixing_Rhok.c Inverse", Port_DIIS_Mixing_Rhok_Inverse, &List_YOUSO[38], 0, 1},
+    {"Mixing_V.c Inverse", Port_Mixing_V_Inverse, &List_YOUSO[38], 0, 1},
+    {"Mixing_H.c Inverse", Port_Mixing_H_Inverse, &List_YOUSO[39], 0, 1},
+    {"neb.c Inverse", Port_neb_Inverse, &List_YOUSO[39], 0, 1}
+  };
   int Port_k;
-  List_YOUSO[38] = 9;
-  for (Port_k=0; Port_k<PORT_RUNS(Port_last); Port_k++) {
-    Port_inverse("DIIS_Mixing_Rhok.c", Port_DIIS_Mixing_Rhok_Complex_Inverse, Port_last[Port_k]);
-    Port_inverse("Mixing_V.c", Port_Mixing_V_Complex_Inverse, Port_last[Port_k]);
+  for (Port_k=0; Port_k<PORT_RUNS(Port_units); Port_k++) {
+    int Port_first = Port_units[Port_k].Port_first;
+    Port_case_inverse(Port_units[Port_k].Port_unit, Port_units[Port_k].Port_routine, NULL, Port_units[Port_k].Port_room,
+                      Port_units[Port_k].Port_less, Port_inverse_regular + Port_first,
+                      PORT_RUNS(Port_inverse_regular) - Port_first);
+    Port_case_inverse(Port_units[Port_k].Port_unit, Port_units[Port_k].Port_routine, NULL, Port_units[Port_k].Port_room,
+                      Port_units[Port_k].Port_less, Port_inverse_near, PORT_RUNS(Port_inverse_near));
   }
 }
 
@@ -954,6 +976,8 @@ int Port_numeric_case(const char *Port_name, int argc, char **argv)
     {"fuzzy-weight", Port_case_fuzzy_weight},
     {"sort", Port_case_sort},
     {"complex-inverse", Port_case_complex_inverse},
+    {"complex-inverse-singular", Port_case_complex_inverse_singular},
+    {"private-inverse", Port_case_private_inverse},
     {"lno-inverse", Port_case_lno_inverse},
     {"esm-fft", Port_case_esm_fft},
     {"neb-descent", Port_case_neb_descent},

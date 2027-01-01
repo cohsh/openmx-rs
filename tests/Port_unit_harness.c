@@ -317,36 +317,6 @@ void xerbla_(const char *srname, const int *info, size_t Port_length)
 
 /* ---- LU_inverse.c, ReLU_inverse.c, Inverse0 of Mixing_H.c, Inverse2 of DIIS_Mixing_Rhok.c ---- */
 
-/* Matrix kinds: 0 diagonally dominant, 1 zero first pivot, 2 zero pivot in
- * the second step (singular), 3 anti-diagonal permutation (zero pivots;
- * LU_inverse, ReLU_inverse and Inverse0 do not pivot), 4 as 2 with 2^-40 for
- * the pivot of the second step (nearly singular). */
-static double Port_matrix_entry(int Port_kind, int Port_n, int Port_i, int Port_j, int Port_part)
-{
-  double Port_v = Port_value(31*Port_i + 7*Port_j + 3*Port_part + 5*Port_n);
-  if (Port_kind==3) return (Port_i+Port_j==Port_n && Port_part==0) ? 1.0 + 0.25*Port_i : 0.0;
-  if (Port_kind==2 || Port_kind==4) {
-    if (Port_part==1) return 0.0;
-    if (Port_i<=1 && Port_j<=1) return Port_kind==4 && Port_i+Port_j==2 ? 1.0 + 0x1p-40 : 1.0;
-  }
-  if (Port_kind==1 && Port_i==0 && Port_j==0) return 0.0;
-  if (Port_i==Port_j && Port_part==0) Port_v += 2.0*(Port_n+1);
-  if (Port_i==Port_j && Port_part==1 && Port_i%2==1) Port_v += 3.0*(Port_n+1);
-  return Port_v;
-}
-
-typedef struct { int n, size, kind; } Port_inverse_run;
-/* Regular matrices, and (the "-singular" cases) zero pivots whose NaN and
- * infinity results are kept apart: IEEE 754 leaves the sign of a NaN result
- * of an arithmetic operation unspecified. */
-static const Port_inverse_run Port_inverse_regular[] = {
-  {-1, 3, 0}, {0, 1, 0}, {1, 2, 0}, {2, 3, 0}, {3, 4, 0}, {4, 5, 0}, {5, 6, 0}, {1, 4, 0}, {2, 5, 0}
-};
-static const Port_inverse_run Port_inverse_singular[] = {
-  {0, 1, 1}, {1, 2, 1}, {2, 3, 2}, {3, 4, 3}, {4, 5, 3}
-};
-static const Port_inverse_run Port_inverse_near[] = {{1, 2, 4}, {3, 5, 4}};
-
 static void Port_case_lu(const Port_inverse_run *Port_inverse_runs, int Port_runs)
 {
   int Port_r, Port_i, Port_j, n, size, Port_shown;
@@ -370,35 +340,6 @@ static void Port_case_lu(const Port_inverse_run *Port_inverse_runs, int Port_run
     for (Port_i=0; Port_i<Port_shown; Port_i++) Port_z(" a", a[Port_i], Port_shown);
     for (Port_i=0; Port_i<size; Port_i++) free(a[Port_i]);
     free(a);
-  }
-}
-
-/* A real matrix, whose size a routine takes from List_YOUSO[Port_youso]
- * (Inverse2 reads no size). Inverse2 solves an eigenvalue problem with one
- * triangle of a. */
-static void Port_case_inverse(const char *Port_name, void (*Port_routine)(int n, double **a, double **ia), int Port_youso,
-                              const Port_inverse_run *Port_inverse_runs, int Port_runs)
-{
-  int Port_r, Port_i, Port_j, n, size;
-  double **a, **ia;
-  for (Port_r=0; Port_r<Port_runs; Port_r++) {
-    n = Port_inverse_runs[Port_r].n;
-    size = Port_inverse_runs[Port_r].size;
-    List_YOUSO[Port_youso] = size;
-    PORT_ROWS(a, size, size);
-    PORT_ROWS(ia, size, size);
-    for (Port_i=0; Port_i<size; Port_i++)
-      for (Port_j=0; Port_j<size; Port_j++) {
-        a[Port_i][Port_j] = Port_matrix_entry(Port_inverse_runs[Port_r].kind, n, Port_i, Port_j, 0);
-        ia[Port_i][Port_j] = -1000.0 - Port_i - 0.125*Port_j;   /* unwritten cells stay */
-      }
-    Port_routine(n, a, ia);
-    printf("%s n=%d List_YOUSO[%d]=%d kind=%d\n", Port_name, n, Port_youso, size, Port_inverse_runs[Port_r].kind);
-    for (Port_i=0; Port_i<size; Port_i++) Port_d(" a", a[Port_i], size);
-    for (Port_i=0; Port_i<size; Port_i++) Port_d(" ia", ia[Port_i], size);
-    for (Port_i=0; Port_i<size; Port_i++) { free(a[Port_i]); free(ia[Port_i]); }
-    free(a);
-    free(ia);
   }
 }
 
@@ -2234,22 +2175,30 @@ int main(int argc, char *argv[])
   if (!strcmp(c, "lu")) Port_case_lu(Port_inverse_regular, PORT_RUNS(Port_inverse_regular));
   else if (!strcmp(c, "lu-singular")) Port_case_lu(Port_inverse_singular, PORT_RUNS(Port_inverse_singular));
   else if (!strcmp(c, "relu"))
-    Port_case_inverse("ReLU_inverse", ReLU_inverse, 7, Port_inverse_regular, PORT_RUNS(Port_inverse_regular));
+    Port_case_inverse("ReLU_inverse", ReLU_inverse, NULL, &List_YOUSO[7], 0, Port_inverse_regular,
+                      PORT_RUNS(Port_inverse_regular));
   else if (!strcmp(c, "relu-singular"))
-    Port_case_inverse("ReLU_inverse", ReLU_inverse, 7, Port_inverse_singular, PORT_RUNS(Port_inverse_singular));
+    Port_case_inverse("ReLU_inverse", ReLU_inverse, NULL, &List_YOUSO[7], 0, Port_inverse_singular,
+                      PORT_RUNS(Port_inverse_singular));
   else if (!strcmp(c, "inverse0")) {
-    Port_case_inverse("Inverse0", Inverse0, 39, Port_inverse_regular, PORT_RUNS(Port_inverse_regular));
-    Port_case_inverse("Inverse0", Inverse0, 39, Port_inverse_near, PORT_RUNS(Port_inverse_near));
+    Port_case_inverse("Inverse0", Inverse0, NULL, &List_YOUSO[39], 0, Port_inverse_regular,
+                      PORT_RUNS(Port_inverse_regular));
+    Port_case_inverse("Inverse0", Inverse0, NULL, &List_YOUSO[39], 0, Port_inverse_near,
+                      PORT_RUNS(Port_inverse_near));
   }
   else if (!strcmp(c, "inverse0-singular"))
-    Port_case_inverse("Inverse0", Inverse0, 39, Port_inverse_singular, PORT_RUNS(Port_inverse_singular));
+    Port_case_inverse("Inverse0", Inverse0, NULL, &List_YOUSO[39], 0, Port_inverse_singular,
+                      PORT_RUNS(Port_inverse_singular));
   /* Without the first run: LAPACK rejects a matrix without rows. */
   else if (!strcmp(c, "inverse2")) {
-    Port_case_inverse("Inverse2", Inverse2, 38, Port_inverse_regular+1, PORT_RUNS(Port_inverse_regular)-1);
-    Port_case_inverse("Inverse2", Inverse2, 38, Port_inverse_near, PORT_RUNS(Port_inverse_near));
+    Port_case_inverse("Inverse2", Inverse2, NULL, &List_YOUSO[38], 0, Port_inverse_regular+1,
+                      PORT_RUNS(Port_inverse_regular)-1);
+    Port_case_inverse("Inverse2", Inverse2, NULL, &List_YOUSO[38], 0, Port_inverse_near,
+                      PORT_RUNS(Port_inverse_near));
   }
   else if (!strcmp(c, "inverse2-singular"))
-    Port_case_inverse("Inverse2", Inverse2, 38, Port_inverse_singular, PORT_RUNS(Port_inverse_singular));
+    Port_case_inverse("Inverse2", Inverse2, NULL, &List_YOUSO[38], 0, Port_inverse_singular,
+                      PORT_RUNS(Port_inverse_singular));
   else if (!strcmp(c, "inverse-lu")) Port_case_flat(1, Port_flat_real, PORT_RUNS(Port_flat_real));
   else if (!strcmp(c, "zinverse-ozaki")) Port_case_flat(2, Port_flat_complex, PORT_RUNS(Port_flat_complex));
   else if (!strcmp(c, "zinverse-ozaki-singular")) Port_case_flat(2, Port_flat_singular, PORT_RUNS(Port_flat_singular));
