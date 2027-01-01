@@ -225,6 +225,12 @@ Each of the following units reached every function, executable line and branch o
 | `Hamiltonian_Cluster.c` | 2 | 93 | 42 |
 | `Hamiltonian_Band.c`, `Overlap_Band.c` | 2 | 80 each | 38 each |
 
+### Effective screening medium
+
+The GCC 11.2.0 comparisons combined one- and two-process calculations with the `esm-fft` case for the private `One_dim_FFT` routine. The matched cases reached both functions, all 529 executable lines and 171 of 172 branch outcomes in `Poisson_ESM.c`. The declaration check matched both names and all ten argument positions.
+
+The remaining outcome is the false arm of `ESM_switch == 3` at line 696. The input reader assigns values 0 through 4. All calls from `DFT.c` exclude 0, and the preceding arms handle 1, 2 and 4. Only 3 reaches this test.
+
 ### Declarations
 
 At `f893e56`, the [declaration comparison](skills/openmx-rs-verify/SKILL.md#compare-declarations-with-the-original-headers) of 2026-12-31 checked the translated C units against the original headers. It writes each Rust item that has a C counterpart as a C declaration, and GCC 11.4.1 compiles these behind the preprocessor lines of the original unit. A different type, parameter list, array bound, structure layout or constant is a compile error. The 393 units agree in 2,242 functions, 293,169 variables, 808 types, 296 structures and 951 constants, counted in every unit that declares them. The 2,023 functions that these units define have the names of the original and the same 9,083 parameters in the same order.
