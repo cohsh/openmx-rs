@@ -67,8 +67,8 @@ def parse(stream):
     return required, hits, partial
 
 
-def show_regions(note):
-    """Let gcov report the functions that GCC outlines for OpenMP regions.
+def show_regions(note, target):
+    """Expose outlined OpenMP functions in a report without changing the build.
 
     The notes of an object mark these functions as artificial, and gcov leaves such functions out. The mark is the
     word after the name of a function, which ends with one to four zero bytes.
@@ -77,8 +77,11 @@ def show_regions(note):
     shown, count = re.subn(rb'(\._omp_fn\.\d+\0{1,4})[\0\1](?=\0{3})', rb'\1\0', data)
     if count != data.count(b'._omp_fn.'):
         raise ValueError(f'Unexpected record of an OpenMP region in {note.name}')
-    if shown != data:
-        note.write_bytes(shown)
+    if shown == data:
+        target.symlink_to(note)
+    else:
+        with target.open('xb') as stream:
+            stream.write(shown)
 
 
 def instrumented_compilers(*compilers):
@@ -87,17 +90,14 @@ def instrumented_compilers(*compilers):
 
 
 def reports(source, folder, counters=None):
-    """Use the same notes, which lie beside the objects, for the static inventory and every isolated case."""
+    """Prepare identical notes for the static inventory and each set of counters."""
     folder.mkdir(mode=0o700)
     notes = sorted(source.glob('*.gcno'))
     if not notes:
         raise ValueError('No coverage notes')
     for note in notes:
-        (folder / note.name).symlink_to(note)
-    if counters is None:
-        for note in notes:
-            show_regions(note)
-    else:
+        show_regions(note, folder / note.name)
+    if counters is not None:
         data = counters / source.relative_to('/')
         filenames = {note.name for note in notes}
         samples = sorted(data.glob('*.gcda'))

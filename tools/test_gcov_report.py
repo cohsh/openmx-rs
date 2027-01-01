@@ -188,14 +188,30 @@ class Coverage(unittest.TestCase):
             return b''.join(name + end + bytes((mark, 0, 0, 0)) + b'\4\0\0\0a.c\0' for name, mark in zip(names, marks))
 
         note = workspace(self) / 'a.gcno'
+        target = note.with_name('report.gcno')
         for end in (b'\0' * n for n in range(1, 5)):
             for marks in ((1, 1, 1), (0, 1, 0)):
-                note.write_bytes(notes(marks, end))
-                show_regions(note)
-                self.assertEqual(note.read_bytes(), notes((0, 1, 0), end))
+                original = notes(marks, end)
+                note.write_bytes(original)
+                show_regions(note, target)
+                self.assertEqual(note.read_bytes(), original)
+                self.assertEqual(target.read_bytes(), notes((0, 1, 0), end))
+                self.assertEqual(target.is_symlink(), marks == (0, 1, 0))
+                target.unlink()
         note.write_bytes(notes((2, 0, 1), b'\0'))
         with self.assertRaisesRegex(ValueError, 'Unexpected record of an OpenMP region in a.gcno'):
-            show_regions(note)
+            show_regions(note, target)
+        self.assertFalse(target.is_symlink() or target.exists())
+
+    def test_report_never_overwrites_a_link_to_the_build(self):
+        note = workspace(self) / 'a.gcno'
+        original = b'add._omp_fn.0\0\1\0\0\0'
+        note.write_bytes(original)
+        target = note.with_name('report.gcno')
+        target.symlink_to(note)
+        with self.assertRaises(FileExistsError):
+            show_regions(note, target)
+        self.assertEqual(note.read_bytes(), original)
 
 
 if __name__ == '__main__':
