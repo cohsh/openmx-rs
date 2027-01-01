@@ -117,28 +117,28 @@ An instrumented build of the original repeated ten full calculations whose SCF o
 
 ### Functions and stand-alone programs
 
-At `3452067`, two comparisons on 2026-12-31 covered 98 source units without a self-consistent calculation. The [function-level cases](skills/openmx-rs-verify/SKILL.md#compare-function-level-cases) called the original objects and the Rust library from one C driver. The [program cases](skills/openmx-rs-verify/SKILL.md#compare-stand-alone-programs) ran whole executables on prepared files. The x86-64 build used GCC and GNU Fortran 11.4.1 with `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0, Open MPI 4.1.8, FFTW 3.3.10 and sequential oneMKL 2023.2 with `MKL_CBWR=COMPATIBLE`. Every case ran as one MPI process with one thread.
+At `75d181e`, two comparisons on 2027-01-01 covered 102 source units without a self-consistent calculation. The [function-level cases](skills/openmx-rs-verify/SKILL.md#compare-function-level-cases) called the original objects and the Rust library from one C driver. The [program cases](skills/openmx-rs-verify/SKILL.md#compare-stand-alone-programs) ran whole executables on prepared files. The x86-64 build used GCC and GNU Fortran 11.2.0 with `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0, Open MPI 4.1.8, FFTW 3.3.10 and sequential oneMKL 2024.1 with `MKL_CBWR=COMPATIBLE`. Every case ran as one MPI process with one thread. On another system with GCC 11.4.1 and oneMKL 2023.2, the 140 function-level cases and the program cases of `3452067` had agreed in the same way for 98 of these units.
 
-All 140 function-level cases and all 163 program cases agreed in exit status, standard output, standard error and every written file, byte for byte. Only the digits of the elapsed times that `jx` prints were blanked first. The 98 units define 261 functions with 1,271 parameters. Their names, the names of the parameters and their order agree. The release never calls some private functions, for example the eigensolvers that `Eigen_lapack.c` contains besides the LAPACK calls. The test build exports these from both programs so that the driver can call them.
+All 152 function-level cases and all 163 program cases agreed in exit status, standard output, standard error and every written file, byte for byte. Only the digits of the elapsed times that `jx` prints were blanked first. The 102 units define 278 functions with 1,320 parameters. Their names, the names of the parameters and their order agree. The release never calls some private functions, for example the eigensolvers that `Eigen_lapack.c` contains besides the LAPACK calls. The test build exports these from both programs so that the driver can call them.
 
 A separate instrumented build of the original repeated the cases and reproduced the compared output of every one.
 
 | Units | Number | Upstream lines | Executable lines reached |
 | --- | ---: | ---: | ---: |
-| Exchange-correlation functions, radial tables, basis orbitals, special functions, matrix inversion, allocation and communicators | 39 | 8,295 | 3,495 of 3,543 |
+| Exchange-correlation functions, radial tables, basis orbitals, special functions, matrix inversion, sorting, the cell for a cutoff energy, allocation and communicators | 43 | 8,973 | 3,769 of 3,820 |
 | Eigensolvers: `EigenBand_lapack.c`, `Eigen_lapack.c`, `Eigen_lapack2.c`, `Eigen_lapack3.c` and the twelve `lapack_dst*.c` | 16 | 3,963 | 1,531 of 1,531 |
 | Special k-points: `Generating_MP_Special_Kpt.c` | 1 | 4,226 | 1,777 of 1,777 |
 | Transport: 28 `TRAN_*.c` units | 28 | 5,748 | 2,012 of 2,023 |
 | Programs: `DosMain.c`, `cohp.c`, `OpticalConductivityMain.c`, `chi_symmetry.c`, `find_Emin.c`, `find_Emin2.c` and the eight units of `jx` | 14 | 9,113 | 3,788 of 3,880 |
 
-In 79 of these units the cases reach every executable line. At the other 151 lines, no input leads there or the original has no defined result.
+In 82 of these units the cases reach every executable line. At the other 154 lines, no input leads there or the original has no defined result.
 
 | Unit | Reached | Remaining lines |
 | --- | ---: | --- |
 | `DosMain.c` | 1,246 of 1,334 | Trapezoidal sums behind `sw == 1`. Each function sets `sw` to 2 just before the test |
 | `Get_dOrbitals.c`, `Get_Orbitals.c` | 792 of 804, 162 of 165 | Below the first mesh point the index is fixed at 4, so the corrections for the first interval never apply. Beyond the last mesh point the original multiplies angular factors that it has not set |
 | `TRAN_Deallocate_RestartFile.c` | 99 of 108 | Tests for atom 0 in loops that start at 1 |
-| `RadialF.c`, `Dr_RadialF.c`, `PhiF.c`, `VNAF.c`, `RF_BesselF.c` | 43 of 51, 52 of 55, 66 of 69, 66 of 69, 52 of 53 | Corrections for the outermost intervals, which the preceding search never returns |
+| `RadialF.c`, `Dr_RadialF.c`, `PhiF.c`, `VNAF.c`, `Dr_VNAF.c`, `RF_BesselF.c` | 43 of 51, 52 of 55, 66 of 69, 66 of 69, 67 of 70, 52 of 53 | Corrections for the outermost intervals, which the preceding search never returns |
 | `dampingF.c`, `deri_dampingF.c` | 55 of 58, 56 of 59 | A branch of the private matrix inversion for order 0. Its only caller asks for order 3 |
 | `xyz2spherical.c` | 27 of 30 | Guards against a distance smaller than one of its components |
 | `OpticalConductivityMain.c`, `cohp.c` | 113 of 116, 458 of 459 | An output or input file that cannot be opened. The original then uses the null stream or mesh sizes that it has not read |
@@ -148,17 +148,20 @@ In 79 of these units the cases reach every executable line. At the other 151 lin
 | `XC_CA_LSDA.c` | 111 of 112 | A second test for the smallest density inside the branch that excludes it |
 | `XC_EX.c` | 30 of 31 | Two spin densities above the threshold. The original then uses two variables that it has not set |
 
-A line counts as reached as soon as one of its statements ran. The branch counts show 16 reached lines on which the statement behind a condition never did. No input leads to these statements with a defined result either.
+A line counts as reached as soon as one of its statements ran. gcov marks 15 reached lines of which a part never did. For 14 of them no input leads to that part with a defined result either.
 
 | Unit | Lines | Condition that never held |
 | --- | ---: | --- |
-| `Gaunt.c` | 7 | A sum of quantum numbers that is not an integer. All callers pass integers |
+| `Gaunt.c` | 1 | A sum of quantum numbers that is not an integer, in a function whose arguments are integers |
 | `Generating_MP_Special_Kpt.c` | 2 | The second and third repetition of a test whose first statement has already changed the value |
+| `Get_Orbitals.c`, `Get_dOrbitals.c` | 4 | A basis function in the loops for a point beyond the last mesh point. Their bodies are among the lines of the table above |
 | `OpticalConductivityMain.c` | 2 | A different range of states for one spin. The preprocessor removes the statements that would read such a range |
 | `find_Emin.c`, `find_Emin2.c` | 2 | A matrix of fewer than 20 rows. Both programs use 400 rows |
 | `XC_PBE.c` | 1 | A spin polarization below -1. Both densities have a positive lower limit |
 | `cohp.c` | 1 | An input name that ends in a slash. The program cannot read such an input |
 | `TRAN_Calc_SurfGreen_Sanvito.c` | 1 | Unequal numbers of modes in the two directions. After its message the original leaves a part of its arrays unset or writes behind their end |
+
+The last of the 15 lines belongs to a condition of `Generating_MP_Special_Kpt.c` that tests the shift of the mesh for the body-centered orthorhombic lattice. One of its comparisons was never evaluated, and no case covers it yet. `Cutoff.c` prints the widened cell only in the first process, so the other way of this test needs several processes.
 
 The cases leave out arguments for which the original reads storage that it never set or that lies outside an array. Examples are mesh points outside a radial table, fewer than two iterations of the surface Green's function and special k-points for a species without atoms. `DosMain` adds one such element to several projected sums. Its driver clears the stack before each projection, so both programs start from zero. The comparison does not cover several MPI processes, several threads or optimized builds.
 
