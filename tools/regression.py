@@ -506,10 +506,19 @@ def expose_private(source, unit, names, compiler, env):
     rename_functions(source, unit, names, env, *(f'--globalize-symbol={name}' for pair in names.items() for name in pair))
 
 
+def expose_entries(source, functions, compiler, env):
+    """Do that for the functions that `functions` names by unit. Each gets the name of export_name()."""
+    def expose(unit):
+        expose_private(source, unit, {name: export_name(unit, name) for name in functions[unit]}, compiler, env)
+
+    with ThreadPoolExecutor() as pool:
+        list(pool.map(expose, functions))
+
+
 def private_entries(library, functions):
     """Link options for the private or uncalled functions of a Rust library that was built with ALL_FUNCTIONS.
 
-    `functions` names them by unit. Each gets the name that expose_private() gives the original function.
+    `functions` names them by unit. Each gets the name that expose_entries() gives the original function.
     """
     from unit_connection import module_name
 
@@ -1030,8 +1039,9 @@ def main(argv=None):
     variants.set_defaults(action=variant_probes.variants)
     variants.add_argument('output', type=Path)
     variants.add_argument('inputs', nargs='+', type=Path)
-    variants.add_argument('--names', nargs='+', default=variant_probes.CHOICES, metavar='UNIT[:PART,...]',
-                          help='of ' + ', '.join(variant_probes.CHOICES))
+    variants.add_argument('--names', nargs='+', default=variant_probes.CHOICES, metavar='UNIT[:NAME,...]',
+                          help='a unit, with its parts or its uncalled functions behind a colon; without the option '
+                               + ', '.join(variant_probes.CHOICES))
     import unit_cases
     functions = commands.add_parser('unit-cases', help='compare the function-level cases of the unit driver')
     functions.set_defaults(action=unit_cases.unit_cases)

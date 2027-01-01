@@ -65,6 +65,9 @@ class InputCases(unittest.TestCase):
             'scf.Again': ('Off', 'On', 'NC', 'unlisted'),
             'Dos.fileout': ('on', 'off'), 'scf.maxIter': ('-1', '0', '1', '2', '3'), 'scf.criterion': ('-1.0', '0.0'),
             'SCF.maxIter': ('-1', '0', '1', '2', '3')})
+        # The name that stands for an unlisted one must not be a choice of the original.
+        with self.assertRaisesRegex(ValueError, 'scf.Spin lists the name'):
+            cases.choices('s_vec[0]="Off"; s_vec[1]="Unlisted"; input_string2int("scf.Spin",&k,2,s_vec,i_vec);')
 
     def test_each_changed_input_starts_with_one_new_value(self):
         base = self.root / 'Base.dat'

@@ -577,6 +577,11 @@ class Regression(unittest.TestCase):
         self.assertEqual(compiled, ['cc', '-O0', '-fkeep-static-functions', '-c', 'Eigen_lapack.c'])
         self.assertEqual(renamed, ['objcopy', '--globalize-symbol=Eigen_HHQR', f'--globalize-symbol={name}',
                                    f'--redefine-sym=Eigen_HHQR={name}', 'Eigen_lapack.o'])
+        with patch.object(regression, 'expose_private') as expose:
+            regression.expose_entries(self.root, dict(Eigen_lapack=('Eigen_HHQR',), Gaunt=('s3j',)), ['cc'], {})
+        self.assertCountEqual([call.args for call in expose.call_args_list],
+                              [(self.root, 'Eigen_lapack', dict(Eigen_HHQR=name), ['cc'], {}),
+                               (self.root, 'Gaunt', dict(s3j='Port_Gaunt_s3j'), ['cc'], {})])
         legacy = '_ZN13openmx_source12Eigen_lapack10Eigen_HHQR17h0123456789abcdefE'
         current = '_RNvNtCsabc_13openmx_source12Eigen_lapack10Eigen_HHQR'
         # A longer function name, another module, a local symbol and data are none of them.

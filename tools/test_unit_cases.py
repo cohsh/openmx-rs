@@ -140,8 +140,11 @@ class UnitCases(unittest.TestCase):
         self.assertEqual(unbuilt, made)
         self.assertEqual(made, [output / 'source'])
         # The private functions keep external names in it, and the Rust library keeps all its functions.
-        self.assertEqual([call.args[:2] for call in expose.call_args_list],
-                         [(made[0], unit) for unit in cases.PRIVATE])
+        self.assertCountEqual([call.args[:2] for call in expose.call_args_list],
+                              [(made[0], unit) for unit in cases.PRIVATE])
+        for call in expose.call_args_list:
+            self.assertEqual(call.args[2], {name: regression.export_name(call.args[1], name)
+                                            for name in cases.PRIVATE[call.args[1]]})
         self.assertIn(regression.ALL_FUNCTIONS, library.call_args.args)
         rows = [json.loads(line) for line in (output / 'results.jsonl').read_text().splitlines()]
         return output, rows, static, units

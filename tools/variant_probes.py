@@ -74,13 +74,10 @@ def compile_originals(source, compiler, env):
         regression.execute([*compiler, '-c', f'{unit}.c'], cwd=source, env=env)
         return str(source / f'{unit}.o')
 
-    def expose_uncalled(unit):
-        regression.expose_private(source, unit, {name: regression.export_name(unit, name) for name in UNCALLED[unit]},
-                                  compiler, env)
-
     with ThreadPoolExecutor() as pool:
+        exposed = pool.submit(regression.expose_entries, source, UNCALLED, compiler, env)
         objects = [*pool.map(compile_unit, NAMES), *pool.map(compile_exchange, EXCHANGE)]
-        [*pool.map(expose_uncalled, UNCALLED)]
+        exposed.result()
     return [*objects, *(f'-Wl,--defsym={step}=0' for step, *_ in STEP_FUNCTIONS.values())]
 
 
