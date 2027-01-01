@@ -184,6 +184,36 @@ class Steps(unittest.TestCase):
             self.assertEqual(actual.count('port_FermiFunc_scalar('), calls + 1)
             self.assertNotIn('FermiFunc(', actual)
 
+    def test_cluster_lno_stores_both_spins_only_on_the_atom_owner(self):
+        from source_text import block_end, function_span, operation_text
+
+        text = (PACKAGE / PROGRAM / 'Cluster_DFT_Col_LNO.rs').read_text()
+        body = text[slice(*function_span(text, 'Calc_DM_Cluster_collinear_LNO'))]
+        definition, local, received = body.split('Port_store_LNO_density!();')
+        start = definition.index('{', definition.index('macro_rules! Port_store_LNO_density'))
+        store = definition[start:block_end(definition, start)]
+        self.assertIn('for GA_AN in 1..=CGlobals::atomnum', store)
+        self.assertIn('let Port_owned = myid0 == ID;', store)
+        copy, transform = [m.end() - 1 for m in re.finditer(r'if Port_owned \{', store)]
+        self.assertIn('foriin0..tnoA{forjin0..tnoB{ifPort_owned', operation_text(store[:copy]))
+        self.assertEqual(operation_text(store[block_end(store, copy):transform]), 'p+=1;}}ifPort_owned')
+        self.assertEqual(operation_text(store).count('p+=1;'), 1)
+        owned = operation_text(store[transform:block_end(store, transform)])
+        packed = operation_text(store[copy:block_end(store, copy)])
+        for matrix in ('CDM', 'EDM'):
+            self.assertIn(f'{matrix}_LNO.offset((i*tnoB+j)asisize)', packed)
+            self.assertIn(f'{matrix}.offset(spinasisize)', owned)
+            self.assertEqual(operation_text(body).count(f'{matrix}.offset('), 1)
+        self.assertEqual(owned.count('CGlobals::LNO_coes'), 4)
+        self.assertEqual(body.count('CGlobals::LNO_coes'), 4)
+        self.assertEqual(re.findall(r'for ([ijk]) in 0\.\.(tno[AB]0?) ', store[transform:]),
+                         [('i', 'tnoA0'), ('j', 'tnoB'), ('k', 'tnoA'),
+                          ('i', 'tnoA0'), ('j', 'tnoB0'), ('k', 'tnoB')])
+        self.assertEqual(local.count('MPI_Bcast('), 2)
+        for world in (0, 1):
+            self.assertRegex(local, rf'if myworld1 == {world} as ::core::ffi::c_int \{{\s+spin = {1-world} as ')
+        self.assertNotIn('MPI_Bcast(', received)
+
     def test_a_main_that_runs_elpa_threads_starts_mpi_for_them(self):
         text = '    fn MPI_Init(argc: *mut c_int) -> c_int;\n    fn {}(n: c_int) -> f64;\n'
         for entry in ELPA_WORKER_ENTRIES:

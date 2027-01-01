@@ -2,6 +2,8 @@
 
 ## 2027-01-01
 
+In `Calc_DM_Cluster_collinear_LNO`, the port uses the same atom ownership check when storing the density matrices of either spin. In the multi-rank spin exchange, the original advances the packed index on every rank and then transforms and stores rows even on ranks without a local destination. The [connector](tools/source_graph/connect_program.py) reuses the first spin's guarded loop. Every rank still advances through the complete buffer in the original order.
+
 `RestartFileDFT.Inverse` now initializes the unused row and column zero of its one-based matrix. The eigensolver backs up these elements along with the numerical block. The translation preserves the entries at indices 1 through `n+1` and their evaluation order. The comparison driver supplies zeroed storage for this case in both builds.
 
 The Krylov solver now follows the SSE2 arithmetic order of the CPU makefile. The translation shares products, workspace allocation and projections between serial and threaded functions. The original entry points retain their parameters. The threaded functions retain their own eigensolver selection and distribution of work. The [connector](tools/source_graph/Krylov_openmp.py) checks the generated operations before substituting the shared functions.

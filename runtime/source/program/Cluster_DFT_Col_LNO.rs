@@ -498,10 +498,10 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
         spin_degeneracy = 1.0f64;
     }
     TZ = 0.0f64;
-    'port_c_scope_10864: {
+    'port_c_scope_10750: {
         i = 1 as ::core::ffi::c_int;
         while i <= CGlobals::atomnum {
-            'port_c_scope_17836: {
+            'port_c_scope_17722: {
                 wan = *CGlobals::WhatSpecies.offset(i as isize);
                 TZ = TZ + *CGlobals::Spe_Core_Charge.offset(wan as isize);
             }
@@ -509,12 +509,12 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
         }
     }
     if numprocs1 <= TNum_LNOs {
-        'port_c_scope_17685: {
+        'port_c_scope_17571: {
             av_num = TNum_LNOs as ::core::ffi::c_double / numprocs1 as ::core::ffi::c_double;
-            'port_c_scope_17754: {
+            'port_c_scope_17640: {
                 ID = 0 as ::core::ffi::c_int;
                 while ID < numprocs1 {
-                    'port_c_scope_17776: {
+                    'port_c_scope_17662: {
                         *is1.offset(ID as isize) = (av_num * ID as ::core::ffi::c_double)
                             as ::core::ffi::c_int
                             + 1 as ::core::ffi::c_int;
@@ -529,21 +529,21 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
             *ie1.offset((numprocs1 - 1 as ::core::ffi::c_int) as isize) = TNum_LNOs;
         }
     } else {
-        'port_c_scope_17686: {
-            'port_c_scope_17687: {
+        'port_c_scope_17572: {
+            'port_c_scope_17573: {
                 ID = 0 as ::core::ffi::c_int;
                 while ID < TNum_LNOs {
-                    'port_c_scope_17722: {
+                    'port_c_scope_17608: {
                         *is1.offset(ID as isize) = ID + 1 as ::core::ffi::c_int;
                         *ie1.offset(ID as isize) = ID + 1 as ::core::ffi::c_int;
                     }
                     ID += 1;
                 }
             }
-            'port_c_scope_17688: {
+            'port_c_scope_17574: {
                 ID = TNum_LNOs;
                 while ID < numprocs1 {
-                    'port_c_scope_17692: {
+                    'port_c_scope_17578: {
                         *is1.offset(ID as isize) = 1 as ::core::ffi::c_int;
                         *ie1.offset(ID as isize) = -(2 as ::core::ffi::c_int);
                     }
@@ -554,9 +554,9 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
     }
     MPI_Barrier(CGlobals::mpi_comm_level1);
     if SCF_iter == 1 as ::core::ffi::c_int {
-        'port_c_scope_17172: {
+        'port_c_scope_17058: {
             if SpinP_switch == 1 as ::core::ffi::c_int && numprocs0 == 1 as ::core::ffi::c_int {
-                'port_c_scope_17627: {
+                'port_c_scope_17513: {
                     Overlap_Cluster_LNO_Ss(
                         CntOLP,
                         Cs,
@@ -566,11 +566,11 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                     );
                 }
             } else {
-                'port_c_scope_17628: {
-                    'port_c_scope_17629: {
+                'port_c_scope_17514: {
+                    'port_c_scope_17515: {
                         spin = 0 as ::core::ffi::c_int;
                         while spin <= SpinP_switch {
-                            'port_c_scope_17633: {
+                            'port_c_scope_17519: {
                                 Overlap_Cluster_LNO_Ss(CntOLP, Cs, MP, spin, myworld1);
                             }
                             spin += 1;
@@ -595,7 +595,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                 mpi_comm_rows_int = MPI_Comm_c2f(mpi_comm_rows);
                 mpi_comm_cols_int = MPI_Comm_c2f(mpi_comm_cols);
                 if CGlobals::scf_eigen_lib_flag == 1 as ::core::ffi::c_int {
-                    'port_c_scope_17482: {
+                    'port_c_scope_17368: {
                         solve_evp_real_(
                             &raw mut TNum_LNOs,
                             &raw mut TNum_LNOs,
@@ -612,7 +612,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                         );
                     }
                 } else if CGlobals::scf_eigen_lib_flag == 2 as ::core::ffi::c_int {
-                    'port_c_scope_17485: {
+                    'port_c_scope_17371: {
                         let mut mpiworld: ::core::ffi::c_int = 0;
                         mpiworld = MPI_Comm_c2f(*MPI_CommWD1.offset(myworld1 as isize));
                         elpa_solve_evp_real_2stage_double_impl_(
@@ -636,11 +636,11 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                 MPI_Comm_free(&raw mut mpi_comm_rows);
                 MPI_Comm_free(&raw mut mpi_comm_cols);
                 if 2 as ::core::ffi::c_int <= CGlobals::level_stdout && myid0 == Host_ID {
-                    'port_c_scope_17425: {
-                        'port_c_scope_17426: {
+                    'port_c_scope_17311: {
+                        'port_c_scope_17312: {
                             l = 1 as ::core::ffi::c_int;
                             while l <= TNum_LNOs {
-                                'port_c_scope_17430: {
+                                'port_c_scope_17316: {
                                     printf(
                                         b"  Eigenvalues of OLP  %2d  %18.15f\n\0" as *const u8
                                             as *const ::core::ffi::c_char,
@@ -655,10 +655,10 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                         }
                     }
                 }
-                'port_c_scope_17184: {
+                'port_c_scope_17070: {
                     l = 1 as ::core::ffi::c_int;
                     while l <= TNum_LNOs {
-                        'port_c_scope_17392: {
+                        'port_c_scope_17278: {
                             if *(*ko.offset(0 as ::core::ffi::c_int as isize)).offset(l as isize)
                                 < 0.0f64
                             {
@@ -669,10 +669,10 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                         l += 1;
                     }
                 }
-                'port_c_scope_17185: {
+                'port_c_scope_17071: {
                     l = 1 as ::core::ffi::c_int;
                     while l <= TNum_LNOs {
-                        'port_c_scope_17356: {
+                        'port_c_scope_17242: {
                             *(*ko.offset(0 as ::core::ffi::c_int as isize)).offset(l as isize) =
                                 1.0f64
                                     / sqrt(
@@ -683,14 +683,14 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                         l += 1;
                     }
                 }
-                'port_c_scope_17186: {
+                'port_c_scope_17072: {
                     i = 0 as ::core::ffi::c_int;
                     while i < CGlobals::na_rows {
-                        'port_c_scope_17249: {
-                            'port_c_scope_17250: {
+                        'port_c_scope_17135: {
+                            'port_c_scope_17136: {
                                 j = 0 as ::core::ffi::c_int;
                                 while j < CGlobals::na_cols {
-                                    'port_c_scope_17254: {
+                                    'port_c_scope_17140: {
                                         jg = CGlobals::np_cols
                                             * CGlobals::nblk
                                             * (j / CGlobals::nblk)
@@ -725,7 +725,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
         }
     }
     if SpinP_switch == 1 as ::core::ffi::c_int && numprocs0 == 1 as ::core::ffi::c_int {
-        'port_c_scope_17115: {
+        'port_c_scope_17001: {
             Overlap_Cluster_LNO_Ss(
                 *nh.offset(0 as ::core::ffi::c_int as isize),
                 Hs,
@@ -735,11 +735,11 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
             );
         }
     } else {
-        'port_c_scope_17116: {
-            'port_c_scope_17117: {
+        'port_c_scope_17002: {
+            'port_c_scope_17003: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= SpinP_switch {
-                    'port_c_scope_17121: {
+                    'port_c_scope_17007: {
                         Overlap_Cluster_LNO_Ss(*nh.offset(spin as isize), Hs, MP, spin, myworld1);
                     }
                     spin += 1;
@@ -749,11 +749,11 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
     }
     MPI_Barrier(CGlobals::mpi_comm_level1);
     if SCF_iter == 1 as ::core::ffi::c_int {
-        'port_c_scope_17052: {
+        'port_c_scope_16938: {
             MaxN = TNum_LNOs;
         }
     } else {
-        'port_c_scope_17053: {
+        'port_c_scope_16939: {
             lumos = TNum_LNOs as ::core::ffi::c_double * 0.5f64;
             if lumos < 400.0f64 {
                 lumos = 400.0f64;
@@ -768,12 +768,12 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
         }
     }
     if numprocs1 <= MaxN {
-        'port_c_scope_16903: {
+        'port_c_scope_16789: {
             av_num = MaxN as ::core::ffi::c_double / numprocs1 as ::core::ffi::c_double;
-            'port_c_scope_16971: {
+            'port_c_scope_16857: {
                 ID = 0 as ::core::ffi::c_int;
                 while ID < numprocs1 {
-                    'port_c_scope_16993: {
+                    'port_c_scope_16879: {
                         *is2.offset(ID as isize) = (av_num * ID as ::core::ffi::c_double)
                             as ::core::ffi::c_int
                             + 1 as ::core::ffi::c_int;
@@ -788,21 +788,21 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
             *ie2.offset((numprocs1 - 1 as ::core::ffi::c_int) as isize) = MaxN;
         }
     } else {
-        'port_c_scope_16904: {
-            'port_c_scope_16905: {
+        'port_c_scope_16790: {
+            'port_c_scope_16791: {
                 ID = 0 as ::core::ffi::c_int;
                 while ID < MaxN {
-                    'port_c_scope_16939: {
+                    'port_c_scope_16825: {
                         *is2.offset(ID as isize) = ID + 1 as ::core::ffi::c_int;
                         *ie2.offset(ID as isize) = ID + 1 as ::core::ffi::c_int;
                     }
                     ID += 1;
                 }
             }
-            'port_c_scope_16906: {
+            'port_c_scope_16792: {
                 ID = MaxN;
                 while ID < numprocs1 {
-                    'port_c_scope_16910: {
+                    'port_c_scope_16796: {
                         *is2.offset(ID as isize) = 1 as ::core::ffi::c_int;
                         *ie2.offset(ID as isize) = 0 as ::core::ffi::c_int;
                     }
@@ -811,26 +811,26 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
             }
         }
     }
-    'port_c_scope_10872: {
+    'port_c_scope_10758: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs1 {
-            'port_c_scope_16877: {
+            'port_c_scope_16763: {
                 *Num_Snd_EV.offset(ID as isize) = 0 as ::core::ffi::c_int;
                 *Num_Rcv_EV.offset(ID as isize) = 0 as ::core::ffi::c_int;
             }
             ID += 1;
         }
     }
-    'port_c_scope_10873: {
+    'port_c_scope_10759: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::na_rows {
-            'port_c_scope_16763: {
+            'port_c_scope_16649: {
                 ig = CGlobals::np_rows * CGlobals::nblk * (i / CGlobals::nblk)
                     + i % CGlobals::nblk
                     + (CGlobals::np_rows + CGlobals::my_prow) % CGlobals::np_rows * CGlobals::nblk
                     + 1 as ::core::ffi::c_int;
                 po = 0 as ::core::ffi::c_int;
-                'port_c_scope_16766: {
+                'port_c_scope_16652: {
                     ID = 0 as ::core::ffi::c_int;
                     while ID < numprocs1 {
                         if *is2.offset(ID as isize) <= ig && ig <= *ie2.offset(ID as isize) {
@@ -849,14 +849,14 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
             i += 1;
         }
     }
-    'port_c_scope_10874: {
+    'port_c_scope_10760: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs1 {
-            'port_c_scope_16636: {
+            'port_c_scope_16522: {
                 IDS = (myid1 + ID) % numprocs1;
                 IDR = (myid1 - ID + numprocs1) % numprocs1;
                 if ID != 0 as ::core::ffi::c_int {
-                    'port_c_scope_16641: {
+                    'port_c_scope_16527: {
                         MPI_Isend(
                             Num_Snd_EV.offset(IDS as isize) as *mut ::core::ffi::c_int
                                 as *const ::core::ffi::c_void,
@@ -882,7 +882,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                         MPI_Wait(&raw mut request, &raw mut stat);
                     }
                 } else {
-                    'port_c_scope_16642: {
+                    'port_c_scope_16528: {
                         *Num_Rcv_EV.offset(IDR as isize) = *Num_Snd_EV.offset(IDS as isize);
                     }
                 }
@@ -892,10 +892,10 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
     }
     Max_Num_Snd_EV = 0 as ::core::ffi::c_int;
     Max_Num_Rcv_EV = 0 as ::core::ffi::c_int;
-    'port_c_scope_10877: {
+    'port_c_scope_10763: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs1 {
-            'port_c_scope_16580: {
+            'port_c_scope_16466: {
                 if Max_Num_Snd_EV < *Num_Snd_EV.offset(ID as isize) {
                     Max_Num_Snd_EV = *Num_Snd_EV.offset(ID as isize);
                 }
@@ -933,7 +933,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
             .wrapping_mul(Max_Num_Rcv_EV as size_t),
     ) as *mut ::core::ffi::c_double;
     if firsttime != 0 && CGlobals::memoryusage_fileout != 0 {
-        'port_c_scope_16318: {
+        'port_c_scope_16204: {
             PrintMemory(
                 b"Cluster_DFT_Col: is1\0" as *const u8 as *const ::core::ffi::c_char
                     as *mut ::core::ffi::c_char,
@@ -1007,14 +1007,14 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
         }
     }
     firsttime = 0 as ::core::ffi::c_int;
-    'port_c_scope_10888: {
+    'port_c_scope_10774: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= SpinP_switch {
-            'port_c_scope_16278: {
-                'port_c_scope_16279: {
+            'port_c_scope_16164: {
+                'port_c_scope_16165: {
                     i1 = 1 as ::core::ffi::c_int;
                     while i1 <= TNum_LNOs {
-                        'port_c_scope_16283: {
+                        'port_c_scope_16169: {
                             *(*ko.offset(spin as isize)).offset(i1 as isize) = 10000.0f64;
                         }
                         i1 += 1;
@@ -1026,10 +1026,10 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
     }
     spin = myworld1;
     loop {
-        'port_c_scope_10891: {
+        'port_c_scope_10777: {
             i = 0 as ::core::ffi::c_int;
             while i < CGlobals::na_rows_max * CGlobals::na_cols_max {
-                'port_c_scope_16249: {
+                'port_c_scope_16135: {
                     *Cs.offset(i as isize) = 0.0f64;
                 }
                 i += 1;
@@ -1060,10 +1060,10 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
             &raw mut ONE,
             &raw mut CGlobals::descC as *mut ::core::ffi::c_int,
         );
-        'port_c_scope_10894: {
+        'port_c_scope_10780: {
             i = 0 as ::core::ffi::c_int;
             while i < CGlobals::na_rows * CGlobals::na_cols {
-                'port_c_scope_16171: {
+                'port_c_scope_16057: {
                     *Hs.offset(i as isize) = 0.0f64;
                 }
                 i += 1;
@@ -1109,7 +1109,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
         mpi_comm_rows_int = MPI_Comm_c2f(mpi_comm_rows);
         mpi_comm_cols_int = MPI_Comm_c2f(mpi_comm_cols);
         if CGlobals::scf_eigen_lib_flag == 1 as ::core::ffi::c_int {
-            'port_c_scope_15923: {
+            'port_c_scope_15809: {
                 solve_evp_real_(
                     &raw mut TNum_LNOs,
                     &raw mut MaxN,
@@ -1125,7 +1125,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                 );
             }
         } else if CGlobals::scf_eigen_lib_flag == 2 as ::core::ffi::c_int {
-            'port_c_scope_15926: {
+            'port_c_scope_15812: {
                 let mut mpiworld: ::core::ffi::c_int = 0;
                 mpiworld = MPI_Comm_c2f(*MPI_CommWD1.offset(myworld1 as isize));
                 elpa_solve_evp_real_2stage_double_impl_(
@@ -1147,7 +1147,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
         }
         MPI_Comm_free(&raw mut mpi_comm_rows);
         MPI_Comm_free(&raw mut mpi_comm_cols);
-        'port_c_scope_10908: {
+        'port_c_scope_10794: {
             i = 0 as ::core::ffi::c_int;
             while i < CGlobals::na_rows * CGlobals::na_cols {
                 *Hs.offset(i as isize) = 0.0f64;
@@ -1179,17 +1179,17 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
             &raw mut ONE,
             &raw mut CGlobals::descH as *mut ::core::ffi::c_int,
         );
-        'port_c_scope_10911: {
+        'port_c_scope_10797: {
             ID = 0 as ::core::ffi::c_int;
             while ID < numprocs1 {
-                'port_c_scope_15096: {
+                'port_c_scope_14982: {
                     IDS = (myid1 + ID) % numprocs1;
                     IDR = (myid1 - ID + numprocs1) % numprocs1;
                     k = 0 as ::core::ffi::c_int;
-                    'port_c_scope_15100: {
+                    'port_c_scope_14986: {
                         i = 0 as ::core::ffi::c_int;
                         while i < CGlobals::na_rows {
-                            'port_c_scope_15563: {
+                            'port_c_scope_15449: {
                                 ig = CGlobals::np_rows * CGlobals::nblk * (i / CGlobals::nblk)
                                     + i % CGlobals::nblk
                                     + (CGlobals::np_rows + CGlobals::my_prow) % CGlobals::np_rows
@@ -1198,11 +1198,11 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                                 if *is2.offset(IDS as isize) <= ig
                                     && ig <= *ie2.offset(IDS as isize)
                                 {
-                                    'port_c_scope_15567: {
-                                        'port_c_scope_15568: {
+                                    'port_c_scope_15453: {
+                                        'port_c_scope_15454: {
                                             j = 0 as ::core::ffi::c_int;
                                             while j < CGlobals::na_cols {
-                                                'port_c_scope_15572: {
+                                                'port_c_scope_15458: {
                                                     jg = CGlobals::np_cols
                                                         * CGlobals::nblk
                                                         * (j / CGlobals::nblk)
@@ -1228,9 +1228,9 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                         }
                     }
                     if ID != 0 as ::core::ffi::c_int {
-                        'port_c_scope_15194: {
+                        'port_c_scope_15080: {
                             if *Num_Snd_EV.offset(IDS as isize) != 0 as ::core::ffi::c_int {
-                                'port_c_scope_15517: {
+                                'port_c_scope_15403: {
                                     MPI_Isend(
                                         index_Snd_i as *const ::core::ffi::c_void,
                                         *Num_Snd_EV.offset(IDS as isize),
@@ -1244,7 +1244,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                                 }
                             }
                             if *Num_Rcv_EV.offset(IDR as isize) != 0 as ::core::ffi::c_int {
-                                'port_c_scope_15477: {
+                                'port_c_scope_15363: {
                                     MPI_Recv(
                                         index_Rcv_i as *mut ::core::ffi::c_void,
                                         *Num_Rcv_EV.offset(IDR as isize),
@@ -1258,12 +1258,12 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                                 }
                             }
                             if *Num_Snd_EV.offset(IDS as isize) != 0 as ::core::ffi::c_int {
-                                'port_c_scope_15460: {
+                                'port_c_scope_15346: {
                                     MPI_Wait(&raw mut request, &raw mut stat);
                                 }
                             }
                             if *Num_Snd_EV.offset(IDS as isize) != 0 as ::core::ffi::c_int {
-                                'port_c_scope_15420: {
+                                'port_c_scope_15306: {
                                     MPI_Isend(
                                         index_Snd_j as *const ::core::ffi::c_void,
                                         *Num_Snd_EV.offset(IDS as isize),
@@ -1277,7 +1277,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                                 }
                             }
                             if *Num_Rcv_EV.offset(IDR as isize) != 0 as ::core::ffi::c_int {
-                                'port_c_scope_15379: {
+                                'port_c_scope_15265: {
                                     MPI_Recv(
                                         index_Rcv_j as *mut ::core::ffi::c_void,
                                         *Num_Rcv_EV.offset(IDR as isize),
@@ -1291,12 +1291,12 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                                 }
                             }
                             if *Num_Snd_EV.offset(IDS as isize) != 0 as ::core::ffi::c_int {
-                                'port_c_scope_15362: {
+                                'port_c_scope_15248: {
                                     MPI_Wait(&raw mut request, &raw mut stat);
                                 }
                             }
                             if *Num_Snd_EV.offset(IDS as isize) != 0 as ::core::ffi::c_int {
-                                'port_c_scope_15322: {
+                                'port_c_scope_15208: {
                                     MPI_Isend(
                                         EVec_Snd as *const ::core::ffi::c_void,
                                         *Num_Snd_EV.offset(IDS as isize),
@@ -1311,7 +1311,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                                 }
                             }
                             if *Num_Rcv_EV.offset(IDR as isize) != 0 as ::core::ffi::c_int {
-                                'port_c_scope_15282: {
+                                'port_c_scope_15168: {
                                     MPI_Recv(
                                         EVec_Rcv as *mut ::core::ffi::c_void,
                                         *Num_Rcv_EV.offset(IDR as isize),
@@ -1326,17 +1326,17 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                                 }
                             }
                             if *Num_Snd_EV.offset(IDS as isize) != 0 as ::core::ffi::c_int {
-                                'port_c_scope_15263: {
+                                'port_c_scope_15149: {
                                     MPI_Wait(&raw mut request, &raw mut stat);
                                 }
                             }
                         }
                     } else {
-                        'port_c_scope_15195: {
-                            'port_c_scope_15196: {
+                        'port_c_scope_15081: {
+                            'port_c_scope_15082: {
                                 k = 0 as ::core::ffi::c_int;
                                 while k < *Num_Snd_EV.offset(IDS as isize) {
-                                    'port_c_scope_15200: {
+                                    'port_c_scope_15086: {
                                         *index_Rcv_i.offset(k as isize) =
                                             *index_Snd_i.offset(k as isize);
                                         *index_Rcv_j.offset(k as isize) =
@@ -1348,10 +1348,10 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                             }
                         }
                     }
-                    'port_c_scope_15102: {
+                    'port_c_scope_14988: {
                         k = 0 as ::core::ffi::c_int;
                         while k < *Num_Rcv_EV.offset(IDR as isize) {
-                            'port_c_scope_15106: {
+                            'port_c_scope_14992: {
                                 ig = *index_Rcv_i.offset(k as isize);
                                 jg = *index_Rcv_j.offset(k as isize);
                                 m = (jg - 1 as ::core::ffi::c_int)
@@ -1378,10 +1378,10 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
         spin += 1;
         Hamiltonian_Cluster_Hs(*nh.offset(spin as isize), Hs, MP, spin, spin);
     }
-    'port_c_scope_10915: {
+    'port_c_scope_10801: {
         sp = 0 as ::core::ffi::c_int;
         while sp <= SpinP_switch {
-            'port_c_scope_14983: {
+            'port_c_scope_14869: {
                 MPI_Bcast(
                     (*ko.offset(sp as isize)).offset(1 as ::core::ffi::c_int as isize)
                         as *mut ::core::ffi::c_double
@@ -1398,13 +1398,13 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
     if strcasecmp(mode, b"scf\0" as *const u8 as *const ::core::ffi::c_char)
         == 0 as ::core::ffi::c_int
     {
-        'port_c_scope_11075: {
+        'port_c_scope_10961: {
             if 2 as ::core::ffi::c_int <= CGlobals::level_stdout {
-                'port_c_scope_14895: {
-                    'port_c_scope_14896: {
+                'port_c_scope_14781: {
+                    'port_c_scope_14782: {
                         i1 = 1 as ::core::ffi::c_int;
                         while i1 <= MaxN {
-                            'port_c_scope_14900: {
+                            'port_c_scope_14786: {
                                 if SpinP_switch == 0 as ::core::ffi::c_int {
                                     printf(
                                         b"  Eigenvalues of Kohn-Sham %2d %15.12f %15.12f\n\0"
@@ -1441,17 +1441,17 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
             ChemP_MAX = 30.0f64;
             ChemP_MIN = -30.0f64;
             loop {
-                'port_c_scope_14670: {
+                'port_c_scope_14556: {
                     CGlobals::ChemP = 0.50f64 * (ChemP_MAX + ChemP_MIN);
                     Num_State = 0.0f64;
-                    'port_c_scope_14682: {
+                    'port_c_scope_14568: {
                         spin = 0 as ::core::ffi::c_int;
                         while spin <= SpinP_switch {
-                            'port_c_scope_14751: {
-                                'port_c_scope_14752: {
+                            'port_c_scope_14637: {
+                                'port_c_scope_14638: {
                                     i1 = 1 as ::core::ffi::c_int;
                                     while i1 <= MaxN {
-                                        'port_c_scope_14756: {
+                                        'port_c_scope_14642: {
                                             x = (*(*ko.offset(spin as isize)).offset(i1 as isize)
                                                 - CGlobals::ChemP)
                                                 * Beta_trial1;
@@ -1484,7 +1484,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                         po = 1 as ::core::ffi::c_int;
                     }
                     if myid1 == Host_ID && 2 as ::core::ffi::c_int <= CGlobals::level_stdout {
-                        'port_c_scope_14691: {
+                        'port_c_scope_14577: {
                             printf(
                                 b"ChemP=%15.12f TZ=%15.12f Num_state=%15.12f\n\0" as *const u8
                                     as *const ::core::ffi::c_char,
@@ -1505,21 +1505,21 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
             ChemP_MAX = 30.0f64;
             ChemP_MIN = -30.0f64;
             loop {
-                'port_c_scope_14444: {
+                'port_c_scope_14330: {
                     if loopN != 0 as ::core::ffi::c_int {
-                        'port_c_scope_14642: {
+                        'port_c_scope_14528: {
                             CGlobals::ChemP = 0.50f64 * (ChemP_MAX + ChemP_MIN);
                         }
                     }
                     Num_State = 0.0f64;
-                    'port_c_scope_14457: {
+                    'port_c_scope_14343: {
                         spin = 0 as ::core::ffi::c_int;
                         while spin <= SpinP_switch {
-                            'port_c_scope_14533: {
-                                'port_c_scope_14534: {
+                            'port_c_scope_14419: {
+                                'port_c_scope_14420: {
                                     i1 = 1 as ::core::ffi::c_int;
                                     while i1 <= MaxN {
-                                        'port_c_scope_14538: {
+                                        'port_c_scope_14424: {
                                             x = (*(*ko.offset(spin as isize)).offset(i1 as isize)
                                                 - CGlobals::ChemP)
                                                 * CGlobals::Beta;
@@ -1552,7 +1552,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                         po = 1 as ::core::ffi::c_int;
                     }
                     if myid1 == Host_ID && 2 as ::core::ffi::c_int <= CGlobals::level_stdout {
-                        'port_c_scope_14466: {
+                        'port_c_scope_14352: {
                             printf(
                                 b"ChemP=%15.12f TZ=%15.12f Num_state=%15.12f\n\0" as *const u8
                                     as *const ::core::ffi::c_char,
@@ -1569,7 +1569,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                 }
             }
             if 2 as ::core::ffi::c_int <= CGlobals::level_stdout {
-                'port_c_scope_14431: {
+                'port_c_scope_14317: {
                     printf(
                         b"  ChemP=%15.12f\n\0" as *const u8 as *const ::core::ffi::c_char,
                         CGlobals::ChemP,
@@ -1578,14 +1578,14 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
             }
             *Eele0.offset(0 as ::core::ffi::c_int as isize) = 0.0f64;
             *Eele0.offset(1 as ::core::ffi::c_int as isize) = 0.0f64;
-            'port_c_scope_11107: {
+            'port_c_scope_10993: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= SpinP_switch {
-                    'port_c_scope_14264: {
-                        'port_c_scope_14265: {
+                    'port_c_scope_14150: {
+                        'port_c_scope_14151: {
                             i1 = 1 as ::core::ffi::c_int;
                             while i1 <= MaxN {
-                                'port_c_scope_14269: {
+                                'port_c_scope_14155: {
                                     if CGlobals::xanes_calc == 1 as ::core::ffi::c_int {
                                         x = (*(*ko.offset(spin as isize)).offset(i1 as isize)
                                             - CGlobals::ChemP_XANES[spin as usize])
@@ -1601,7 +1601,8 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                                     if max_x <= x {
                                         x = max_x;
                                     }
-                                    FermiF = port_FermiFunc_scalar(x, spin, i1, &raw mut po, &raw mut x);
+                                    FermiF =
+                                        port_FermiFunc_scalar(x, spin, i1, &raw mut po, &raw mut x);
                                     *Eele0.offset(spin as isize) +=
                                         *(*ko.offset(spin as isize)).offset(i1 as isize) * FermiF;
                                 }
@@ -1613,7 +1614,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                 }
             }
             if SpinP_switch == 0 as ::core::ffi::c_int {
-                'port_c_scope_14246: {
+                'port_c_scope_14132: {
                     *Eele0.offset(1 as ::core::ffi::c_int as isize) =
                         *Eele0.offset(0 as ::core::ffi::c_int as isize);
                 }
@@ -1645,21 +1646,21 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
             );
             My_Eele1[0 as ::core::ffi::c_int as usize] = 0.0f64;
             My_Eele1[1 as ::core::ffi::c_int as usize] = 0.0f64;
-            'port_c_scope_11112: {
+            'port_c_scope_10998: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= SpinP_switch {
-                    'port_c_scope_11269: {
-                        'port_c_scope_11270: {
+                    'port_c_scope_11155: {
+                        'port_c_scope_11156: {
                             MA_AN = 1 as ::core::ffi::c_int;
                             while MA_AN <= CGlobals::Matomnum {
-                                'port_c_scope_11274: {
+                                'port_c_scope_11160: {
                                     GA_AN = *CGlobals::M2G.offset(MA_AN as isize);
                                     wanA = *CGlobals::WhatSpecies.offset(GA_AN as isize);
                                     tnoA = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
-                                    'port_c_scope_11278: {
+                                    'port_c_scope_11164: {
                                         j = 0 as ::core::ffi::c_int;
                                         while j <= *CGlobals::FNAN.offset(GA_AN as isize) {
-                                            'port_c_scope_11282: {
+                                            'port_c_scope_11168: {
                                                 wanB = *CGlobals::WhatSpecies.offset(
                                                     *(*CGlobals::natn.offset(GA_AN as isize))
                                                         .offset(j as isize)
@@ -1667,14 +1668,14 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                                                 );
                                                 tnoB =
                                                     *CGlobals::Spe_Total_CNO.offset(wanB as isize);
-                                                'port_c_scope_11285: {
+                                                'port_c_scope_11171: {
                                                     k = 0 as ::core::ffi::c_int;
                                                     while k < tnoA {
-                                                        'port_c_scope_11289: {
-                                                            'port_c_scope_11290: {
+                                                        'port_c_scope_11175: {
+                                                            'port_c_scope_11176: {
                                                                 l = 0 as ::core::ffi::c_int;
                                                                 while l < tnoB {
-                                                                    'port_c_scope_11294: {
+                                                                    'port_c_scope_11180: {
                                                                         My_Eele1[spin as usize]
                                                                             += *(*(*(*(*CDM.offset(spin as isize))
                                                                                 .offset(MA_AN as isize))
@@ -1705,10 +1706,10 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                     spin += 1;
                 }
             }
-            'port_c_scope_11113: {
+            'port_c_scope_10999: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= SpinP_switch {
-                    'port_c_scope_11214: {
+                    'port_c_scope_11100: {
                         MPI_Allreduce(
                             (&raw mut My_Eele1 as *mut ::core::ffi::c_double).offset(spin as isize)
                                 as *mut ::core::ffi::c_double
@@ -1731,7 +1732,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
                     *Eele1.offset(0 as ::core::ffi::c_int as isize);
             }
             if 2 as ::core::ffi::c_int <= CGlobals::level_stdout && myid0 == Host_ID {
-                'port_c_scope_11153: {
+                'port_c_scope_11039: {
                     printf(
                         b"Eele0[0]=%15.12f Eele0[1]=%15.12f\n\0" as *const u8
                             as *const ::core::ffi::c_char,
@@ -1750,7 +1751,7 @@ pub unsafe extern "C" fn Cluster_DFT_Col_LNO(
     } else if strcasecmp(mode, b"diag\0" as *const u8 as *const ::core::ffi::c_char)
         == 0 as ::core::ffi::c_int
     {
-        'port_c_scope_11078: {}
+        'port_c_scope_10964: {}
     }
     free(EVec_Rcv as *mut ::core::ffi::c_void);
     free(index_Rcv_j as *mut ::core::ffi::c_void);
@@ -1865,10 +1866,10 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
         (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul(CGlobals::List_YOUSO[7 as ::core::ffi::c_int as usize] as size_t),
     ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_11560: {
+    'port_c_scope_11446: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[7 as ::core::ffi::c_int as usize] {
-            'port_c_scope_14139: {
+            'port_c_scope_14025: {
                 let fresh0 = &raw mut *TmpEVec0.offset(i as isize);
                 *fresh0 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -1882,10 +1883,10 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
         (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul(CGlobals::List_YOUSO[7 as ::core::ffi::c_int as usize] as size_t),
     ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_11562: {
+    'port_c_scope_11448: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[7 as ::core::ffi::c_int as usize] {
-            'port_c_scope_14088: {
+            'port_c_scope_13974: {
                 let fresh1 = &raw mut *TmpEVec1.offset(i as isize);
                 *fresh1 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -1915,12 +1916,175 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
             .wrapping_mul(CGlobals::List_YOUSO[7 as ::core::ffi::c_int as usize] as size_t)
             .wrapping_mul(CGlobals::List_YOUSO[7 as ::core::ffi::c_int as usize] as size_t),
     ) as *mut ::core::ffi::c_double;
+    // Transform and write only owned atom rows, including after the spin exchange.
+    macro_rules! Port_store_LNO_density {
+        () => {{
+            p = 0 as ::core::ffi::c_int;
+            'port_c_scope_11464: {
+                for GA_AN in 1..=CGlobals::atomnum {
+                    'port_c_scope_12693: {
+                        MA_AN = *CGlobals::F_G2M.offset(GA_AN as isize);
+                        wanA = *CGlobals::WhatSpecies.offset(GA_AN as isize);
+                        tnoA0 = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
+                        tnoA = *CGlobals::LNOs_Num_predefined.offset(wanA as isize);
+                        Anum = *MP.offset(GA_AN as isize);
+                        ID = *CGlobals::G2ID.offset(GA_AN as isize);
+                        'port_c_scope_12700: {
+                            LB_AN = 0 as ::core::ffi::c_int;
+                            while LB_AN <= *CGlobals::FNAN.offset(GA_AN as isize) {
+                                'port_c_scope_12704: {
+                                    GB_AN = *(*CGlobals::natn.offset(GA_AN as isize))
+                                        .offset(LB_AN as isize);
+                                    MB_AN = *CGlobals::S_G2M.offset(GB_AN as isize);
+                                    wanB = *CGlobals::WhatSpecies.offset(GB_AN as isize);
+                                    tnoB0 = *CGlobals::Spe_Total_CNO.offset(wanB as isize);
+                                    tnoB = *CGlobals::LNOs_Num_predefined.offset(wanB as isize);
+                                    Bnum = *MP.offset(GB_AN as isize);
+                                    let Port_owned = myid0 == ID;
+                                    for i in 0..tnoA {
+                                        for j in 0..tnoB {
+                                            if Port_owned {
+                                                *CDM_LNO.offset(
+                                                    (i * tnoB + j) as isize,
+                                                ) = *DM1.offset(p as isize);
+                                                *EDM_LNO.offset(
+                                                    (i * tnoB + j) as isize,
+                                                ) = *EDM1.offset(p as isize);
+                                            }
+                                            p += 1;
+                                        }
+                                    }
+                                    if Port_owned {
+                                        'port_c_scope_12745: {
+                                            for i in 0..tnoA0 {
+                                                'port_c_scope_12918: {
+                                                    'port_c_scope_12919: {
+                                                        for j in 0..tnoB {
+                                                            'port_c_scope_12923: {
+                                                                sum1 = 0.0f64;
+                                                                sum2 = 0.0f64;
+                                                                'port_c_scope_12926: {
+                                                                    for k in 0..tnoA {
+                                                                        'port_c_scope_12960: {
+                                                                            sum1 += *(*(*CGlobals::LNO_coes
+                                                                                .offset(
+                                                                                    spin as isize,
+                                                                                ))
+                                                                            .offset(MA_AN as isize))
+                                                                            .offset(
+                                                                                (tnoA0 * k + i)
+                                                                                    as isize,
+                                                                            )
+                                                                                * *CDM_LNO.offset(
+                                                                                    (k * tnoB + j)
+                                                                                        as isize,
+                                                                                );
+                                                                            sum2 += *(*(*CGlobals::LNO_coes
+                                                                                .offset(
+                                                                                    spin as isize,
+                                                                                ))
+                                                                            .offset(MA_AN as isize))
+                                                                            .offset(
+                                                                                (tnoA0 * k + i)
+                                                                                    as isize,
+                                                                            )
+                                                                                * *EDM_LNO.offset(
+                                                                                    (k * tnoB + j)
+                                                                                        as isize,
+                                                                                );
+                                                                        }
+                                                                    }
+                                                                }
+                                                                *Mat1.offset(
+                                                                    (i * tnoB + j) as isize,
+                                                                ) = sum1;
+                                                                *Mat2.offset(
+                                                                    (i * tnoB + j) as isize,
+                                                                ) = sum2;
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        'port_c_scope_12746: {
+                                            for i in 0..tnoA0 {
+                                                'port_c_scope_12750: {
+                                                    'port_c_scope_12751: {
+                                                        for j in 0..tnoB0 {
+                                                            'port_c_scope_12755: {
+                                                                sum1 = 0.0f64;
+                                                                sum2 = 0.0f64;
+                                                                'port_c_scope_12758: {
+                                                                    for k in 0..tnoB {
+                                                                        'port_c_scope_12812: {
+                                                                            sum1 += *Mat1.offset(
+                                                                                (i * tnoB + k)
+                                                                                    as isize,
+                                                                            )
+                                                                                * *(*(*CGlobals::LNO_coes
+                                                                                    .offset(
+                                                                                    spin as isize,
+                                                                                ))
+                                                                                .offset(
+                                                                                    MB_AN as isize,
+                                                                                ))
+                                                                                .offset(
+                                                                                    (tnoB0 * k + j)
+                                                                                        as isize,
+                                                                                );
+                                                                            sum2 += *Mat2.offset(
+                                                                                (i * tnoB + k)
+                                                                                    as isize,
+                                                                            )
+                                                                                * *(*(*CGlobals::LNO_coes
+                                                                                    .offset(
+                                                                                    spin as isize,
+                                                                                ))
+                                                                                .offset(
+                                                                                    MB_AN as isize,
+                                                                                ))
+                                                                                .offset(
+                                                                                    (tnoB0 * k + j)
+                                                                                        as isize,
+                                                                                );
+                                                                        }
+                                                                    }
+                                                                }
+                                                                *(*(*(*(*CDM
+                                                                    .offset(spin as isize))
+                                                                .offset(MA_AN as isize))
+                                                                .offset(LB_AN as isize))
+                                                                .offset(i as isize))
+                                                                .offset(j as isize) = sum1;
+                                                                *(*(*(*(*EDM
+                                                                    .offset(spin as isize))
+                                                                .offset(MA_AN as isize))
+                                                                .offset(LB_AN as isize))
+                                                                .offset(i as isize))
+                                                                .offset(j as isize) = sum2;
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                LB_AN += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }};
+    }
     spin = myworld1;
     loop {
-        'port_c_scope_12760: {
+        'port_c_scope_12646: {
             i = 0 as ::core::ffi::c_int;
             while i < size_H1 {
-                'port_c_scope_12764: {
+                'port_c_scope_12650: {
                     *DM1.offset(i as isize) = 0.0f64;
                     *EDM1.offset(i as isize) = 0.0f64;
                 }
@@ -1928,10 +2092,10 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
             }
         }
         po = 0 as ::core::ffi::c_int;
-        'port_c_scope_11570: {
+        'port_c_scope_11456: {
             k = *is2.offset(myid1 as isize);
             while k <= *ie2.offset(myid1 as isize) {
-                'port_c_scope_13892: {
+                'port_c_scope_13778: {
                     x = (*(*ko.offset(spin as isize)).offset(k as isize) - CGlobals::ChemP)
                         * CGlobals::Beta;
                     if x <= -max_x {
@@ -1947,25 +2111,25 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
             }
         }
         p = 0 as ::core::ffi::c_int;
-        'port_c_scope_11572: {
+        'port_c_scope_11458: {
             GA_AN = 1 as ::core::ffi::c_int;
             while GA_AN <= CGlobals::atomnum {
-                'port_c_scope_13483: {
+                'port_c_scope_13369: {
                     wanA = *CGlobals::WhatSpecies.offset(GA_AN as isize);
                     tnoA = *CGlobals::LNOs_Num_predefined.offset(wanA as isize);
                     Anum = *MP.offset(GA_AN as isize);
-                    'port_c_scope_13487: {
+                    'port_c_scope_13373: {
                         i = 0 as ::core::ffi::c_int;
                         while i < tnoA {
-                            'port_c_scope_13768: {
+                            'port_c_scope_13654: {
                                 i0 = (Anum + i - 1 as ::core::ffi::c_int)
                                     * (*ie2.offset(myid1 as isize) - *is2.offset(myid1 as isize)
                                         + 1 as ::core::ffi::c_int)
                                     - *is2.offset(myid1 as isize);
-                                'port_c_scope_13770: {
+                                'port_c_scope_13656: {
                                     k = kmin;
                                     while k <= kmax {
-                                        'port_c_scope_13774: {
+                                        'port_c_scope_13660: {
                                             *(*TmpEVec0.offset(i as isize))
                                                 .offset((k - kmin) as isize) = *(*EVec1
                                                 .offset(spin as isize))
@@ -1978,28 +2142,28 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
                             i += 1;
                         }
                     }
-                    'port_c_scope_13488: {
+                    'port_c_scope_13374: {
                         LB_AN = 0 as ::core::ffi::c_int;
                         while LB_AN <= *CGlobals::FNAN.offset(GA_AN as isize) {
-                            'port_c_scope_13492: {
+                            'port_c_scope_13378: {
                                 GB_AN = *(*CGlobals::natn.offset(GA_AN as isize))
                                     .offset(LB_AN as isize);
                                 wanB = *CGlobals::WhatSpecies.offset(GB_AN as isize);
                                 tnoB = *CGlobals::LNOs_Num_predefined.offset(wanB as isize);
                                 Bnum = *MP.offset(GB_AN as isize);
-                                'port_c_scope_13497: {
+                                'port_c_scope_13383: {
                                     j = 0 as ::core::ffi::c_int;
                                     while j < tnoB {
-                                        'port_c_scope_13631: {
+                                        'port_c_scope_13517: {
                                             j0 = (Bnum + j - 1 as ::core::ffi::c_int)
                                                 * (*ie2.offset(myid1 as isize)
                                                     - *is2.offset(myid1 as isize)
                                                     + 1 as ::core::ffi::c_int)
                                                 - *is2.offset(myid1 as isize);
-                                            'port_c_scope_13633: {
+                                            'port_c_scope_13519: {
                                                 k = kmin;
                                                 while k <= kmax {
-                                                    'port_c_scope_13637: {
+                                                    'port_c_scope_13523: {
                                                         *(*TmpEVec1.offset(j as isize))
                                                             .offset((k - kmin) as isize) =
                                                             *(*EVec1.offset(spin as isize))
@@ -2012,20 +2176,20 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
                                         j += 1;
                                     }
                                 }
-                                'port_c_scope_13498: {
+                                'port_c_scope_13384: {
                                     i = 0 as ::core::ffi::c_int;
                                     while i < tnoA {
-                                        'port_c_scope_13502: {
-                                            'port_c_scope_13503: {
+                                        'port_c_scope_13388: {
+                                            'port_c_scope_13389: {
                                                 j = 0 as ::core::ffi::c_int;
                                                 while j < tnoB {
-                                                    'port_c_scope_13507: {
+                                                    'port_c_scope_13393: {
                                                         sum1 = 0.0f64;
                                                         sum2 = 0.0f64;
-                                                        'port_c_scope_13510: {
+                                                        'port_c_scope_13396: {
                                                             k = kmin;
                                                             while k <= kmax {
-                                                                'port_c_scope_13535: {
+                                                                'port_c_scope_13421: {
                                                                     dum = *FF.offset(k as isize)
                                                                         * *(*TmpEVec0
                                                                             .offset(i as isize))
@@ -2073,7 +2237,7 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
             &raw mut CGlobals::ompi_mpi_op_sum as *mut ::core::ffi::c_void as MPI_Op,
             *MPI_CommWD1.offset(myworld1 as isize),
         );
-        'port_c_scope_11574: {
+        'port_c_scope_11460: {
             i = 0 as ::core::ffi::c_int;
             while i < size_H1 {
                 *DM1.offset(i as isize) = *Work1.offset(i as isize);
@@ -2088,216 +2252,14 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
             &raw mut CGlobals::ompi_mpi_op_sum as *mut ::core::ffi::c_void as MPI_Op,
             *MPI_CommWD1.offset(myworld1 as isize),
         );
-        'port_c_scope_11576: {
+        'port_c_scope_11462: {
             i = 0 as ::core::ffi::c_int;
             while i < size_H1 {
                 *EDM1.offset(i as isize) = *Work1.offset(i as isize);
                 i += 1;
             }
         }
-        p = 0 as ::core::ffi::c_int;
-        'port_c_scope_11578: {
-            GA_AN = 1 as ::core::ffi::c_int;
-            while GA_AN <= CGlobals::atomnum {
-                'port_c_scope_12807: {
-                    MA_AN = *CGlobals::F_G2M.offset(GA_AN as isize);
-                    wanA = *CGlobals::WhatSpecies.offset(GA_AN as isize);
-                    tnoA0 = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
-                    tnoA = *CGlobals::LNOs_Num_predefined.offset(wanA as isize);
-                    Anum = *MP.offset(GA_AN as isize);
-                    ID = *CGlobals::G2ID.offset(GA_AN as isize);
-                    'port_c_scope_12814: {
-                        LB_AN = 0 as ::core::ffi::c_int;
-                        while LB_AN <= *CGlobals::FNAN.offset(GA_AN as isize) {
-                            'port_c_scope_12818: {
-                                GB_AN = *(*CGlobals::natn.offset(GA_AN as isize))
-                                    .offset(LB_AN as isize);
-                                MB_AN = *CGlobals::S_G2M.offset(GB_AN as isize);
-                                wanB = *CGlobals::WhatSpecies.offset(GB_AN as isize);
-                                tnoB0 = *CGlobals::Spe_Total_CNO.offset(wanB as isize);
-                                tnoB = *CGlobals::LNOs_Num_predefined.offset(wanB as isize);
-                                Bnum = *MP.offset(GB_AN as isize);
-                                if myid0 == ID {
-                                    'port_c_scope_12827: {
-                                        'port_c_scope_12858: {
-                                            i = 0 as ::core::ffi::c_int;
-                                            while i < tnoA {
-                                                'port_c_scope_13180: {
-                                                    'port_c_scope_13181: {
-                                                        j = 0 as ::core::ffi::c_int;
-                                                        while j < tnoB {
-                                                            'port_c_scope_13185: {
-                                                                *CDM_LNO.offset(
-                                                                    (i * tnoB + j) as isize,
-                                                                ) = *DM1.offset(p as isize);
-                                                                *EDM_LNO.offset(
-                                                                    (i * tnoB + j) as isize,
-                                                                ) = *EDM1.offset(p as isize);
-                                                                p += 1;
-                                                            }
-                                                            j += 1;
-                                                        }
-                                                    }
-                                                }
-                                                i += 1;
-                                            }
-                                        }
-                                        'port_c_scope_12859: {
-                                            i = 0 as ::core::ffi::c_int;
-                                            while i < tnoA0 {
-                                                'port_c_scope_13032: {
-                                                    'port_c_scope_13033: {
-                                                        j = 0 as ::core::ffi::c_int;
-                                                        while j < tnoB {
-                                                            'port_c_scope_13037: {
-                                                                sum1 = 0.0f64;
-                                                                sum2 = 0.0f64;
-                                                                'port_c_scope_13040: {
-                                                                    k = 0 as ::core::ffi::c_int;
-                                                                    while k < tnoA {
-                                                                        'port_c_scope_13074: {
-                                                                            sum1 += *(*(*CGlobals::LNO_coes
-                                                                                .offset(
-                                                                                    spin as isize,
-                                                                                ))
-                                                                            .offset(MA_AN as isize))
-                                                                            .offset(
-                                                                                (tnoA0 * k + i)
-                                                                                    as isize,
-                                                                            )
-                                                                                * *CDM_LNO.offset(
-                                                                                    (k * tnoB + j)
-                                                                                        as isize,
-                                                                                );
-                                                                            sum2 += *(*(*CGlobals::LNO_coes
-                                                                                .offset(
-                                                                                    spin as isize,
-                                                                                ))
-                                                                            .offset(MA_AN as isize))
-                                                                            .offset(
-                                                                                (tnoA0 * k + i)
-                                                                                    as isize,
-                                                                            )
-                                                                                * *EDM_LNO.offset(
-                                                                                    (k * tnoB + j)
-                                                                                        as isize,
-                                                                                );
-                                                                        }
-                                                                        k += 1;
-                                                                    }
-                                                                }
-                                                                *Mat1.offset(
-                                                                    (i * tnoB + j) as isize,
-                                                                ) = sum1;
-                                                                *Mat2.offset(
-                                                                    (i * tnoB + j) as isize,
-                                                                ) = sum2;
-                                                            }
-                                                            j += 1;
-                                                        }
-                                                    }
-                                                }
-                                                i += 1;
-                                            }
-                                        }
-                                        'port_c_scope_12860: {
-                                            i = 0 as ::core::ffi::c_int;
-                                            while i < tnoA0 {
-                                                'port_c_scope_12864: {
-                                                    'port_c_scope_12865: {
-                                                        j = 0 as ::core::ffi::c_int;
-                                                        while j < tnoB0 {
-                                                            'port_c_scope_12869: {
-                                                                sum1 = 0.0f64;
-                                                                sum2 = 0.0f64;
-                                                                'port_c_scope_12872: {
-                                                                    k = 0 as ::core::ffi::c_int;
-                                                                    while k < tnoB {
-                                                                        'port_c_scope_12926: {
-                                                                            sum1 += *Mat1.offset(
-                                                                                (i * tnoB + k)
-                                                                                    as isize,
-                                                                            )
-                                                                                * *(*(*CGlobals::LNO_coes
-                                                                                    .offset(
-                                                                                    spin as isize,
-                                                                                ))
-                                                                                .offset(
-                                                                                    MB_AN as isize,
-                                                                                ))
-                                                                                .offset(
-                                                                                    (tnoB0 * k + j)
-                                                                                        as isize,
-                                                                                );
-                                                                            sum2 += *Mat2.offset(
-                                                                                (i * tnoB + k)
-                                                                                    as isize,
-                                                                            )
-                                                                                * *(*(*CGlobals::LNO_coes
-                                                                                    .offset(
-                                                                                    spin as isize,
-                                                                                ))
-                                                                                .offset(
-                                                                                    MB_AN as isize,
-                                                                                ))
-                                                                                .offset(
-                                                                                    (tnoB0 * k + j)
-                                                                                        as isize,
-                                                                                );
-                                                                        }
-                                                                        k += 1;
-                                                                    }
-                                                                }
-                                                                *(*(*(*(*CDM
-                                                                    .offset(spin as isize))
-                                                                .offset(MA_AN as isize))
-                                                                .offset(LB_AN as isize))
-                                                                .offset(i as isize))
-                                                                .offset(j as isize) = sum1;
-                                                                *(*(*(*(*EDM
-                                                                    .offset(spin as isize))
-                                                                .offset(MA_AN as isize))
-                                                                .offset(LB_AN as isize))
-                                                                .offset(i as isize))
-                                                                .offset(j as isize) = sum2;
-                                                            }
-                                                            j += 1;
-                                                        }
-                                                    }
-                                                }
-                                                i += 1;
-                                            }
-                                        }
-                                    }
-                                } else {
-                                    'port_c_scope_12828: {
-                                        'port_c_scope_12829: {
-                                            i = 0 as ::core::ffi::c_int;
-                                            while i < tnoA {
-                                                'port_c_scope_12833: {
-                                                    'port_c_scope_12834: {
-                                                        j = 0 as ::core::ffi::c_int;
-                                                        while j < tnoB {
-                                                            'port_c_scope_12838: {
-                                                                p += 1;
-                                                            }
-                                                            j += 1;
-                                                        }
-                                                    }
-                                                }
-                                                i += 1;
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            LB_AN += 1;
-                        }
-                    }
-                }
-                GA_AN += 1;
-            }
-        }
+        Port_store_LNO_density!();
         if !(CGlobals::SpinP_switch == 1 as ::core::ffi::c_int
             && numprocs0 == 1 as ::core::ffi::c_int
             && spin == 0 as ::core::ffi::c_int)
@@ -2307,9 +2269,9 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
         spin += 1;
     }
     if CGlobals::SpinP_switch == 1 as ::core::ffi::c_int && numprocs0 != 1 as ::core::ffi::c_int {
-        'port_c_scope_11718: {
+        'port_c_scope_11604: {
             if *Comm_World_StartID1.offset(0 as ::core::ffi::c_int as isize) == myid0 {
-                'port_c_scope_12716: {
+                'port_c_scope_12602: {
                     MPI_Isend(
                         DM1 as *const ::core::ffi::c_void,
                         size_H1,
@@ -2323,7 +2285,7 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
                 }
             }
             if *Comm_World_StartID1.offset(1 as ::core::ffi::c_int as isize) == myid0 {
-                'port_c_scope_12681: {
+                'port_c_scope_12567: {
                     MPI_Isend(
                         DM1 as *const ::core::ffi::c_void,
                         size_H1,
@@ -2337,7 +2299,7 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
                 }
             }
             if *Comm_World_StartID1.offset(1 as ::core::ffi::c_int as isize) == myid0 {
-                'port_c_scope_12638: {
+                'port_c_scope_12524: {
                     MPI_Recv(
                         Work1 as *mut ::core::ffi::c_void,
                         size_H1,
@@ -2352,7 +2314,7 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
                 }
             }
             if *Comm_World_StartID1.offset(0 as ::core::ffi::c_int as isize) == myid0 {
-                'port_c_scope_12595: {
+                'port_c_scope_12481: {
                     MPI_Recv(
                         Work1 as *mut ::core::ffi::c_void,
                         size_H1,
@@ -2373,7 +2335,7 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
                 0 as ::core::ffi::c_int,
                 *MPI_CommWD1.offset(myworld1 as isize),
             );
-            'port_c_scope_11724: {
+            'port_c_scope_11610: {
                 i = 0 as ::core::ffi::c_int;
                 while i < size_H1 {
                     *DM1.offset(i as isize) = *Work1.offset(i as isize);
@@ -2381,7 +2343,7 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
                 }
             }
             if *Comm_World_StartID1.offset(0 as ::core::ffi::c_int as isize) == myid0 {
-                'port_c_scope_12514: {
+                'port_c_scope_12400: {
                     MPI_Isend(
                         EDM1 as *const ::core::ffi::c_void,
                         size_H1,
@@ -2395,7 +2357,7 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
                 }
             }
             if *Comm_World_StartID1.offset(1 as ::core::ffi::c_int as isize) == myid0 {
-                'port_c_scope_12478: {
+                'port_c_scope_12364: {
                     MPI_Isend(
                         EDM1 as *const ::core::ffi::c_void,
                         size_H1,
@@ -2409,7 +2371,7 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
                 }
             }
             if *Comm_World_StartID1.offset(1 as ::core::ffi::c_int as isize) == myid0 {
-                'port_c_scope_12435: {
+                'port_c_scope_12321: {
                     MPI_Recv(
                         Work1 as *mut ::core::ffi::c_void,
                         size_H1,
@@ -2424,7 +2386,7 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
                 }
             }
             if *Comm_World_StartID1.offset(0 as ::core::ffi::c_int as isize) == myid0 {
-                'port_c_scope_12388: {
+                'port_c_scope_12274: {
                     MPI_Recv(
                         Work1 as *mut ::core::ffi::c_void,
                         size_H1,
@@ -2445,7 +2407,7 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
                 0 as ::core::ffi::c_int,
                 *MPI_CommWD1.offset(myworld1 as isize),
             );
-            'port_c_scope_11730: {
+            'port_c_scope_11616: {
                 i = 0 as ::core::ffi::c_int;
                 while i < size_H1 {
                     *EDM1.offset(i as isize) = *Work1.offset(i as isize);
@@ -2457,217 +2419,25 @@ unsafe extern "C" fn Calc_DM_Cluster_collinear_LNO(
             } else if myworld1 == 1 as ::core::ffi::c_int {
                 spin = 0 as ::core::ffi::c_int;
             }
-            p = 0 as ::core::ffi::c_int;
-            'port_c_scope_11733: {
-                GA_AN = 1 as ::core::ffi::c_int;
-                while GA_AN <= CGlobals::atomnum {
-                    'port_c_scope_11737: {
-                        MA_AN = *CGlobals::F_G2M.offset(GA_AN as isize);
-                        wanA = *CGlobals::WhatSpecies.offset(GA_AN as isize);
-                        tnoA0 = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
-                        tnoA = *CGlobals::LNOs_Num_predefined.offset(wanA as isize);
-                        Anum = *MP.offset(GA_AN as isize);
-                        ID = *CGlobals::G2ID.offset(GA_AN as isize);
-                        'port_c_scope_11744: {
-                            LB_AN = 0 as ::core::ffi::c_int;
-                            while LB_AN <= *CGlobals::FNAN.offset(GA_AN as isize) {
-                                'port_c_scope_11748: {
-                                    GB_AN = *(*CGlobals::natn.offset(GA_AN as isize))
-                                        .offset(LB_AN as isize);
-                                    MB_AN = *CGlobals::S_G2M.offset(GB_AN as isize);
-                                    wanB = *CGlobals::WhatSpecies.offset(GB_AN as isize);
-                                    tnoB0 = *CGlobals::Spe_Total_CNO.offset(wanB as isize);
-                                    tnoB = *CGlobals::LNOs_Num_predefined.offset(wanB as isize);
-                                    Bnum = *MP.offset(GB_AN as isize);
-                                    if myid0 == ID {
-                                        'port_c_scope_12087: {
-                                            'port_c_scope_12119: {
-                                                i = 0 as ::core::ffi::c_int;
-                                                while i < tnoA {
-                                                    'port_c_scope_12123: {
-                                                        'port_c_scope_12124: {
-                                                            j = 0 as ::core::ffi::c_int;
-                                                            while j < tnoB {
-                                                                'port_c_scope_12128: {
-                                                                    *CDM_LNO.offset(
-                                                                        (i * tnoB + j) as isize,
-                                                                    ) = *DM1.offset(p as isize);
-                                                                    *EDM_LNO.offset(
-                                                                        (i * tnoB + j) as isize,
-                                                                    ) = *EDM1.offset(p as isize);
-                                                                    p += 1;
-                                                                }
-                                                                j += 1;
-                                                            }
-                                                        }
-                                                    }
-                                                    i += 1;
-                                                }
-                                            }
-                                        }
-                                    } else {
-                                        'port_c_scope_12088: {
-                                            'port_c_scope_12089: {
-                                                i = 0 as ::core::ffi::c_int;
-                                                while i < tnoA {
-                                                    'port_c_scope_12093: {
-                                                        'port_c_scope_12094: {
-                                                            j = 0 as ::core::ffi::c_int;
-                                                            while j < tnoB {
-                                                                'port_c_scope_12098: {
-                                                                    p += 1;
-                                                                }
-                                                                j += 1;
-                                                            }
-                                                        }
-                                                    }
-                                                    i += 1;
-                                                }
-                                            }
-                                        }
-                                    }
-                                    'port_c_scope_11756: {
-                                        i = 0 as ::core::ffi::c_int;
-                                        while i < tnoA0 {
-                                            'port_c_scope_11940: {
-                                                'port_c_scope_11941: {
-                                                    j = 0 as ::core::ffi::c_int;
-                                                    while j < tnoB {
-                                                        'port_c_scope_11945: {
-                                                            sum1 = 0.0f64;
-                                                            sum2 = 0.0f64;
-                                                            'port_c_scope_11948: {
-                                                                k = 0 as ::core::ffi::c_int;
-                                                                while k < tnoA {
-                                                                    'port_c_scope_11982: {
-                                                                        sum1 += *(*(*CGlobals::LNO_coes
-                                                                            .offset(
-                                                                                spin as isize,
-                                                                            ))
-                                                                        .offset(MA_AN as isize))
-                                                                        .offset(
-                                                                            (tnoA0 * k + i)
-                                                                                as isize,
-                                                                        ) * *CDM_LNO
-                                                                            .offset(
-                                                                                (k * tnoB + j)
-                                                                                    as isize,
-                                                                            );
-                                                                        sum2 += *(*(*CGlobals::LNO_coes
-                                                                            .offset(
-                                                                                spin as isize,
-                                                                            ))
-                                                                        .offset(MA_AN as isize))
-                                                                        .offset(
-                                                                            (tnoA0 * k + i)
-                                                                                as isize,
-                                                                        ) * *EDM_LNO
-                                                                            .offset(
-                                                                                (k * tnoB + j)
-                                                                                    as isize,
-                                                                            );
-                                                                    }
-                                                                    k += 1;
-                                                                }
-                                                            }
-                                                            *Mat1.offset((i * tnoB + j) as isize) =
-                                                                sum1;
-                                                            *Mat2.offset((i * tnoB + j) as isize) =
-                                                                sum2;
-                                                        }
-                                                        j += 1;
-                                                    }
-                                                }
-                                            }
-                                            i += 1;
-                                        }
-                                    }
-                                    'port_c_scope_11757: {
-                                        i = 0 as ::core::ffi::c_int;
-                                        while i < tnoA0 {
-                                            'port_c_scope_11761: {
-                                                'port_c_scope_11762: {
-                                                    j = 0 as ::core::ffi::c_int;
-                                                    while j < tnoB0 {
-                                                        'port_c_scope_11766: {
-                                                            sum1 = 0.0f64;
-                                                            sum2 = 0.0f64;
-                                                            'port_c_scope_11769: {
-                                                                k = 0 as ::core::ffi::c_int;
-                                                                while k < tnoB {
-                                                                    'port_c_scope_11829: {
-                                                                        sum1 += *Mat1.offset(
-                                                                            (i * tnoB + k) as isize,
-                                                                        ) * *(*(*CGlobals::LNO_coes
-                                                                            .offset(
-                                                                                spin as isize,
-                                                                            ))
-                                                                        .offset(MB_AN as isize))
-                                                                        .offset(
-                                                                            (tnoB0 * k + j)
-                                                                                as isize,
-                                                                        );
-                                                                        sum2 += *Mat2.offset(
-                                                                            (i * tnoB + k) as isize,
-                                                                        ) * *(*(*CGlobals::LNO_coes
-                                                                            .offset(
-                                                                                spin as isize,
-                                                                            ))
-                                                                        .offset(MB_AN as isize))
-                                                                        .offset(
-                                                                            (tnoB0 * k + j)
-                                                                                as isize,
-                                                                        );
-                                                                    }
-                                                                    k += 1;
-                                                                }
-                                                            }
-                                                            *(*(*(*(*CDM
-                                                                .offset(spin as isize))
-                                                            .offset(MA_AN as isize))
-                                                            .offset(LB_AN as isize))
-                                                            .offset(i as isize))
-                                                            .offset(j as isize) = sum1;
-                                                            *(*(*(*(*EDM
-                                                                .offset(spin as isize))
-                                                            .offset(MA_AN as isize))
-                                                            .offset(LB_AN as isize))
-                                                            .offset(i as isize))
-                                                            .offset(j as isize) = sum2;
-                                                        }
-                                                        j += 1;
-                                                    }
-                                                }
-                                            }
-                                            i += 1;
-                                        }
-                                    }
-                                }
-                                LB_AN += 1;
-                            }
-                        }
-                    }
-                    GA_AN += 1;
-                }
-            }
+            Port_store_LNO_density!();
         }
     }
     free(dFF as *mut ::core::ffi::c_void);
     free(FF as *mut ::core::ffi::c_void);
-    'port_c_scope_11582: {
+    'port_c_scope_11468: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[7 as ::core::ffi::c_int as usize] {
-            'port_c_scope_11677: {
+            'port_c_scope_11563: {
                 free(*TmpEVec0.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
         }
     }
     free(TmpEVec0 as *mut ::core::ffi::c_void);
-    'port_c_scope_11584: {
+    'port_c_scope_11470: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[7 as ::core::ffi::c_int as usize] {
-            'port_c_scope_11643: {
+            'port_c_scope_11529: {
                 free(*TmpEVec1.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
@@ -2708,7 +2478,7 @@ unsafe extern "C" fn Lapack_LU_Dinverse(
         &raw mut info,
     );
     if info != 0 as ::core::ffi::c_int {
-        'port_c_scope_21250: {
+        'port_c_scope_21136: {
             printf(
                 b"dgetrf failed, info=%i, %s\n\0" as *const u8 as *const ::core::ffi::c_char,
                 info,
@@ -2717,22 +2487,22 @@ unsafe extern "C" fn Lapack_LU_Dinverse(
         }
     }
     det = 1.0f64;
-    'port_c_scope_21093: {
+    'port_c_scope_20979: {
         i = 0 as ::core::ffi::c_int;
         while i < n {
-            'port_c_scope_21211: {
+            'port_c_scope_21097: {
                 tmp = det;
                 det = tmp * *A.offset((n * i + i) as isize);
             }
             i += 1;
         }
     }
-    'port_c_scope_21094: {
+    'port_c_scope_20980: {
         i = 0 as ::core::ffi::c_int;
         while i < n {
-            'port_c_scope_21179: {
+            'port_c_scope_21065: {
                 if *ipiv.offset(i as isize) != i + 1 as ::core::ffi::c_int {
-                    'port_c_scope_21182: {
+                    'port_c_scope_21068: {
                         det = -det;
                     }
                 }
@@ -2754,7 +2524,7 @@ unsafe extern "C" fn Lapack_LU_Dinverse(
         &raw mut info,
     );
     if info != 0 as ::core::ffi::c_int {
-        'port_c_scope_21120: {
+        'port_c_scope_21006: {
             printf(
                 b"dgetrf failed, info=%i, %s\n\0" as *const u8 as *const ::core::ffi::c_char,
                 info,

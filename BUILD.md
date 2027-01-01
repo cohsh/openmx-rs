@@ -8,6 +8,20 @@ Use Linux on x86-64 and a stable Rust toolchain supporting edition 2024. The mai
 
 The shared [link settings](runtime/Port_link.rs) query `mpicc --showme:link`. Set `MPICC` to a single executable name if necessary. Set `OPENMX_SOURCE_LIB_DIRS` to additional library directories separated by colons. `OPENMX_SOURCE_NUMERICAL_LIBS` replaces the list of numerical libraries with comma-separated linker names. The default ScaLAPACK list is `scalapack-openmpi,lapack,blas`. The compiler wrapper and libraries must come from a trusted installation.
 
+### Distributed matrix products with Open MPI
+
+Use ScaLAPACK and BLACS built with the same Open MPI as the program. For example, with a reference ScaLAPACK library named `libscalapack-openmpi.so` and sequential oneMKL for local LAPACK and BLAS, set
+
+```sh
+export OPENMX_SOURCE_NUMERICAL_LIBS=scalapack-openmpi,mkl_gf_lp64,mkl_sequential,mkl_core
+```
+
+Use the same libraries in the same order for the OpenMX comparison build. Check the resolved libraries of both executables with `ldd`. A three-rank cluster calculation with the oneMKL 2024.1 combination `mkl_scalapack_lp64,mkl_blacs_openmpi_lp64` faulted in `MPI_Comm_size` during `pdgemm`. A single-rank run did not exercise the failing communication path.
+
+The multi-rank regression used reference ScaLAPACK 2.2.2 with Open MPI 4.1.8, sequential oneMKL 2024.1 for local operations and one thread per rank. At each of 3, 4 and 6 ranks, [whole-file comparisons](skills/openmx-rs-verify/SKILL.md#compare-every-written-file) of 26 reduced inputs gave 22 normal completions with identical outputs and three identical rejections of noncollinear stress calculations. These short runs do not establish convergence.
+
+The remaining input used a spin-polarized eight-atom hydrogen chain with one localized natural orbital per atom and `scf.EigenvalueSolver Cluster-LNO`. The original faulted in `Calc_DM_Cluster_collinear_LNO` at each rank count. The Rust run finished normally. A separate C control skipped the second back transformation on non-owning ranks after advancing the packed index. Its outputs matched Rust byte for byte at all three rank counts. These control comparisons do not count as passes against the unmodified release.
+
 ## Build the main program
 
 From the source root on the supported platform, run

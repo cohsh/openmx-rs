@@ -8,10 +8,12 @@ from importlib import import_module
 from pathlib import Path
 import re
 import sys
+from textwrap import dedent, indent
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import openmp_regions
-from source_text import function_span, replacements, substituted, tokens, tokens_pattern
+from source_text import (block_end, function_span, matches, operation_text, replaced, replacements, substituted, tokens,
+                         tokens_pattern)
 from unit_connection import (ARRAY_MACROS, FOREIGN_FUNCTION, HELPER, PACKAGE, PROGRAM, Crate, arguments, connect_native,
                              common_extents, failing_boundaries, first_owner, generated_units,
                              original_source, owners_in, program_files, program_functions, provided_functions,
@@ -60,6 +62,70 @@ def initialize_restart_padding(text):
     body = substituted(allocation, r'\g<0> (*\1).write_bytes(0, if i == 0 { (n + 2) as usize } else { 1 });',
                        text[start:end])
     return text[:start] + body + text[end:]
+
+
+def lno_rows(loop):
+    """Walk the packed index once, including elements that belong to another rank."""
+    loop = substituted(tokens_pattern('GA_AN = 1 as ::core::ffi::c_int; while GA_AN <= CGlobals::atomnum {'),
+                       'for GA_AN in 1..=CGlobals::atomnum {', loop)
+    loop = substituted(r'^ +GA_AN \+= 1;\n', '', loop)
+    # Keep the original pair of assignments and both transformation loops.
+    branch = loop.index('if myid0 == ID {')
+    end = block_end(loop, loop.index('{', branch))
+    stop = block_end(loop, loop.index('{', end))
+    assert loop[end:loop.index('{', end)] == ' else '
+    copy = loop.index('*CDM_LNO.offset(', branch)
+    stores = dedent(loop[loop.rindex('\n', branch, copy)+1:loop.index('p += 1;', copy)]).rstrip()
+    loops = matches(r"^ +'port_c_scope_\d+: \{(?=\s+i = [^;]+;\s+while i < tnoA0 \{)", loop[branch:end], 2)
+    products = dedent(loop[branch + loops[0].start():block_end(loop, branch + loops[1].end() - 1)])
+    # Each pass starts its own i, j and k at zero. Keep the loop bounds and
+    # the sequence of scalar products while sharing the traversal rule.
+    for index in ('i', 'j', 'k'):
+        products = substituted(rf'{index} = 0 as ::core::ffi::c_int;\s+while {index} < (tno[AB]0?) \{{',
+                               rf'for {index} in 0..\1 {{', products, 2)
+        products = substituted(rf'^ +{index} \+= 1;\n', '', products, 2)
+    packed = ('let Port_owned = myid0 == ID;\n'
+              'for i in 0..tnoA {\n'
+              '    for j in 0..tnoB {\n'
+              '        if Port_owned {\n' + indent(stores, '            ') + '\n'
+              '        }\n'
+              '        p += 1;\n'
+              '    }\n'
+              '}\n'
+              'if Port_owned {\n' + indent(products, '    ') + '\n'
+              '}')
+    margin = loop[loop.rindex('\n', 0, branch)+1:branch]
+    return replaced(loop, margin + loop[branch:stop], indent(packed, margin))
+
+
+def share_lno_density(text):
+    """Use the owner-checked back transformation for the local and exchanged spin.
+
+    In Calc_DM_Cluster_collinear_LNO the second copy advances p on every rank
+    but transforms and stores nonlocal rows outside the ownership check.
+    The first copy has the same products, offsets and increments, with both
+    stores and the coefficient reads inside that check.
+    """
+    start, end = function_span(text, 'Calc_DM_Cluster_collinear_LNO')
+    body = text[start:end]
+    # Check both copies and the spin exchange before sharing the first one.
+    assert sha(operation_text(body).encode()) == '858cb96ca51c30d86a13644900ef4f29b208cd53f939368836f1f6058686b8cc', (
+        'Review changed cluster LNO density operations')
+    _, local, received = matches(r"\bp = 0 as ::core::ffi::c_int;\s+'port_c_scope_\d+: \{", body, 3)
+    definition = body.index('spin = myworld1;')
+    edits = []
+    for site in (local, received):
+        stop = block_end(body, site.end() - 1)
+        loop = body[site.start():stop]
+        if site is local:
+            shared = ('// Transform and write only owned atom rows, including after the spin exchange.\n'
+                      '    macro_rules! Port_store_LNO_density {\n'
+                      '        () => {{\n' + indent('        ' + lno_rows(loop), '    ') + '\n'
+                      '        }};\n'
+                      '    }\n    ')
+            edits.append((definition, definition, '', shared))
+        edits.append((site.start(), stop, loop, 'Port_store_LNO_density!();'))
+    return text[:start] + replacements(body, edits) + text[end:]
 
 
 def main():
@@ -141,9 +207,13 @@ def main():
         unported.update(dict.fromkeys(sorted(missing), name))
         path = crate.path(name)
         path.write_text(failing_boundaries(text, missing))
+        if name in ('Cluster_DFT_Col_LNO', 'Krylov'):
+            rustfmt(path)
+        if name == 'Cluster_DFT_Col_LNO':
+            path.write_text(share_lno_density(path.read_text()))
+            notes[name]['shared_density_store'] = 'Calc_DM_Cluster_collinear_LNO'
         if name == 'Krylov':
             from Krylov_openmp import PRODUCTS, PRODUCTS_SHA256, share_products
-            rustfmt(path)
             path.write_text(share_products(path.read_text()))
             notes[name].update(helper_source=PRODUCTS, helper_sha256=PRODUCTS_SHA256)
     write_connection(args.output, units=notes, unported=unported, Root_Rust_ABI_providers=[],
