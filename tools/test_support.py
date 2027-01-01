@@ -6,7 +6,10 @@ from unittest.mock import patch
 
 
 def workspace(case):
-    return Path(case.enterContext(TemporaryDirectory(dir=Path.home()))).resolve()
+    """A new folder for one test. Its mode is the owner's alone, so that no folder made in it inherits a bit from above."""
+    path = Path(case.enterContext(TemporaryDirectory(dir=Path.home()))).resolve()
+    path.chmod(0o700)
+    return path
 
 
 def joined_counters(case, module):
