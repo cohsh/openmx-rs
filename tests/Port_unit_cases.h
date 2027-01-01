@@ -104,7 +104,7 @@ typedef struct { int n, size, kind; } Port_inverse_run;
  * infinity results are kept apart: IEEE 754 leaves the sign of a NaN result
  * of an arithmetic operation unspecified. */
 static const Port_inverse_run Port_inverse_regular[] = {
-  {-1, 3, 0}, {0, 1, 0}, {1, 2, 0}, {2, 3, 0}, {3, 4, 0}, {4, 5, 0}, {5, 6, 0}, {1, 4, 0}, {2, 5, 0}
+  {-1, 3, 0}, {0, 1, 0}, {1, 2, 0}, {2, 3, 0}, {3, 4, 0}, {4, 5, 0}, {5, 6, 0}, {8, 9, 0}, {1, 4, 0}, {2, 5, 0}
 };
 static const Port_inverse_run Port_inverse_singular[] = {
   {0, 1, 1}, {1, 2, 1}, {2, 3, 2}, {3, 4, 3}, {4, 5, 3}
@@ -147,6 +147,15 @@ static void Port_case_inverse(const char *Port_name, Port_inverse_real *Port_rea
       free(Port_matrices[Port_k]);
     }
   }
+}
+
+/* Start at 1 for solvers that require at least one row. */
+static void Port_real_inverses(const char *Port_name, Port_inverse_real *Port_real, int *Port_room,
+                               int Port_less, int Port_first)
+{
+  Port_case_inverse(Port_name, Port_real, NULL, Port_room, Port_less, Port_inverse_regular + Port_first,
+                    PORT_RUNS(Port_inverse_regular) - Port_first);
+  Port_case_inverse(Port_name, Port_real, NULL, Port_room, Port_less, Port_inverse_near, PORT_RUNS(Port_inverse_near));
 }
 
 #endif

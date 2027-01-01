@@ -26,7 +26,7 @@ PRIVATE = {
     'DIIS_Mixing_Rhok': ('Complex_Inverse', 'Inverse'), 'Mixing_V': ('Complex_Inverse', 'Inverse'),
     'LNO': ('Calc_Inverse', 'myselect'), 'Poisson_ESM': ('One_dim_FFT',), 'neb': ('Steepest_Decent', 'Inverse'),
     'ADIIS_Mixing_DM': ('Inverse',), 'DIIS_Mixing_DM': ('Inverse',), 'GR_Pulay_DM': ('Inverse',), 'Mixing_H': ('Inverse',),
-    'Opt_Contraction': ('Inverse',), 'SetPara_DFT': ('Inverse',),
+    'Opt_Contraction': ('Inverse',), 'SetPara_DFT': ('Inverse',), 'RestartFileDFT': ('Inverse',),
 }
 # Original units that the driver calls and that the makefile target of the program leaves out, each with the functions
 # that take the names under which the Rust library exports them.
@@ -56,7 +56,7 @@ CASES = (
     ('fractional-coordinates',), ('find-cgrids',), ('orbitals',), ('orbital-derivatives',), ('contracted-orbitals',),
     ('contracted-derivatives',), ('cell-cutoff',), ('cell-cutoff-invalid',), ('fuzzy-weight',), ('sort',),
     ('complex-inverse',), ('complex-inverse-singular',), ('private-inverse',), ('lno-inverse',), ('esm-fft',),
-    ('neb-descent',), ('stored-names',),
+    ('grid-inverse',), ('neb-descent',), ('stored-names',),
     # Port_unit_tran.c
     ('tran-surface-green',), ('tran-sanvito',), ('tran-path',), ('tran-path-invalid', 'bias'),
     ('tran-path-invalid', 'poles'), ('tran-channels',), ('tran-channels-invalid',), ('tran-leads',), ('tran-central',),

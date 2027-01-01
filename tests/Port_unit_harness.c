@@ -2180,22 +2180,11 @@ int main(int argc, char *argv[])
   else if (!strcmp(c, "relu-singular"))
     Port_case_inverse("ReLU_inverse", ReLU_inverse, NULL, &List_YOUSO[7], 0, Port_inverse_singular,
                       PORT_RUNS(Port_inverse_singular));
-  else if (!strcmp(c, "inverse0")) {
-    Port_case_inverse("Inverse0", Inverse0, NULL, &List_YOUSO[39], 0, Port_inverse_regular,
-                      PORT_RUNS(Port_inverse_regular));
-    Port_case_inverse("Inverse0", Inverse0, NULL, &List_YOUSO[39], 0, Port_inverse_near,
-                      PORT_RUNS(Port_inverse_near));
-  }
+  else if (!strcmp(c, "inverse0")) Port_real_inverses("Inverse0", Inverse0, &List_YOUSO[39], 0, 0);
   else if (!strcmp(c, "inverse0-singular"))
     Port_case_inverse("Inverse0", Inverse0, NULL, &List_YOUSO[39], 0, Port_inverse_singular,
                       PORT_RUNS(Port_inverse_singular));
-  /* Without the first run: LAPACK rejects a matrix without rows. */
-  else if (!strcmp(c, "inverse2")) {
-    Port_case_inverse("Inverse2", Inverse2, NULL, &List_YOUSO[38], 0, Port_inverse_regular+1,
-                      PORT_RUNS(Port_inverse_regular)-1);
-    Port_case_inverse("Inverse2", Inverse2, NULL, &List_YOUSO[38], 0, Port_inverse_near,
-                      PORT_RUNS(Port_inverse_near));
-  }
+  else if (!strcmp(c, "inverse2")) Port_real_inverses("Inverse2", Inverse2, &List_YOUSO[38], 0, 1);
   else if (!strcmp(c, "inverse2-singular"))
     Port_case_inverse("Inverse2", Inverse2, NULL, &List_YOUSO[38], 0, Port_inverse_singular,
                       PORT_RUNS(Port_inverse_singular));
