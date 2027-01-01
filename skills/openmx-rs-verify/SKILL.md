@@ -464,8 +464,10 @@ units, under names of their own, and a run uses one of them if its input has the
 `Port.Source.Variant`. The same keyword selects one of seven units that are built but that
 nothing calls any more, for example `Cluster_DFT_Dosout.c`, and functions of ten other units
 that nothing calls, for example `Mixing_H:Pulay_Mixing_H_MultiSecant`. A run calls such a function
-where a comment of the unit still holds the call. `variants` copies each input once
-for each named choice and puts this keyword at the top. Such copies can be the inputs of
+in place of the built one where a comment of the unit still holds the call, and behind a built
+function of the unit otherwise. `tests/Port_source_variants_observer.c` says for each function
+where it runs, what it gets there and what of its results the run prints. `variants` copies each
+input once for each named choice and puts this keyword at the top. Such copies can be the inputs of
 `settings` or `blocked` like any others.
 
 ```sh

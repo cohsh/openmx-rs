@@ -9,9 +9,12 @@
  * The makefile also builds units that nothing calls any more. A run selects them in the same way, under their own names.
  * A part gives the unit a state that no input can give. Each is explained where it is made.
  * Other built units hold functions that nothing calls. PORT_SOURCE_VARIANT is <unit>:<function>[,<function>] then, and
- * the test build exports the function as Port_<module>_<function>, too. A run calls it where the unit called it before.
- * What a unit or a function returns goes to the standard output of its rank, printed exactly. Without PORT_SOURCE_VARIANT
- * every wrapper only calls the built function. No numerical routine of OpenMX is written here. */
+ * the test build exports the function as Port_<module>_<function>, too. A run calls it in place of the built function
+ * where a comment of the unit still holds such a call, and behind a built function of the unit otherwise. The wrapper of
+ * each says which, and what the function gets there.
+ * What a unit or a function returns or leaves in its arguments goes to the standard output of its rank, printed exactly.
+ * Some of the uncalled functions keep nothing and print rounded numbers themselves; their wrappers say so. Without
+ * PORT_SOURCE_VARIANT every wrapper only calls the built function. No numerical routine of OpenMX is written here. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -306,7 +309,8 @@ int __wrap_MPI_Finalize(void)
 void Port_Occupation_Number_LDA_U_mixing_occupation(int SCF_iter);
 void Port_Occupation_Number_LDA_U_Calc_dSxyz(PORT_DERIVATIVE_PARAMETERS);
 
-/* Calc_dSxyz, whose only call (Occupation_Number_LDA_U-0.c:4384) is a comment, with the arguments that stand before it. */
+/* Calc_dSxyz, whose only call is a comment in two of the three units (Occupation_Number_LDA_U-0.c:4384 and
+ * Occupation_Number_LDA_U-2.c:4952) and is missing in the built one, with the arguments that stand before that call. */
 static void Port_spin_derivatives(void (*Port_function)(PORT_DERIVATIVE_PARAMETERS))
 {
   dcomplex TN[2][2] = {{{1.3, 0.0}, {0.2, -0.1}}, {{0.2, 0.1}, {0.7, 0.0}}}, Port_dS[3][2][2] = {{{{0.0, 0.0}}}};
@@ -333,6 +337,17 @@ static void Port_no_potential(void)
  * (Input_std.c:207-210). Occupation_Number_LDA_U-2 then clears the potential of the first atom (lines 3492-3499) before it
  * ends the run. */
 
+/* Both sets of DM_onsite, each with the primitive orbitals of its atom (truncation.c:1996-2036). */
+static void Port_onsite_matrices(void)
+{
+  int Port_set, Port_s, Port_a, Port_k, Port_n;
+  for (Port_set = 0; Port_set < 2; Port_set++) for (Port_s = 0; Port_s <= SpinP_switch; Port_s++)
+    for (Port_a = 1; Port_a <= Matomnum; Port_a++) {
+      Port_n = Spe_Total_NO[WhatSpecies[M2G[Port_a]]];
+      for (Port_k = 0; Port_k < Port_n; Port_k++) Port_d("DM_onsite", DM_onsite[Port_set][Port_s][Port_a][Port_k], Port_n);
+    }
+}
+
 void __real_Occupation_Number_LDA_U(int SCF_iter, int SucceedReadingDMfile, double dUele,
     double ECE[], char *mode);
 void __wrap_Occupation_Number_LDA_U(int SCF_iter, int SucceedReadingDMfile, double dUele,
@@ -352,8 +367,13 @@ void __wrap_Occupation_Number_LDA_U(int SCF_iter, int SucceedReadingDMfile, doub
   if (Port_0) Port_spin_derivatives(Port_Occupation_Number_LDA_U_0_Calc_dSxyz);
   if (Port_2) Port_spin_derivatives(Port_Occupation_Number_LDA_U_2_Calc_dSxyz);
   if (!Port_enters("Occupation_Number_LDA_U")) return;
-  /* A comment calls it at the end of a collinear run (Occupation_Number_LDA_U.c:109-110). */
-  if (Port_part("mixing_occupation") && SpinP_switch != 3) Port_Occupation_Number_LDA_U_mixing_occupation(SCF_iter);
+  /* A comment calls mixing_occupation in a collinear step, between the orbital polarization and the potential
+   * (Occupation_Number_LDA_U.c:108-111). It copies the matrix of the step into the second set of DM_onsite, which nothing
+   * else reads, and nothing after that place changes the first set: behind the built function it gets the same values. */
+  if (Port_part("mixing_occupation") && SpinP_switch != 3) {
+    Port_Occupation_Number_LDA_U_mixing_occupation(SCF_iter);
+    Port_onsite_matrices();
+  }
   if (Port_part("Calc_dSxyz")) Port_spin_derivatives(Port_Occupation_Number_LDA_U_Calc_dSxyz);
 }
 
@@ -365,6 +385,7 @@ double __wrap_OutData(char *inputfile)
   int Port_switch, i, j, k, Port_atom;
   if (!Port_enters("OutData_Binary")) {
     Port_time = __real_OutData(inputfile);
+    /* No comment calls out_atomxsf. It writes the structure to a file of its own, beside those of OutData. */
     if (Port_enters("OutData")) Port_OutData_out_atomxsf();
     return Port_time;
   }
@@ -547,19 +568,28 @@ static void Port_cluster_functions(PORT_CLUSTER_COL_PARAMETERS)
 #define PORT_ORBITAL_ARGUMENTS myid0, numprocs0, myid1, numprocs1, myworld1, size_H1, is2, ie2, MP, n, MPI_CommWD1, \
     Comm_World_StartID1, CDM, EDM, ko, CDM1, EDM1, PDM1, Work1, EVec1, SP_NZeros, SP_Atoms
   if (Port_part("Calc_KS_orbitals_on_grid_single")) {
+    /* It keeps the coefficients of the last occupied state in Work1 and nothing else: the statements that set Hex are
+     * comments (lines 3880-3936). It prints the eigenvalues of its matrix itself, with twelve decimals (line 3857). */
     Port_Cluster_DFT_Col_Calc_KS_orbitals_on_grid_single(PORT_ORBITAL_ARGUMENTS);
     Port_d("Work1", Work1, n);
   }
   if (Port_part("Calc_HF_Vx_single")) {
     Port_Cluster_DFT_Col_Calc_HF_Vx_single(PORT_ORBITAL_ARGUMENTS);
+    Port_d("Work1", Work1, n);
     Port_d("Hex", Hex, n*n);
+    Port_d("Hex0", Hex0, n*n);
   }
   if (Port_part("Patch2Full_Cluster")) {
-    int *Port_MP = (int*)malloc(sizeof(int)*(atomnum+1));
-    double *Port_H = (double*)malloc(sizeof(double)*n*n);
+    /* No comment calls it. It makes the matrix of all atoms from that of the first spin: it clears n*n elements of H and
+     * then adds at n*(Bnum+j)+Anum+i, with Anum and Bnum from 1 (lines 4654-4677). These places start at n+1 and end at
+     * n*n+n, so that the last n+1 of them lie behind what it has cleared. The block holds (n+1)*(n+1) elements: other
+     * values where the function clears them, and zeros behind. */
+    int Port_k, Port_size = (n+1)*(n+1), *Port_MP = (int*)malloc(sizeof(int)*(atomnum+1));
+    double *Port_H = (double*)malloc(sizeof(double)*Port_size);
+    for (Port_k = 0; Port_k < Port_size; Port_k++) Port_H[Port_k] = Port_k < n*n ? 7777.0 : 0.0;
     Port_Cluster_DFT_Col_Patch2Full_Cluster(nh[0], Port_H, Port_MP);
     Port_i("MP", Port_MP + 1, atomnum);
-    Port_d("H", Port_H, n*n);
+    Port_d("H", Port_H, Port_size);
     free(Port_MP);
     free(Port_H);
   }
@@ -675,14 +705,16 @@ double __wrap_Mixing_H(int MD_iter, int SCF_iter, int SCF_iter0)
   return 0.0;
 }
 
-/* The same for the localized orbitals of a collinear run (LNO.c:55-65). */
+/* The same for the localized orbitals of a collinear run (LNO.c:55-65). Both functions take the orbitals from the density
+ * matrix in every mode. The built one has a mode of its own for the first step of the cluster solver, which has no
+ * density matrix yet (lines 1336-1347, DFT.c:552): that call stays with it. */
 #define PORT_LNO_PARAMETERS char *mode, int SCF_iter, double ****OLP0, double *****Hks, double *****CDM
 double Port_LNO_LNO_Col_Schur(PORT_LNO_PARAMETERS);
 double Port_LNO_LNO_Col_Projection(PORT_LNO_PARAMETERS);
 double __real_LNO(PORT_LNO_PARAMETERS);
 double __wrap_LNO(PORT_LNO_PARAMETERS)
 {
-  if (SpinP_switch == 3 || !Port_enters("LNO")) return __real_LNO(mode, SCF_iter, OLP0, Hks, CDM);
+  if (SpinP_switch == 3 || !strcmp(mode, "guess") || !Port_enters("LNO")) return __real_LNO(mode, SCF_iter, OLP0, Hks, CDM);
   return (Port_part("LNO_Col_Schur") ? Port_LNO_LNO_Col_Schur : Port_LNO_LNO_Col_Projection)(mode, SCF_iter, OLP0, Hks, CDM);
 }
 
@@ -708,22 +740,30 @@ void __wrap_Orbital_Moment(char *mode)
   (Port_enters("Orbital_Moment") ? Port_Orbital_Moment_OM_onsite : __real_Orbital_Moment)(mode);
 }
 
-/* Three tests of the poles that init has just made. They print their sums. */
+/* Three tests of the poles of the recursion method. No comment calls them. init makes these poles for that solver alone
+ * (init.c:121-129), and Input_std ends every run that asks for it (Input_std.c:756-762), so that a run leaves the arrays
+ * of Allocate_Arrays.c:367-369 unset. Here they get the values that init would give them. The tests keep nothing and print
+ * their sums themselves, with fifteen decimals. */
 void Port_init_MM(void);
 void Port_init_Matsubara(void);
 void Port_init_HGF(void);
 void __real_init(void);
 void __wrap_init(void)
 {
+  int Port_k;
   __real_init();
   if (!Port_enters("init")) return;
+  zero_cfrac(POLES, zp, Rp);
+  for (Port_k = 0; Port_k < POLES; Port_k++) { Ep[Port_k].r = 0.0; Ep[Port_k].i = zp[Port_k].i/Beta; }
   if (Port_part("MM")) Port_init_MM();
   if (Port_part("Matsubara")) Port_init_Matsubara();
   if (Port_part("HGF")) Port_init_HGF();
 }
 
-/* The spin directions of the Wannier functions, which a comment calls before Generate_Wannier.c frees the coefficients
- * (line 3965). These have plain values here, in three cells of which the last one lies outside the range of the function. */
+/* The spin directions of the Wannier functions, which a comment calls in a noncollinear run that plots them, before
+ * Generate_Wannier.c frees the coefficients (lines 3964-3966). Here the call stands behind Generate_Wannier, in every
+ * noncollinear run, and the coefficients have plain values, in three cells of which the last one lies outside the range
+ * of the function. It keeps nothing and prints its sums itself, with twelve decimals. */
 void Port_Generate_Wannier_Calc_SpinDirection_WF(int rnum, int **rvect);
 extern dcomplex *****Wannier_Coef;
 
@@ -754,7 +794,7 @@ void __real_Generate_Wannier(char *inputfile);
 void __wrap_Generate_Wannier(char *inputfile)
 {
   __real_Generate_Wannier(inputfile);
-  if (Port_enters("Generate_Wannier")) Port_spin_direction();
+  if (SpinP_switch == 3 && Port_enters("Generate_Wannier")) Port_spin_direction();
 }
 
 /* Port_repeatable.c calls this behind DFT. Its last lines hold the call in a comment (DFT.c:2523). */
