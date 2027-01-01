@@ -231,6 +231,12 @@ The GCC 11.2.0 comparisons combined one- and two-process calculations with the `
 
 The remaining outcome is the false arm of `ESM_switch == 3` at line 696. The input reader assigns values 0 through 4. All calls from `DFT.c` exclude 0, and the preceding arms handle 1, 2 and 4. Only 3 reaches this test.
 
+### Density mixing and restart inversions
+
+At `9606538` the GCC 11.4.1 configuration matched all 156 function-level cases and 163 program cases. The inversion driver covered the ten private `Inverse` functions and the external one in `Set_XC_Grid.c`. The [whole-file comparison](skills/openmx-rs-verify/SKILL.md#compare-every-written-file) tested charge histories of two and three steps for structure optimization and molecular dynamics. Sixteen runs ended normally. The other eight matched the diagnostic that rejects a stress calculation with noncollinear spin. The runs used one process and one thread. They reached all seven functions of `RestartFileDFT.c` and 344 of its 461 executable lines.
+
+In `GR_Pulay_DM.c`, the whole calculations with one and two processes reached 297 of 300 executable lines. The private inversion case supplied the remaining three lines by passing a last index of -1. Together the matched cases reached both functions and 215 of 218 branch outcomes. The declaration check matched both names and all five argument positions. Each missing outcome would require an upper bound on the residual to fail after the preceding test had already established that bound (lines 363, 365 and 367).
+
 ### Declarations
 
 At `f893e56`, the [declaration comparison](skills/openmx-rs-verify/SKILL.md#compare-declarations-with-the-original-headers) of 2026-12-31 checked the translated C units against the original headers. It writes each Rust item that has a C counterpart as a C declaration, and GCC 11.4.1 compiles these behind the preprocessor lines of the original unit. A different type, parameter list, array bound, structure layout or constant is a compile error. The 393 units agree in 2,242 functions, 293,169 variables, 808 types, 296 structures and 951 constants, counted in every unit that declares them. The 2,023 functions that these units define have the names of the original and the same 9,083 parameters in the same order.
