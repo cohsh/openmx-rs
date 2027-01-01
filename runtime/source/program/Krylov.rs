@@ -11,11 +11,6 @@
 //
 // ***********************************************************************/
 #![allow(clippy::missing_safety_doc)]
-#[cfg(target_arch = "x86")]
-pub use ::core::arch::x86::{
-    __m128d, _mm_add_pd, _mm_loadu_pd, _mm_mul_pd, _mm_setzero_pd, _mm_storeu_pd,
-};
-#[cfg(target_arch = "x86_64")]
 pub use ::core::arch::x86_64::{
     __m128d, _mm_add_pd, _mm_loadu_pd, _mm_mul_pd, _mm_setzero_pd, _mm_storeu_pd,
 };

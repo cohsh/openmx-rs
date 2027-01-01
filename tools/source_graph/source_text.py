@@ -104,6 +104,11 @@ def tokens(text, start=0):
             at = match.end()
 
 
+def operation_text(body):
+    """Ignore scope numbers, formatting and trailing argument commas in a generated operation check."""
+    return re.sub(r"'port_c_scope_\d+:|\s+|,(?=\s*\))", '', body)
+
+
 def scope_ids(text):
     """Only unreferenced definitions can be renumbered, each with one original statement identity."""
     labels = {}

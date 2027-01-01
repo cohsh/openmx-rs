@@ -5,7 +5,7 @@ from command_archive import file_sha
 from Divide_Conquer_openmp import restore_remaining
 from openmp_regions import without_white_space
 from site_environment import upstream_bytes
-from source_text import block_end, function_span, replaced, replacements, substituted, tokens_pattern
+from source_text import block_end, function_span, operation_text, replaced, replacements, substituted, tokens_pattern
 from unit_connection import EXPORTED_STATIC, PACKAGE, STORAGE_MODULE, adapted_frontend, sha
 
 PRODUCTS = 'runtime/source/port_krylov.rs'
@@ -44,7 +44,7 @@ def share_products(text):
     # Scope numbers and formatting are outside this comparison. The declarations of shared
     # variables are checked separately against their owners.
     body = text.partition(STORAGE_MODULE)[0]
-    operations = re.sub(r"'port_c_scope_\d+:|\s+|,(?=\s*\))", '', body)
+    operations = operation_text(body)
     assert sha(operations.encode()) == '95e2579513041c8117b120a7b5ab48803edbb92e2b9934dc17cdc1da6c368c4b', 'Review changed Krylov operations before sharing them'
 
     assert file_sha(PACKAGE / PRODUCTS) == PRODUCTS_SHA256, 'Review changed Krylov products'
@@ -161,6 +161,9 @@ def used_declarations(text):
 
     head, marker, tail = text.partition(STORAGE_MODULE)
     assert marker
+    # Port_link already requires x86-64. Keep only that target's SSE2 imports.
+    head = substituted(r'#\[cfg\(target_arch = "x86"\)\]\s*pub use ::core::arch::x86::\{[^}]+\};\s*'
+                       r'#\[cfg\(target_arch = "x86_64"\)\]\s*(?=pub use ::core::arch::x86_64::)', '', head)
     needed = set(re.findall(r'\bCGlobals::(\w+)', head))
     declaration = r'unsafe extern "C"\s*\{\s*pub\(super\) static mut (\w+)\s*:[^{}=]+;\s*\}'
     tail = re.sub(declaration, lambda m: m[0] if m[1] in needed else '', tail)
@@ -179,7 +182,7 @@ def paired_functions(text):
                 .replace('*mut *mut f64', 'Port_products::Matrix'))
 
     def normalized(body):
-        return re.sub(r"'port_c_scope_\d+:|\s+|,(?=\s*\))", '', re.sub(r'\bfresh\d+\b', 'fresh', body))
+        return operation_text(re.sub(r'\bfresh\d+\b', 'fresh', body))
 
     def scope(body, marker, var):
         begin = body.index(marker)
