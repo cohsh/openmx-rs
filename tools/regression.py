@@ -520,16 +520,21 @@ def private_entries(library, functions):
 
     `functions` names them by unit. Each gets the name that expose_entries() gives the original function.
     """
-    from unit_connection import module_name
+    from unit_connection import EXPORTED_FUNCTION, module_name
 
     symbols = subprocess.check_output(['nm', '--defined-only', '-P', library], text=True, stderr=subprocess.DEVNULL)
     flags = []
     for unit, names in functions.items():
         for name in names:
             path = ''.join(f'{len(word)}{word}' for word in (module_name(unit), name))
-            # An external function of the original keeps its plain name in the library.
-            found = (set(re.findall(rf'^(_[RZ]\w*{path}(?:17h[0-9a-f]{{16}}E)?) T ', symbols, re.M))
-                     or set(re.findall(rf'^{name}(?= T )', symbols, re.M)))
+            found = set(re.findall(rf'^(_[RZ]\w*{path}(?:17h[0-9a-f]{{16}}E)?) T ', symbols, re.M))
+            # Several units have a private Inverse, and another exports a plain Inverse.
+            # Accept a plain symbol only from a unit that actually exports it.
+            if not found and re.search(rf'^{name} T ', symbols, re.M):
+                _, pairs = input_index()
+                if any(name in EXPORTED_FUNCTION.findall((PACKAGE / local).read_text())
+                       for source, local in pairs if source == f'source/{unit}.c'):
+                    found.add(name)
             if len(found) != 1:
                 raise ValueError(f'Expected one Rust function {name} of {unit}')
             symbol, = found

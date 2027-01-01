@@ -592,10 +592,12 @@ class Regression(unittest.TestCase):
             with patch.object(regression.subprocess, 'check_output', return_value=f'{others}{symbol} T 0 1\n'):
                 self.assertEqual(regression.private_entries(Path('library.a'), dict(Eigen_lapack=('Eigen_HHQR',))),
                                  [f'-Wl,--undefined={symbol}', f'-Wl,--defsym={name}={symbol}'])
-        external = 'Eigen_HHQR T 0 1\nEigen_HHQR2 T 0 1\nmy_Eigen_HHQR T 0 1\n'
+        external = 'Inverse T 0 1\nInverse2 T 0 1\nmy_Inverse T 0 1\n'
         with patch.object(regression.subprocess, 'check_output', return_value=others + external):
-            self.assertEqual(regression.private_entries(Path('library.a'), dict(Eigen_lapack=('Eigen_HHQR',))),
-                             ['-Wl,--undefined=Eigen_HHQR', f'-Wl,--defsym={name}=Eigen_HHQR'])
+            self.assertEqual(regression.private_entries(Path('library.a'), dict(Set_XC_Grid=('Inverse',))),
+                             ['-Wl,--undefined=Inverse', '-Wl,--defsym=Port_Set_XC_Grid_Inverse=Inverse'])
+            with self.assertRaisesRegex(ValueError, 'Inverse of SetPara_DFT'):
+                regression.private_entries(Path('library.a'), dict(SetPara_DFT=('Inverse',)))
         with patch.object(regression.subprocess, 'check_output', return_value=others), \
                 self.assertRaisesRegex(ValueError, 'Eigen_HHQR of Eigen_lapack'):
             regression.private_entries(Path('library.a'), dict(Eigen_lapack=('Eigen_HHQR',)))
