@@ -849,9 +849,14 @@ static void Port_case_private_inverse(void)
     {"RestartFileDFT.c Inverse", Port_RestartFileDFT_Inverse, &Extrapolated_Charge_History, 0, 1}
   };
   int Port_k;
-  for (Port_k=0; Port_k<PORT_RUNS(Port_units); Port_k++)
+  for (Port_k=0; Port_k<PORT_RUNS(Port_units); Port_k++) {
+    /* RestartFileDFT fills only the one-based part of the matrix. The C eigensolver
+     * also backs up row and column zero. Give both builds defined padding. */
+    Port_clean_memory = Port_units[Port_k].Port_routine == Port_RestartFileDFT_Inverse;
     Port_real_inverses(Port_units[Port_k].Port_unit, Port_units[Port_k].Port_routine, Port_units[Port_k].Port_room,
                        Port_units[Port_k].Port_less, Port_units[Port_k].Port_first);
+    Port_clean_memory = 0;
+  }
 }
 
 static void Port_case_grid_inverse(void)

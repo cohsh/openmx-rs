@@ -11,7 +11,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import openmp_regions
-from source_text import replacements, tokens
+from source_text import function_span, replacements, substituted, tokens, tokens_pattern
 from unit_connection import (ARRAY_MACROS, FOREIGN_FUNCTION, HELPER, PACKAGE, PROGRAM, Crate, arguments, connect_native,
                              common_extents, failing_boundaries, first_owner, generated_units,
                              original_source, owners_in, program_files, program_functions, provided_functions,
@@ -51,6 +51,17 @@ def bind_scalar_fermi(text):
     return replacements(text, [(at, at + len(name), name, 'port_FermiFunc_scalar') for at in declarations + calls])
 
 
+def initialize_restart_padding(text):
+    """Eigen_lapack backs up row and column zero of the one-based restart matrix."""
+    start, end = function_span(text, 'Inverse')
+    row = tokens_pattern('&raw mut *a0.offset(i as isize);')
+    element = tokens_pattern('as *mut ::core::ffi::c_double;')
+    allocation = rf'let\s+(fresh[0-9]+)\s*=\s*{row}\s*\*\1\s*=\s*malloc\([^;]+?\)\s*{element}'
+    body = substituted(allocation, r'\g<0> (*\1).write_bytes(0, if i == 0 { (n + 2) as usize } else { 1 });',
+                       text[start:end])
+    return text[:start] + body + text[end:]
+
+
 def main():
     args = arguments(__doc__, ('--existing-program', dict(
         action='store_true', help='the units that are not given are the committed ones, and stay as they are')))
@@ -67,6 +78,8 @@ def main():
         original_text = source.read_text()
         text, held, record = crate.join(row, original_text, first_owner(owners, 'program/' + path.name))
         text = connect_native(text, name)
+        if name == 'RestartFileDFT':
+            text = initialize_restart_padding(text)
         if name == 'SetPara_DFT':
             text, count = re.subn(r'(?m)^unsafe extern "C" fn Set_Comp2Real\b', 'pub unsafe extern "C" fn Set_Comp2Real', text)
             assert count == 1

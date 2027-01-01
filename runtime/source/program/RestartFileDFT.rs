@@ -637,6 +637,7 @@ unsafe extern "C" fn Inverse(
                         (CGlobals::Extrapolated_Charge_History + 3 as ::core::ffi::c_int) as size_t,
                     ),
                 ) as *mut ::core::ffi::c_double;
+                (*fresh2).write_bytes(0, if i == 0 { (n + 2) as usize } else { 1 });
             }
             i += 1;
         }

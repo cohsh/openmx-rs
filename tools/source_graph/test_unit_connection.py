@@ -155,6 +155,19 @@ class Steps(unittest.TestCase):
         self.assertEqual(shared, '    #[cfg_attr(port_system_boundary, link_name = "port_free")]\n'
                                  '    fn free(p: *mut c_void);\n    fn exit(n: c_int);\n')
 
+    def test_restart_initializes_the_unused_row_and_column(self):
+        from connect_program import initialize_restart_padding
+
+        row = ('let fresh17 = &raw mut *a0.offset(i as isize);\n'
+               '*fresh17 = malloc(size) as *mut ::core::ffi::c_double;')
+        other = f'unsafe fn other() {{ {row} }}'
+        original = f'unsafe extern "C" fn Inverse() {{ {row} }}\n{other}'
+        result = initialize_restart_padding(original)
+        self.assertIn('(*fresh17).write_bytes(0, if i == 0 { (n + 2) as usize } else { 1 });', result)
+        self.assertTrue(result.endswith(other))
+        with self.assertRaises(AssertionError):
+            initialize_restart_padding(original.replace('a0.offset', 'b.offset'))
+
     def test_only_scalar_callers_bind_the_bounded_fermi_entry(self):
         from connect_program import bind_scalar_fermi
 
