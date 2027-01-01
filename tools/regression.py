@@ -440,6 +440,23 @@ def artifact(folder, name):
     return path
 
 
+def read_results(folder):
+    """Read the completed observations in the order written by the batch."""
+    with artifact(folder, 'results.jsonl').open('rb') as stream:
+        return [json.loads(line) for line in stream]
+
+
+def saved_cases(folder):
+    """Index numbered inputs even if a run ended before the final sort."""
+    cases = {}
+    for row in read_results(folder):
+        key = row.get('case') if isinstance(row, dict) else None
+        if type(key) is not int or key < 1 or key in cases:
+            raise ValueError('Invalid or repeated case number')
+        cases[key] = row
+    return cases
+
+
 def checked_record(previous, name, expected):
     record = json.loads(artifact(previous, name).read_bytes())
     for key, value in expected.items():
@@ -786,7 +803,7 @@ def verify_cpu_suite(folder):
     """Confirm that the paired calculations actually exercised all five requested profiles."""
     from port2rust_pin import core
 
-    rows = [json.loads(line) for line in (folder / 'results.jsonl').read_bytes().splitlines()]
+    rows = read_results(folder)
     profiles = {'Methane.dat': (2, 0, 5), 'Cdia.dat': (3, 0, 2), 'Methyl.dat': (2, 1, 4),
                 'ZERO.dat': (2, 0, 5), 'BJ.dat': (2, 0, 5)}
     if not core.case_coverage(profiles, (row['input'] for row in rows))['complete']:
@@ -868,7 +885,7 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
                   data=data_digests(data))
     if reuse_upstream:
         checked_record(reuse_upstream, 'configuration.json', report)
-        saved_rows = [json.loads(line) for line in artifact(reuse_upstream, 'results.jsonl').read_bytes().splitlines()]
+        saved_rows = saved_cases(reuse_upstream)
     report.update(rust=digests[1], atol=atol, rtol=rtol, case_workers=workers,
                   comparator=file_sha(TOOLS / 'compare_scf.py'), port2rust_sha256=PIN,
                   upstream_reused=bool(reuse_upstream), launcher=launcher)
@@ -883,7 +900,7 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
         row['input_sha256'] = sha(content)
         saved = None
         if reuse_upstream:
-            prior = saved_rows[i - 1] if i <= len(saved_rows) else {}
+            prior = saved_rows.get(i, {})
             if not prior.get('upstream_files') or any(prior.get(k) != v for k, v in row.items()):
                 raise ValueError('Missing or different upstream case')
             saved = private_directory(reuse_upstream / str(i) / 'upstream'), prior['upstream_files']
@@ -905,10 +922,12 @@ def run(output, upstream, rust, inputs, atol, rtol, steps, workers=1, reuse_upst
 
 
 def batch_results(folder, items, action, *, key='case', workers=1, verify=None, start_within=None):
-    """Preserve partial records on failure and write independent results in request order.
+    """Flush each completion immediately. Restore input order before checking the batch.
 
     An item whose turn comes after `start_within` seconds is recorded as not started.
     """
+    from port2rust_pin import core
+
     begin = perf_counter()
 
     def observe_item(item):
@@ -920,16 +939,27 @@ def batch_results(folder, items, action, *, key='case', workers=1, verify=None, 
             action(row, payload)
         except (OSError, ValueError, subprocess.CalledProcessError) as exc:
             row['error'] = str(exc)
-        return row
+        return row[key], 'error' in row, json.dumps(row) + '\n'
 
-    failed = []
+    path = folder / 'results.jsonl'
     count = 0
-    with (folder / 'results.jsonl').open('x', encoding='utf-8') as results, ThreadPoolExecutor(workers) as pool:
-        for row in pool.map(observe_item, items):
-            if 'error' in row:
-                failed.append(row[key])
-            print(json.dumps(row), file=results, flush=True)
+    ordered = True
+    with path.open('x', encoding='utf-8') as results:
+        def checkpoint(position, record):
+            nonlocal count, ordered
+            ordered &= position == count
+            results.write(record[2])
+            results.flush()
             count += 1
+
+        rows = core.run_cases(items, observe_item, workers=workers, checkpoint=checkpoint)
+    if not ordered:
+        # Keep the journal intact until the entire replacement can be read.
+        replacement = folder / 'ordered.jsonl'
+        with replacement.open('x', encoding='utf-8') as stream:
+            stream.writelines(line for _, _, line in rows)
+        replacement.replace(path)
+    failed = [identifier for identifier, error, _ in rows if error]
     summary = dict(count=count, failed=failed, passed=False)
     try:
         if failed or not count:

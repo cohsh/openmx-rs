@@ -61,9 +61,9 @@ class Regression(unittest.TestCase):
         regression.run(self.output, *self.programs, [self.input] * count, 0.0, 0.0, steps, workers, previous,
                        **options)
 
-    def save_reference(self):
+    def save_reference(self, count=1):
         with patch.object(regression, 'execute', side_effect=self.simulate):
-            self.batch()
+            self.batch(count=count)
         previous = self.output
         self.output = previous.with_name('next')
         return previous
@@ -90,6 +90,26 @@ class Regression(unittest.TestCase):
         with patch.object(regression, 'execute', side_effect=self.simulate) as runner:
             self.batch(previous=failed_batch)
             runner.assert_called_once()
+
+    def test_reuse_finds_completed_cases_by_number_after_interruption(self):
+        previous = self.save_reference(count=3)
+        (previous / 'summary.json').unlink()
+        journal = previous / 'results.jsonl'
+        first, _, third = journal.read_bytes().splitlines(keepends=True)
+        journal.write_bytes(third + first)
+        with patch.object(regression, 'execute', side_effect=self.simulate) as runner:
+            with self.assertRaisesRegex(ValueError, r'Failed cases \[2\]'):
+                self.batch(count=3, previous=previous)
+        self.assertEqual([call.kwargs['cwd'].parent.name for call in runner.call_args_list], ['1', '3'])
+        self.assertEqual([row['case'] for row in regression.read_results(self.output)], [1, 2, 3])
+
+    def test_saved_cases_reject_ambiguous_numbers(self):
+        self.output.mkdir()
+        journal = self.output / 'results.jsonl'
+        for keys in ([1, 1], [True], [1.0], [0], [-1], ['1'], [None]):
+            journal.write_text(''.join(json.dumps(dict(case=key)) + '\n' for key in keys))
+            with self.subTest(keys=keys), self.assertRaisesRegex(ValueError, 'case number'):
+                regression.saved_cases(self.output)
 
     def test_reuse_rejects_stale_case_and_tampered_observations(self):
         previous = self.save_reference()
@@ -184,6 +204,32 @@ class Regression(unittest.TestCase):
                 self.batch(count=2, workers=2)
         allocation.assert_called_once_with()
         self.assertFalse(self.output.exists())
+
+    def test_completed_case_is_visible_before_an_earlier_case_and_order_is_restored(self):
+        from port2rust_pin import core
+
+        self.output.mkdir()
+        journal = self.output / 'results.jsonl'
+        items = [('early', 1), ('late', 2)]
+
+        def reversed_completion(requests, run, *, workers, checkpoint):
+            first, second = requests
+            last = run(second)
+            checkpoint(1, last)
+            self.assertEqual(json.loads(journal.read_text()), dict(unit='late', value=2))
+            self.assertFalse((self.output / 'summary.json').exists())
+            initial = run(first)
+            checkpoint(0, initial)
+            return [initial, last]
+
+        def verify(folder):
+            rows = list(map(json.loads, journal.read_text().splitlines()))
+            self.assertEqual([row['unit'] for row in rows], ['early', 'late'])
+            self.assertFalse((folder / 'ordered.jsonl').exists())
+
+        with patch.object(core, 'run_cases', side_effect=reversed_completion):
+            regression.batch_results(self.output, items, lambda row, value: row.update(value=value),
+                                     key='unit', verify=verify)
 
     def test_parallel_failure_preserves_case_order_and_other_observations(self):
         def fail_second(argv, **options):

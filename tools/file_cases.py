@@ -33,7 +33,7 @@ def command_line(name, content):
 
 def compared_runs(batch):
     """Every matched case of an earlier output of `files`, with the directory of the files of the original."""
-    rows = [json.loads(line) for line in regression.artifact(batch, 'results.jsonl').read_bytes().splitlines()]
+    rows = regression.saved_cases(batch).values()
     return [(row, regression.private_directory(batch / str(row['case']) / 'upstream/files'))
             for row in rows if 'error' not in row]
 

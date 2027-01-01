@@ -307,7 +307,7 @@ def replay_batch(work, folder, source, static, requests, replay, noun, *, worker
     try:
         reg.batch_results(work, requests, measured, workers=min(workers, len(requests)))
     finally:
-        rows = [json.loads(line) for line in (work / 'results.jsonl').read_bytes().splitlines()]
+        rows = reg.read_results(work)
         if not core.case_coverage((key for key, _ in requests), (row['case'] for row in rows))['complete']:
             raise ValueError('Missing coverage replays')
         write_units(folder, source, static, counters, [row['case'] for row in rows if 'error' in row], noun)
@@ -358,13 +358,13 @@ def coverage(output, pair, batches, workers, launcher=''):
     for batch in batches:
         batch = reg.private_directory(batch)
         config = reg.checked_record(batch, 'configuration.json', expected)
-        rows = [json.loads(line) for line in reg.artifact(batch, 'results.jsonl').read_bytes().splitlines()]
+        cases = reg.saved_cases(batch)
         summary = json.loads(reg.artifact(batch, 'summary.json').read_bytes())
-        if (type(summary['passed']) is not bool or any(type(row['case']) is not int for row in rows)
-                or not core.case_coverage(range(1, summary['count'] + 1), (r['case'] for r in rows))['complete']):
+        if (type(summary['passed']) is not bool
+                or not core.case_coverage(range(1, summary['count'] + 1), cases)['complete']):
             raise ValueError('Incomplete case list')
         reg.ranked([], config['ranks'], launcher)
-        recorded.append((batch, config, summary, rows))
+        recorded.append((batch, config, summary, cases.values()))
     requests, skipped = replayed(recorded)
     (folder / 'configuration.json').write_text(json.dumps(dict(
         sources=build['sources'], upstream=digests[0], rust=digests[1], port2rust_sha256=PIN,

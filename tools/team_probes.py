@@ -445,7 +445,7 @@ def run(pair, output, inputs, name, threads, workers):
         regression.batch_results(folder, enumerate(product(inputs, threads), 1), check, workers=workers)
     finally:
         if control is not None:
-            rows = [json.loads(line) for line in (folder / 'results.jsonl').read_bytes().splitlines()]
+            rows = regression.read_results(folder)
             larger = [row for row in rows if row.get('threads', 1) > 1 and 'original_matched' in row]
             print(f'The unmodified original matched {sum(row["original_matched"] for row in larger)} of '
                   f'{len(larger)} completed comparisons with more than one worker')

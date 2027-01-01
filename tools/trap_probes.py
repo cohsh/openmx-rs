@@ -271,7 +271,7 @@ def coverage(folder, scripts):
     """Describe which commands the matched cases executed. No outcome changes SOURCES.tsv."""
     from port2rust_pin import core
 
-    rows = [json.loads(line) for line in (folder / 'results.jsonl').read_bytes().splitlines()]
+    rows = regression.read_results(folder)
     report = {}
     for script in scripts:
         required = command_lines((folder / script).read_bytes())

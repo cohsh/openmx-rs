@@ -331,7 +331,13 @@ The comparison pairs the streams of the same rank and requires the same steps on
 every rank. At each MD step the ranks together must own every atom once. Only
 the first rank records the cluster eigenvalues and the final geometry, forces,
 stress and energies. The geometry observer and the CPU suite need one rank.
-The numbered directories and results follow the input order.
+The numbered directories and the final report follow the input order.
+During execution, Port2Rust sends each completed case to the writer immediately.
+The writer flushes each row of `results.jsonl` and restores input order before
+checking the batch. For an interrupted run, identify each row by its case key.
+Keep the directory on persistent storage and verify the recorded input and
+build identities before selecting missing or failed cases. A partial file
+without a passing `summary.json` cannot establish a passing batch.
 
 Match the binary digests in `build.json` and `configuration.json`. Check every row
 of `results.jsonl`. A failed case gives the batch a nonzero exit status.
@@ -674,7 +680,9 @@ python3 -IB tools/regression.py run "$OUTPUT_PARENT/next-batch" "$OPENMX_REFEREN
   Cargo builds the current Rust executable. With a saved reference,
   `--parallel` has no second build to start.
 - `run` checks the OpenMX binary, data inventory, step count, input names
-  and contents, and hashes of the original log and snapshots. It checks
+  and contents, and hashes of the original log and snapshots. It looks up
+  each case by its original number, even in an interrupted journal. Duplicate
+  numbers invalidate the journal and a missing case fails reuse. It checks
   normal termination and input completeness again, runs Rust and compares
   every SCF event using the current tolerances. A previous Rust failure can
   still leave a usable, complete OpenMX observation.

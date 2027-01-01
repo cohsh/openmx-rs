@@ -178,7 +178,7 @@ def original_objects(source):
 
 def count_lines(folder, source, counters):
     """Report the original lines that the matched cases reached. No outcome changes SOURCES.tsv."""
-    if all('error' in json.loads(line) for line in (folder / 'results.jsonl').read_bytes().splitlines()):
+    if all('error' in row for row in regression.read_results(folder)):
         raise ValueError('No case to count')
     static = gcov_report.reports(source, folder / 'static')
     gcov_report.write_units(folder, source, static, counters, (), 'units')
