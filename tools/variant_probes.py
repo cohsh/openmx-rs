@@ -92,6 +92,9 @@ def selected(content):
     if name:
         unit, _, chosen = name.partition(':')
         chosen = {*chosen.split(',')} if chosen else set()
+        # The two LNO functions replace the same call and return different matrices.
+        if unit == 'LNO' and len(chosen) > 1:
+            raise ValueError('Select only one LNO function per run')
         if not (unit in NAMES + FORMER and chosen <= {*PARTS} or chosen and chosen <= {*UNCALLED.get(unit, ())}):
             raise ValueError(f'Unknown source variant {name}')
     return name

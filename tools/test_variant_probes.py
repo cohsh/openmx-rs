@@ -87,6 +87,8 @@ class VariantProbes(unittest.TestCase):
             for name in ('other', 'Embedded_GFM:couplings', 'Embedded_GFM:coupling,', 'init', 'init:special'):
                 with self.assertRaisesRegex(ValueError, f'Unknown source variant {name}'):
                     probes.variants(self.root / 'other', [path], [name])
+            with self.assertRaisesRegex(ValueError, 'only one LNO'):
+                probes.variants(self.root / 'other', [path], ['LNO:LNO_Col_Schur,LNO_Col_Projection'])
         self.assertFalse((self.root / 'other').exists())
 
 

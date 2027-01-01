@@ -366,11 +366,12 @@ void __wrap_Occupation_Number_LDA_U(int SCF_iter, int SucceedReadingDMfile, doub
   Hub_Type = Port_type;
   if (Port_0) Port_spin_derivatives(Port_Occupation_Number_LDA_U_0_Calc_dSxyz);
   if (Port_2) Port_spin_derivatives(Port_Occupation_Number_LDA_U_2_Calc_dSxyz);
-  if (!Port_enters("Occupation_Number_LDA_U")) return;
+  int Port_mix = Port_part("mixing_occupation");
+  if ((Port_mix && SpinP_switch == 3) || !Port_enters("Occupation_Number_LDA_U")) return;
   /* A comment calls mixing_occupation in a collinear step, between the orbital polarization and the potential
    * (Occupation_Number_LDA_U.c:108-111). It copies the matrix of the step into the second set of DM_onsite, which nothing
    * else reads, and nothing after that place changes the first set: behind the built function it gets the same values. */
-  if (Port_part("mixing_occupation") && SpinP_switch != 3) {
+  if (Port_mix) {
     Port_Occupation_Number_LDA_U_mixing_occupation(SCF_iter);
     Port_onsite_matrices();
   }
@@ -556,9 +557,16 @@ extern double *Hex0, *Hex;
 
 static void Port_cluster_functions(PORT_CLUSTER_COL_PARAMETERS)
 {
-  int n = Port_orbitals(), myid0, numprocs0, myid1, numprocs1;
-  MPI_Comm_rank(mpi_comm_level1, &myid0);
+  int n, myid0, numprocs0, myid1, numprocs1;
+  int Port_ks = Port_part("Calc_KS_orbitals_on_grid_single"), Port_hf = Port_part("Calc_HF_Vx_single");
+  int Port_patch = Port_part("Patch2Full_Cluster");
+  if (!Port_ks && !Port_hf && !Port_patch) return;
   MPI_Comm_size(mpi_comm_level1, &numprocs0);
+  /* Both grid routines read all occupied states from the local slice of EVec1.
+   * For a distributed slice the first index can be negative (lines 3722 and 4327). */
+  if (((Port_ks || Port_hf) && numprocs0 != 1) || !Port_enters("Cluster_DFT_Col")) return;
+  n = Port_orbitals();
+  MPI_Comm_rank(mpi_comm_level1, &myid0);
   MPI_Comm_rank(MPI_CommWD1[myworld1], &myid1);
   MPI_Comm_size(MPI_CommWD1[myworld1], &numprocs1);
   if (!Hex) {
@@ -567,19 +575,19 @@ static void Port_cluster_functions(PORT_CLUSTER_COL_PARAMETERS)
   }
 #define PORT_ORBITAL_ARGUMENTS myid0, numprocs0, myid1, numprocs1, myworld1, size_H1, is2, ie2, MP, n, MPI_CommWD1, \
     Comm_World_StartID1, CDM, EDM, ko, CDM1, EDM1, PDM1, Work1, EVec1, SP_NZeros, SP_Atoms
-  if (Port_part("Calc_KS_orbitals_on_grid_single")) {
+  if (Port_ks) {
     /* It keeps the coefficients of the last occupied state in Work1 and nothing else: the statements that set Hex are
      * comments (lines 3880-3936). It prints the eigenvalues of its matrix itself, with twelve decimals (line 3857). */
     Port_Cluster_DFT_Col_Calc_KS_orbitals_on_grid_single(PORT_ORBITAL_ARGUMENTS);
     Port_d("Work1", Work1, n);
   }
-  if (Port_part("Calc_HF_Vx_single")) {
+  if (Port_hf) {
     Port_Cluster_DFT_Col_Calc_HF_Vx_single(PORT_ORBITAL_ARGUMENTS);
     Port_d("Work1", Work1, n);
     Port_d("Hex", Hex, n*n);
     Port_d("Hex0", Hex0, n*n);
   }
-  if (Port_part("Patch2Full_Cluster")) {
+  if (Port_patch) {
     /* No comment calls it. It makes the matrix of all atoms from that of the first spin: it clears n*n elements of H and
      * then adds at n*(Bnum+j)+Anum+i, with Anum and Bnum from 1 (lines 4654-4677). These places start at n+1 and end at
      * n*n+n, so that the last n+1 of them lie behind what it has cleared. The block holds (n+1)*(n+1) elements: other
@@ -603,7 +611,7 @@ double __wrap_Cluster_DFT_Col(PORT_CLUSTER_COL_PARAMETERS)
   if (!strcasecmp(mode, "dos") && Port_enters("Cluster_DFT_Dosout")) return Port_cluster_dos(SpinP_switch, nh, iHNL, CntOLP);
   if (!Port_enters("Cluster_DFT_OptOrb")) {
     Port_time = __real_Cluster_DFT_Col(PORT_CLUSTER_COL_ARGUMENTS);
-    if (!strcasecmp(mode, "scf") && Port_enters("Cluster_DFT_Col")) Port_cluster_functions(PORT_CLUSTER_COL_ARGUMENTS);
+    if (!strcasecmp(mode, "scf")) Port_cluster_functions(PORT_CLUSTER_COL_ARGUMENTS);
     return Port_time;
   }
   Port_states();
@@ -752,7 +760,8 @@ void __wrap_init(void)
 {
   int Port_k;
   __real_init();
-  if (!Port_enters("init")) return;
+  /* zero_cfrac passes a leading dimension of 2*POLES to LAPACK. */
+  if (POLES <= 0 || !Port_enters("init")) return;
   zero_cfrac(POLES, zp, Rp);
   for (Port_k = 0; Port_k < POLES; Port_k++) { Ep[Port_k].r = 0.0; Ep[Port_k].i = zp[Port_k].i/Beta; }
   if (Port_part("MM")) Port_init_MM();

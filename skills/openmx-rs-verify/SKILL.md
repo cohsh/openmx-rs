@@ -481,7 +481,11 @@ python3 -IB tools/regression.py files "$OUTPUT_PARENT/alternative" "$OUTPUT_PARE
 
 `tests/Port_source_variants_observer.c` passes the calls of the built function to the unit and prints
 what the unit returns. `entries` in `results.jsonl` counts these calls, and a normal end without one
-fails the case. A part after a colon, for example
+fails the case. Select one LNO function per run. The two `Cluster_DFT_Col` grid probes
+require a single MPI process because they read all occupied states from the local eigenvectors.
+The `mixing_occupation` probe requires collinear or unpolarized spin, and the `init` probes
+require a positive pole count. An ineligible call leaves the entry count unchanged.
+A part after a colon, for example
 `Embedded_GFM:coupling`, gives the unit a state that no input reaches. The file explains each part.
 Four of these units do not compile or link with the release: `Cluster_DFT_OptOrb.c`,
 `Embedded_GFM.c`, `TRAN_Band.c` and `Unfolding_Bands.c.c` call or define a function with other
