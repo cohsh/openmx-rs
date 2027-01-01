@@ -50,7 +50,7 @@ For a numerical comparison, use the same input and atomic data in two separate d
 
 ## Port2Rust development dependency
 
-Use Python 3.12 or later in a dedicated tool environment for SCF comparisons, progress summaries and scheduling generated targets. Follow the [offline setup](https://github.com/cohsh/port2rust/blob/e7f317c4a2882263722c77e6be0fa6ed714cc0a2/docs/dependency.md) using [Port2Rust 0.3.5](https://github.com/cohsh/port2rust/tree/e7f317c4a2882263722c77e6be0fa6ed714cc0a2) and the archive SHA-256 in [the pin](tools/port2rust_pin.py). Activate the prepared environment before running the Python tools. A missing or mismatched archive stops the affected check. Ordinary Cargo builds and program execution do not need this dependency.
+Use Python 3.12 or later in a dedicated tool environment for SCF comparisons, progress summaries and scheduling generated targets. Follow the [offline setup](https://github.com/cohsh/port2rust/blob/873f6f825f000aafffaa07ecefc39e42a19e3531/docs/dependency.md) using [Port2Rust 0.3.6](https://github.com/cohsh/port2rust/tree/873f6f825f000aafffaa07ecefc39e42a19e3531) and the archive SHA-256 in [the pin](tools/port2rust_pin.py). Activate the prepared environment before running the Python tools. A missing or mismatched archive stops the affected check. Ordinary Cargo builds and program execution do not need this dependency.
 
 Use the [shared porting guide](https://github.com/cohsh/port2rust/blob/main/skills/port2rust/SKILL.md) with the project guides below. Follow the [feedback and release procedure](https://github.com/cohsh/port2rust/blob/main/docs/feedback.md) for reusable improvements. Check for updates at release checkpoints. Keep active runs on their verified pins.
 
