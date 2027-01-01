@@ -27,7 +27,7 @@ BASE_TYPES = dict(
     usize='unsigned long', f32='float', f64='double', bool='_Bool')
 KINDS = ('function', 'variable', 'type', 'record', 'macro')
 # Options of single units: the macros that select the translated branch, and the headers of the running Python.
-SWITCHES = {'source/Krylov.c': ('-Dnosse',), 'source/mimic_sse.c': ('-Dnosse',), 'source/kSpin.c': ('-DSIGMAEK',),
+SWITCHES = {'source/mimic_sse.c': ('-Dnosse',), 'source/kSpin.c': ('-DSIGMAEK',),
             'source/pyopenmx_api.c': (f'-I{sysconfig.get_path("include")}',)}
 # Headers that declare a function of these units, which do not include them.
 FURTHER = {'source/Inputtools.c': ('Inputtools.h',), 'source/openmx_api.c': ('openmx_api.h',),

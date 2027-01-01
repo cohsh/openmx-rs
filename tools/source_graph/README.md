@@ -41,6 +41,12 @@ The default operation compares files byte for byte. An unsuccessful connector or
 
 When a change is intentional, update the conversion rule first. Use `--write` only with a clean source tree and an independent recovery copy. A group can produce multiple files. The writer checks all requested connectors and destinations before replacing individual files. A disk error or interruption can still leave a partially updated group. Repeat the comparison without `--write` in a fresh output directory, inspect the changed sources, and repeat the build and independent numerical checks in [BUILD.md](../../BUILD.md). Keep local build details and the complete output directory out of any distribution.
 
+## Krylov products
+
+Select `Krylov` and `mimic_sse` together. For the x86-64 CPU target, the frontend reads the seven prototypes from the pinned `mimic_sse.h` with a two-double vector type. This keeps unrelated MMX declarations out of the translation. The separate prototype unit still selects `nosse`.
+
+The connector checks the generated operations, replaces repeated row products and records the checksum of [the shared Rust implementation](../../runtime/source/port_krylov.rs). A changed operation or implementation requires a new review of the indices, bounds, accumulation order and stores. Repeat the generation comparison and the [whole-file checks](../../skills/openmx-rs-verify/SKILL.md#compare-every-written-file) on the Krylov examples before accepting the change.
+
 ## Tests
 
 Use the prepared reference tree and a private temporary directory in the computation environment. The following command verifies source hashes and progress figures and runs the Python tests for both the porting tools and the translator. These include original identifiers, conditional branches, OpenMP regions, source positions and the generation plan. The tool preparation step also runs the parser crate tests.

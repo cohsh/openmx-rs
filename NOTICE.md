@@ -10,6 +10,8 @@ The project license for openmx-rs as a whole and its original contributions is [
 
 The [OpenMX manual, section 83](https://www.openmx-square.org/openmx_man4.0/s83_others.html) identifies Taisuke Ozaki as the copyright holder of the original version. The package is provided without warranty. The original attribution in the code includes the SIESTA group in XC_EX, XC_PBE and XC_PW92C, and PWSCF in DFTDvdW_init. Inputtools.c carries Copyright (C), 2002-2026, Hiori Kino and refers to the GNU GPL. DFTD3vdW_init identifies DFT-D3 parameter tables and the covalent radii of Pyykkö and Atsumi. The esp utility cites WebElements for van der Waals radii.
 
+The shared operations in [port_krylov.rs](runtime/source/port_krylov.rs) are adapted from `source/Krylov.c` by T. Ozaki (2005). The translation uses the declarations from `source/mimic_sse.h` and the SSE2 intrinsics of the Rust standard library.
+
 The original Total_Energy.c contains these credits and references for dispersion terms.
 
 > DFT-D2 and D3 by Grimme (implemented by Okuno and Ellner)

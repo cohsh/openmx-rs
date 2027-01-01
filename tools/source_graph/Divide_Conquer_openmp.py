@@ -54,12 +54,12 @@ def restore(unit):
         beside=[774, 805, 829, 978, 1005, 1031, 1080, 1133, 1142, 1230, 1239, 1348])
 
 
-def restore_remaining(unit, regions, entry, anchors=(), beside=(), inactive=None, commented=None):
+def restore_remaining(unit, regions, entry, anchors=(), beside=(), commented=None):
     """The regions, the timing (anchors and beside of Unit.restore_timing) and the names of the constants. entry says who
-    calls the unit; inactive and commented are the pragmas that the build leaves out, with the reason, by line."""
-    inactive, commented = inactive or {}, commented or {}
+    calls the unit; commented are the pragmas inside comments, with the reason, by line."""
+    commented = commented or {}
     ends = {line: unit.directives[line].text for facts in regions.values() for line in facts.get('ends', ())}
-    unit.expect(regions, ends, dict.fromkeys([*inactive, *commented], 'parallel'))
+    unit.expect(regions, ends, dict.fromkeys(commented, 'parallel'))
     if anchors or beside:
         unit.restore_timing(anchors, beside, condition='measure_time != 0 as ::core::ffi::c_int')
     for line in sorted(regions, reverse=True):  # so that the recorded offsets in front of a region stay
@@ -70,7 +70,7 @@ def restore_remaining(unit, regions, entry, anchors=(), beside=(), inactive=None
     if unit.timing:
         unit.measure_time(restored_branches=len(unit.timing))
     return dict(
-        active_regions=len(regions), inactive_regions=inactive, commented_regions=commented, call_counts=call_counts(unit),
+        active_regions=len(regions), commented_regions=commented, call_counts=call_counts(unit),
         call_count_note='Differences between original_active and before_lowering are pre-existing constant-condition '
                         'branches folded by the frontend (for example debug/printout flags); this lowering removes none.',
         entry=entry,
@@ -81,7 +81,7 @@ def restore_remaining(unit, regions, entry, anchors=(), beside=(), inactive=None
         'function of the seven units reports that read and two false positives (Krylov_Col C1260 LoS, allocated and freed '
         'under one condition; Krylov_Col C1389 Gc_AN, assigned by a spin loop that always runs). This is not a proof that '
         'no other read before assignment exists.',
-        preprocessor='Active source evaluated with the original -Dnosse and without xt3/kcomp; #if 0 blocks excluded.')
+        preprocessor='Active source evaluated without nosse, xt3 and kcomp, as the original makefile; #if 0 blocks excluded.')
 
 
 def restore_region(unit, line, views=(), races=(), implicit_private=(), dead_views=None, unassigned_private_reads=(),

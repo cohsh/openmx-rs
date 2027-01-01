@@ -113,7 +113,8 @@ def targets():
         raise ValueError('invalid program order')
     PAO = 'DFT_DATA19/PAO'
     return [
-        Target('program', 'program', units(PROGRAM, order),
+        # mimic_sse.c is empty in the original build, whose makefile does not define nosse.
+        Target('program', 'program', {**units(PROGRAM, order), **units(PROGRAM, ['mimic_sse'], '--define', 'nosse')},
                'connect_program.py'),
         Target('program', 'openmx_api', units(PROGRAM, ['openmx_api', 'example_openmx_api']),
                'connect_program.py', '--existing-program'),

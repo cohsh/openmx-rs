@@ -15,7 +15,7 @@ from source_text import function_span, replacements, substituted, tokens, tokens
 from unit_connection import (ARRAY_MACROS, FOREIGN_FUNCTION, HELPER, PACKAGE, PROGRAM, Crate, arguments, connect_native,
                              common_extents, failing_boundaries, first_owner, generated_units,
                              original_source, owners_in, program_files, program_functions, provided_functions,
-                             require_single_worker, restore_array_macros, sha, typed_tree, write_connection)
+                             require_single_worker, restore_array_macros, rustfmt, sha, typed_tree, write_connection)
 
 # Units whose OpenMP regions run with every thread again: openmp_regions puts the regions back, by <unit>_openmp.
 MULTIWORKER_UNITS = (
@@ -139,7 +139,13 @@ def main():
         missing = (set(FOREIGN_FUNCTION.findall(text)) & original_names) - provided
         provided |= missing
         unported.update(dict.fromkeys(sorted(missing), name))
-        crate.path(name).write_text(failing_boundaries(text, missing))
+        path = crate.path(name)
+        path.write_text(failing_boundaries(text, missing))
+        if name == 'Krylov':
+            from Krylov_openmp import PRODUCTS, PRODUCTS_SHA256, share_products
+            rustfmt(path)
+            path.write_text(share_products(path.read_text()))
+            notes[name].update(helper_source=PRODUCTS, helper_sha256=PRODUCTS_SHA256)
     write_connection(args.output, units=notes, unported=unported, Root_Rust_ABI_providers=[],
                      existing_program_source_sha256={path.name: sha(path.read_bytes()) for path in existing},
                      source_sha256={name: sha(crate.path(name).read_bytes()) for name in files},

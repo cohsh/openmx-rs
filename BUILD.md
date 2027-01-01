@@ -180,9 +180,11 @@ The programs agreed byte for byte on 1,377 different inputs in the exit status, 
 | 12 | The original writes the unset bytes behind the text of character arrays. The build at `f58da4b` clears them |
 | 3 | A negative width makes the original read outside an array |
 | 2 | MPI aborts both programs, and its message contains the process number |
-| 2 | `Krylov.c` was compiled with its SSE2 loops. The port follows the loops for `nosse`, which add the same products in another order |
+| 2 | `Krylov.c` was compiled with its SSE2 loops. The port at the time followed the loops for `nosse`, which add the same products in another order |
 
-The two runs with the Krylov subspace solver differ from the first SCF step on, there by less than 1e-10 Hartree in the band energy. In one of them, a structure optimization with incomplete SCF cycles, the total energies later differ by 0.03 Hartree. The makefile of the release does not define `nosse`, so the port has to follow the SSE2 loops. Whether this order explains the whole difference is still to be shown.
+Before the correction, the first SCF step differed by less than 1e-10 Hartree in the band energy. In a structure optimization with incomplete SCF cycles, the total energies later differed by 0.03 Hartree. The CPU makefile leaves `nosse` undefined. The updated [Krylov translation](runtime/source/program/Krylov.rs) follows the SSE2 branch on x86-64. Its [shared products](runtime/source/port_krylov.rs) handle four rows at a time. They preserve the two independent accumulators per row, the horizontal sum and the scalar remainder. Basis rotation accumulates the scalar remainder across layers before adding the horizontal sum.
+
+On 2027-01-01 the two reduced examples `ml_example-DIA8_Krylov.dat` and `ml_example-Glycine_Kry.dat` matched the input digests of the previous failures. Both programs ended normally. All 35 files of the first comparison and 40 of the second, including the input and SCF observations, matched byte for byte. The x86-64 check used one MPI process, one thread, the instrumented GCC and GNU Fortran 11.2.0 reference at `-O0` and Rust 1.98.1 at level 0 with `-Cpasses=mem2reg,sroa,early-cse,simplifycfg`. Regeneration of `Krylov` and `mimic_sse` reproduced both Rust files. The shortened SCF cycles do not establish convergence. The parallel solver and the rest of the unit still require verification.
 
 The [line counts](skills/openmx-rs-verify/SKILL.md#measure-the-original-lines-reached-by-a-batch) of the runs that agreed include every executable line of 13 units. Four of these are ELPA templates. gcov counts each function made from them separately.
 
@@ -264,7 +266,7 @@ Some declared names have no Rust item of their own.
 | `MPI_Type_DS_VNA` | Stands for `MPI_FLOAT`, which `Force`, `Set_ProExpn_VNA` and `Stress` pass directly |
 | Macros with parameters | Expanded where the original uses them |
 
-`Inputtools.h` declares `input_cmpstring` without the `const` of its definition. `openmx_common.h` gives `Unfolding_Bands` two more parameters than `Unfolding_Bands.c.c`, which the makefile leaves out. The port follows the definitions. `mimic_sse.h` declares a structure and seven functions that replace SSE intrinsics if `nosse` is defined. `mimic_sse.c` only repeats these prototypes, and `Krylov.c` then uses ordinary loops, which the port translates. The comparison does not cover the branches for `LEAK_DETECT`, `nompi`, `kcomp`, `blaswrap` and `MKL_ILP64`, which no build of this port selects.
+`Inputtools.h` declares `input_cmpstring` without the `const` of its definition. `openmx_common.h` gives `Unfolding_Bands` two more parameters than `Unfolding_Bands.c.c`, which the makefile leaves out. The port follows the definitions. `mimic_sse.h` declares a structure and seven functions that replace SSE intrinsics if `nosse` is defined. `mimic_sse.c` only repeats these prototypes, and `Krylov.c` then uses ordinary loops. The current generator selects that definition only for the prototype unit. The comparison does not cover the branches for `LEAK_DETECT`, `nompi`, `kcomp`, `blaswrap` and `MKL_ILP64`, which no build of this port selects.
 
 ## Upstream source identification
 

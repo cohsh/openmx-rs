@@ -447,6 +447,33 @@ class Generation(unittest.TestCase):
                 with self.assertRaises(AssertionError):
                     generated_units(files, names, gaps, failures)
 
+    def test_krylov_uses_vector_declarations_without_the_mmx_header(self):
+        from Krylov_openmp import prepare_frontend, share_products
+
+        # A changed loop must fail before a shared product can replace it.
+        with self.assertRaisesRegex(AssertionError, 'Review changed Krylov operations'):
+            share_products('fn changed() {}')
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            source = b'#include <emmintrin.h>\n__m128d v;\n'
+            header = ''.join(f'extern __m128d sample{i}(void);\n' for i in range(7)).encode()
+            with patch('Krylov_openmp.upstream_bytes', return_value=header):
+                result = prepare_frontend('Krylov', source, path, path)
+            self.assertEqual(result['active_data'], b'\n__m128d v;\n')
+            self.assertIn('vector_size(16)', result['declarations'])
+            self.assertEqual(result['declarations'].splitlines()[1:], header.decode().splitlines())
+
+    def test_krylov_preserves_storage_types_and_the_reviewed_helper(self):
+        from Krylov_openmp import PRODUCTS, PRODUCTS_SHA256, shared_types
+        from command_archive import file_sha
+
+        self.assertEqual(file_sha(PACKAGE / PRODUCTS), PRODUCTS_SHA256)
+        source = ('pub const WIDTH: ::core::ffi::c_int = 7;\n'
+                  '#[no_mangle] pub(crate) static mut rows: [*mut *mut f64; super::WIDTH as usize] = init();\n')
+        self.assertEqual(shared_types(source), {'rows': '[*mut*mutf64;7]'})
+        with self.assertRaises(AssertionError):
+            shared_types(source + source)
+
     def test_a_translation_copy_keeps_the_original_lines(self):
         with tempfile.TemporaryDirectory() as folder:
             made = adapted_frontend('a', b'int a;\n', Path(folder), {}, 'int f(void);', b'int f(int);\n')

@@ -19,7 +19,7 @@ from identifier_audit import cpp_active, rust_tokens, strip_c
 from unit_connection import (check_macros, common_constants, common_extents, common_macros, restore_array_macros,
                              restore_common_extents, restore_mpi_handles, sha, statement, typed_nodes, verify_constants)
 
-BUILD = {'nosse': ''}  # the makefile of the original defines it; xt3, kcomp and f3omp are not defined
+BUILD = {}  # the makefile of the original defines none of nosse, xt3, kcomp and f3omp
 BARRIER = 'crate::port_openmp::port_barrier();'
 FLUSH = 'crate::port_openmp_next::flush();'
 # The clock of one atom, to which the workers of different neighbor pairs add.

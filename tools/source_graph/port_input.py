@@ -33,6 +33,7 @@ ADAPTED_UNITS = {'spectrum_utilities_identifiers': ('spectra', 'zero_fermi'),
                  'exx_identifiers': ('ker_cp_decomp', 'ker_cp_decomp2', 'ker_cp_decomp3'),
                  'analysis_identifiers': ('calB', 'Z2FH', 'analysis_cwf_col', 'analysis_cwf_noncol'),
                  'standalone_tools_identifiers': ('check_lead', 'dc'),
+                 'Krylov_openmp': ('Krylov',),
                  'abc_col_identifiers': ABC_COL,
                  'source_variants_identifiers': SOURCE_VARIANTS,
                  'reference_tests_identifiers': REFERENCE_TESTS}
@@ -100,7 +101,7 @@ def main():
 
     includes = shlex.split(execute('mpicc', '--showme:compile')[0])
     openmp = [] if args.serial_openmp else ['-fopenmp', '-fopenmp-version=45']
-    flags = ['-std=gnu11', '-O0', '-Dnosse', '-fcommon', '-Wno-implicit-function-declaration', *openmp, *includes,
+    flags = ['-std=gnu11', '-O0', '-fcommon', '-Wno-implicit-function-declaration', *openmp, *includes,
              '-I' + str(args.reference / 'source'),
              '-I' + str(args.reference / 'source/elpa-2018.05.001'), f'-I{fftw}/include']
     flags.extend('-D'+value for value in args.define)
@@ -157,7 +158,7 @@ def main():
                     if name in units:
                         helper = import_module(module)
                         # check_lead lacks a declaration of openmx_common.h.
-                        reference = [args.reference] if module == 'standalone_tools_identifiers' else []
+                        reference = [args.reference] if module in ('standalone_tools_identifiers', 'Krylov_openmp') else []
                         adaptation = helper.prepare_frontend(name, data, folder, *reference)
                         unit_flags += adaptation['flags']
                         header, helper = adaptation['header'], Path(helper.__file__)

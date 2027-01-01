@@ -11,6 +11,14 @@
 //
 // ***********************************************************************/
 #![allow(clippy::missing_safety_doc)]
+#[cfg(target_arch = "x86")]
+pub use ::core::arch::x86::{
+    __m128d, _mm_add_pd, _mm_loadu_pd, _mm_mul_pd, _mm_setzero_pd, _mm_storeu_pd,
+};
+#[cfg(target_arch = "x86_64")]
+pub use ::core::arch::x86_64::{
+    __m128d, _mm_add_pd, _mm_loadu_pd, _mm_mul_pd, _mm_setzero_pd, _mm_storeu_pd,
+};
 extern "C" {
     #[link_name = "port_fclose"]
     fn fclose(__stream: *mut FILE) -> ::core::ffi::c_int;
@@ -189,50 +197,11 @@ extern "C" {
     fn omp_get_thread_num() -> ::core::ffi::c_int;
     fn omp_get_num_procs() -> ::core::ffi::c_int;
 }
-pub type size_t = usize;
-pub type __uint16_t = u16;
-pub type __uint32_t = u32;
-pub type __uint64_t = u64;
-pub type __off_t = ::core::ffi::c_long;
-pub type __off64_t = ::core::ffi::c_long;
-#[derive(Copy, Clone)]
-#[repr(C)]
-pub struct _IO_FILE {
-    pub _flags: ::core::ffi::c_int,
-    pub _IO_read_ptr: *mut ::core::ffi::c_char,
-    pub _IO_read_end: *mut ::core::ffi::c_char,
-    pub _IO_read_base: *mut ::core::ffi::c_char,
-    pub _IO_write_base: *mut ::core::ffi::c_char,
-    pub _IO_write_ptr: *mut ::core::ffi::c_char,
-    pub _IO_write_end: *mut ::core::ffi::c_char,
-    pub _IO_buf_base: *mut ::core::ffi::c_char,
-    pub _IO_buf_end: *mut ::core::ffi::c_char,
-    pub _IO_save_base: *mut ::core::ffi::c_char,
-    pub _IO_backup_base: *mut ::core::ffi::c_char,
-    pub _IO_save_end: *mut ::core::ffi::c_char,
-    pub _markers: *mut _IO_marker,
-    pub _chain: *mut _IO_FILE,
-    pub _fileno: ::core::ffi::c_int,
-    pub _flags2: ::core::ffi::c_int,
-    pub _old_offset: __off_t,
-    pub _cur_column: ::core::ffi::c_ushort,
-    pub _vtable_offset: ::core::ffi::c_schar,
-    pub _shortbuf: [::core::ffi::c_char; 1],
-    pub _lock: *mut ::core::ffi::c_void,
-    pub _offset: __off64_t,
-    pub _codecvt: *mut _IO_codecvt,
-    pub _wide_data: *mut _IO_wide_data,
-    pub _freeres_list: *mut _IO_FILE,
-    pub _freeres_buf: *mut ::core::ffi::c_void,
-    pub __pad5: size_t,
-    pub _mode: ::core::ffi::c_int,
-    pub _unused2: [::core::ffi::c_char; 20],
-}
-pub type _IO_lock_t = ();
-pub type FILE = _IO_FILE;
-pub type MPI_Comm = *mut ompi_communicator_t;
-pub type MPI_Datatype = *mut ompi_datatype_t;
-pub type MPI_Op = *mut ompi_op_t;
+
+pub use crate::openmx_common::{
+    _IO_lock_t, __off64_t, __off_t, __uint16_t, __uint32_t, __uint64_t, size_t, _IO_FILE, FILE,
+};
+
 pub type MPI_Request = *mut ompi_request_t;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -244,65 +213,13 @@ pub struct ompi_status_public_t {
     pub _ucount: size_t,
 }
 pub type MPI_Status = ompi_status_public_t;
-pub type Type_DS_VNA = ::core::ffi::c_float;
-pub type Type_Orbs_Grid = ::core::ffi::c_float;
-pub type INTEGER = ::core::ffi::c_int;
-#[derive(Copy, Clone)]
-#[repr(C)]
-pub struct dcomplex {
-    pub r: ::core::ffi::c_double,
-    pub i: ::core::ffi::c_double,
-}
-pub type EXX_t = EXX_Struct;
-#[derive(Copy, Clone)]
-#[repr(C)]
-pub struct __m128d {
-    pub m128d_f64: [::core::ffi::c_double; 2],
-}
-#[inline]
-unsafe extern "C" fn __bswap_16(mut __bsx: __uint16_t) -> __uint16_t {
-    return (__bsx as ::core::ffi::c_int >> 8 as ::core::ffi::c_int & 0xff as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_int & 0xff as ::core::ffi::c_int) << 8 as ::core::ffi::c_int)
-        as __uint16_t;
-}
-#[inline]
-unsafe extern "C" fn __bswap_32(mut __bsx: __uint32_t) -> __uint32_t {
-    return (__bsx & 0xff000000 as __uint32_t) >> 24 as ::core::ffi::c_int
-        | (__bsx & 0xff0000 as __uint32_t) >> 8 as ::core::ffi::c_int
-        | (__bsx & 0xff00 as __uint32_t) << 8 as ::core::ffi::c_int
-        | (__bsx & 0xff as __uint32_t) << 24 as ::core::ffi::c_int;
-}
-#[inline]
-unsafe extern "C" fn __bswap_64(mut __bsx: __uint64_t) -> __uint64_t {
-    return ((__bsx as ::core::ffi::c_ulonglong & 0xff00000000000000 as ::core::ffi::c_ulonglong)
-        >> 56 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff000000000000 as ::core::ffi::c_ulonglong)
-            >> 40 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff0000000000 as ::core::ffi::c_ulonglong)
-            >> 24 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff00000000 as ::core::ffi::c_ulonglong)
-            >> 8 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff000000 as ::core::ffi::c_ulonglong)
-            << 8 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff0000 as ::core::ffi::c_ulonglong)
-            << 24 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff00 as ::core::ffi::c_ulonglong)
-            << 40 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff as ::core::ffi::c_ulonglong)
-            << 56 as ::core::ffi::c_int) as __uint64_t;
-}
-#[inline]
-unsafe extern "C" fn __uint16_identity(mut __x: __uint16_t) -> __uint16_t {
-    return __x;
-}
-#[inline]
-unsafe extern "C" fn __uint32_identity(mut __x: __uint32_t) -> __uint32_t {
-    return __x;
-}
-#[inline]
-unsafe extern "C" fn __uint64_identity(mut __x: __uint64_t) -> __uint64_t {
-    return __x;
-}
+
+pub use crate::openmx_common::{
+    _IO_codecvt, _IO_marker, _IO_wide_data, dcomplex, ompi_communicator_t, ompi_datatype_t,
+    ompi_op_t, ompi_predefined_datatype_t, ompi_predefined_op_t, EXX_Struct, EXX_t, MPI_Comm,
+    MPI_Datatype, MPI_Op, Type_DS_VNA, Type_Orbs_Grid, INTEGER,
+};
+
 pub const Supported_MaxL: ::core::ffi::c_int = 4 as ::core::ffi::c_int;
 pub const Threshold_OLP_Eigen: ::core::ffi::c_double = 1.0e-9f64;
 pub const Host_ID: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
@@ -310,9 +227,9 @@ pub const Host_ID: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
 pub const measure_time: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
 pub const error_check: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
 pub const cutoff_value: ::core::ffi::c_double = Threshold_OLP_Eigen;
-pub const MPI_INT: MPI_Datatype = (&raw mut CGlobals::ompi_mpi_int).cast();
-pub const MPI_DOUBLE: MPI_Datatype = (&raw mut CGlobals::ompi_mpi_double).cast();
-pub const MPI_SUM: MPI_Op = (&raw mut CGlobals::ompi_mpi_op_sum).cast();
+pub const MPI_INT: MPI_Datatype = (&raw mut Port_mpi::ompi_mpi_int).cast();
+pub const MPI_DOUBLE: MPI_Datatype = (&raw mut Port_mpi::ompi_mpi_double).cast();
+pub const MPI_SUM: MPI_Op = (&raw mut Port_mpi::ompi_mpi_op_sum).cast();
 #[no_mangle]
 pub unsafe extern "C" fn Krylov(
     mut mode: *mut ::core::ffi::c_char,
@@ -330,7 +247,7 @@ pub unsafe extern "C" fn Krylov(
         || CGlobals::SpinP_switch == 1 as ::core::ffi::c_int)
         && CGlobals::SO_switch == 0 as ::core::ffi::c_int
     {
-        'port_c_scope_10381: {
+        'port_c_scope_10296: {
             if CGlobals::atomnum <= CGlobals::NUMPROCS_MPI_COMM_WORLD
                 && (1 as ::core::ffi::c_int) < CGlobals::openmp_threads_num
             {
@@ -343,7 +260,7 @@ pub unsafe extern "C" fn Krylov(
         || CGlobals::SpinP_switch == 1 as ::core::ffi::c_int)
         && CGlobals::SO_switch == 1 as ::core::ffi::c_int
     {
-        'port_c_scope_10384: {
+        'port_c_scope_10299: {
             printf(
                 b"Spin-orbit coupling is not supported for collinear DFT calculations.\n\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -352,7 +269,7 @@ pub unsafe extern "C" fn Krylov(
             exit(1 as ::core::ffi::c_int);
         }
     } else if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_10387: {
+        'port_c_scope_10302: {
             printf(
                 b"The O(N) Krylov subspace method is not supported for non-collinear DFT calculations.\n\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -559,7 +476,7 @@ unsafe extern "C" fn Krylov_Col(
     MPI_Comm_rank(CGlobals::mpi_comm_level1, &raw mut myid);
     dtime(&raw mut TStime);
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_33822: {
+        'port_c_scope_47467: {
             time1 = 0.0f64;
             time2 = 0.0f64;
             time3 = 0.0f64;
@@ -594,22 +511,22 @@ unsafe extern "C" fn Krylov_Col(
             .wrapping_mul((CGlobals::Matomnum + 1 as ::core::ffi::c_int) as size_t),
     ) as *mut ::core::ffi::c_int;
     Msize2_max = 0 as ::core::ffi::c_int;
-    'port_c_scope_10535: {
+    'port_c_scope_10450: {
         Mc_AN = 0 as ::core::ffi::c_int;
         while Mc_AN <= CGlobals::Matomnum {
-            'port_c_scope_33668: {
+            'port_c_scope_47313: {
                 if Mc_AN == 0 as ::core::ffi::c_int {
-                    'port_c_scope_33671: {
+                    'port_c_scope_47316: {
                         *Msize.offset(Mc_AN as isize) = 1 as ::core::ffi::c_int;
                     }
                 } else {
-                    'port_c_scope_33672: {
+                    'port_c_scope_47317: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         NUM = 0 as ::core::ffi::c_int;
-                        'port_c_scope_33675: {
+                        'port_c_scope_47320: {
                             i = 0 as ::core::ffi::c_int;
                             while i <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_33688: {
+                                'port_c_scope_47333: {
                                     Gi = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(i as isize);
                                     wanA = *CGlobals::WhatSpecies.offset(Gi as isize);
@@ -625,25 +542,25 @@ unsafe extern "C" fn Krylov_Col(
             Mc_AN += 1;
         }
     }
-    'port_c_scope_10536: {
+    'port_c_scope_10451: {
         Mc_AN = 0 as ::core::ffi::c_int;
         while Mc_AN <= CGlobals::Matomnum {
-            'port_c_scope_33540: {
+            'port_c_scope_47185: {
                 if Mc_AN == 0 as ::core::ffi::c_int {
-                    'port_c_scope_33564: {
+                    'port_c_scope_47209: {
                         *Msize2.offset(Mc_AN as isize) = 1 as ::core::ffi::c_int;
                     }
                 } else {
-                    'port_c_scope_33565: {
+                    'port_c_scope_47210: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         NUM = 0 as ::core::ffi::c_int;
-                        'port_c_scope_33568: {
+                        'port_c_scope_47213: {
                             i = 0 as ::core::ffi::c_int;
                             while i
                                 <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                     + *CGlobals::SNAN.offset(Gc_AN as isize)
                             {
-                                'port_c_scope_33582: {
+                                'port_c_scope_47227: {
                                     Gi = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(i as isize);
                                     wanA = *CGlobals::WhatSpecies.offset(Gi as isize);
@@ -664,10 +581,10 @@ unsafe extern "C" fn Krylov_Col(
     }
     *Msize3.offset(0 as ::core::ffi::c_int as isize) = 1 as ::core::ffi::c_int;
     *Msize4.offset(0 as ::core::ffi::c_int as isize) = 1 as ::core::ffi::c_int;
-    'port_c_scope_10539: {
+    'port_c_scope_10454: {
         Mc_AN = 1 as ::core::ffi::c_int;
         while Mc_AN <= CGlobals::Matomnum {
-            'port_c_scope_33448: {
+            'port_c_scope_47093: {
                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                 wan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                 ct_on = *CGlobals::Spe_Total_CNO.offset(wan as isize);
@@ -684,19 +601,19 @@ unsafe extern "C" fn Krylov_Col(
         (::core::mem::size_of::<*mut *mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul((CGlobals::SpinP_switch + 1 as ::core::ffi::c_int) as size_t),
     ) as *mut *mut *mut ::core::ffi::c_double;
-    'port_c_scope_10542: {
+    'port_c_scope_10457: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_33351: {
+            'port_c_scope_46996: {
                 let fresh0 = &raw mut *EVal.offset(spin as isize);
                 *fresh0 = malloc(
                     (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
                         .wrapping_mul((CGlobals::Matomnum + 1 as ::core::ffi::c_int) as size_t),
                 ) as *mut *mut ::core::ffi::c_double;
-                'port_c_scope_33353: {
+                'port_c_scope_46998: {
                     Mc_AN = 0 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_33357: {
+                        'port_c_scope_47002: {
                             n2 = *Msize3.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int;
                             m_size += n2;
                             let fresh1 =
@@ -714,7 +631,7 @@ unsafe extern "C" fn Krylov_Col(
         }
     }
     if firsttime != 0 {
-        'port_c_scope_33329: {
+        'port_c_scope_46974: {
             PrintMemory(
                 b"Krylov: EVal\0" as *const u8 as *const ::core::ffi::c_char
                     as *mut ::core::ffi::c_char,
@@ -725,11 +642,11 @@ unsafe extern "C" fn Krylov_Col(
         }
     }
     if 2 as ::core::ffi::c_int <= CGlobals::level_stdout {
-        'port_c_scope_33288: {
-            'port_c_scope_33289: {
+        'port_c_scope_46933: {
+            'port_c_scope_46934: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_33293: {
+                    'port_c_scope_46938: {
                         printf(
                             b"<Krylov> myid=%4d Mc_AN=%4d Gc_AN=%4d Msize=%4d\n\0" as *const u8
                                 as *const ::core::ffi::c_char,
@@ -749,19 +666,19 @@ unsafe extern "C" fn Krylov_Col(
         (::core::mem::size_of::<*mut *mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul((CGlobals::SpinP_switch + 1 as ::core::ffi::c_int) as size_t),
     ) as *mut *mut *mut ::core::ffi::c_double;
-    'port_c_scope_10547: {
+    'port_c_scope_10462: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_33193: {
+            'port_c_scope_46838: {
                 let fresh2 = &raw mut *PDOS_DC.offset(spin as isize);
                 *fresh2 = malloc(
                     (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
                         .wrapping_mul((CGlobals::Matomnum + 1 as ::core::ffi::c_int) as size_t),
                 ) as *mut *mut ::core::ffi::c_double;
-                'port_c_scope_33195: {
+                'port_c_scope_46840: {
                     Mc_AN = 0 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_33199: {
+                        'port_c_scope_46844: {
                             n2 = *Msize3.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int;
                             m_size += n2;
                             let fresh3 =
@@ -779,7 +696,7 @@ unsafe extern "C" fn Krylov_Col(
         }
     }
     if firsttime != 0 {
-        'port_c_scope_33170: {
+        'port_c_scope_46815: {
             PrintMemory(
                 b"Krylov: PDOS_DC\0" as *const u8 as *const ::core::ffi::c_char
                     as *mut ::core::ffi::c_char,
@@ -793,10 +710,10 @@ unsafe extern "C" fn Krylov_Col(
         (::core::mem::size_of::<*mut ::core::ffi::c_int>() as size_t)
             .wrapping_mul((CGlobals::SpinP_switch + 1 as ::core::ffi::c_int) as size_t),
     ) as *mut *mut ::core::ffi::c_int;
-    'port_c_scope_10550: {
+    'port_c_scope_10465: {
         spin = 0 as ::core::ffi::c_int;
         while spin < CGlobals::SpinP_switch + 1 as ::core::ffi::c_int {
-            'port_c_scope_33124: {
+            'port_c_scope_46769: {
                 let fresh4 = &raw mut *LO_TC.offset(spin as isize);
                 *fresh4 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
@@ -810,10 +727,10 @@ unsafe extern "C" fn Krylov_Col(
         (::core::mem::size_of::<*mut ::core::ffi::c_int>() as size_t)
             .wrapping_mul((CGlobals::SpinP_switch + 1 as ::core::ffi::c_int) as size_t),
     ) as *mut *mut ::core::ffi::c_int;
-    'port_c_scope_10552: {
+    'port_c_scope_10467: {
         spin = 0 as ::core::ffi::c_int;
         while spin < CGlobals::SpinP_switch + 1 as ::core::ffi::c_int {
-            'port_c_scope_33076: {
+            'port_c_scope_46721: {
                 let fresh5 = &raw mut *HO_TC.offset(spin as isize);
                 *fresh5 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
@@ -827,28 +744,28 @@ unsafe extern "C" fn Krylov_Col(
         (::core::mem::size_of::<*mut *mut *mut *mut *mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul((CGlobals::SpinP_switch + 1 as ::core::ffi::c_int) as size_t),
     ) as *mut *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    'port_c_scope_10554: {
+    'port_c_scope_10469: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_32818: {
+            'port_c_scope_46463: {
                 let fresh6 = &raw mut *Residues.offset(spin as isize);
                 *fresh6 = malloc(
                     (::core::mem::size_of::<*mut *mut *mut *mut ::core::ffi::c_double>() as size_t)
                         .wrapping_mul((CGlobals::Matomnum + 1 as ::core::ffi::c_int) as size_t),
                 ) as *mut *mut *mut *mut *mut ::core::ffi::c_double;
-                'port_c_scope_32820: {
+                'port_c_scope_46465: {
                     Mc_AN = 0 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_32824: {
+                        'port_c_scope_46469: {
                             if Mc_AN == 0 as ::core::ffi::c_int {
-                                'port_c_scope_32978: {
+                                'port_c_scope_46623: {
                                     Gc_AN = 0 as ::core::ffi::c_int;
                                     *CGlobals::FNAN.offset(0 as ::core::ffi::c_int as isize) =
                                         0 as ::core::ffi::c_int;
                                     tno1 = 1 as ::core::ffi::c_int;
                                 }
                             } else {
-                                'port_c_scope_32979: {
+                                'port_c_scope_46624: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     wanA = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                                     tno1 = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
@@ -866,16 +783,16 @@ unsafe extern "C" fn Krylov_Col(
                                     ),
                             )
                                 as *mut *mut *mut *mut ::core::ffi::c_double;
-                            'port_c_scope_32827: {
+                            'port_c_scope_46472: {
                                 h_AN = 0 as ::core::ffi::c_int;
                                 while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                    'port_c_scope_32831: {
+                                    'port_c_scope_46476: {
                                         if Mc_AN == 0 as ::core::ffi::c_int {
-                                            'port_c_scope_32899: {
+                                            'port_c_scope_46544: {
                                                 tno2 = 1 as ::core::ffi::c_int;
                                             }
                                         } else {
-                                            'port_c_scope_32900: {
+                                            'port_c_scope_46545: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 wanB =
@@ -896,10 +813,10 @@ unsafe extern "C" fn Krylov_Col(
                                                     .wrapping_mul(tno1 as size_t),
                                             )
                                                 as *mut *mut *mut ::core::ffi::c_double;
-                                        'port_c_scope_32834: {
+                                        'port_c_scope_46479: {
                                             i = 0 as ::core::ffi::c_int;
                                             while i < tno1 {
-                                                'port_c_scope_32838: {
+                                                'port_c_scope_46483: {
                                                     let fresh9 = &raw mut *(*(*(*Residues
                                                         .offset(spin as isize))
                                                     .offset(Mc_AN as isize))
@@ -930,10 +847,10 @@ unsafe extern "C" fn Krylov_Col(
             spin += 1;
         }
     }
-    'port_c_scope_10555: {
+    'port_c_scope_10470: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_32779: {
+            'port_c_scope_46424: {
                 let fresh10 = &raw mut *(*(*(*(*Residues.offset(spin as isize))
                     .offset(0 as ::core::ffi::c_int as isize))
                 .offset(0 as ::core::ffi::c_int as isize))
@@ -947,33 +864,33 @@ unsafe extern "C" fn Krylov_Col(
             spin += 1;
         }
     }
-    'port_c_scope_10556: {
+    'port_c_scope_10471: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_32605: {
-                'port_c_scope_32606: {
+            'port_c_scope_46250: {
+                'port_c_scope_46251: {
                     Mc_AN = 1 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_32610: {
+                        'port_c_scope_46255: {
                             Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                             wanA = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                             tno1 = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
-                            'port_c_scope_32614: {
+                            'port_c_scope_46259: {
                                 h_AN = 0 as ::core::ffi::c_int;
                                 while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                    'port_c_scope_32618: {
+                                    'port_c_scope_46263: {
                                         Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                             .offset(h_AN as isize);
                                         wanB = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
                                         tno2 = *CGlobals::Spe_Total_CNO.offset(wanB as isize);
-                                        'port_c_scope_32622: {
+                                        'port_c_scope_46267: {
                                             i = 0 as ::core::ffi::c_int;
                                             while i < tno1 {
-                                                'port_c_scope_32626: {
-                                                    'port_c_scope_32627: {
+                                                'port_c_scope_46271: {
+                                                    'port_c_scope_46272: {
                                                         j = 0 as ::core::ffi::c_int;
                                                         while j < tno2 {
-                                                            'port_c_scope_32631: {
+                                                            'port_c_scope_46276: {
                                                                 *(*(*(*(*CDM
                                                                     .offset(spin as isize))
                                                                 .offset(Mc_AN as isize))
@@ -1010,34 +927,34 @@ unsafe extern "C" fn Krylov_Col(
         dtime(&raw mut Stime1);
     }
     if SCF_iter == 1 as ::core::ffi::c_int {
-        'port_c_scope_32236: {
-            'port_c_scope_32237: {
+        'port_c_scope_45881: {
+            'port_c_scope_45882: {
                 ID = 0 as ::core::ffi::c_int;
                 while ID < numprocs {
-                    'port_c_scope_32241: {
+                    'port_c_scope_45886: {
                         IDS = (myid + ID) % numprocs;
                         IDR = (myid - ID + numprocs) % numprocs;
                         if ID != 0 as ::core::ffi::c_int {
-                            'port_c_scope_32246: {
+                            'port_c_scope_45891: {
                                 tag = 999 as ::core::ffi::c_int;
                                 if *CGlobals::F_Snd_Num.offset(IDS as isize)
                                     + *CGlobals::S_Snd_Num.offset(IDS as isize)
                                     != 0 as ::core::ffi::c_int
                                 {
-                                    'port_c_scope_32352: {
+                                    'port_c_scope_45997: {
                                         size1 = 0 as ::core::ffi::c_int;
-                                        'port_c_scope_32363: {
+                                        'port_c_scope_46008: {
                                             spin = 0 as ::core::ffi::c_int;
                                             while spin <= CGlobals::SpinP_switch {
-                                                'port_c_scope_32399: {
-                                                    'port_c_scope_32400: {
+                                                'port_c_scope_46044: {
+                                                    'port_c_scope_46045: {
                                                         n = 0 as ::core::ffi::c_int;
                                                         while n < *CGlobals::F_Snd_Num
                                                             .offset(IDS as isize)
                                                             + *CGlobals::S_Snd_Num
                                                                 .offset(IDS as isize)
                                                         {
-                                                            'port_c_scope_32404: {
+                                                            'port_c_scope_46049: {
                                                                 Mc_AN = *(*CGlobals::Snd_MAN
                                                                     .offset(IDS as isize))
                                                                 .offset(n as isize);
@@ -1048,13 +965,13 @@ unsafe extern "C" fn Krylov_Col(
                                                                     .offset(Gc_AN as isize);
                                                                 tno1 = *CGlobals::Spe_Total_CNO
                                                                     .offset(Cwan as isize);
-                                                                'port_c_scope_32409: {
+                                                                'port_c_scope_46054: {
                                                                     h_AN = 0 as ::core::ffi::c_int;
                                                                     while h_AN
                                                                         <= *CGlobals::FNAN
                                                                             .offset(Gc_AN as isize)
                                                                     {
-                                                                        'port_c_scope_32413: {
+                                                                        'port_c_scope_46058: {
                                                                             Gh_AN =
                                                                                 *(*CGlobals::natn
                                                                                     .offset(
@@ -1096,7 +1013,7 @@ unsafe extern "C" fn Krylov_Col(
                                         );
                                     }
                                 } else {
-                                    'port_c_scope_32353: {
+                                    'port_c_scope_45998: {
                                         *CGlobals::Snd_HFS_Size.offset(IDS as isize) =
                                             0 as ::core::ffi::c_int;
                                     }
@@ -1105,7 +1022,7 @@ unsafe extern "C" fn Krylov_Col(
                                     + *CGlobals::S_Rcv_Num.offset(IDR as isize)
                                     != 0 as ::core::ffi::c_int
                                 {
-                                    'port_c_scope_32293: {
+                                    'port_c_scope_45938: {
                                         MPI_Recv(
                                             &raw mut size2 as *mut ::core::ffi::c_void,
                                             1 as ::core::ffi::c_int,
@@ -1118,7 +1035,7 @@ unsafe extern "C" fn Krylov_Col(
                                         *CGlobals::Rcv_HFS_Size.offset(IDR as isize) = size2;
                                     }
                                 } else {
-                                    'port_c_scope_32294: {
+                                    'port_c_scope_45939: {
                                         *CGlobals::Rcv_HFS_Size.offset(IDR as isize) =
                                             0 as ::core::ffi::c_int;
                                     }
@@ -1131,7 +1048,7 @@ unsafe extern "C" fn Krylov_Col(
                                 }
                             }
                         } else {
-                            'port_c_scope_32247: {
+                            'port_c_scope_45892: {
                                 *CGlobals::Snd_HFS_Size.offset(IDS as isize) =
                                     0 as ::core::ffi::c_int;
                                 *CGlobals::Rcv_HFS_Size.offset(IDR as isize) =
@@ -1146,10 +1063,10 @@ unsafe extern "C" fn Krylov_Col(
     }
     max_size1 = 0 as ::core::ffi::c_int;
     max_size2 = 0 as ::core::ffi::c_int;
-    'port_c_scope_10561: {
+    'port_c_scope_10476: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_32180: {
+            'port_c_scope_45825: {
                 size1 = *CGlobals::Snd_HFS_Size.offset(ID as isize);
                 if max_size1 < size1 {
                     max_size1 = size1;
@@ -1171,31 +1088,31 @@ unsafe extern "C" fn Krylov_Col(
             .wrapping_mul(max_size2 as size_t),
     ) as *mut ::core::ffi::c_double;
     tag = 999 as ::core::ffi::c_int;
-    'port_c_scope_10565: {
+    'port_c_scope_10480: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_31589: {
+            'port_c_scope_45234: {
                 IDS = (myid + ID) % numprocs;
                 IDR = (myid - ID + numprocs) % numprocs;
                 if ID != 0 as ::core::ffi::c_int {
-                    'port_c_scope_31594: {
+                    'port_c_scope_45239: {
                         if *CGlobals::F_Snd_Num.offset(IDS as isize)
                             + *CGlobals::S_Snd_Num.offset(IDS as isize)
                             != 0 as ::core::ffi::c_int
                         {
-                            'port_c_scope_31870: {
+                            'port_c_scope_45515: {
                                 size1 = *CGlobals::Snd_HFS_Size.offset(IDS as isize);
                                 num = 0 as ::core::ffi::c_int;
-                                'port_c_scope_31873: {
+                                'port_c_scope_45518: {
                                     spin = 0 as ::core::ffi::c_int;
                                     while spin <= CGlobals::SpinP_switch {
-                                        'port_c_scope_31904: {
-                                            'port_c_scope_31905: {
+                                        'port_c_scope_45549: {
+                                            'port_c_scope_45550: {
                                                 n = 0 as ::core::ffi::c_int;
                                                 while n < *CGlobals::F_Snd_Num.offset(IDS as isize)
                                                     + *CGlobals::S_Snd_Num.offset(IDS as isize)
                                                 {
-                                                    'port_c_scope_31909: {
+                                                    'port_c_scope_45554: {
                                                         Mc_AN = *(*CGlobals::Snd_MAN
                                                             .offset(IDS as isize))
                                                         .offset(n as isize);
@@ -1206,13 +1123,13 @@ unsafe extern "C" fn Krylov_Col(
                                                             .offset(Gc_AN as isize);
                                                         tno1 = *CGlobals::Spe_Total_CNO
                                                             .offset(Cwan as isize);
-                                                        'port_c_scope_31914: {
+                                                        'port_c_scope_45559: {
                                                             h_AN = 0 as ::core::ffi::c_int;
                                                             while h_AN
                                                                 <= *CGlobals::FNAN
                                                                     .offset(Gc_AN as isize)
                                                             {
-                                                                'port_c_scope_31918: {
+                                                                'port_c_scope_45563: {
                                                                     Gh_AN = *(*CGlobals::natn
                                                                         .offset(Gc_AN as isize))
                                                                     .offset(h_AN as isize);
@@ -1220,14 +1137,14 @@ unsafe extern "C" fn Krylov_Col(
                                                                         .offset(Gh_AN as isize);
                                                                     tno2 = *CGlobals::Spe_Total_CNO
                                                                         .offset(Hwan as isize);
-                                                                    'port_c_scope_31922: {
+                                                                    'port_c_scope_45567: {
                                                                         i = 0 as ::core::ffi::c_int;
                                                                         while i < tno1 {
-                                                                            'port_c_scope_31926: {
-                                                                                'port_c_scope_31927: {
+                                                                            'port_c_scope_45571: {
+                                                                                'port_c_scope_45572: {
                                                                                     j = 0 as ::core::ffi::c_int;
                                                                                     while j < tno2 {
-                                                                                        'port_c_scope_31931: {
+                                                                                        'port_c_scope_45576: {
                                                                                             *tmp_array.offset(num as isize) = *(*(*(*(*Hks
                                                                                                 .offset(spin as isize))
                                                                                                 .offset(Mc_AN as isize))
@@ -1273,7 +1190,7 @@ unsafe extern "C" fn Krylov_Col(
                             + *CGlobals::S_Rcv_Num.offset(IDR as isize)
                             != 0 as ::core::ffi::c_int
                         {
-                            'port_c_scope_31624: {
+                            'port_c_scope_45269: {
                                 size2 = *CGlobals::Rcv_HFS_Size.offset(IDR as isize);
                                 MPI_Recv(
                                     tmp_array2.offset(0 as ::core::ffi::c_int as isize)
@@ -1287,18 +1204,18 @@ unsafe extern "C" fn Krylov_Col(
                                     &raw mut stat,
                                 );
                                 num = 0 as ::core::ffi::c_int;
-                                'port_c_scope_31628: {
+                                'port_c_scope_45273: {
                                     spin = 0 as ::core::ffi::c_int;
                                     while spin <= CGlobals::SpinP_switch {
-                                        'port_c_scope_31632: {
+                                        'port_c_scope_45277: {
                                             Mc_AN = *CGlobals::S_TopMAN.offset(IDR as isize)
                                                 - 1 as ::core::ffi::c_int;
-                                            'port_c_scope_31634: {
+                                            'port_c_scope_45279: {
                                                 n = 0 as ::core::ffi::c_int;
                                                 while n < *CGlobals::F_Rcv_Num.offset(IDR as isize)
                                                     + *CGlobals::S_Rcv_Num.offset(IDR as isize)
                                                 {
-                                                    'port_c_scope_31638: {
+                                                    'port_c_scope_45283: {
                                                         Mc_AN += 1;
                                                         Gc_AN = *(*CGlobals::Rcv_GAN
                                                             .offset(IDR as isize))
@@ -1307,13 +1224,13 @@ unsafe extern "C" fn Krylov_Col(
                                                             .offset(Gc_AN as isize);
                                                         tno1 = *CGlobals::Spe_Total_CNO
                                                             .offset(Cwan as isize);
-                                                        'port_c_scope_31643: {
+                                                        'port_c_scope_45288: {
                                                             h_AN = 0 as ::core::ffi::c_int;
                                                             while h_AN
                                                                 <= *CGlobals::FNAN
                                                                     .offset(Gc_AN as isize)
                                                             {
-                                                                'port_c_scope_31647: {
+                                                                'port_c_scope_45292: {
                                                                     Gh_AN = *(*CGlobals::natn
                                                                         .offset(Gc_AN as isize))
                                                                     .offset(h_AN as isize);
@@ -1321,14 +1238,14 @@ unsafe extern "C" fn Krylov_Col(
                                                                         .offset(Gh_AN as isize);
                                                                     tno2 = *CGlobals::Spe_Total_CNO
                                                                         .offset(Hwan as isize);
-                                                                    'port_c_scope_31651: {
+                                                                    'port_c_scope_45296: {
                                                                         i = 0 as ::core::ffi::c_int;
                                                                         while i < tno1 {
-                                                                            'port_c_scope_31655: {
-                                                                                'port_c_scope_31656: {
+                                                                            'port_c_scope_45300: {
+                                                                                'port_c_scope_45301: {
                                                                                     j = 0 as ::core::ffi::c_int;
                                                                                     while j < tno2 {
-                                                                                        'port_c_scope_31660: {
+                                                                                        'port_c_scope_45305: {
                                                                                             *(*(*(*(*Hks.offset(spin as isize)).offset(Mc_AN as isize))
                                                                                                 .offset(h_AN as isize))
                                                                                                 .offset(i as isize))
@@ -1361,7 +1278,7 @@ unsafe extern "C" fn Krylov_Col(
                             + *CGlobals::S_Snd_Num.offset(IDS as isize)
                             != 0 as ::core::ffi::c_int
                         {
-                            'port_c_scope_31599: {
+                            'port_c_scope_45244: {
                                 MPI_Wait(&raw mut request, &raw mut stat);
                             }
                         }
@@ -1372,30 +1289,30 @@ unsafe extern "C" fn Krylov_Col(
         }
     }
     if SCF_iter == 1 as ::core::ffi::c_int {
-        'port_c_scope_31008: {
+        'port_c_scope_44653: {
             tag = 999 as ::core::ffi::c_int;
-            'port_c_scope_31010: {
+            'port_c_scope_44655: {
                 ID = 0 as ::core::ffi::c_int;
                 while ID < numprocs {
-                    'port_c_scope_31014: {
+                    'port_c_scope_44659: {
                         IDS = (myid + ID) % numprocs;
                         IDR = (myid - ID + numprocs) % numprocs;
                         if ID != 0 as ::core::ffi::c_int {
-                            'port_c_scope_31019: {
+                            'port_c_scope_44664: {
                                 if *CGlobals::F_Snd_Num.offset(IDS as isize)
                                     + *CGlobals::S_Snd_Num.offset(IDS as isize)
                                     != 0 as ::core::ffi::c_int
                                 {
-                                    'port_c_scope_31304: {
+                                    'port_c_scope_44949: {
                                         size1 = *CGlobals::Snd_HFS_Size.offset(IDS as isize)
                                             / (1 as ::core::ffi::c_int + CGlobals::SpinP_switch);
                                         num = 0 as ::core::ffi::c_int;
-                                        'port_c_scope_31307: {
+                                        'port_c_scope_44952: {
                                             n = 0 as ::core::ffi::c_int;
                                             while n < *CGlobals::F_Snd_Num.offset(IDS as isize)
                                                 + *CGlobals::S_Snd_Num.offset(IDS as isize)
                                             {
-                                                'port_c_scope_31340: {
+                                                'port_c_scope_44985: {
                                                     Mc_AN = *(*CGlobals::Snd_MAN
                                                         .offset(IDS as isize))
                                                     .offset(n as isize);
@@ -1406,13 +1323,13 @@ unsafe extern "C" fn Krylov_Col(
                                                         .offset(Gc_AN as isize);
                                                     tno1 = *CGlobals::Spe_Total_CNO
                                                         .offset(Cwan as isize);
-                                                    'port_c_scope_31345: {
+                                                    'port_c_scope_44990: {
                                                         h_AN = 0 as ::core::ffi::c_int;
                                                         while h_AN
                                                             <= *CGlobals::FNAN
                                                                 .offset(Gc_AN as isize)
                                                         {
-                                                            'port_c_scope_31349: {
+                                                            'port_c_scope_44994: {
                                                                 Gh_AN = *(*CGlobals::natn
                                                                     .offset(Gc_AN as isize))
                                                                 .offset(h_AN as isize);
@@ -1420,14 +1337,14 @@ unsafe extern "C" fn Krylov_Col(
                                                                     .offset(Gh_AN as isize);
                                                                 tno2 = *CGlobals::Spe_Total_CNO
                                                                     .offset(Hwan as isize);
-                                                                'port_c_scope_31353: {
+                                                                'port_c_scope_44998: {
                                                                     i = 0 as ::core::ffi::c_int;
                                                                     while i < tno1 {
-                                                                        'port_c_scope_31357: {
-                                                                            'port_c_scope_31358: {
+                                                                        'port_c_scope_45002: {
+                                                                            'port_c_scope_45003: {
                                                                                 j = 0 as ::core::ffi::c_int;
                                                                                 while j < tno2 {
-                                                                                    'port_c_scope_31362: {
+                                                                                    'port_c_scope_45007: {
                                                                                         *tmp_array.offset(num as isize) = *(*(*(*OLP0
                                                                                             .offset(Mc_AN as isize))
                                                                                             .offset(h_AN as isize))
@@ -1467,7 +1384,7 @@ unsafe extern "C" fn Krylov_Col(
                                     + *CGlobals::S_Rcv_Num.offset(IDR as isize)
                                     != 0 as ::core::ffi::c_int
                                 {
-                                    'port_c_scope_31055: {
+                                    'port_c_scope_44700: {
                                         size2 = *CGlobals::Rcv_HFS_Size.offset(IDR as isize)
                                             / (1 as ::core::ffi::c_int + CGlobals::SpinP_switch);
                                         MPI_Recv(
@@ -1484,12 +1401,12 @@ unsafe extern "C" fn Krylov_Col(
                                         num = 0 as ::core::ffi::c_int;
                                         Mc_AN = *CGlobals::S_TopMAN.offset(IDR as isize)
                                             - 1 as ::core::ffi::c_int;
-                                        'port_c_scope_31060: {
+                                        'port_c_scope_44705: {
                                             n = 0 as ::core::ffi::c_int;
                                             while n < *CGlobals::F_Rcv_Num.offset(IDR as isize)
                                                 + *CGlobals::S_Rcv_Num.offset(IDR as isize)
                                             {
-                                                'port_c_scope_31064: {
+                                                'port_c_scope_44709: {
                                                     Mc_AN += 1;
                                                     Gc_AN = *(*CGlobals::Rcv_GAN
                                                         .offset(IDR as isize))
@@ -1498,13 +1415,13 @@ unsafe extern "C" fn Krylov_Col(
                                                         .offset(Gc_AN as isize);
                                                     tno1 = *CGlobals::Spe_Total_CNO
                                                         .offset(Cwan as isize);
-                                                    'port_c_scope_31069: {
+                                                    'port_c_scope_44714: {
                                                         h_AN = 0 as ::core::ffi::c_int;
                                                         while h_AN
                                                             <= *CGlobals::FNAN
                                                                 .offset(Gc_AN as isize)
                                                         {
-                                                            'port_c_scope_31073: {
+                                                            'port_c_scope_44718: {
                                                                 Gh_AN = *(*CGlobals::natn
                                                                     .offset(Gc_AN as isize))
                                                                 .offset(h_AN as isize);
@@ -1512,14 +1429,14 @@ unsafe extern "C" fn Krylov_Col(
                                                                     .offset(Gh_AN as isize);
                                                                 tno2 = *CGlobals::Spe_Total_CNO
                                                                     .offset(Hwan as isize);
-                                                                'port_c_scope_31077: {
+                                                                'port_c_scope_44722: {
                                                                     i = 0 as ::core::ffi::c_int;
                                                                     while i < tno1 {
-                                                                        'port_c_scope_31081: {
-                                                                            'port_c_scope_31082: {
+                                                                        'port_c_scope_44726: {
+                                                                            'port_c_scope_44727: {
                                                                                 j = 0 as ::core::ffi::c_int;
                                                                                 while j < tno2 {
-                                                                                    'port_c_scope_31086: {
+                                                                                    'port_c_scope_44731: {
                                                                                         *(*(*(*OLP0.offset(Mc_AN as isize)).offset(h_AN as isize))
                                                                                             .offset(i as isize))
                                                                                             .offset(j as isize) = *tmp_array2.offset(num as isize);
@@ -1546,7 +1463,7 @@ unsafe extern "C" fn Krylov_Col(
                                     + *CGlobals::S_Snd_Num.offset(IDS as isize)
                                     != 0 as ::core::ffi::c_int
                                 {
-                                    'port_c_scope_31024: {
+                                    'port_c_scope_44669: {
                                         MPI_Wait(&raw mut request, &raw mut stat);
                                     }
                                 }
@@ -1561,7 +1478,7 @@ unsafe extern "C" fn Krylov_Col(
     free(tmp_array as *mut ::core::ffi::c_void);
     free(tmp_array2 as *mut ::core::ffi::c_void);
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_30976: {
+        'port_c_scope_44621: {
             dtime(&raw mut Etime1);
             time1 = Etime1 - Stime1;
         }
@@ -1570,12 +1487,12 @@ unsafe extern "C" fn Krylov_Col(
         < 0.2f64 + 0.10f64 * CGlobals::atomnum as ::core::ffi::c_double
         && recalc_firsttime != 0
     {
-        'port_c_scope_30939: {
+        'port_c_scope_44584: {
             recalc_flag = 1 as ::core::ffi::c_int;
             recalc_firsttime = 0 as ::core::ffi::c_int;
         }
     } else {
-        'port_c_scope_30940: {
+        'port_c_scope_44585: {
             recalc_flag = 0 as ::core::ffi::c_int;
         }
     }
@@ -1583,7 +1500,7 @@ unsafe extern "C" fn Krylov_Col(
         recalc_firsttime = 1 as ::core::ffi::c_int;
     }
     if error_check == 1 as ::core::ffi::c_int {
-        'port_c_scope_30914: {
+        'port_c_scope_44559: {
             printf(
                 b"SCF_iter=%2d recalc_firsttime=%2d\n\0" as *const u8 as *const ::core::ffi::c_char,
                 SCF_iter,
@@ -1609,7 +1526,7 @@ unsafe extern "C" fn Krylov_Col(
         crate::port_openmp::parallel(&|| {
             // Original C773 private bindings; the join precedes the original continuation.
 
-            'port_c_scope_10574: {
+            'port_c_scope_10489: {
                 let mut OMPID: ::core::ffi::c_int = 0;
                 let mut Nthrds: ::core::ffi::c_int = 0;
                 let mut Nprocs: ::core::ffi::c_int = 0;
@@ -1707,10 +1624,10 @@ unsafe extern "C" fn Krylov_Col(
                     (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
                         .wrapping_mul(CGlobals::EKC_core_size_max as size_t),
                 ) as *mut *mut ::core::ffi::c_double;
-                'port_c_scope_14286: {
+                'port_c_scope_14201: {
                     i = 0 as ::core::ffi::c_int;
                     while i < CGlobals::EKC_core_size_max {
-                        'port_c_scope_30825: {
+                        'port_c_scope_44470: {
                             let fresh11 = &raw mut *tmpvec0.offset(i as isize);
                             *fresh11 = malloc(
                                 (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -1724,10 +1641,10 @@ unsafe extern "C" fn Krylov_Col(
                     (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
                         .wrapping_mul(CGlobals::EKC_core_size_max as size_t),
                 ) as *mut *mut ::core::ffi::c_double;
-                'port_c_scope_14288: {
+                'port_c_scope_14203: {
                     i = 0 as ::core::ffi::c_int;
                     while i < CGlobals::EKC_core_size_max {
-                        'port_c_scope_30786: {
+                        'port_c_scope_44431: {
                             let fresh12 = &raw mut *tmpvec1.offset(i as isize);
                             *fresh12 = malloc(
                                 (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -1741,10 +1658,10 @@ unsafe extern "C" fn Krylov_Col(
                     (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
                         .wrapping_mul(CGlobals::EKC_core_size_max as size_t),
                 ) as *mut *mut ::core::ffi::c_double;
-                'port_c_scope_14290: {
+                'port_c_scope_14205: {
                     i = 0 as ::core::ffi::c_int;
                     while i < CGlobals::EKC_core_size_max {
-                        'port_c_scope_30747: {
+                        'port_c_scope_44392: {
                             let fresh13 = &raw mut *tmpvec2.offset(i as isize);
                             *fresh13 = malloc(
                                 (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -1755,7 +1672,7 @@ unsafe extern "C" fn Krylov_Col(
                     }
                 }
                 if firsttime != 0 && OMPID == 0 as ::core::ffi::c_int {
-                    'port_c_scope_30674: {
+                    'port_c_scope_44319: {
                         PrintMemory(
                             b"Krylov: tmpvec0\0" as *const u8 as *const ::core::ffi::c_char
                                 as *mut ::core::ffi::c_char,
@@ -1785,21 +1702,21 @@ unsafe extern "C" fn Krylov_Col(
                         );
                     }
                 }
-                'port_c_scope_14292: {
+                'port_c_scope_14207: {
                     Mc_AN = 1 as ::core::ffi::c_int + OMPID;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_14401: {
+                        'port_c_scope_14316: {
                             dtime(&raw mut Stime_atom);
                             Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                             wan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                             Anum = 1 as ::core::ffi::c_int;
-                            'port_c_scope_14406: {
+                            'port_c_scope_14321: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i
                                     <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                         + *CGlobals::SNAN.offset(Gc_AN as isize)
                                 {
-                                    'port_c_scope_30572: {
+                                    'port_c_scope_44217: {
                                         *MP.offset(i as isize) = Anum;
                                         Gi = *(*CGlobals::natn.offset(Gc_AN as isize))
                                             .offset(i as isize);
@@ -1845,7 +1762,7 @@ unsafe extern "C" fn Krylov_Col(
                                 && *Msize3.offset(Mc_AN as isize) < *Msize2.offset(Mc_AN as isize)
                                 && CGlobals::EKC_Exact_invS_flag == 1 as ::core::ffi::c_int
                             {
-                                'port_c_scope_26976: {
+                                'port_c_scope_40621: {
                                     LoS = malloc(
                                         (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
                                             .wrapping_mul(
@@ -1870,12 +1787,12 @@ unsafe extern "C" fn Krylov_Col(
                                             ),
                                     )
                                         as *mut *mut ::core::ffi::c_double;
-                                    'port_c_scope_29738: {
+                                    'port_c_scope_43383: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *Msize2.offset(Mc_AN as isize)
                                             + 3 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_30321: {
+                                            'port_c_scope_43966: {
                                                 let fresh14 = &raw mut *invS.offset(i as isize);
                                                 *fresh14 = malloc(
                                             (::core::mem::size_of::<::core::ffi::c_double>()
@@ -1898,7 +1815,7 @@ unsafe extern "C" fn Krylov_Col(
                                     if measure_time == 1 as ::core::ffi::c_int
                                         && OMPID == 0 as ::core::ffi::c_int
                                     {
-                                        'port_c_scope_29743: {
+                                        'port_c_scope_43388: {
                                             dtime(&raw mut Etime1);
                                             (*time2) += Etime1 - Stime1;
                                         }
@@ -1908,7 +1825,7 @@ unsafe extern "C" fn Krylov_Col(
                                 && *Msize3.offset(Mc_AN as isize) < *Msize2.offset(Mc_AN as isize)
                                 && CGlobals::EKC_invS_flag == 1 as ::core::ffi::c_int
                             {
-                                'port_c_scope_26979: {
+                                'port_c_scope_40624: {
                                     Krylov_U_OLP = malloc(
                                         (::core::mem::size_of::<*mut *mut ::core::ffi::c_double>()
                                             as size_t)
@@ -1918,10 +1835,10 @@ unsafe extern "C" fn Krylov_Col(
                                             ),
                                     )
                                         as *mut *mut *mut ::core::ffi::c_double;
-                                    'port_c_scope_26981: {
+                                    'port_c_scope_40626: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::rlmax_EC2.offset(Mc_AN as isize) {
-                                            'port_c_scope_29586: {
+                                            'port_c_scope_43231: {
                                                 let fresh15 =
                                                     &raw mut *Krylov_U_OLP.offset(i as isize);
                                                 *fresh15 = malloc(
@@ -1937,12 +1854,12 @@ unsafe extern "C" fn Krylov_Col(
                                                         ),
                                                 )
                                                     as *mut *mut ::core::ffi::c_double;
-                                                'port_c_scope_29588: {
+                                                'port_c_scope_43233: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::EKC_core_size
                                                         .offset(Mc_AN as isize)
                                                     {
-                                                        'port_c_scope_29592: {
+                                                        'port_c_scope_43237: {
                                                             let fresh16 = &raw mut *(*Krylov_U_OLP
                                                                 .offset(i as isize))
                                                             .offset(j as isize);
@@ -1961,7 +1878,7 @@ unsafe extern "C" fn Krylov_Col(
                                                                 ),
                                                         )
                                                             as *mut ::core::ffi::c_double;
-                                                            'port_c_scope_29594: {
+                                                            'port_c_scope_43239: {
                                                                 k = 0 as ::core::ffi::c_int;
                                                                 while k < *Msize2
                                                                     .offset(Mc_AN as isize)
@@ -1996,14 +1913,14 @@ unsafe extern "C" fn Krylov_Col(
                                             ),
                                     )
                                         as *mut *mut ::core::ffi::c_double;
-                                    'port_c_scope_26983: {
+                                    'port_c_scope_40628: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i
                                             < (*CGlobals::rlmax_EC2.offset(Mc_AN as isize)
                                                 + 1 as ::core::ffi::c_int)
                                                 * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
                                         {
-                                            'port_c_scope_29503: {
+                                            'port_c_scope_43148: {
                                                 let fresh17 = &raw mut *inv_RS.offset(i as isize);
                                                 *fresh17 = malloc(
                                             (::core::mem::size_of::<::core::ffi::c_double>()
@@ -2041,17 +1958,17 @@ unsafe extern "C" fn Krylov_Col(
                                     if measure_time == 1 as ::core::ffi::c_int
                                         && OMPID == 0 as ::core::ffi::c_int
                                     {
-                                        'port_c_scope_26988: {
+                                        'port_c_scope_40633: {
                                             dtime(&raw mut Etime1);
                                             (*time2) += Etime1 - Stime1;
                                         }
                                     }
                                 }
                             }
-                            'port_c_scope_14417: {
+                            'port_c_scope_14332: {
                                 spin = 0 as ::core::ffi::c_int;
                                 while spin <= CGlobals::SpinP_switch {
-                                    'port_c_scope_14687: {
+                                    'port_c_scope_14602: {
                                         if measure_time == 1 as ::core::ffi::c_int {
                                             dtime(&raw mut Stime1);
                                         }
@@ -2059,7 +1976,7 @@ unsafe extern "C" fn Krylov_Col(
                                             && *Msize3.offset(Mc_AN as isize)
                                                 < *Msize2.offset(Mc_AN as isize)
                                         {
-                                            'port_c_scope_17933: {
+                                            'port_c_scope_21868: {
                                                 Generate_pMatrix(
                                                     myid,
                                                     spin,
@@ -2082,7 +1999,7 @@ unsafe extern "C" fn Krylov_Col(
                                                 );
                                             }
                                         } else if SCF_iter == 1 as ::core::ffi::c_int {
-                                            'port_c_scope_17936: {
+                                            'port_c_scope_21871: {
                                                 Generate_pMatrix2(
                                                     myid,
                                                     spin,
@@ -2101,7 +2018,7 @@ unsafe extern "C" fn Krylov_Col(
                                         if measure_time == 1 as ::core::ffi::c_int
                                             && OMPID == 0 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_17910: {
+                                            'port_c_scope_21845: {
                                                 dtime(&raw mut Etime1);
                                                 (*time3) += Etime1 - Stime1;
                                             }
@@ -2113,7 +2030,7 @@ unsafe extern "C" fn Krylov_Col(
                                             || SCF_iter == 1 as ::core::ffi::c_int
                                             || recalc_flag == 1 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_16399: {
+                                            'port_c_scope_16314: {
                                                 Embedding_Matrix(
                                                     spin,
                                                     Mc_AN,
@@ -2131,7 +2048,7 @@ unsafe extern "C" fn Krylov_Col(
                                         if measure_time == 1 as ::core::ffi::c_int
                                             && OMPID == 0 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_16376: {
+                                            'port_c_scope_16291: {
                                                 dtime(&raw mut Etime1);
                                                 (*time4) += Etime1 - Stime1;
                                             }
@@ -2139,10 +2056,10 @@ unsafe extern "C" fn Krylov_Col(
                                         if measure_time == 1 as ::core::ffi::c_int {
                                             dtime(&raw mut Stime1);
                                         }
-                                        'port_c_scope_14695: {
+                                        'port_c_scope_14610: {
                                             i = 0 as ::core::ffi::c_int;
                                             while i <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                                'port_c_scope_16097: {
+                                                'port_c_scope_16012: {
                                                     ig = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                         .offset(i as isize);
                                                     ian = *CGlobals::Spe_Total_CNO.offset(
@@ -2152,13 +2069,13 @@ unsafe extern "C" fn Krylov_Col(
                                                     Anum = *MP.offset(i as isize)
                                                         - 1 as ::core::ffi::c_int;
                                                     ih = *CGlobals::S_G2M.offset(ig as isize);
-                                                    'port_c_scope_16102: {
+                                                    'port_c_scope_16017: {
                                                         j = 0 as ::core::ffi::c_int;
                                                         while j
                                                             <= *CGlobals::FNAN
                                                                 .offset(Gc_AN as isize)
                                                         {
-                                                            'port_c_scope_16106: {
+                                                            'port_c_scope_16021: {
                                                                 kl = *(*(*CGlobals::RMI1
                                                                     .offset(Mc_AN as isize))
                                                                 .offset(i as isize))
@@ -2175,17 +2092,17 @@ unsafe extern "C" fn Krylov_Col(
                                                                 Bnum = *MP.offset(j as isize)
                                                                     - 1 as ::core::ffi::c_int;
                                                                 if 0 as ::core::ffi::c_int <= kl {
-                                                                    'port_c_scope_16113: {
-                                                                        'port_c_scope_16170: {
+                                                                    'port_c_scope_16028: {
+                                                                        'port_c_scope_16085: {
                                                                             m = 0 as ::core::ffi::c_int;
                                                                             while m < ian {
-                                                                                'port_c_scope_16174: {
-                                                                                    'port_c_scope_16175: {
+                                                                                'port_c_scope_16089: {
+                                                                                    'port_c_scope_16090: {
                                                                                         n = 0 as ::core::ffi::c_int;
                                                                                         while n
                                                                                             < jan
                                                                                         {
-                                                                                            'port_c_scope_16179: {
+                                                                                            'port_c_scope_16094: {
                                                                                                 *H_DC
                                                                                             .offset(
                                                                                                 ((Anum + m) * *Msize.offset(Mc_AN as isize) + Bnum
@@ -2205,17 +2122,17 @@ unsafe extern "C" fn Krylov_Col(
                                                                         }
                                                                     }
                                                                 } else {
-                                                                    'port_c_scope_16114: {
-                                                                        'port_c_scope_16115: {
+                                                                    'port_c_scope_16029: {
+                                                                        'port_c_scope_16030: {
                                                                             m = 0 as ::core::ffi::c_int;
                                                                             while m < ian {
-                                                                                'port_c_scope_16119: {
-                                                                                    'port_c_scope_16120: {
+                                                                                'port_c_scope_16034: {
+                                                                                    'port_c_scope_16035: {
                                                                                         n = 0 as ::core::ffi::c_int;
                                                                                         while n
                                                                                             < jan
                                                                                         {
-                                                                                            'port_c_scope_16124: {
+                                                                                            'port_c_scope_16039: {
                                                                                                 *H_DC
                                                                                             .offset(
                                                                                                 ((Anum + m) * *Msize.offset(Mc_AN as isize) + Bnum
@@ -2242,7 +2159,7 @@ unsafe extern "C" fn Krylov_Col(
                                         if measure_time == 1 as ::core::ffi::c_int
                                             && OMPID == 0 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_16072: {
+                                            'port_c_scope_15987: {
                                                 dtime(&raw mut Etime1);
                                                 (*time5) += Etime1 - Stime1;
                                             }
@@ -2250,14 +2167,14 @@ unsafe extern "C" fn Krylov_Col(
                                         if measure_time == 1 as ::core::ffi::c_int {
                                             dtime(&raw mut Stime1);
                                         }
-                                        'port_c_scope_14698: {
+                                        'port_c_scope_14613: {
                                             i = 0 as ::core::ffi::c_int;
                                             while i < *Msize.offset(Mc_AN as isize) {
-                                                'port_c_scope_15989: {
-                                                    'port_c_scope_15990: {
+                                                'port_c_scope_15904: {
+                                                    'port_c_scope_15905: {
                                                         j = 0 as ::core::ffi::c_int;
                                                         while j < *Msize3.offset(Mc_AN as isize) {
-                                                            'port_c_scope_15994: {
+                                                            'port_c_scope_15909: {
                                                                 *KU.offset(
                                                                     (j * *Msize
                                                                         .offset(Mc_AN as isize)
@@ -2309,7 +2226,7 @@ unsafe extern "C" fn Krylov_Col(
                                         if measure_time == 1 as ::core::ffi::c_int
                                             && OMPID == 0 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_15887: {
+                                            'port_c_scope_15802: {
                                                 dtime(&raw mut Etime1);
                                                 (*time6) += Etime1 - Stime1;
                                             }
@@ -2345,7 +2262,7 @@ unsafe extern "C" fn Krylov_Col(
                                         if measure_time == 1 as ::core::ffi::c_int
                                             && OMPID == 0 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_15778: {
+                                            'port_c_scope_15693: {
                                                 dtime(&raw mut Etime1);
                                                 (*time7) += Etime1 - Stime1;
                                             }
@@ -2354,10 +2271,10 @@ unsafe extern "C" fn Krylov_Col(
                                             .offset(Mc_AN as isize))
                                         .offset(0 as ::core::ffi::c_int as isize)
                                             as ::core::ffi::c_int;
-                                        'port_c_scope_14721: {
+                                        'port_c_scope_14636: {
                                             i = 0 as ::core::ffi::c_int;
                                             while i < m {
-                                                'port_c_scope_15733: {
+                                                'port_c_scope_15648: {
                                                     *H_DC.offset(
                                                         (i * *Msize3.offset(Mc_AN as isize) + i)
                                                             as isize,
@@ -2369,15 +2286,15 @@ unsafe extern "C" fn Krylov_Col(
                                         if measure_time == 1 as ::core::ffi::c_int {
                                             dtime(&raw mut Stime1);
                                         }
-                                        'port_c_scope_14723: {
+                                        'port_c_scope_14638: {
                                             i = *Msize3.offset(Mc_AN as isize)
                                                 - 1 as ::core::ffi::c_int;
                                             while 0 as ::core::ffi::c_int <= i {
-                                                'port_c_scope_15623: {
-                                                    'port_c_scope_15624: {
+                                                'port_c_scope_15538: {
+                                                    'port_c_scope_15539: {
                                                         j = 0 as ::core::ffi::c_int;
                                                         while j < *Msize3.offset(Mc_AN as isize) {
-                                                            'port_c_scope_15628: {
+                                                            'port_c_scope_15543: {
                                                                 *H_DC.offset(
                                                                     ((i + 1 as ::core::ffi::c_int)
                                                                         * (*Msize3.offset(
@@ -2417,7 +2334,7 @@ unsafe extern "C" fn Krylov_Col(
                                         if measure_time == 1 as ::core::ffi::c_int
                                             && OMPID == 0 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_15598: {
+                                            'port_c_scope_15513: {
                                                 dtime(&raw mut Etime1);
                                                 (*time8) += Etime1 - Stime1;
                                             }
@@ -2436,7 +2353,7 @@ unsafe extern "C" fn Krylov_Col(
                                         if measure_time == 1 as ::core::ffi::c_int
                                             && OMPID == 0 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_15530: {
+                                            'port_c_scope_15445: {
                                                 dtime(&raw mut Etime1);
                                                 (*time9) += Etime1 - Stime1;
                                             }
@@ -2472,7 +2389,7 @@ unsafe extern "C" fn Krylov_Col(
                                         if measure_time == 1 as ::core::ffi::c_int
                                             && OMPID == 0 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_15396: {
+                                            'port_c_scope_15311: {
                                                 dtime(&raw mut Etime1);
                                                 (*time10) += Etime1 - Stime1;
                                             }
@@ -2480,10 +2397,10 @@ unsafe extern "C" fn Krylov_Col(
                                         if measure_time == 1 as ::core::ffi::c_int {
                                             dtime(&raw mut Stime1);
                                         }
-                                        'port_c_scope_14740: {
+                                        'port_c_scope_14655: {
                                             i = 1 as ::core::ffi::c_int;
                                             while i <= *Msize3.offset(Mc_AN as isize) {
-                                                'port_c_scope_15350: {
+                                                'port_c_scope_15265: {
                                                     *(*(*EVal.offset(spin as isize))
                                                         .offset(Mc_AN as isize))
                                                     .offset(
@@ -2498,13 +2415,13 @@ unsafe extern "C" fn Krylov_Col(
                                         ip = 0 as ::core::ffi::c_int;
                                         po1 = 0 as ::core::ffi::c_int;
                                         loop {
-                                            'port_c_scope_15285: {
+                                            'port_c_scope_15200: {
                                                 if CGlobals::ChemP - Erange
                                                     < *(*(*EVal.offset(spin as isize))
                                                         .offset(Mc_AN as isize))
                                                     .offset(i as isize)
                                                 {
-                                                    'port_c_scope_15305: {
+                                                    'port_c_scope_15220: {
                                                         ip = i;
                                                         po1 = 1 as ::core::ffi::c_int;
                                                     }
@@ -2523,13 +2440,13 @@ unsafe extern "C" fn Krylov_Col(
                                             - 1 as ::core::ffi::c_int;
                                         po1 = 0 as ::core::ffi::c_int;
                                         loop {
-                                            'port_c_scope_15205: {
+                                            'port_c_scope_15120: {
                                                 if CGlobals::ChemP + Erange
                                                     < *(*(*EVal.offset(spin as isize))
                                                         .offset(Mc_AN as isize))
                                                     .offset(i as isize)
                                                 {
-                                                    'port_c_scope_15226: {
+                                                    'port_c_scope_15141: {
                                                         ip = i;
                                                         po1 = 1 as ::core::ffi::c_int;
                                                     }
@@ -2552,10 +2469,10 @@ unsafe extern "C" fn Krylov_Col(
                                         }
                                         wanA = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                                         tno1 = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
-                                        'port_c_scope_14756: {
+                                        'port_c_scope_14671: {
                                             h_AN = 0 as ::core::ffi::c_int;
                                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                                'port_c_scope_14787: {
+                                                'port_c_scope_14702: {
                                                     Gh_AN = *(*CGlobals::natn
                                                         .offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
@@ -2565,15 +2482,15 @@ unsafe extern "C" fn Krylov_Col(
                                                         .offset(wanB as isize);
                                                     Bnum = *MP.offset(h_AN as isize)
                                                         - 1 as ::core::ffi::c_int;
-                                                    'port_c_scope_14792: {
+                                                    'port_c_scope_14707: {
                                                         i = 0 as ::core::ffi::c_int;
                                                         while i < tno1 {
-                                                            'port_c_scope_14796: {
-                                                                'port_c_scope_14797: {
+                                                            'port_c_scope_14711: {
+                                                                'port_c_scope_14712: {
                                                                     j = 0 as ::core::ffi::c_int;
                                                                     while j < tno2 {
-                                                                        'port_c_scope_14801: {
-                                                                            'port_c_scope_14802: {
+                                                                        'port_c_scope_14716: {
+                                                                            'port_c_scope_14717: {
                                                                                 i1 =
                                                                             0 as ::core::ffi::c_int;
                                                                                 while i1
@@ -2584,7 +2501,7 @@ unsafe extern "C" fn Krylov_Col(
                                                                                 Mc_AN as isize,
                                                                             )
                                                                         {
-                                                                            'port_c_scope_14949: {
+                                                                            'port_c_scope_14864: {
                                                                                 tmp1 = *C
                                                                                     .offset(
                                                                                         (i * *Msize3.offset(Mc_AN as isize) + i1) as isize,
@@ -2622,7 +2539,7 @@ unsafe extern "C" fn Krylov_Col(
                                                                         (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
                                                                             .wrapping_mul(n2 as size_t),
                                                                     ) as *mut ::core::ffi::c_double;
-                                                                            'port_c_scope_14804: {
+                                                                            'port_c_scope_14719: {
                                                                                 i1 = *(*LO_TC
                                                                                     .offset(
                                                                                     spin as isize,
@@ -2638,7 +2555,7 @@ unsafe extern "C" fn Krylov_Col(
                                                                                 Mc_AN as isize,
                                                                             )
                                                                         {
-                                                                            'port_c_scope_14808: {
+                                                                            'port_c_scope_14723: {
                                                                                 *(*(*(*(*(*Residues.offset(spin as isize))
                                                                                     .offset(Mc_AN as isize))
                                                                                     .offset(h_AN as isize))
@@ -2676,7 +2593,7 @@ unsafe extern "C" fn Krylov_Col(
                                         if measure_time == 1 as ::core::ffi::c_int
                                             && OMPID == 0 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_14759: {
+                                            'port_c_scope_14674: {
                                                 dtime(&raw mut Etime1);
                                                 (*time11) += Etime1 - Stime1;
                                             }
@@ -2693,14 +2610,14 @@ unsafe extern "C" fn Krylov_Col(
                                 && *Msize3.offset(Mc_AN as isize) < *Msize2.offset(Mc_AN as isize)
                                 && CGlobals::EKC_Exact_invS_flag == 1 as ::core::ffi::c_int
                             {
-                                'port_c_scope_14445: {
+                                'port_c_scope_14360: {
                                     free(LoS as *mut ::core::ffi::c_void);
-                                    'port_c_scope_14588: {
+                                    'port_c_scope_14503: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *Msize2.offset(Mc_AN as isize)
                                             + 3 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_14600: {
+                                            'port_c_scope_14515: {
                                                 free(*invS.offset(i as isize)
                                                     as *mut ::core::ffi::c_void);
                                             }
@@ -2713,17 +2630,17 @@ unsafe extern "C" fn Krylov_Col(
                                 && *Msize3.offset(Mc_AN as isize) < *Msize2.offset(Mc_AN as isize)
                                 && CGlobals::EKC_invS_flag == 1 as ::core::ffi::c_int
                             {
-                                'port_c_scope_14448: {
-                                    'port_c_scope_14449: {
+                                'port_c_scope_14363: {
+                                    'port_c_scope_14364: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::rlmax_EC2.offset(Mc_AN as isize) {
-                                            'port_c_scope_14508: {
-                                                'port_c_scope_14509: {
+                                            'port_c_scope_14423: {
+                                                'port_c_scope_14424: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::EKC_core_size
                                                         .offset(Mc_AN as isize)
                                                     {
-                                                        'port_c_scope_14524: {
+                                                        'port_c_scope_14439: {
                                                             free(
                                                                 *(*Krylov_U_OLP.offset(i as isize))
                                                                     .offset(j as isize)
@@ -2740,14 +2657,14 @@ unsafe extern "C" fn Krylov_Col(
                                         }
                                     }
                                     free(Krylov_U_OLP as *mut ::core::ffi::c_void);
-                                    'port_c_scope_14451: {
+                                    'port_c_scope_14366: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i
                                             < (*CGlobals::rlmax_EC2.offset(Mc_AN as isize)
                                                 + 1 as ::core::ffi::c_int)
                                                 * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
                                         {
-                                            'port_c_scope_14463: {
+                                            'port_c_scope_14378: {
                                                 free(*inv_RS.offset(i as isize)
                                                     as *mut ::core::ffi::c_void);
                                             }
@@ -2765,30 +2682,30 @@ unsafe extern "C" fn Krylov_Col(
                     }
                 }
                 free(MP as *mut ::core::ffi::c_void);
-                'port_c_scope_14294: {
+                'port_c_scope_14209: {
                     i = 0 as ::core::ffi::c_int;
                     while i < CGlobals::EKC_core_size_max {
-                        'port_c_scope_14371: {
+                        'port_c_scope_14286: {
                             free(*tmpvec0.offset(i as isize) as *mut ::core::ffi::c_void);
                         }
                         i += 1;
                     }
                 }
                 free(tmpvec0 as *mut ::core::ffi::c_void);
-                'port_c_scope_14296: {
+                'port_c_scope_14211: {
                     i = 0 as ::core::ffi::c_int;
                     while i < CGlobals::EKC_core_size_max {
-                        'port_c_scope_14341: {
+                        'port_c_scope_14256: {
                             free(*tmpvec1.offset(i as isize) as *mut ::core::ffi::c_void);
                         }
                         i += 1;
                     }
                 }
                 free(tmpvec1 as *mut ::core::ffi::c_void);
-                'port_c_scope_14298: {
+                'port_c_scope_14213: {
                     i = 0 as ::core::ffi::c_int;
                     while i < CGlobals::EKC_core_size_max {
-                        'port_c_scope_14310: {
+                        'port_c_scope_14225: {
                             free(*tmpvec2.offset(i as isize) as *mut ::core::ffi::c_void);
                         }
                         i += 1;
@@ -2799,29 +2716,29 @@ unsafe extern "C" fn Krylov_Col(
         });
     }
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_14240: {
+        'port_c_scope_14155: {
             dtime(&raw mut Etime2);
             time16 = Etime2 - Stime2;
         }
     }
     if firsttime != 0 {
-        'port_c_scope_14069: {
+        'port_c_scope_13984: {
             Residues_size = 1 as ::core::ffi::c_int;
-            'port_c_scope_14071: {
+            'port_c_scope_13986: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_14100: {
-                        'port_c_scope_14101: {
+                    'port_c_scope_14015: {
+                        'port_c_scope_14016: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_14105: {
+                                'port_c_scope_14020: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     wan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                                     tno1 = *CGlobals::Spe_Total_CNO.offset(wan as isize);
-                                    'port_c_scope_14109: {
+                                    'port_c_scope_14024: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_14113: {
+                                            'port_c_scope_14028: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 wanB =
@@ -2878,29 +2795,29 @@ unsafe extern "C" fn Krylov_Col(
         let mut j: ::core::ffi::c_int = 0;
         let mut tmp1: ::core::ffi::c_double = 0.;
         let mut Etime_atom: ::core::ffi::c_double = 0.;
-        'port_c_scope_10578: {
+        'port_c_scope_10493: {
             OMPID = omp_get_thread_num();
             Nthrds = omp_get_num_threads();
             Nprocs = omp_get_num_procs();
-            'port_c_scope_13672: {
+            'port_c_scope_13587: {
                 Mc_AN = 1 as ::core::ffi::c_int + OMPID;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_13676: {
+                    'port_c_scope_13591: {
                         dtime(&raw mut Stime_atom);
-                        'port_c_scope_13678: {
+                        'port_c_scope_13593: {
                             spin = 0 as ::core::ffi::c_int;
                             while spin <= CGlobals::SpinP_switch {
-                                'port_c_scope_13700: {
+                                'port_c_scope_13615: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     wanA = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                                     tno1 = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
-                                    'port_c_scope_13704: {
+                                    'port_c_scope_13619: {
                                         i1 = 0 as ::core::ffi::c_int;
                                         while i1
                                             <= *Msize3.offset(Mc_AN as isize)
                                                 + 1 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_13962: {
+                                            'port_c_scope_13877: {
                                                 *(*(*PDOS_DC.offset(spin as isize))
                                                     .offset(Mc_AN as isize))
                                                 .offset(i1 as isize) = 0.0f64;
@@ -2908,16 +2825,16 @@ unsafe extern "C" fn Krylov_Col(
                                             i1 += 1;
                                         }
                                     }
-                                    'port_c_scope_13705: {
+                                    'port_c_scope_13620: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < tno1 {
-                                            'port_c_scope_13709: {
-                                                'port_c_scope_13710: {
+                                            'port_c_scope_13624: {
+                                                'port_c_scope_13625: {
                                                     h_AN = 0 as ::core::ffi::c_int;
                                                     while h_AN
                                                         <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                     {
-                                                        'port_c_scope_13714: {
+                                                        'port_c_scope_13629: {
                                                             Gh_AN = *(*CGlobals::natn
                                                                 .offset(Gc_AN as isize))
                                                             .offset(h_AN as isize);
@@ -2925,10 +2842,10 @@ unsafe extern "C" fn Krylov_Col(
                                                                 .offset(Gh_AN as isize);
                                                             tno2 = *CGlobals::Spe_Total_CNO
                                                                 .offset(wanB as isize);
-                                                            'port_c_scope_13718: {
+                                                            'port_c_scope_13633: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < tno2 {
-                                                                    'port_c_scope_13722: {
+                                                                    'port_c_scope_13637: {
                                                                         tmp1 = *(*(*(*OLP0
                                                                             .offset(
                                                                                 Mc_AN as isize,
@@ -2965,7 +2882,7 @@ unsafe extern "C" fn Krylov_Col(
                                                                         .offset(h_AN as isize))
                                                                         .offset(i as isize))
                                                                         .offset(j as isize);
-                                                                        'port_c_scope_13726: {
+                                                                        'port_c_scope_13641: {
                                                                             i1 =
                                                                             0 as ::core::ffi::c_int;
                                                                             while i1
@@ -2973,7 +2890,7 @@ unsafe extern "C" fn Krylov_Col(
                                                                                 - *(*LO_TC.offset(spin as isize)).offset(Mc_AN as isize)
                                                                                 + 1 as ::core::ffi::c_int
                                                                         {
-                                                                            'port_c_scope_13730: {
+                                                                            'port_c_scope_13645: {
                                                                                 *(*(*PDOS_DC.offset(spin as isize)).offset(Mc_AN as isize))
                                                                                     .offset((i1 + 2 as ::core::ffi::c_int) as isize)
                                                                                     += *(*(*(*(*(*Residues.offset(spin as isize))
@@ -3011,7 +2928,7 @@ unsafe extern "C" fn Krylov_Col(
         }
     });
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_13652: {
+        'port_c_scope_13567: {
             dtime(&raw mut Etime1);
             time12 += Etime1 - Stime1;
         }
@@ -3020,10 +2937,10 @@ unsafe extern "C" fn Krylov_Col(
         dtime(&raw mut Stime1);
     }
     My_TZ = 0.0f64;
-    'port_c_scope_10582: {
+    'port_c_scope_10497: {
         i = 1 as ::core::ffi::c_int;
         while i <= CGlobals::Matomnum {
-            'port_c_scope_13602: {
+            'port_c_scope_13517: {
                 Gc_AN = *CGlobals::M2G.offset(i as isize);
                 wan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                 My_TZ += *CGlobals::Spe_Core_Charge.offset(wan as isize);
@@ -3050,31 +2967,31 @@ unsafe extern "C" fn Krylov_Col(
         spin_degeneracy = 1.0f64;
     }
     loop {
-        'port_c_scope_13194: {
+        'port_c_scope_13109: {
             CGlobals::ChemP = 0.50f64 * (ChemP_MAX + ChemP_MIN);
             My_Num_State = 0.0f64;
-            'port_c_scope_13208: {
+            'port_c_scope_13123: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_13317: {
-                        'port_c_scope_13318: {
+                    'port_c_scope_13232: {
+                        'port_c_scope_13233: {
                             spin = 0 as ::core::ffi::c_int;
                             while spin <= CGlobals::SpinP_switch {
-                                'port_c_scope_13322: {
+                                'port_c_scope_13237: {
                                     dtime(&raw mut Stime_atom);
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     My_Num_State += spin_degeneracy
                                         * *(*(*PDOS_DC.offset(spin as isize))
                                             .offset(Mc_AN as isize))
                                         .offset(0 as ::core::ffi::c_int as isize);
-                                    'port_c_scope_13326: {
+                                    'port_c_scope_13241: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *(*HO_TC.offset(spin as isize))
                                             .offset(Mc_AN as isize)
                                             - *(*LO_TC.offset(spin as isize)).offset(Mc_AN as isize)
                                             + 1 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_13348: {
+                                            'port_c_scope_13263: {
                                                 x = (*(*(*EVal.offset(spin as isize))
                                                     .offset(Mc_AN as isize))
                                                 .offset(
@@ -3129,7 +3046,7 @@ unsafe extern "C" fn Krylov_Col(
                 po = 1 as ::core::ffi::c_int;
             }
             if myid == Host_ID && 3 as ::core::ffi::c_int <= CGlobals::level_stdout {
-                'port_c_scope_13219: {
+                'port_c_scope_13134: {
                     printf(
                         b"  ChemP=%15.12f TZ=%15.12f Num_state=%15.12f\n\0" as *const u8
                             as *const ::core::ffi::c_char,
@@ -3146,7 +3063,7 @@ unsafe extern "C" fn Krylov_Col(
         }
     }
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_13177: {
+        'port_c_scope_13092: {
             dtime(&raw mut Etime1);
             time13 += Etime1 - Stime1;
         }
@@ -3156,26 +3073,26 @@ unsafe extern "C" fn Krylov_Col(
     }
     My_Eele0[0 as ::core::ffi::c_int as usize] = 0.0f64;
     My_Eele0[1 as ::core::ffi::c_int as usize] = 0.0f64;
-    'port_c_scope_10595: {
+    'port_c_scope_10510: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_12921: {
-                'port_c_scope_12922: {
+            'port_c_scope_12836: {
+                'port_c_scope_12837: {
                     Mc_AN = 1 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_12926: {
+                        'port_c_scope_12841: {
                             dtime(&raw mut Stime_atom);
                             Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                             My_Eele0[spin as usize] += *(*(*PDOS_DC.offset(spin as isize))
                                 .offset(Mc_AN as isize))
                             .offset(1 as ::core::ffi::c_int as isize);
-                            'port_c_scope_12930: {
+                            'port_c_scope_12845: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i < *(*HO_TC.offset(spin as isize)).offset(Mc_AN as isize)
                                     - *(*LO_TC.offset(spin as isize)).offset(Mc_AN as isize)
                                     + 1 as ::core::ffi::c_int
                                 {
-                                    'port_c_scope_12952: {
+                                    'port_c_scope_12867: {
                                         x = (*(*(*EVal.offset(spin as isize))
                                             .offset(Mc_AN as isize))
                                         .offset(
@@ -3217,10 +3134,10 @@ unsafe extern "C" fn Krylov_Col(
             spin += 1;
         }
     }
-    'port_c_scope_10596: {
+    'port_c_scope_10511: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_12867: {
+            'port_c_scope_12782: {
                 MPI_Barrier(CGlobals::mpi_comm_level1);
                 MPI_Allreduce(
                     (&raw mut My_Eele0 as *mut ::core::ffi::c_double).offset(spin as isize)
@@ -3238,13 +3155,13 @@ unsafe extern "C" fn Krylov_Col(
         }
     }
     if CGlobals::SpinP_switch == 0 as ::core::ffi::c_int {
-        'port_c_scope_12849: {
+        'port_c_scope_12764: {
             *Eele0.offset(1 as ::core::ffi::c_int as isize) =
                 *Eele0.offset(0 as ::core::ffi::c_int as isize);
         }
     }
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_12831: {
+        'port_c_scope_12746: {
             dtime(&raw mut Etime1);
             time14 += Etime1 - Stime1;
         }
@@ -3274,23 +3191,23 @@ unsafe extern "C" fn Krylov_Col(
         let mut j: ::core::ffi::c_int = 0;
         let mut tmp1: ::core::ffi::c_double = 0.;
         let mut Etime_atom: ::core::ffi::c_double = 0.;
-        'port_c_scope_10600: {
+        'port_c_scope_10515: {
             OMPID = omp_get_thread_num();
             Nthrds = omp_get_num_threads();
             Nprocs = omp_get_num_procs();
-            'port_c_scope_12420: {
+            'port_c_scope_12335: {
                 Mc_AN = 1 as ::core::ffi::c_int + OMPID;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_12424: {
-                        'port_c_scope_12425: {
+                    'port_c_scope_12339: {
+                        'port_c_scope_12340: {
                             spin = 0 as ::core::ffi::c_int;
                             while spin <= CGlobals::SpinP_switch {
-                                'port_c_scope_12429: {
+                                'port_c_scope_12344: {
                                     dtime(&raw mut Stime_atom);
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     wanA = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                                     tno1 = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
-                                    'port_c_scope_12434: {
+                                    'port_c_scope_12349: {
                                         i1 = 0 as ::core::ffi::c_int;
                                         while i1
                                             < *(*HO_TC.offset(spin as isize)).offset(Mc_AN as isize)
@@ -3298,7 +3215,7 @@ unsafe extern "C" fn Krylov_Col(
                                                     .offset(Mc_AN as isize)
                                                 + 1 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_12458: {
+                                            'port_c_scope_12373: {
                                                 x = (*(*(*EVal.offset(spin as isize))
                                                     .offset(Mc_AN as isize))
                                                 .offset(
@@ -3314,12 +3231,12 @@ unsafe extern "C" fn Krylov_Col(
                                                     x = max_x;
                                                 }
                                                 FermiF = 1.0f64 / (1.0f64 + exp(x));
-                                                'port_c_scope_12463: {
+                                                'port_c_scope_12378: {
                                                     h_AN = 0 as ::core::ffi::c_int;
                                                     while h_AN
                                                         <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                     {
-                                                        'port_c_scope_12467: {
+                                                        'port_c_scope_12382: {
                                                             Gh_AN = *(*CGlobals::natn
                                                                 .offset(Gc_AN as isize))
                                                             .offset(h_AN as isize);
@@ -3327,14 +3244,14 @@ unsafe extern "C" fn Krylov_Col(
                                                                 .offset(Gh_AN as isize);
                                                             tno2 = *CGlobals::Spe_Total_CNO
                                                                 .offset(wanB as isize);
-                                                            'port_c_scope_12471: {
+                                                            'port_c_scope_12386: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < tno1 {
-                                                                    'port_c_scope_12475: {
-                                                                        'port_c_scope_12476: {
+                                                                    'port_c_scope_12390: {
+                                                                        'port_c_scope_12391: {
                                                                             j = 0 as ::core::ffi::c_int;
                                                                             while j < tno2 {
-                                                                                'port_c_scope_12480: {
+                                                                                'port_c_scope_12395: {
                                                                                     tmp1 = FermiF
                                                                                     * *(*(*(*(*(*Residues.offset(spin as isize))
                                                                                         .offset(Mc_AN as isize))
@@ -3389,32 +3306,32 @@ unsafe extern "C" fn Krylov_Col(
     });
     My_Eele1[0 as ::core::ffi::c_int as usize] = 0.0f64;
     My_Eele1[1 as ::core::ffi::c_int as usize] = 0.0f64;
-    'port_c_scope_10603: {
+    'port_c_scope_10518: {
         MA_AN = 1 as ::core::ffi::c_int;
         while MA_AN <= CGlobals::Matomnum {
-            'port_c_scope_12223: {
+            'port_c_scope_12138: {
                 GA_AN = *CGlobals::M2G.offset(MA_AN as isize);
                 wanA = *CGlobals::WhatSpecies.offset(GA_AN as isize);
                 tnoA = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
-                'port_c_scope_12227: {
+                'port_c_scope_12142: {
                     j = 0 as ::core::ffi::c_int;
                     while j <= *CGlobals::FNAN.offset(GA_AN as isize) {
-                        'port_c_scope_12231: {
+                        'port_c_scope_12146: {
                             GB_AN = *(*CGlobals::natn.offset(GA_AN as isize)).offset(j as isize);
                             wanB = *CGlobals::WhatSpecies.offset(GB_AN as isize);
                             tnoB = *CGlobals::Spe_Total_CNO.offset(wanB as isize);
-                            'port_c_scope_12235: {
+                            'port_c_scope_12150: {
                                 k = 0 as ::core::ffi::c_int;
                                 while k < tnoA {
-                                    'port_c_scope_12239: {
-                                        'port_c_scope_12240: {
+                                    'port_c_scope_12154: {
+                                        'port_c_scope_12155: {
                                             l = 0 as ::core::ffi::c_int;
                                             while l < tnoB {
-                                                'port_c_scope_12244: {
-                                                    'port_c_scope_12245: {
+                                                'port_c_scope_12159: {
+                                                    'port_c_scope_12160: {
                                                         spin = 0 as ::core::ffi::c_int;
                                                         while spin <= CGlobals::SpinP_switch {
-                                                            'port_c_scope_12249: {
+                                                            'port_c_scope_12164: {
                                                                 My_Eele1[spin as usize] +=
                                                                     *(*(*(*(*CDM
                                                                         .offset(spin as isize))
@@ -3450,10 +3367,10 @@ unsafe extern "C" fn Krylov_Col(
         }
     }
     MPI_Barrier(CGlobals::mpi_comm_level1);
-    'port_c_scope_10605: {
+    'port_c_scope_10520: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_12163: {
+            'port_c_scope_12078: {
                 MPI_Allreduce(
                     (&raw mut My_Eele1 as *mut ::core::ffi::c_double).offset(spin as isize)
                         as *mut ::core::ffi::c_double
@@ -3470,13 +3387,13 @@ unsafe extern "C" fn Krylov_Col(
         }
     }
     if CGlobals::SpinP_switch == 0 as ::core::ffi::c_int {
-        'port_c_scope_12145: {
+        'port_c_scope_12060: {
             *Eele1.offset(1 as ::core::ffi::c_int as isize) =
                 *Eele1.offset(0 as ::core::ffi::c_int as isize);
         }
     }
     if 3 as ::core::ffi::c_int <= CGlobals::level_stdout && myid == Host_ID {
-        'port_c_scope_12102: {
+        'port_c_scope_12017: {
             printf(
                 b"  Eele00=%15.12f Eele01=%15.12f\n\0" as *const u8 as *const ::core::ffi::c_char,
                 *Eele0.offset(0 as ::core::ffi::c_int as isize),
@@ -3490,7 +3407,7 @@ unsafe extern "C" fn Krylov_Col(
         }
     }
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_12082: {
+        'port_c_scope_11997: {
             dtime(&raw mut Etime1);
             time15 += Etime1 - Stime1;
         }
@@ -3498,12 +3415,12 @@ unsafe extern "C" fn Krylov_Col(
     if strcasecmp(mode, b"dos\0" as *const u8 as *const ::core::ffi::c_char)
         == 0 as ::core::ffi::c_int
     {
-        'port_c_scope_11243: {
+        'port_c_scope_11158: {
             Save_DOS_Col(Residues, OLP0, EVal, LO_TC, HO_TC);
         }
     }
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_11156: {
+        'port_c_scope_11071: {
             printf(
                 b"myid=%2d time1 =%5.3f time2 =%5.3f time3 =%5.3f time4 =%5.3f time5 =%5.3f\n\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -3545,34 +3462,34 @@ unsafe extern "C" fn Krylov_Col(
     free(Msize2 as *mut ::core::ffi::c_void);
     free(Msize3 as *mut ::core::ffi::c_void);
     free(Msize4 as *mut ::core::ffi::c_void);
-    'port_c_scope_10615: {
+    'port_c_scope_10530: {
         spin = 0 as ::core::ffi::c_int;
         while spin < CGlobals::SpinP_switch + 1 as ::core::ffi::c_int {
-            'port_c_scope_11104: {
+            'port_c_scope_11019: {
                 free(*LO_TC.offset(spin as isize) as *mut ::core::ffi::c_void);
             }
             spin += 1;
         }
     }
     free(LO_TC as *mut ::core::ffi::c_void);
-    'port_c_scope_10617: {
+    'port_c_scope_10532: {
         spin = 0 as ::core::ffi::c_int;
         while spin < CGlobals::SpinP_switch + 1 as ::core::ffi::c_int {
-            'port_c_scope_11071: {
+            'port_c_scope_10986: {
                 free(*HO_TC.offset(spin as isize) as *mut ::core::ffi::c_void);
             }
             spin += 1;
         }
     }
     free(HO_TC as *mut ::core::ffi::c_void);
-    'port_c_scope_10619: {
+    'port_c_scope_10534: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_11013: {
-                'port_c_scope_11014: {
+            'port_c_scope_10928: {
+                'port_c_scope_10929: {
                     Mc_AN = 0 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_11029: {
+                        'port_c_scope_10944: {
                             free(*(*EVal.offset(spin as isize)).offset(Mc_AN as isize)
                                 as *mut ::core::ffi::c_void);
                         }
@@ -3585,38 +3502,38 @@ unsafe extern "C" fn Krylov_Col(
         }
     }
     free(EVal as *mut ::core::ffi::c_void);
-    'port_c_scope_10621: {
+    'port_c_scope_10536: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_10743: {
-                'port_c_scope_10744: {
+            'port_c_scope_10658: {
+                'port_c_scope_10659: {
                     Mc_AN = 0 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_10759: {
+                        'port_c_scope_10674: {
                             if Mc_AN == 0 as ::core::ffi::c_int {
-                                'port_c_scope_10939: {
+                                'port_c_scope_10854: {
                                     Gc_AN = 0 as ::core::ffi::c_int;
                                     *CGlobals::FNAN.offset(0 as ::core::ffi::c_int as isize) =
                                         0 as ::core::ffi::c_int;
                                     tno1 = 1 as ::core::ffi::c_int;
                                 }
                             } else {
-                                'port_c_scope_10940: {
+                                'port_c_scope_10855: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     wanA = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                                     tno1 = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
                                 }
                             }
-                            'port_c_scope_10761: {
+                            'port_c_scope_10676: {
                                 h_AN = 0 as ::core::ffi::c_int;
                                 while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                    'port_c_scope_10780: {
+                                    'port_c_scope_10695: {
                                         if Mc_AN == 0 as ::core::ffi::c_int {
-                                            'port_c_scope_10883: {
+                                            'port_c_scope_10798: {
                                                 tno2 = 1 as ::core::ffi::c_int;
                                             }
                                         } else {
-                                            'port_c_scope_10884: {
+                                            'port_c_scope_10799: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 wanB =
@@ -3625,14 +3542,14 @@ unsafe extern "C" fn Krylov_Col(
                                                     *CGlobals::Spe_Total_CNO.offset(wanB as isize);
                                             }
                                         }
-                                        'port_c_scope_10782: {
+                                        'port_c_scope_10697: {
                                             i = 0 as ::core::ffi::c_int;
                                             while i < tno1 {
-                                                'port_c_scope_10806: {
-                                                    'port_c_scope_10807: {
+                                                'port_c_scope_10721: {
+                                                    'port_c_scope_10722: {
                                                         j = 0 as ::core::ffi::c_int;
                                                         while j < tno2 {
-                                                            'port_c_scope_10835: {
+                                                            'port_c_scope_10750: {
                                                                 free(
                                                                     *(*(*(*(*Residues
                                                                         .offset(spin as isize))
@@ -3679,14 +3596,14 @@ unsafe extern "C" fn Krylov_Col(
         }
     }
     free(Residues as *mut ::core::ffi::c_void);
-    'port_c_scope_10623: {
+    'port_c_scope_10538: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_10682: {
-                'port_c_scope_10683: {
+            'port_c_scope_10597: {
+                'port_c_scope_10598: {
                     Mc_AN = 0 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_10699: {
+                        'port_c_scope_10614: {
                             free(*(*PDOS_DC.offset(spin as isize)).offset(Mc_AN as isize)
                                 as *mut ::core::ffi::c_void);
                         }
@@ -3702,7 +3619,7 @@ unsafe extern "C" fn Krylov_Col(
     dtime(&raw mut TEtime);
     time0 = TEtime - TStime;
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_10639: {
+        'port_c_scope_10554: {
             printf(
                 b"total time=%15.12f\n\0" as *const u8 as *const ::core::ffi::c_char,
                 time0,
@@ -3712,4284 +3629,40 @@ unsafe extern "C" fn Krylov_Col(
     firsttime = 0 as ::core::ffi::c_int;
     return time0;
 }
-unsafe extern "C" fn Generate_pMatrix(
-    mut myid: ::core::ffi::c_int,
-    mut spin: ::core::ffi::c_int,
-    mut Mc_AN: ::core::ffi::c_int,
-    mut Hks: *mut *mut *mut *mut *mut ::core::ffi::c_double,
-    mut OLP0: *mut *mut *mut *mut ::core::ffi::c_double,
-    mut invS: *mut *mut ::core::ffi::c_double,
-    mut Krylov_U: *mut *mut *mut ::core::ffi::c_double,
-    mut Krylov_U_OLP: *mut *mut *mut ::core::ffi::c_double,
-    mut inv_RS: *mut *mut ::core::ffi::c_double,
-    mut MP: *mut ::core::ffi::c_int,
-    mut Msize: *mut ::core::ffi::c_int,
-    mut Msize2: *mut ::core::ffi::c_int,
-    mut Msize3: *mut ::core::ffi::c_int,
-    mut Msize4: *mut ::core::ffi::c_int,
-    mut Msize2_max: ::core::ffi::c_int,
-    mut tmpvec0: *mut *mut ::core::ffi::c_double,
-    mut tmpvec1: *mut *mut ::core::ffi::c_double,
-    mut tmpvec2: *mut *mut ::core::ffi::c_double,
-) {
-    let mut rl: ::core::ffi::c_int = 0;
-    let mut rl0: ::core::ffi::c_int = 0;
-    let mut rl1: ::core::ffi::c_int = 0;
-    let mut ct_AN: ::core::ffi::c_int = 0;
-    let mut fan: ::core::ffi::c_int = 0;
-    let mut san: ::core::ffi::c_int = 0;
-    let mut can: ::core::ffi::c_int = 0;
-    let mut wan: ::core::ffi::c_int = 0;
-    let mut ct_on: ::core::ffi::c_int = 0;
-    let mut i: ::core::ffi::c_int = 0;
-    let mut j: ::core::ffi::c_int = 0;
-    let mut n: ::core::ffi::c_int = 0;
-    let mut Anum: ::core::ffi::c_int = 0;
-    let mut Bnum: ::core::ffi::c_int = 0;
-    let mut k: ::core::ffi::c_int = 0;
-    let mut ian: ::core::ffi::c_int = 0;
-    let mut ih: ::core::ffi::c_int = 0;
-    let mut kl: ::core::ffi::c_int = 0;
-    let mut jg: ::core::ffi::c_int = 0;
-    let mut ig: ::core::ffi::c_int = 0;
-    let mut jan: ::core::ffi::c_int = 0;
-    let mut m: ::core::ffi::c_int = 0;
-    let mut m1: ::core::ffi::c_int = 0;
-    let mut n1: ::core::ffi::c_int = 0;
-    let mut ZeroNum: ::core::ffi::c_int = 0;
-    let mut Gh_AN: ::core::ffi::c_int = 0;
-    let mut wanB: ::core::ffi::c_int = 0;
-    let mut m1s: ::core::ffi::c_int = 0;
-    let mut is: ::core::ffi::c_int = 0;
-    let mut rl00: ::core::ffi::c_int = 0;
-    let mut rl01: ::core::ffi::c_int = 0;
-    let mut rl02: ::core::ffi::c_int = 0;
-    let mut rl03: ::core::ffi::c_int = 0;
-    let mut rl04: ::core::ffi::c_int = 0;
-    let mut rl05: ::core::ffi::c_int = 0;
-    let mut rl06: ::core::ffi::c_int = 0;
-    let mut rl07: ::core::ffi::c_int = 0;
-    let mut mm0: ::core::ffi::c_int = 0;
-    let mut mm1: ::core::ffi::c_int = 0;
-    let mut mm2: ::core::ffi::c_int = 0;
-    let mut mm3: ::core::ffi::c_int = 0;
-    let mut mm4: ::core::ffi::c_int = 0;
-    let mut mm5: ::core::ffi::c_int = 0;
-    let mut mm6: ::core::ffi::c_int = 0;
-    let mut mm7: ::core::ffi::c_int = 0;
-    let mut KU_d1: ::core::ffi::c_int = 0;
-    let mut KU_d2: ::core::ffi::c_int = 0;
-    let mut csize: ::core::ffi::c_int = 0;
-    let mut mmSum00: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum01: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum10: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum11: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum20: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum21: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum30: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum31: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp0: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp1: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp2: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp3: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp4: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp5: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmArr: [::core::ffi::c_double; 8] = [0.; 8];
-    let mut time1: ::core::ffi::c_double = 0.;
-    let mut time2: ::core::ffi::c_double = 0.;
-    let mut time3: ::core::ffi::c_double = 0.;
-    let mut time4: ::core::ffi::c_double = 0.;
-    let mut time5: ::core::ffi::c_double = 0.;
-    let mut time6: ::core::ffi::c_double = 0.;
-    let mut time7: ::core::ffi::c_double = 0.;
-    let mut time8: ::core::ffi::c_double = 0.;
-    let mut time9: ::core::ffi::c_double = 0.;
-    let mut time10: ::core::ffi::c_double = 0.;
-    let mut Stime1: ::core::ffi::c_double = 0.;
-    let mut Etime1: ::core::ffi::c_double = 0.;
-    let mut sum0: ::core::ffi::c_double = 0.;
-    let mut sum1: ::core::ffi::c_double = 0.;
-    let mut sum2: ::core::ffi::c_double = 0.;
-    let mut sum3: ::core::ffi::c_double = 0.;
-    let mut sum4: ::core::ffi::c_double = 0.;
-    let mut sum5: ::core::ffi::c_double = 0.;
-    let mut sum6: ::core::ffi::c_double = 0.;
-    let mut sum7: ::core::ffi::c_double = 0.;
-    let mut sum: ::core::ffi::c_double = 0.;
-    let mut dum: ::core::ffi::c_double = 0.;
-    let mut tmp0: ::core::ffi::c_double = 0.;
-    let mut tmp1: ::core::ffi::c_double = 0.;
-    let mut tmp2: ::core::ffi::c_double = 0.;
-    let mut tmp3: ::core::ffi::c_double = 0.;
-    let mut rcutA: ::core::ffi::c_double = 0.;
-    let mut r0: ::core::ffi::c_double = 0.;
-    let mut Utmp: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut matRS0: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut matRS1: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut tmpmat0: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut ko: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut iko: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut FS: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut U0: *mut *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut *mut ::core::ffi::c_double>();
-    ct_AN = *CGlobals::M2G.offset(Mc_AN as isize);
-    fan = *CGlobals::FNAN.offset(ct_AN as isize);
-    san = *CGlobals::SNAN.offset(ct_AN as isize);
-    can = fan + san;
-    wan = *CGlobals::WhatSpecies.offset(ct_AN as isize);
-    ct_on = *CGlobals::Spe_Total_CNO.offset(wan as isize);
-    rcutA = *CGlobals::Spe_Atom_Cut1.offset(wan as isize);
-    if *Msize.offset(Mc_AN as isize) < *Msize3.offset(Mc_AN as isize) {
-        csize = *Msize3.offset(Mc_AN as isize) + 40 as ::core::ffi::c_int;
-    } else {
-        csize = *Msize.offset(Mc_AN as isize) + 40 as ::core::ffi::c_int;
-    }
-    KU_d1 = *CGlobals::EKC_core_size.offset(Mc_AN as isize) * *Msize2.offset(Mc_AN as isize);
-    KU_d2 = *Msize2.offset(Mc_AN as isize);
-    Utmp = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(*CGlobals::rlmax_EC.offset(Mc_AN as isize) as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_20720: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_26746: {
-                let fresh23 = &raw mut *Utmp.offset(i as isize);
-                *fresh23 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    U0 = malloc(
-        (::core::mem::size_of::<*mut *mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(*CGlobals::rlmax_EC.offset(Mc_AN as isize) as size_t),
-    ) as *mut *mut *mut ::core::ffi::c_double;
-    'port_c_scope_20722: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_26616: {
-                let fresh24 = &raw mut *U0.offset(i as isize);
-                *fresh24 = malloc(
-                    (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-                ) as *mut *mut ::core::ffi::c_double;
-                'port_c_scope_26618: {
-                    j = 0 as ::core::ffi::c_int;
-                    while j < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_26622: {
-                            let fresh25 = &raw mut *(*U0.offset(i as isize)).offset(j as isize);
-                            *fresh25 = malloc(
-                                (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                                    .wrapping_mul(
-                                        (*Msize2.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int)
-                                            as size_t,
-                                    ),
-                            ) as *mut ::core::ffi::c_double;
-                            'port_c_scope_26624: {
-                                k = 0 as ::core::ffi::c_int;
-                                while k < *Msize2.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int {
-                                    *(*(*U0.offset(i as isize)).offset(j as isize))
-                                        .offset(k as isize) = 0.0f64;
-                                    k += 1;
-                                }
-                            }
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    tmpmat0 = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t).wrapping_mul(
-            (*CGlobals::EKC_core_size.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int) as size_t,
-        ),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_20724: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::EKC_core_size.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int {
-            'port_c_scope_26556: {
-                let fresh26 = &raw mut *tmpmat0.offset(i as isize);
-                *fresh26 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
-                        (*CGlobals::EKC_core_size.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int)
-                            as size_t,
-                    ),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    FS = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_20726: {
-        i = 0 as ::core::ffi::c_int;
-        while i
-            < (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-        {
-            'port_c_scope_26473: {
-                let fresh27 = &raw mut *FS.offset(i as isize);
-                *fresh27 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(
-                            (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                                as size_t,
-                        )
-                        .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    ko = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut ::core::ffi::c_double;
-    iko = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut ::core::ffi::c_double;
-    matRS0 = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t).wrapping_mul(
-            (*CGlobals::EKC_core_size.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-        ),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_20730: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::EKC_core_size.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int {
-            'port_c_scope_26361: {
-                let fresh28 = &raw mut *matRS0.offset(i as isize);
-                *fresh28 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
-                        (*Msize4.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int) as size_t,
-                    ),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    matRS1 = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul((*Msize4.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int) as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_20732: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *Msize4.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int {
-            'port_c_scope_26301: {
-                let fresh29 = &raw mut *matRS1.offset(i as isize);
-                *fresh29 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
-                        (*CGlobals::EKC_core_size.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                            as size_t,
-                    ),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_26254: {
-            time1 = 0.0f64;
-            time2 = 0.0f64;
-            time3 = 0.0f64;
-            time4 = 0.0f64;
-            time5 = 0.0f64;
-            time6 = 0.0f64;
-            time7 = 0.0f64;
-            time8 = 0.0f64;
-            time9 = 0.0f64;
-            time10 = 0.0f64;
-        }
-    }
-    if measure_time == 1 as ::core::ffi::c_int {
-        dtime(&raw mut Stime1);
-    }
-    'port_c_scope_20735: {
-        i = 0 as ::core::ffi::c_int;
-        while i < CGlobals::EKC_core_size_max {
-            'port_c_scope_26198: {
-                'port_c_scope_26199: {
-                    j = 0 as ::core::ffi::c_int;
-                    while j < Msize2_max {
-                        'port_c_scope_26203: {
-                            *(*tmpvec0.offset(i as isize)).offset(j as isize) = 0.0f64;
-                            *(*tmpvec1.offset(i as isize)).offset(j as isize) = 0.0f64;
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    r0 = 1.0e+10f64;
-    'port_c_scope_20737: {
-        k = 1 as ::core::ffi::c_int;
-        while k <= *CGlobals::FNAN.offset(ct_AN as isize) {
-            'port_c_scope_26130: {
-                Gh_AN = *(*CGlobals::natn.offset(ct_AN as isize)).offset(k as isize);
-                wanB = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                if *(*CGlobals::Dis.offset(ct_AN as isize)).offset(k as isize) < r0 {
-                    r0 = *(*CGlobals::Dis.offset(ct_AN as isize)).offset(k as isize);
-                }
-            }
-            k += 1;
-        }
-    }
-    m = 0 as ::core::ffi::c_int;
-    'port_c_scope_20739: {
-        k = 0 as ::core::ffi::c_int;
-        while k <= *CGlobals::FNAN.offset(ct_AN as isize) {
-            'port_c_scope_26017: {
-                Gh_AN = *(*CGlobals::natn.offset(ct_AN as isize)).offset(k as isize);
-                wanB = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                if *(*CGlobals::Dis.offset(ct_AN as isize)).offset(k as isize)
-                    < *CGlobals::scale_rc_EKC.offset(Mc_AN as isize) * r0
-                {
-                    'port_c_scope_26022: {
-                        Anum = *MP.offset(k as isize) - 1 as ::core::ffi::c_int;
-                        'port_c_scope_26024: {
-                            i = 0 as ::core::ffi::c_int;
-                            while i < *CGlobals::Spe_Total_CNO.offset(wanB as isize) {
-                                'port_c_scope_26028: {
-                                    *(*tmpvec0.offset(m as isize)).offset((Anum + i) as isize) =
-                                        1.0f64;
-                                    m += 1;
-                                }
-                                i += 1;
-                            }
-                        }
-                    }
-                }
-            }
-            k += 1;
-        }
-    }
-    S_orthonormalize_vec(
-        Mc_AN, ct_on, tmpvec0, tmpvec1, OLP0, tmpmat0, ko, iko, MP, Msize2,
-    );
-    'port_c_scope_20741: {
-        n = 0 as ::core::ffi::c_int;
-        while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-            'port_c_scope_25937: {
-                'port_c_scope_25938: {
-                    i = 0 as ::core::ffi::c_int;
-                    while i < *Msize2.offset(Mc_AN as isize) {
-                        'port_c_scope_25942: {
-                            *(*(*U0.offset(0 as ::core::ffi::c_int as isize)).offset(n as isize))
-                                .offset(i as isize) =
-                                *(*tmpvec0.offset(n as isize)).offset(i as isize);
-                        }
-                        i += 1;
-                    }
-                }
-            }
-            n += 1;
-        }
-    }
-    if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_25917: {
-            dtime(&raw mut Etime1);
-            time1 = Etime1 - Stime1;
-        }
-    }
-    'port_c_scope_20743: {
-        rl = 0 as ::core::ffi::c_int;
-        while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) - 1 as ::core::ffi::c_int {
-            'port_c_scope_23243: {
-                if measure_time == 1 as ::core::ffi::c_int {
-                    dtime(&raw mut Stime1);
-                }
-                'port_c_scope_23245: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_25850: {
-                            'port_c_scope_25851: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_25855: {
-                                        *(*tmpvec1.offset(n as isize)).offset(i as isize) = 0.0f64;
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-                'port_c_scope_23246: {
-                    i = 0 as ::core::ffi::c_int;
-                    while i <= can {
-                        'port_c_scope_25617: {
-                            ig = *(*CGlobals::natn.offset(ct_AN as isize)).offset(i as isize);
-                            ian = *CGlobals::Spe_Total_CNO
-                                .offset(*CGlobals::WhatSpecies.offset(ig as isize) as isize);
-                            Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                            ih = *CGlobals::S_G2M.offset(ig as isize);
-                            'port_c_scope_25622: {
-                                j = 0 as ::core::ffi::c_int;
-                                while j <= can {
-                                    'port_c_scope_25626: {
-                                        kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
-                                            .offset(i as isize))
-                                        .offset(j as isize);
-                                        jg = *(*CGlobals::natn.offset(ct_AN as isize))
-                                            .offset(j as isize);
-                                        jan =
-                                            *CGlobals::Spe_Total_CNO
-                                                .offset(*CGlobals::WhatSpecies.offset(jg as isize)
-                                                    as isize);
-                                        Bnum = *MP.offset(j as isize) - 1 as ::core::ffi::c_int;
-                                        if 0 as ::core::ffi::c_int <= kl {
-                                            'port_c_scope_25633: {
-                                                'port_c_scope_25634: {
-                                                    m = 0 as ::core::ffi::c_int;
-                                                    while m < ian {
-                                                        'port_c_scope_25638: {
-                                                            'port_c_scope_25639: {
-                                                                n = 0 as ::core::ffi::c_int;
-                                                                while n < *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_25643: {
-                                                                        sum = 0.0f64;
-                                                                        'port_c_scope_25645: {
-                                                                            k = 0 as ::core::ffi::c_int;
-                                                                            while k < jan {
-                                                                                'port_c_scope_25665: {
-                                                                                    sum
-                                                                                        += *(*(*(*(*Hks.offset(spin as isize)).offset(ih as isize))
-                                                                                            .offset(kl as isize))
-                                                                                            .offset(m as isize))
-                                                                                            .offset(k as isize)
-                                                                                            * *(*tmpvec0.offset(n as isize))
-                                                                                                .offset((Bnum + k) as isize);
-                                                                                }
-                                                                                k += 1;
-                                                                            }
-                                                                        }
-                                                                        *(*tmpvec1
-                                                                            .offset(n as isize))
-                                                                        .offset(
-                                                                            (Anum + m) as isize,
-                                                                        ) += sum;
-                                                                    }
-                                                                    n += 1;
-                                                                }
-                                                            }
-                                                        }
-                                                        m += 1;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    j += 1;
-                                }
-                            }
-                        }
-                        i += 1;
-                    }
-                }
-                if measure_time == 1 as ::core::ffi::c_int {
-                    'port_c_scope_25597: {
-                        dtime(&raw mut Etime1);
-                        time2 += Etime1 - Stime1;
-                    }
-                }
-                if CGlobals::EKC_Exact_invS_flag == 1 as ::core::ffi::c_int {
-                    'port_c_scope_24736: {
-                        if measure_time == 1 as ::core::ffi::c_int {
-                            dtime(&raw mut Stime1);
-                        }
-                        'port_c_scope_25218: {
-                            i = 0 as ::core::ffi::c_int;
-                            while i < *Msize2.offset(Mc_AN as isize) - 3 as ::core::ffi::c_int {
-                                'port_c_scope_25353: {
-                                    'port_c_scope_25354: {
-                                        n = 0 as ::core::ffi::c_int;
-                                        while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                            'port_c_scope_25358: {
-                                                sum0 = 0.0f64;
-                                                sum1 = 0.0f64;
-                                                sum2 = 0.0f64;
-                                                sum3 = 0.0f64;
-                                                'port_c_scope_25363: {
-                                                    j = 0 as ::core::ffi::c_int;
-                                                    while j < *Msize2.offset(Mc_AN as isize) {
-                                                        'port_c_scope_25427: {
-                                                            sum0 += *(*invS.offset(
-                                                                (i + 0 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ))
-                                                            .offset(j as isize)
-                                                                * *(*tmpvec1.offset(n as isize))
-                                                                    .offset(j as isize);
-                                                            sum1 += *(*invS.offset(
-                                                                (i + 1 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ))
-                                                            .offset(j as isize)
-                                                                * *(*tmpvec1.offset(n as isize))
-                                                                    .offset(j as isize);
-                                                            sum2 += *(*invS.offset(
-                                                                (i + 2 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ))
-                                                            .offset(j as isize)
-                                                                * *(*tmpvec1.offset(n as isize))
-                                                                    .offset(j as isize);
-                                                            sum3 += *(*invS.offset(
-                                                                (i + 3 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ))
-                                                            .offset(j as isize)
-                                                                * *(*tmpvec1.offset(n as isize))
-                                                                    .offset(j as isize);
-                                                        }
-                                                        j += 1;
-                                                    }
-                                                }
-                                                *(*tmpvec0.offset(n as isize)).offset(
-                                                    (i + 0 as ::core::ffi::c_int) as isize,
-                                                ) = sum0;
-                                                *(*tmpvec0.offset(n as isize)).offset(
-                                                    (i + 1 as ::core::ffi::c_int) as isize,
-                                                ) = sum1;
-                                                *(*tmpvec0.offset(n as isize)).offset(
-                                                    (i + 2 as ::core::ffi::c_int) as isize,
-                                                ) = sum2;
-                                                *(*tmpvec0.offset(n as isize)).offset(
-                                                    (i + 3 as ::core::ffi::c_int) as isize,
-                                                ) = sum3;
-                                            }
-                                            n += 1;
-                                        }
-                                    }
-                                }
-                                i += 4 as ::core::ffi::c_int;
-                            }
-                        }
-                        is = *Msize2.offset(Mc_AN as isize)
-                            - *Msize2.offset(Mc_AN as isize) % 4 as ::core::ffi::c_int;
-                        'port_c_scope_25220: {
-                            i = is;
-                            while i < *Msize2.offset(Mc_AN as isize) {
-                                'port_c_scope_25243: {
-                                    'port_c_scope_25244: {
-                                        n = 0 as ::core::ffi::c_int;
-                                        while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                            'port_c_scope_25248: {
-                                                sum = 0.0f64;
-                                                'port_c_scope_25250: {
-                                                    j = 0 as ::core::ffi::c_int;
-                                                    while j < *Msize2.offset(Mc_AN as isize) {
-                                                        'port_c_scope_25267: {
-                                                            sum += *(*invS.offset(i as isize))
-                                                                .offset(j as isize)
-                                                                * *(*tmpvec1.offset(n as isize))
-                                                                    .offset(j as isize);
-                                                        }
-                                                        j += 1;
-                                                    }
-                                                }
-                                                *(*tmpvec0.offset(n as isize)).offset(i as isize) =
-                                                    sum;
-                                            }
-                                            n += 1;
-                                        }
-                                    }
-                                }
-                                i += 1;
-                            }
-                        }
-                        if measure_time == 1 as ::core::ffi::c_int {
-                            'port_c_scope_25223: {
-                                dtime(&raw mut Etime1);
-                                time3 += Etime1 - Stime1;
-                            }
-                        }
-                    }
-                } else if CGlobals::EKC_invS_flag == 1 as ::core::ffi::c_int {
-                    'port_c_scope_24739: {
-                        'port_c_scope_24796: {
-                            rl0 = 0 as ::core::ffi::c_int;
-                            while rl0 < *CGlobals::rlmax_EC2.offset(Mc_AN as isize) {
-                                'port_c_scope_25095: {
-                                    'port_c_scope_25096: {
-                                        n = 0 as ::core::ffi::c_int;
-                                        while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                            'port_c_scope_25100: {
-                                                'port_c_scope_25101: {
-                                                    m = 0 as ::core::ffi::c_int;
-                                                    while m < *CGlobals::EKC_core_size
-                                                        .offset(Mc_AN as isize)
-                                                    {
-                                                        'port_c_scope_25105: {
-                                                            sum = 0.0f64;
-                                                            'port_c_scope_25107: {
-                                                                i = 0 as ::core::ffi::c_int;
-                                                                while i < *Msize2
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_25134: {
-                                                                        sum += *(*(*Krylov_U_OLP
-                                                                            .offset(rl0 as isize))
-                                                                        .offset(n as isize))
-                                                                        .offset(i as isize)
-                                                                            * *(*tmpvec1.offset(
-                                                                                m as isize,
-                                                                            ))
-                                                                            .offset(i as isize);
-                                                                    }
-                                                                    i += 1;
-                                                                }
-                                                            }
-                                                            *(*matRS0.offset(m as isize)).offset(
-                                                                (rl0 * *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                    + n)
-                                                                    as isize,
-                                                            ) = sum;
-                                                        }
-                                                        m += 1;
-                                                    }
-                                                }
-                                            }
-                                            n += 1;
-                                        }
-                                    }
-                                }
-                                rl0 += 1;
-                            }
-                        }
-                        'port_c_scope_24797: {
-                            rl0 = 0 as ::core::ffi::c_int;
-                            while rl0 < *CGlobals::rlmax_EC2.offset(Mc_AN as isize) {
-                                'port_c_scope_24967: {
-                                    'port_c_scope_24968: {
-                                        n = 0 as ::core::ffi::c_int;
-                                        while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                            'port_c_scope_24972: {
-                                                'port_c_scope_24973: {
-                                                    m = 0 as ::core::ffi::c_int;
-                                                    while m < *CGlobals::EKC_core_size
-                                                        .offset(Mc_AN as isize)
-                                                    {
-                                                        'port_c_scope_24977: {
-                                                            sum = 0.0f64;
-                                                            'port_c_scope_24979: {
-                                                                i = 0 as ::core::ffi::c_int;
-                                                                while i < *Msize4
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_25006: {
-                                                                        sum += *(*inv_RS.offset(
-                                                                            (rl0 * *CGlobals::EKC_core_size
-                                                                                .offset(
-                                                                                    Mc_AN as isize,
-                                                                                )
-                                                                                + n)
-                                                                                as isize,
-                                                                        ))
-                                                                        .offset(i as isize)
-                                                                            * *(*matRS0.offset(
-                                                                                m as isize,
-                                                                            ))
-                                                                            .offset(i as isize);
-                                                                    }
-                                                                    i += 1;
-                                                                }
-                                                            }
-                                                            *(*matRS1.offset(
-                                                                (rl0 * *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                    + n)
-                                                                    as isize,
-                                                            ))
-                                                            .offset(m as isize) = sum;
-                                                        }
-                                                        m += 1;
-                                                    }
-                                                }
-                                            }
-                                            n += 1;
-                                        }
-                                    }
-                                }
-                                rl0 += 1;
-                            }
-                        }
-                        'port_c_scope_24798: {
-                            n = 0 as ::core::ffi::c_int;
-                            while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                'port_c_scope_24922: {
-                                    'port_c_scope_24923: {
-                                        i = 0 as ::core::ffi::c_int;
-                                        while i < *Msize2.offset(Mc_AN as isize) {
-                                            'port_c_scope_24927: {
-                                                *(*tmpvec0.offset(n as isize)).offset(i as isize) =
-                                                    0.0f64;
-                                            }
-                                            i += 1;
-                                        }
-                                    }
-                                }
-                                n += 1;
-                            }
-                        }
-                        'port_c_scope_24799: {
-                            rl0 = 0 as ::core::ffi::c_int;
-                            while rl0 < *CGlobals::rlmax_EC2.offset(Mc_AN as isize) {
-                                'port_c_scope_24803: {
-                                    'port_c_scope_24804: {
-                                        n = 0 as ::core::ffi::c_int;
-                                        while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                            'port_c_scope_24808: {
-                                                'port_c_scope_24809: {
-                                                    m = 0 as ::core::ffi::c_int;
-                                                    while m < *CGlobals::EKC_core_size
-                                                        .offset(Mc_AN as isize)
-                                                    {
-                                                        'port_c_scope_24813: {
-                                                            tmp0 = *(*matRS1.offset(
-                                                                (rl0 * *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                    + n)
-                                                                    as isize,
-                                                            ))
-                                                            .offset(m as isize);
-                                                            'port_c_scope_24815: {
-                                                                i = 0 as ::core::ffi::c_int;
-                                                                while i < *Msize2
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_24819: {
-                                                                        *(*tmpvec0
-                                                                            .offset(m as isize))
-                                                                        .offset(i as isize) +=
-                                                                            *(*(*Krylov_U_OLP
-                                                                                .offset(
-                                                                                    rl0 as isize,
-                                                                                ))
-                                                                            .offset(n as isize))
-                                                                            .offset(i as isize)
-                                                                                * tmp0;
-                                                                    }
-                                                                    i += 1;
-                                                                }
-                                                            }
-                                                        }
-                                                        m += 1;
-                                                    }
-                                                }
-                                            }
-                                            n += 1;
-                                        }
-                                    }
-                                }
-                                rl0 += 1;
-                            }
-                        }
-                    }
-                } else {
-                    'port_c_scope_24740: {
-                        'port_c_scope_24741: {
-                            n = 0 as ::core::ffi::c_int;
-                            while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                'port_c_scope_24745: {
-                                    'port_c_scope_24746: {
-                                        i = 0 as ::core::ffi::c_int;
-                                        while i < *Msize2.offset(Mc_AN as isize) {
-                                            'port_c_scope_24750: {
-                                                *(*tmpvec0.offset(n as isize)).offset(i as isize) =
-                                                    *(*tmpvec1.offset(n as isize))
-                                                        .offset(i as isize);
-                                            }
-                                            i += 1;
-                                        }
-                                    }
-                                }
-                                n += 1;
-                            }
-                        }
-                    }
-                }
-                if measure_time == 1 as ::core::ffi::c_int {
-                    dtime(&raw mut Stime1);
-                }
-                'port_c_scope_23250: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_24684: {
-                            'port_c_scope_24685: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_24689: {
-                                        *(*tmpvec2.offset(n as isize)).offset(i as isize) = 0.0f64;
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-                'port_c_scope_23251: {
-                    i = 0 as ::core::ffi::c_int;
-                    while i <= can {
-                        'port_c_scope_24455: {
-                            ig = *(*CGlobals::natn.offset(ct_AN as isize)).offset(i as isize);
-                            ian = *CGlobals::Spe_Total_CNO
-                                .offset(*CGlobals::WhatSpecies.offset(ig as isize) as isize);
-                            Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                            ih = *CGlobals::S_G2M.offset(ig as isize);
-                            'port_c_scope_24460: {
-                                j = 0 as ::core::ffi::c_int;
-                                while j <= can {
-                                    'port_c_scope_24464: {
-                                        kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
-                                            .offset(i as isize))
-                                        .offset(j as isize);
-                                        jg = *(*CGlobals::natn.offset(ct_AN as isize))
-                                            .offset(j as isize);
-                                        jan =
-                                            *CGlobals::Spe_Total_CNO
-                                                .offset(*CGlobals::WhatSpecies.offset(jg as isize)
-                                                    as isize);
-                                        Bnum = *MP.offset(j as isize) - 1 as ::core::ffi::c_int;
-                                        if 0 as ::core::ffi::c_int <= kl {
-                                            'port_c_scope_24471: {
-                                                'port_c_scope_24472: {
-                                                    m = 0 as ::core::ffi::c_int;
-                                                    while m < ian {
-                                                        'port_c_scope_24476: {
-                                                            'port_c_scope_24477: {
-                                                                n = 0 as ::core::ffi::c_int;
-                                                                while n < *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_24481: {
-                                                                        sum = 0.0f64;
-                                                                        'port_c_scope_24483: {
-                                                                            k = 0 as ::core::ffi::c_int;
-                                                                            while k < jan {
-                                                                                'port_c_scope_24503: {
-                                                                                    sum
-                                                                                        += *(*(*(*OLP0.offset(ih as isize)).offset(kl as isize))
-                                                                                            .offset(m as isize))
-                                                                                            .offset(k as isize)
-                                                                                            * *(*tmpvec0.offset(n as isize))
-                                                                                                .offset((Bnum + k) as isize);
-                                                                                }
-                                                                                k += 1;
-                                                                            }
-                                                                        }
-                                                                        *(*tmpvec2
-                                                                            .offset(n as isize))
-                                                                        .offset(
-                                                                            (Anum + m) as isize,
-                                                                        ) += sum;
-                                                                    }
-                                                                    n += 1;
-                                                                }
-                                                            }
-                                                        }
-                                                        m += 1;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    j += 1;
-                                }
-                            }
-                        }
-                        i += 1;
-                    }
-                }
-                if measure_time == 1 as ::core::ffi::c_int {
-                    'port_c_scope_24435: {
-                        dtime(&raw mut Etime1);
-                        time4 += Etime1 - Stime1;
-                    }
-                }
-                if measure_time == 1 as ::core::ffi::c_int {
-                    dtime(&raw mut Stime1);
-                }
-                'port_c_scope_23254: {
-                    rl0 = 0 as ::core::ffi::c_int;
-                    while rl0 <= rl {
-                        'port_c_scope_24228: {
-                            'port_c_scope_24229: {
-                                m = 0 as ::core::ffi::c_int;
-                                while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_24325: {
-                                        'port_c_scope_24326: {
-                                            n = 0 as ::core::ffi::c_int;
-                                            while n < *CGlobals::EKC_core_size
-                                                .offset(Mc_AN as isize)
-                                            {
-                                                'port_c_scope_24330: {
-                                                    sum = 0.0f64;
-                                                    'port_c_scope_24332: {
-                                                        i = 0 as ::core::ffi::c_int;
-                                                        while i < *Msize2.offset(Mc_AN as isize) {
-                                                            'port_c_scope_24349: {
-                                                                sum += *(*(*U0
-                                                                    .offset(rl0 as isize))
-                                                                .offset(m as isize))
-                                                                .offset(i as isize)
-                                                                    * *(*tmpvec2
-                                                                        .offset(n as isize))
-                                                                    .offset(i as isize);
-                                                            }
-                                                            i += 1;
-                                                        }
-                                                    }
-                                                    *(*tmpmat0.offset(m as isize))
-                                                        .offset(n as isize) = sum;
-                                                }
-                                                n += 1;
-                                            }
-                                        }
-                                    }
-                                    m += 1;
-                                }
-                            }
-                            'port_c_scope_24230: {
-                                n = 0 as ::core::ffi::c_int;
-                                while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_24234: {
-                                        'port_c_scope_24235: {
-                                            k = 0 as ::core::ffi::c_int;
-                                            while k < *CGlobals::EKC_core_size
-                                                .offset(Mc_AN as isize)
-                                            {
-                                                'port_c_scope_24239: {
-                                                    dum = *(*tmpmat0.offset(k as isize))
-                                                        .offset(n as isize);
-                                                    'port_c_scope_24241: {
-                                                        i = 0 as ::core::ffi::c_int;
-                                                        while i < *Msize2.offset(Mc_AN as isize) {
-                                                            *(*tmpvec0.offset(n as isize))
-                                                                .offset(i as isize) -= *(*(*U0
-                                                                .offset(rl0 as isize))
-                                                            .offset(k as isize))
-                                                            .offset(i as isize)
-                                                                * dum;
-                                                            i += 1;
-                                                        }
-                                                    }
-                                                }
-                                                k += 1;
-                                            }
-                                        }
-                                    }
-                                    n += 1;
-                                }
-                            }
-                        }
-                        rl0 += 1;
-                    }
-                }
-                if measure_time == 1 as ::core::ffi::c_int {
-                    'port_c_scope_24208: {
-                        dtime(&raw mut Etime1);
-                        time5 += Etime1 - Stime1;
-                    }
-                }
-                if measure_time == 1 as ::core::ffi::c_int {
-                    dtime(&raw mut Stime1);
-                }
-                S_orthonormalize_vec(
-                    Mc_AN, ct_on, tmpvec0, tmpvec1, OLP0, tmpmat0, ko, iko, MP, Msize2,
-                );
-                'port_c_scope_23258: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_23281: {
-                            'port_c_scope_23282: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_23286: {
-                                        *(*(*U0.offset((rl + 1 as ::core::ffi::c_int) as isize))
-                                            .offset(n as isize))
-                                        .offset(i as isize) =
-                                            *(*tmpvec0.offset(n as isize)).offset(i as isize);
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-                if measure_time == 1 as ::core::ffi::c_int {
-                    'port_c_scope_23261: {
-                        dtime(&raw mut Etime1);
-                        time6 += Etime1 - Stime1;
-                    }
-                }
-            }
-            rl += 1;
-        }
-    }
-    if measure_time == 1 as ::core::ffi::c_int {
-        dtime(&raw mut Stime1);
-    }
-    'port_c_scope_20745: {
-        rl = 0 as ::core::ffi::c_int;
-        while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_22763: {
-                'port_c_scope_22764: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_23177: {
-                            'port_c_scope_23178: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_23182: {
-                                        *(*tmpvec1.offset(n as isize)).offset(i as isize) = 0.0f64;
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-                'port_c_scope_22765: {
-                    i = 0 as ::core::ffi::c_int;
-                    while i <= can {
-                        'port_c_scope_22944: {
-                            ig = *(*CGlobals::natn.offset(ct_AN as isize)).offset(i as isize);
-                            ian = *CGlobals::Spe_Total_CNO
-                                .offset(*CGlobals::WhatSpecies.offset(ig as isize) as isize);
-                            Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                            ih = *CGlobals::S_G2M.offset(ig as isize);
-                            'port_c_scope_22949: {
-                                j = 0 as ::core::ffi::c_int;
-                                while j <= can {
-                                    'port_c_scope_22953: {
-                                        kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
-                                            .offset(i as isize))
-                                        .offset(j as isize);
-                                        jg = *(*CGlobals::natn.offset(ct_AN as isize))
-                                            .offset(j as isize);
-                                        jan =
-                                            *CGlobals::Spe_Total_CNO
-                                                .offset(*CGlobals::WhatSpecies.offset(jg as isize)
-                                                    as isize);
-                                        Bnum = *MP.offset(j as isize) - 1 as ::core::ffi::c_int;
-                                        if 0 as ::core::ffi::c_int <= kl {
-                                            'port_c_scope_22960: {
-                                                'port_c_scope_22961: {
-                                                    m = 0 as ::core::ffi::c_int;
-                                                    while m < ian {
-                                                        'port_c_scope_22965: {
-                                                            'port_c_scope_22966: {
-                                                                n = 0 as ::core::ffi::c_int;
-                                                                while n < *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_22970: {
-                                                                        sum = 0.0f64;
-                                                                        'port_c_scope_22972: {
-                                                                            k = 0 as ::core::ffi::c_int;
-                                                                            while k < jan {
-                                                                                'port_c_scope_22992: {
-                                                                                    sum
-                                                                                        += *(*(*(*OLP0.offset(ih as isize)).offset(kl as isize))
-                                                                                            .offset(m as isize))
-                                                                                            .offset(k as isize)
-                                                                                            * *(*(*U0.offset(rl as isize)).offset(n as isize))
-                                                                                                .offset((Bnum + k) as isize);
-                                                                                }
-                                                                                k += 1;
-                                                                            }
-                                                                        }
-                                                                        *(*tmpvec1
-                                                                            .offset(n as isize))
-                                                                        .offset(
-                                                                            (Anum + m) as isize,
-                                                                        ) += sum;
-                                                                    }
-                                                                    n += 1;
-                                                                }
-                                                            }
-                                                        }
-                                                        m += 1;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    j += 1;
-                                }
-                            }
-                        }
-                        i += 1;
-                    }
-                }
-                'port_c_scope_22766: {
-                    rl0 = rl;
-                    while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                        'port_c_scope_22770: {
-                            'port_c_scope_22771: {
-                                m = 0 as ::core::ffi::c_int;
-                                while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_22775: {
-                                        'port_c_scope_22776: {
-                                            n = 0 as ::core::ffi::c_int;
-                                            while n < *CGlobals::EKC_core_size
-                                                .offset(Mc_AN as isize)
-                                            {
-                                                'port_c_scope_22780: {
-                                                    sum = 0.0f64;
-                                                    'port_c_scope_22782: {
-                                                        i = 0 as ::core::ffi::c_int;
-                                                        while i < *Msize2.offset(Mc_AN as isize) {
-                                                            'port_c_scope_22860: {
-                                                                sum += *(*(*U0
-                                                                    .offset(rl0 as isize))
-                                                                .offset(m as isize))
-                                                                .offset(i as isize)
-                                                                    * *(*tmpvec1
-                                                                        .offset(n as isize))
-                                                                    .offset(i as isize);
-                                                            }
-                                                            i += 1;
-                                                        }
-                                                    }
-                                                    *(*FS.offset(
-                                                        (rl0 * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + m
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ))
-                                                    .offset(
-                                                        (rl * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + n
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ) = sum;
-                                                    *(*FS.offset(
-                                                        (rl * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + n
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ))
-                                                    .offset(
-                                                        (rl0 * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + m
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ) = sum;
-                                                }
-                                                n += 1;
-                                            }
-                                        }
-                                    }
-                                    m += 1;
-                                }
-                            }
-                        }
-                        rl0 += 1;
-                    }
-                }
-            }
-            rl += 1;
-        }
-    }
-    if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_22743: {
-            dtime(&raw mut Etime1);
-            time7 += Etime1 - Stime1;
-        }
-    }
-    if measure_time == 1 as ::core::ffi::c_int {
-        dtime(&raw mut Stime1);
-    }
-    Eigen_lapack(
-        FS,
-        ko,
-        *Msize3.offset(Mc_AN as isize),
-        *Msize3.offset(Mc_AN as isize),
-    );
-    if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_22697: {
-            dtime(&raw mut Etime1);
-            time8 += Etime1 - Stime1;
-        }
-    }
-    ZeroNum = 0 as ::core::ffi::c_int;
-    'port_c_scope_20751: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize3.offset(Mc_AN as isize) {
-            'port_c_scope_22593: {
-                if error_check == 1 as ::core::ffi::c_int {
-                    'port_c_scope_22660: {
-                        printf(
-                            b"spin=%2d Mc_AN=%2d i=%3d ko[i]=%18.15f\n\0" as *const u8
-                                as *const ::core::ffi::c_char,
-                            spin,
-                            Mc_AN,
-                            i,
-                            *ko.offset(i as isize),
-                        );
-                    }
-                }
-                if cutoff_value < *ko.offset(i as isize) {
-                    'port_c_scope_22597: {
-                        *ko.offset(i as isize) = sqrt(fabs(*ko.offset(i as isize)));
-                        *iko.offset(i as isize) = 1.0f64 / *ko.offset(i as isize);
-                    }
-                } else {
-                    'port_c_scope_22598: {
-                        ZeroNum += 1;
-                        *ko.offset(i as isize) = 0.0f64;
-                        *iko.offset(i as isize) = 0.0f64;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    if error_check == 1 as ::core::ffi::c_int {
-        'port_c_scope_22575: {
-            printf(
-                b"spin=%2d Mc_AN=%2d ZeroNum=%2d\n\0" as *const u8 as *const ::core::ffi::c_char,
-                spin,
-                Mc_AN,
-                ZeroNum,
-            );
-        }
-    }
-    'port_c_scope_20753: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize3.offset(Mc_AN as isize) {
-            'port_c_scope_22516: {
-                'port_c_scope_22517: {
-                    j = 1 as ::core::ffi::c_int;
-                    while j <= *Msize3.offset(Mc_AN as isize) {
-                        'port_c_scope_22521: {
-                            *(*FS.offset(i as isize)).offset(j as isize) =
-                                *(*FS.offset(i as isize)).offset(j as isize)
-                                    * *iko.offset(j as isize);
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    'port_c_scope_20754: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize3.offset(Mc_AN as isize) {
-            'port_c_scope_22426: {
-                'port_c_scope_22427: {
-                    j = i + 1 as ::core::ffi::c_int;
-                    while j <= *Msize3.offset(Mc_AN as isize) {
-                        'port_c_scope_22431: {
-                            tmp1 = *(*FS.offset(i as isize)).offset(j as isize);
-                            tmp2 = *(*FS.offset(j as isize)).offset(i as isize);
-                            *(*FS.offset(i as isize)).offset(j as isize) = tmp2;
-                            *(*FS.offset(j as isize)).offset(i as isize) = tmp1;
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    if measure_time == 1 as ::core::ffi::c_int {
-        dtime(&raw mut Stime1);
-    }
-    'port_c_scope_20756: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *Msize2.offset(Mc_AN as isize) {
-            'port_c_scope_21729: {
-                'port_c_scope_21730: {
-                    rl = 0 as ::core::ffi::c_int;
-                    while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                        'port_c_scope_22347: {
-                            'port_c_scope_22348: {
-                                n = 0 as ::core::ffi::c_int;
-                                while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_22352: {
-                                        *(*Utmp.offset(rl as isize)).offset(n as isize) =
-                                            *(*(*U0.offset(rl as isize)).offset(n as isize))
-                                                .offset(i as isize);
-                                    }
-                                    n += 1;
-                                }
-                            }
-                        }
-                        rl += 1;
-                    }
-                }
-                'port_c_scope_21731: {
-                    m1 = 1 as ::core::ffi::c_int;
-                    while m1
-                        <= *CGlobals::rlmax_EC.offset(Mc_AN as isize)
-                            * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-                            - 3 as ::core::ffi::c_int
-                    {
-                        'port_c_scope_21924: {
-                            rl00 = (m1 + 0 as ::core::ffi::c_int - 1 as ::core::ffi::c_int)
-                                / *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            rl01 = (m1 + 1 as ::core::ffi::c_int - 1 as ::core::ffi::c_int)
-                                / *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            rl02 = (m1 + 2 as ::core::ffi::c_int - 1 as ::core::ffi::c_int)
-                                / *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            rl03 = (m1 + 3 as ::core::ffi::c_int - 1 as ::core::ffi::c_int)
-                                / *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            mm0 = (m1 + 0 as ::core::ffi::c_int - 1 as ::core::ffi::c_int)
-                                % *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            mm1 = (m1 + 1 as ::core::ffi::c_int - 1 as ::core::ffi::c_int)
-                                % *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            mm2 = (m1 + 2 as ::core::ffi::c_int - 1 as ::core::ffi::c_int)
-                                % *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            mm3 = (m1 + 3 as ::core::ffi::c_int - 1 as ::core::ffi::c_int)
-                                % *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            sum0 = 0.0f64;
-                            sum1 = 0.0f64;
-                            sum2 = 0.0f64;
-                            sum3 = 0.0f64;
-                            'port_c_scope_21937: {
-                                rl = 0 as ::core::ffi::c_int;
-                                while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                                    'port_c_scope_22021: {
-                                        n1 = rl * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-                                            + 1 as ::core::ffi::c_int;
-                                        'port_c_scope_22023: {
-                                            n = 0 as ::core::ffi::c_int;
-                                            while n < *CGlobals::EKC_core_size
-                                                .offset(Mc_AN as isize)
-                                            {
-                                                'port_c_scope_22027: {
-                                                    sum0 += *(*Utmp.offset(rl as isize))
-                                                        .offset(n as isize)
-                                                        * *(*FS.offset(
-                                                            (m1 + 0 as ::core::ffi::c_int) as isize,
-                                                        ))
-                                                        .offset((n1 + n) as isize);
-                                                    sum1 += *(*Utmp.offset(rl as isize))
-                                                        .offset(n as isize)
-                                                        * *(*FS.offset(
-                                                            (m1 + 1 as ::core::ffi::c_int) as isize,
-                                                        ))
-                                                        .offset((n1 + n) as isize);
-                                                    sum2 += *(*Utmp.offset(rl as isize))
-                                                        .offset(n as isize)
-                                                        * *(*FS.offset(
-                                                            (m1 + 2 as ::core::ffi::c_int) as isize,
-                                                        ))
-                                                        .offset((n1 + n) as isize);
-                                                    sum3 += *(*Utmp.offset(rl as isize))
-                                                        .offset(n as isize)
-                                                        * *(*FS.offset(
-                                                            (m1 + 3 as ::core::ffi::c_int) as isize,
-                                                        ))
-                                                        .offset((n1 + n) as isize);
-                                                }
-                                                n += 1;
-                                            }
-                                        }
-                                    }
-                                    rl += 1;
-                                }
-                            }
-                            *(*(*U0.offset(rl00 as isize)).offset(mm0 as isize))
-                                .offset(i as isize) = sum0;
-                            *(*(*U0.offset(rl01 as isize)).offset(mm1 as isize))
-                                .offset(i as isize) = sum1;
-                            *(*(*U0.offset(rl02 as isize)).offset(mm2 as isize))
-                                .offset(i as isize) = sum2;
-                            *(*(*U0.offset(rl03 as isize)).offset(mm3 as isize))
-                                .offset(i as isize) = sum3;
-                        }
-                        m1 += 4 as ::core::ffi::c_int;
-                    }
-                }
-                m1s = *CGlobals::rlmax_EC.offset(Mc_AN as isize)
-                    * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-                    - *CGlobals::rlmax_EC.offset(Mc_AN as isize)
-                        * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-                        % 4 as ::core::ffi::c_int
-                    + 1 as ::core::ffi::c_int;
-                'port_c_scope_21733: {
-                    m1 = m1s;
-                    while m1
-                        <= *CGlobals::rlmax_EC.offset(Mc_AN as isize)
-                            * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-                    {
-                        'port_c_scope_21737: {
-                            rl0 = (m1 - 1 as ::core::ffi::c_int)
-                                / *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            m = (m1 - 1 as ::core::ffi::c_int)
-                                % *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            sum = 0.0f64;
-                            'port_c_scope_21741: {
-                                rl = 0 as ::core::ffi::c_int;
-                                while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                                    'port_c_scope_21762: {
-                                        n1 = rl * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-                                            + 1 as ::core::ffi::c_int;
-                                        'port_c_scope_21764: {
-                                            n = 0 as ::core::ffi::c_int;
-                                            while n < *CGlobals::EKC_core_size
-                                                .offset(Mc_AN as isize)
-                                            {
-                                                'port_c_scope_21768: {
-                                                    sum += *(*Utmp.offset(rl as isize))
-                                                        .offset(n as isize)
-                                                        * *(*FS.offset(m1 as isize))
-                                                            .offset((n1 + n) as isize);
-                                                }
-                                                n += 1;
-                                            }
-                                        }
-                                    }
-                                    rl += 1;
-                                }
-                            }
-                            *(*(*U0.offset(rl0 as isize)).offset(m as isize)).offset(i as isize) =
-                                sum;
-                        }
-                        m1 += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    *(*(*Krylov_U.offset(spin as isize)).offset(Mc_AN as isize))
-        .offset(0 as ::core::ffi::c_int as isize) = ZeroNum as ::core::ffi::c_double;
-    'port_c_scope_20758: {
-        rl = 0 as ::core::ffi::c_int;
-        while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_21617: {
-                'port_c_scope_21618: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_21622: {
-                            'port_c_scope_21623: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_21627: {
-                                        *(*(*Krylov_U.offset(spin as isize))
-                                            .offset(Mc_AN as isize))
-                                        .offset(
-                                            (rl * KU_d1 + n * KU_d2 + i + 1 as ::core::ffi::c_int)
-                                                as isize,
-                                        ) = *(*(*U0.offset(rl as isize)).offset(n as isize))
-                                            .offset(i as isize);
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-            }
-            rl += 1;
-        }
-    }
-    if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_21595: {
-            dtime(&raw mut Etime1);
-            time9 += Etime1 - Stime1;
-        }
-    }
-    if error_check == 1 as ::core::ffi::c_int {
-        'port_c_scope_21104: {
-            'port_c_scope_21105: {
-                rl = 0 as ::core::ffi::c_int;
-                while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                    'port_c_scope_21109: {
-                        'port_c_scope_21110: {
-                            n = 0 as ::core::ffi::c_int;
-                            while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                'port_c_scope_21538: {
-                                    'port_c_scope_21539: {
-                                        i = 0 as ::core::ffi::c_int;
-                                        while i < *Msize2.offset(Mc_AN as isize) {
-                                            'port_c_scope_21543: {
-                                                *(*tmpvec1.offset(n as isize)).offset(i as isize) =
-                                                    0.0f64;
-                                            }
-                                            i += 1;
-                                        }
-                                    }
-                                }
-                                n += 1;
-                            }
-                        }
-                        'port_c_scope_21111: {
-                            i = 0 as ::core::ffi::c_int;
-                            while i <= can {
-                                'port_c_scope_21294: {
-                                    ig = *(*CGlobals::natn.offset(ct_AN as isize))
-                                        .offset(i as isize);
-                                    ian =
-                                        *CGlobals::Spe_Total_CNO.offset(
-                                            *CGlobals::WhatSpecies.offset(ig as isize) as isize,
-                                        );
-                                    Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                                    ih = *CGlobals::S_G2M.offset(ig as isize);
-                                    'port_c_scope_21299: {
-                                        j = 0 as ::core::ffi::c_int;
-                                        while j <= can {
-                                            'port_c_scope_21303: {
-                                                kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
-                                                    .offset(i as isize))
-                                                .offset(j as isize);
-                                                jg = *(*CGlobals::natn.offset(ct_AN as isize))
-                                                    .offset(j as isize);
-                                                jan = *CGlobals::Spe_Total_CNO.offset(
-                                                    *CGlobals::WhatSpecies.offset(jg as isize)
-                                                        as isize,
-                                                );
-                                                Bnum = *MP.offset(j as isize)
-                                                    - 1 as ::core::ffi::c_int;
-                                                if 0 as ::core::ffi::c_int <= kl {
-                                                    'port_c_scope_21310: {
-                                                        'port_c_scope_21311: {
-                                                            m = 0 as ::core::ffi::c_int;
-                                                            while m < ian {
-                                                                'port_c_scope_21315: {
-                                                                    'port_c_scope_21316: {
-                                                                        n = 0 as ::core::ffi::c_int;
-                                                                        while n < *CGlobals::EKC_core_size
-                                                                            .offset(Mc_AN as isize)
-                                                                        {
-                                                                            'port_c_scope_21320: {
-                                                                                sum = 0.0f64;
-                                                                                'port_c_scope_21322: {
-                                                                                    k = 0 as ::core::ffi::c_int;
-                                                                                    while k < jan {
-                                                                                        'port_c_scope_21343: {
-                                                                                            sum
-                                                                                                += *(*(*(*OLP0.offset(ih as isize)).offset(kl as isize))
-                                                                                                    .offset(m as isize))
-                                                                                                    .offset(k as isize)
-                                                                                                    * *(*(*U0.offset(rl as isize)).offset(n as isize))
-                                                                                                        .offset((Bnum + k) as isize);
-                                                                                        }
-                                                                                        k += 1;
-                                                                                    }
-                                                                                }
-                                                                                *(*tmpvec1
-                                                                                    .offset(
-                                                                                        n as isize,
-                                                                                    ))
-                                                                                .offset(
-                                                                                    (Anum + m)
-                                                                                        as isize,
-                                                                                ) += sum;
-                                                                            }
-                                                                            n += 1;
-                                                                        }
-                                                                    }
-                                                                }
-                                                                m += 1;
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                            j += 1;
-                                        }
-                                    }
-                                }
-                                i += 1;
-                            }
-                        }
-                        'port_c_scope_21112: {
-                            rl0 = 0 as ::core::ffi::c_int;
-                            while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                                'port_c_scope_21116: {
-                                    'port_c_scope_21117: {
-                                        m = 0 as ::core::ffi::c_int;
-                                        while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                            'port_c_scope_21121: {
-                                                'port_c_scope_21122: {
-                                                    n = 0 as ::core::ffi::c_int;
-                                                    while n < *CGlobals::EKC_core_size
-                                                        .offset(Mc_AN as isize)
-                                                    {
-                                                        'port_c_scope_21126: {
-                                                            sum = 0.0f64;
-                                                            'port_c_scope_21128: {
-                                                                i = 0 as ::core::ffi::c_int;
-                                                                while i < *Msize2
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_21211: {
-                                                                        sum += *(*(*U0
-                                                                            .offset(rl0 as isize))
-                                                                        .offset(m as isize))
-                                                                        .offset(i as isize)
-                                                                            * *(*tmpvec1.offset(
-                                                                                n as isize,
-                                                                            ))
-                                                                            .offset(i as isize);
-                                                                    }
-                                                                    i += 1;
-                                                                }
-                                                            }
-                                                            if rl == rl0 && m == n {
-                                                                'port_c_scope_21131: {
-                                                                    if 1.0e-10f64
-                                                                        < fabs(sum - 1.0f64)
-                                                                    {
-                                                                        'port_c_scope_21169: {
-                                                                            printf(
-                                                                                b"A spin=%2d Mc_AN=%2d rl=%2d rl0=%2d m=%2d n=%2d sum=%18.15f\n\0"
-                                                                                    as *const u8 as *const ::core::ffi::c_char,
-                                                                                spin,
-                                                                                Mc_AN,
-                                                                                rl,
-                                                                                rl0,
-                                                                                m,
-                                                                                n,
-                                                                                sum,
-                                                                            );
-                                                                        }
-                                                                    }
-                                                                }
-                                                            } else {
-                                                                'port_c_scope_21132: {
-                                                                    if 1.0e-10f64 < fabs(sum) {
-                                                                        'port_c_scope_21135: {
-                                                                            printf(
-                                                                                b"B spin=%2d Mc_AN=%2d rl=%2d rl0=%2d m=%2d n=%2d sum=%18.15f\n\0"
-                                                                                    as *const u8 as *const ::core::ffi::c_char,
-                                                                                spin,
-                                                                                Mc_AN,
-                                                                                rl,
-                                                                                rl0,
-                                                                                m,
-                                                                                n,
-                                                                                sum,
-                                                                            );
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                        n += 1;
-                                                    }
-                                                }
-                                            }
-                                            m += 1;
-                                        }
-                                    }
-                                }
-                                rl0 += 1;
-                            }
-                        }
-                    }
-                    rl += 1;
-                }
-            }
-        }
-    }
-    if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_21048: {
-            printf(
-                b"pMatrix myid=%2d time1 =%5.3f time2 =%5.3f time3 =%5.3f time4 =%5.3f\n\0"
-                    as *const u8 as *const ::core::ffi::c_char,
-                myid,
-                time1,
-                time2,
-                time3,
-                time4,
-            );
-            printf(
-                b"pMatrix myid=%2d time5 =%5.3f time6 =%5.3f time7 =%5.3f time8 =%5.3f\n\0"
-                    as *const u8 as *const ::core::ffi::c_char,
-                myid,
-                time5,
-                time6,
-                time7,
-                time8,
-            );
-            printf(
-                b"pMatrix myid=%2d time9 =%5.3f\n\0" as *const u8 as *const ::core::ffi::c_char,
-                myid,
-                time9,
-            );
-        }
-    }
-    'port_c_scope_20762: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_21023: {
-                free(*Utmp.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(Utmp as *mut ::core::ffi::c_void);
-    'port_c_scope_20764: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_20956: {
-                'port_c_scope_20957: {
-                    j = 0 as ::core::ffi::c_int;
-                    while j < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_20972: {
-                            free(*(*U0.offset(i as isize)).offset(j as isize)
-                                as *mut ::core::ffi::c_void);
-                        }
-                        j += 1;
-                    }
-                }
-                free(*U0.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(U0 as *mut ::core::ffi::c_void);
-    'port_c_scope_20766: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::EKC_core_size.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int {
-            'port_c_scope_20919: {
-                free(*tmpmat0.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(tmpmat0 as *mut ::core::ffi::c_void);
-    'port_c_scope_20768: {
-        i = 0 as ::core::ffi::c_int;
-        while i
-            < (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-        {
-            'port_c_scope_20875: {
-                free(*FS.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(FS as *mut ::core::ffi::c_void);
-    free(ko as *mut ::core::ffi::c_void);
-    free(iko as *mut ::core::ffi::c_void);
-    'port_c_scope_20772: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::EKC_core_size.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int {
-            'port_c_scope_20824: {
-                free(*matRS0.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(matRS0 as *mut ::core::ffi::c_void);
-    'port_c_scope_20774: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *Msize4.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int {
-            'port_c_scope_20786: {
-                free(*matRS1.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(matRS1 as *mut ::core::ffi::c_void);
+macro_rules! Port_indices {
+    ($($index:ident),+) => { $(let mut $index: ::core::ffi::c_int = 0;)+ };
 }
-unsafe extern "C" fn Generate_pMatrix2(
-    mut myid: ::core::ffi::c_int,
-    mut spin: ::core::ffi::c_int,
-    mut Mc_AN: ::core::ffi::c_int,
-    mut Hks: *mut *mut *mut *mut *mut ::core::ffi::c_double,
-    mut OLP0: *mut *mut *mut *mut ::core::ffi::c_double,
-    mut Krylov_U: *mut *mut *mut ::core::ffi::c_double,
-    mut MP: *mut ::core::ffi::c_int,
-    mut Msize: *mut ::core::ffi::c_int,
-    mut Msize2: *mut ::core::ffi::c_int,
-    mut Msize3: *mut ::core::ffi::c_int,
-    mut tmpvec1: *mut *mut ::core::ffi::c_double,
-) {
-    let mut rl: ::core::ffi::c_int = 0;
-    let mut rl0: ::core::ffi::c_int = 0;
-    let mut rl1: ::core::ffi::c_int = 0;
-    let mut ct_AN: ::core::ffi::c_int = 0;
-    let mut fan: ::core::ffi::c_int = 0;
-    let mut san: ::core::ffi::c_int = 0;
-    let mut can: ::core::ffi::c_int = 0;
-    let mut wan: ::core::ffi::c_int = 0;
-    let mut ct_on: ::core::ffi::c_int = 0;
-    let mut i: ::core::ffi::c_int = 0;
-    let mut j: ::core::ffi::c_int = 0;
-    let mut n: ::core::ffi::c_int = 0;
-    let mut Anum: ::core::ffi::c_int = 0;
-    let mut Bnum: ::core::ffi::c_int = 0;
-    let mut k: ::core::ffi::c_int = 0;
-    let mut ian: ::core::ffi::c_int = 0;
-    let mut ih: ::core::ffi::c_int = 0;
-    let mut kl: ::core::ffi::c_int = 0;
-    let mut jg: ::core::ffi::c_int = 0;
-    let mut ig: ::core::ffi::c_int = 0;
-    let mut jan: ::core::ffi::c_int = 0;
-    let mut m: ::core::ffi::c_int = 0;
-    let mut m1: ::core::ffi::c_int = 0;
-    let mut n1: ::core::ffi::c_int = 0;
-    let mut ZeroNum: ::core::ffi::c_int = 0;
-    let mut rl_half: ::core::ffi::c_int = 0;
-    let mut KU_d1: ::core::ffi::c_int = 0;
-    let mut KU_d2: ::core::ffi::c_int = 0;
-    let mut csize: ::core::ffi::c_int = 0;
-    let mut sum: ::core::ffi::c_double = 0.;
-    let mut dum: ::core::ffi::c_double = 0.;
-    let mut tmp0: ::core::ffi::c_double = 0.;
-    let mut tmp1: ::core::ffi::c_double = 0.;
-    let mut tmp2: ::core::ffi::c_double = 0.;
-    let mut tmp3: ::core::ffi::c_double = 0.;
-    let mut Utmp: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut ko: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut iko: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut FS: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut U0: *mut *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut *mut ::core::ffi::c_double>();
-    let mut rl00: ::core::ffi::c_int = 0;
-    let mut rl01: ::core::ffi::c_int = 0;
-    let mut rl02: ::core::ffi::c_int = 0;
-    let mut rl03: ::core::ffi::c_int = 0;
-    let mut rl04: ::core::ffi::c_int = 0;
-    let mut rl05: ::core::ffi::c_int = 0;
-    let mut rl06: ::core::ffi::c_int = 0;
-    let mut rl07: ::core::ffi::c_int = 0;
-    let mut mm0: ::core::ffi::c_int = 0;
-    let mut mm1: ::core::ffi::c_int = 0;
-    let mut mm2: ::core::ffi::c_int = 0;
-    let mut mm3: ::core::ffi::c_int = 0;
-    let mut mm4: ::core::ffi::c_int = 0;
-    let mut mm5: ::core::ffi::c_int = 0;
-    let mut mm6: ::core::ffi::c_int = 0;
-    let mut mm7: ::core::ffi::c_int = 0;
-    let mut m1s: ::core::ffi::c_int = 0;
-    let mut mmSum00: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum01: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum10: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum11: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum20: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum21: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum30: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum31: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp0: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp1: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp2: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp3: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp4: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp5: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmArr: [::core::ffi::c_double; 8] = [0.; 8];
-    let mut sum0: ::core::ffi::c_double = 0.;
-    let mut sum1: ::core::ffi::c_double = 0.;
-    let mut sum2: ::core::ffi::c_double = 0.;
-    let mut sum3: ::core::ffi::c_double = 0.;
-    let mut sum4: ::core::ffi::c_double = 0.;
-    let mut sum5: ::core::ffi::c_double = 0.;
-    let mut sum6: ::core::ffi::c_double = 0.;
-    let mut sum7: ::core::ffi::c_double = 0.;
-    ct_AN = *CGlobals::M2G.offset(Mc_AN as isize);
-    fan = *CGlobals::FNAN.offset(ct_AN as isize);
-    san = *CGlobals::SNAN.offset(ct_AN as isize);
-    can = fan + san;
-    wan = *CGlobals::WhatSpecies.offset(ct_AN as isize);
-    ct_on = *CGlobals::Spe_Total_CNO.offset(wan as isize);
-    if *Msize.offset(Mc_AN as isize) < *Msize3.offset(Mc_AN as isize) {
-        csize = *Msize3.offset(Mc_AN as isize) + 40 as ::core::ffi::c_int;
-    } else {
-        csize = *Msize.offset(Mc_AN as isize) + 40 as ::core::ffi::c_int;
-    }
-    KU_d1 = *CGlobals::EKC_core_size.offset(Mc_AN as isize) * *Msize2.offset(Mc_AN as isize);
-    KU_d2 = *Msize2.offset(Mc_AN as isize);
-    Utmp = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(*CGlobals::rlmax_EC.offset(Mc_AN as isize) as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_18003: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_20421: {
-                let fresh19 = &raw mut *Utmp.offset(i as isize);
-                *fresh19 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    U0 = malloc(
-        (::core::mem::size_of::<*mut *mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(*CGlobals::rlmax_EC.offset(Mc_AN as isize) as size_t),
-    ) as *mut *mut *mut ::core::ffi::c_double;
-    'port_c_scope_18005: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_20291: {
-                let fresh20 = &raw mut *U0.offset(i as isize);
-                *fresh20 = malloc(
-                    (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-                ) as *mut *mut ::core::ffi::c_double;
-                'port_c_scope_20293: {
-                    j = 0 as ::core::ffi::c_int;
-                    while j < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_20297: {
-                            let fresh21 = &raw mut *(*U0.offset(i as isize)).offset(j as isize);
-                            *fresh21 = malloc(
-                                (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                                    .wrapping_mul(
-                                        (*Msize2.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int)
-                                            as size_t,
-                                    ),
-                            ) as *mut ::core::ffi::c_double;
-                            'port_c_scope_20299: {
-                                k = 0 as ::core::ffi::c_int;
-                                while k < *Msize2.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int {
-                                    *(*(*U0.offset(i as isize)).offset(j as isize))
-                                        .offset(k as isize) = 0.0f64;
-                                    k += 1;
-                                }
-                            }
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    FS = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_18007: {
-        i = 0 as ::core::ffi::c_int;
-        while i
-            < (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-        {
-            'port_c_scope_20208: {
-                let fresh22 = &raw mut *FS.offset(i as isize);
-                *fresh22 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(
-                            (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                                as size_t,
-                        )
-                        .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    ko = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut ::core::ffi::c_double;
-    iko = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut ::core::ffi::c_double;
-    'port_c_scope_18010: {
-        rl = 0 as ::core::ffi::c_int;
-        while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_20090: {
-                'port_c_scope_20091: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_20095: {
-                            'port_c_scope_20096: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_20100: {
-                                        *(*(*U0.offset(rl as isize)).offset(n as isize))
-                                            .offset(i as isize) = 0.0f64;
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-            }
-            rl += 1;
-        }
-    }
-    i = 0 as ::core::ffi::c_int;
-    'port_c_scope_18012: {
-        rl = 0 as ::core::ffi::c_int;
-        while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_20025: {
-                'port_c_scope_20026: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_20030: {
-                            if i < *Msize2.offset(Mc_AN as isize) {
-                                *(*(*U0.offset(rl as isize)).offset(n as isize))
-                                    .offset(i as isize) = 1.0f64;
-                            }
-                            i += 1;
-                        }
-                        n += 1;
-                    }
-                }
-            }
-            rl += 1;
-        }
-    }
-    'port_c_scope_18013: {
-        rl = 0 as ::core::ffi::c_int;
-        while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_19554: {
-                'port_c_scope_19555: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_19968: {
-                            'port_c_scope_19969: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_19973: {
-                                        *(*tmpvec1.offset(n as isize)).offset(i as isize) = 0.0f64;
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-                'port_c_scope_19556: {
-                    i = 0 as ::core::ffi::c_int;
-                    while i <= can {
-                        'port_c_scope_19735: {
-                            ig = *(*CGlobals::natn.offset(ct_AN as isize)).offset(i as isize);
-                            ian = *CGlobals::Spe_Total_CNO
-                                .offset(*CGlobals::WhatSpecies.offset(ig as isize) as isize);
-                            Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                            ih = *CGlobals::S_G2M.offset(ig as isize);
-                            'port_c_scope_19740: {
-                                j = 0 as ::core::ffi::c_int;
-                                while j <= can {
-                                    'port_c_scope_19744: {
-                                        kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
-                                            .offset(i as isize))
-                                        .offset(j as isize);
-                                        jg = *(*CGlobals::natn.offset(ct_AN as isize))
-                                            .offset(j as isize);
-                                        jan =
-                                            *CGlobals::Spe_Total_CNO
-                                                .offset(*CGlobals::WhatSpecies.offset(jg as isize)
-                                                    as isize);
-                                        Bnum = *MP.offset(j as isize) - 1 as ::core::ffi::c_int;
-                                        if 0 as ::core::ffi::c_int <= kl {
-                                            'port_c_scope_19751: {
-                                                'port_c_scope_19752: {
-                                                    m = 0 as ::core::ffi::c_int;
-                                                    while m < ian {
-                                                        'port_c_scope_19756: {
-                                                            'port_c_scope_19757: {
-                                                                n = 0 as ::core::ffi::c_int;
-                                                                while n < *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_19761: {
-                                                                        sum = 0.0f64;
-                                                                        'port_c_scope_19763: {
-                                                                            k = 0 as ::core::ffi::c_int;
-                                                                            while k < jan {
-                                                                                'port_c_scope_19783: {
-                                                                                    sum
-                                                                                        += *(*(*(*OLP0.offset(ih as isize)).offset(kl as isize))
-                                                                                            .offset(m as isize))
-                                                                                            .offset(k as isize)
-                                                                                            * *(*(*U0.offset(rl as isize)).offset(n as isize))
-                                                                                                .offset((Bnum + k) as isize);
-                                                                                }
-                                                                                k += 1;
-                                                                            }
-                                                                        }
-                                                                        *(*tmpvec1
-                                                                            .offset(n as isize))
-                                                                        .offset(
-                                                                            (Anum + m) as isize,
-                                                                        ) += sum;
-                                                                    }
-                                                                    n += 1;
-                                                                }
-                                                            }
-                                                        }
-                                                        m += 1;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    j += 1;
-                                }
-                            }
-                        }
-                        i += 1;
-                    }
-                }
-                'port_c_scope_19557: {
-                    rl0 = rl;
-                    while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                        'port_c_scope_19561: {
-                            'port_c_scope_19562: {
-                                m = 0 as ::core::ffi::c_int;
-                                while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_19566: {
-                                        'port_c_scope_19567: {
-                                            n = 0 as ::core::ffi::c_int;
-                                            while n < *CGlobals::EKC_core_size
-                                                .offset(Mc_AN as isize)
-                                            {
-                                                'port_c_scope_19571: {
-                                                    sum = 0.0f64;
-                                                    'port_c_scope_19573: {
-                                                        i = 0 as ::core::ffi::c_int;
-                                                        while i < *Msize2.offset(Mc_AN as isize) {
-                                                            'port_c_scope_19651: {
-                                                                sum += *(*(*U0
-                                                                    .offset(rl0 as isize))
-                                                                .offset(m as isize))
-                                                                .offset(i as isize)
-                                                                    * *(*tmpvec1
-                                                                        .offset(n as isize))
-                                                                    .offset(i as isize);
-                                                            }
-                                                            i += 1;
-                                                        }
-                                                    }
-                                                    *(*FS.offset(
-                                                        (rl0 * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + m
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ))
-                                                    .offset(
-                                                        (rl * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + n
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ) = sum;
-                                                    *(*FS.offset(
-                                                        (rl * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + n
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ))
-                                                    .offset(
-                                                        (rl0 * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + m
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ) = sum;
-                                                }
-                                                n += 1;
-                                            }
-                                        }
-                                    }
-                                    m += 1;
-                                }
-                            }
-                        }
-                        rl0 += 1;
-                    }
-                }
-            }
-            rl += 1;
-        }
-    }
-    Eigen_lapack(
-        FS,
-        ko,
-        *Msize3.offset(Mc_AN as isize),
-        *Msize3.offset(Mc_AN as isize),
-    );
-    ZeroNum = 0 as ::core::ffi::c_int;
-    'port_c_scope_18016: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize3.offset(Mc_AN as isize) {
-            'port_c_scope_19418: {
-                if error_check == 1 as ::core::ffi::c_int {
-                    'port_c_scope_19487: {
-                        printf(
-                            b"spin=%2d Mc_AN=%2d i=%3d ko[i]=%18.15f\n\0" as *const u8
-                                as *const ::core::ffi::c_char,
-                            spin,
-                            Mc_AN,
-                            i,
-                            *ko.offset(i as isize),
-                        );
-                    }
-                }
-                if cutoff_value < *ko.offset(i as isize) {
-                    'port_c_scope_19422: {
-                        *ko.offset(i as isize) = sqrt(fabs(*ko.offset(i as isize)));
-                        *iko.offset(i as isize) = 1.0f64 / *ko.offset(i as isize);
-                    }
-                } else {
-                    'port_c_scope_19423: {
-                        ZeroNum += 1;
-                        *ko.offset(i as isize) = 0.0f64;
-                        *iko.offset(i as isize) = 0.0f64;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    if error_check == 1 as ::core::ffi::c_int {
-        'port_c_scope_19399: {
-            printf(
-                b"spin=%2d Mc_AN=%2d ZeroNum=%2d\n\0" as *const u8 as *const ::core::ffi::c_char,
-                spin,
-                Mc_AN,
-                ZeroNum,
-            );
-        }
-    }
-    'port_c_scope_18018: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize3.offset(Mc_AN as isize) {
-            'port_c_scope_19340: {
-                'port_c_scope_19341: {
-                    j = 1 as ::core::ffi::c_int;
-                    while j <= *Msize3.offset(Mc_AN as isize) {
-                        'port_c_scope_19345: {
-                            *(*FS.offset(i as isize)).offset(j as isize) =
-                                *(*FS.offset(i as isize)).offset(j as isize)
-                                    * *iko.offset(j as isize);
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    'port_c_scope_18019: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize3.offset(Mc_AN as isize) {
-            'port_c_scope_19250: {
-                'port_c_scope_19251: {
-                    j = i + 1 as ::core::ffi::c_int;
-                    while j <= *Msize3.offset(Mc_AN as isize) {
-                        'port_c_scope_19255: {
-                            tmp1 = *(*FS.offset(i as isize)).offset(j as isize);
-                            tmp2 = *(*FS.offset(j as isize)).offset(i as isize);
-                            *(*FS.offset(i as isize)).offset(j as isize) = tmp2;
-                            *(*FS.offset(j as isize)).offset(i as isize) = tmp1;
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    'port_c_scope_18020: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *Msize2.offset(Mc_AN as isize) {
-            'port_c_scope_19028: {
-                'port_c_scope_19029: {
-                    rl0 = 0 as ::core::ffi::c_int;
-                    while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                        'port_c_scope_19092: {
-                            'port_c_scope_19093: {
-                                m = 0 as ::core::ffi::c_int;
-                                while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_19097: {
-                                        m1 = rl0 * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-                                            + m
-                                            + 1 as ::core::ffi::c_int;
-                                        sum = 0.0f64;
-                                        'port_c_scope_19100: {
-                                            rl = 0 as ::core::ffi::c_int;
-                                            while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                                                'port_c_scope_19117: {
-                                                    n1 = rl
-                                                        * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                        + 1 as ::core::ffi::c_int;
-                                                    'port_c_scope_19119: {
-                                                        n = 0 as ::core::ffi::c_int;
-                                                        while n < *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                        {
-                                                            'port_c_scope_19123: {
-                                                                sum += *(*(*U0
-                                                                    .offset(rl as isize))
-                                                                .offset(n as isize))
-                                                                .offset(i as isize)
-                                                                    * *(*FS.offset(m1 as isize))
-                                                                        .offset((n1 + n) as isize);
-                                                            }
-                                                            n += 1;
-                                                        }
-                                                    }
-                                                }
-                                                rl += 1;
-                                            }
-                                        }
-                                        *(*Utmp.offset(rl0 as isize)).offset(m as isize) = sum;
-                                    }
-                                    m += 1;
-                                }
-                            }
-                        }
-                        rl0 += 1;
-                    }
-                }
-                'port_c_scope_19030: {
-                    rl0 = 0 as ::core::ffi::c_int;
-                    while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                        'port_c_scope_19034: {
-                            'port_c_scope_19035: {
-                                m = 0 as ::core::ffi::c_int;
-                                while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_19039: {
-                                        *(*(*U0.offset(rl0 as isize)).offset(m as isize))
-                                            .offset(i as isize) =
-                                            *(*Utmp.offset(rl0 as isize)).offset(m as isize);
-                                    }
-                                    m += 1;
-                                }
-                            }
-                        }
-                        rl0 += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    *(*(*Krylov_U.offset(spin as isize)).offset(Mc_AN as isize))
-        .offset(0 as ::core::ffi::c_int as isize) = ZeroNum as ::core::ffi::c_double;
-    'port_c_scope_18023: {
-        rl = 0 as ::core::ffi::c_int;
-        while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_18689: {
-                'port_c_scope_18690: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_18694: {
-                            'port_c_scope_18695: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_18699: {
-                                        *(*(*Krylov_U.offset(spin as isize))
-                                            .offset(Mc_AN as isize))
-                                        .offset(
-                                            (rl * KU_d1 + n * KU_d2 + i + 1 as ::core::ffi::c_int)
-                                                as isize,
-                                        ) = *(*(*U0.offset(rl as isize)).offset(n as isize))
-                                            .offset(i as isize);
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-            }
-            rl += 1;
-        }
-    }
-    if error_check == 1 as ::core::ffi::c_int {
-        'port_c_scope_18194: {
-            'port_c_scope_18195: {
-                rl = 0 as ::core::ffi::c_int;
-                while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                    'port_c_scope_18199: {
-                        'port_c_scope_18200: {
-                            n = 0 as ::core::ffi::c_int;
-                            while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                'port_c_scope_18629: {
-                                    'port_c_scope_18630: {
-                                        i = 0 as ::core::ffi::c_int;
-                                        while i < *Msize2.offset(Mc_AN as isize) {
-                                            'port_c_scope_18634: {
-                                                *(*tmpvec1.offset(n as isize)).offset(i as isize) =
-                                                    0.0f64;
-                                            }
-                                            i += 1;
-                                        }
-                                    }
-                                }
-                                n += 1;
-                            }
-                        }
-                        'port_c_scope_18201: {
-                            i = 0 as ::core::ffi::c_int;
-                            while i <= can {
-                                'port_c_scope_18385: {
-                                    ig = *(*CGlobals::natn.offset(ct_AN as isize))
-                                        .offset(i as isize);
-                                    ian =
-                                        *CGlobals::Spe_Total_CNO.offset(
-                                            *CGlobals::WhatSpecies.offset(ig as isize) as isize,
-                                        );
-                                    Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                                    ih = *CGlobals::S_G2M.offset(ig as isize);
-                                    'port_c_scope_18390: {
-                                        j = 0 as ::core::ffi::c_int;
-                                        while j <= can {
-                                            'port_c_scope_18394: {
-                                                kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
-                                                    .offset(i as isize))
-                                                .offset(j as isize);
-                                                jg = *(*CGlobals::natn.offset(ct_AN as isize))
-                                                    .offset(j as isize);
-                                                jan = *CGlobals::Spe_Total_CNO.offset(
-                                                    *CGlobals::WhatSpecies.offset(jg as isize)
-                                                        as isize,
-                                                );
-                                                Bnum = *MP.offset(j as isize)
-                                                    - 1 as ::core::ffi::c_int;
-                                                if 0 as ::core::ffi::c_int <= kl {
-                                                    'port_c_scope_18401: {
-                                                        'port_c_scope_18402: {
-                                                            m = 0 as ::core::ffi::c_int;
-                                                            while m < ian {
-                                                                'port_c_scope_18406: {
-                                                                    'port_c_scope_18407: {
-                                                                        n = 0 as ::core::ffi::c_int;
-                                                                        while n < *CGlobals::EKC_core_size
-                                                                            .offset(Mc_AN as isize)
-                                                                        {
-                                                                            'port_c_scope_18411: {
-                                                                                sum = 0.0f64;
-                                                                                'port_c_scope_18413: {
-                                                                                    k = 0 as ::core::ffi::c_int;
-                                                                                    while k < jan {
-                                                                                        'port_c_scope_18434: {
-                                                                                            sum
-                                                                                                += *(*(*(*OLP0.offset(ih as isize)).offset(kl as isize))
-                                                                                                    .offset(m as isize))
-                                                                                                    .offset(k as isize)
-                                                                                                    * *(*(*U0.offset(rl as isize)).offset(n as isize))
-                                                                                                        .offset((Bnum + k) as isize);
-                                                                                        }
-                                                                                        k += 1;
-                                                                                    }
-                                                                                }
-                                                                                *(*tmpvec1
-                                                                                    .offset(
-                                                                                        n as isize,
-                                                                                    ))
-                                                                                .offset(
-                                                                                    (Anum + m)
-                                                                                        as isize,
-                                                                                ) += sum;
-                                                                            }
-                                                                            n += 1;
-                                                                        }
-                                                                    }
-                                                                }
-                                                                m += 1;
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                            j += 1;
-                                        }
-                                    }
-                                }
-                                i += 1;
-                            }
-                        }
-                        'port_c_scope_18202: {
-                            rl0 = 0 as ::core::ffi::c_int;
-                            while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                                'port_c_scope_18206: {
-                                    'port_c_scope_18207: {
-                                        m = 0 as ::core::ffi::c_int;
-                                        while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                            'port_c_scope_18211: {
-                                                'port_c_scope_18212: {
-                                                    n = 0 as ::core::ffi::c_int;
-                                                    while n < *CGlobals::EKC_core_size
-                                                        .offset(Mc_AN as isize)
-                                                    {
-                                                        'port_c_scope_18216: {
-                                                            sum = 0.0f64;
-                                                            'port_c_scope_18218: {
-                                                                i = 0 as ::core::ffi::c_int;
-                                                                while i < *Msize2
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_18302: {
-                                                                        sum += *(*(*U0
-                                                                            .offset(rl0 as isize))
-                                                                        .offset(m as isize))
-                                                                        .offset(i as isize)
-                                                                            * *(*tmpvec1.offset(
-                                                                                n as isize,
-                                                                            ))
-                                                                            .offset(i as isize);
-                                                                    }
-                                                                    i += 1;
-                                                                }
-                                                            }
-                                                            if rl == rl0 && m == n {
-                                                                'port_c_scope_18221: {
-                                                                    if 1.0e-10f64
-                                                                        < fabs(sum - 1.0f64)
-                                                                    {
-                                                                        'port_c_scope_18260: {
-                                                                            printf(
-                                                                                b"A spin=%2d Mc_AN=%2d rl=%2d rl0=%2d m=%2d n=%2d sum=%18.15f\n\0"
-                                                                                    as *const u8 as *const ::core::ffi::c_char,
-                                                                                spin,
-                                                                                Mc_AN,
-                                                                                rl,
-                                                                                rl0,
-                                                                                m,
-                                                                                n,
-                                                                                sum,
-                                                                            );
-                                                                        }
-                                                                    }
-                                                                }
-                                                            } else {
-                                                                'port_c_scope_18222: {
-                                                                    if 1.0e-10f64 < fabs(sum) {
-                                                                        'port_c_scope_18225: {
-                                                                            printf(
-                                                                                b"B spin=%2d Mc_AN=%2d rl=%2d rl0=%2d m=%2d n=%2d sum=%18.15f\n\0"
-                                                                                    as *const u8 as *const ::core::ffi::c_char,
-                                                                                spin,
-                                                                                Mc_AN,
-                                                                                rl,
-                                                                                rl0,
-                                                                                m,
-                                                                                n,
-                                                                                sum,
-                                                                            );
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                        n += 1;
-                                                    }
-                                                }
-                                            }
-                                            m += 1;
-                                        }
-                                    }
-                                }
-                                rl0 += 1;
-                            }
-                        }
-                    }
-                    rl += 1;
-                }
-            }
-        }
-    }
-    'port_c_scope_18025: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_18169: {
-                free(*Utmp.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(Utmp as *mut ::core::ffi::c_void);
-    'port_c_scope_18027: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_18102: {
-                'port_c_scope_18103: {
-                    j = 0 as ::core::ffi::c_int;
-                    while j < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_18118: {
-                            free(*(*U0.offset(i as isize)).offset(j as isize)
-                                as *mut ::core::ffi::c_void);
-                        }
-                        j += 1;
-                    }
-                }
-                free(*U0.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(U0 as *mut ::core::ffi::c_void);
-    'port_c_scope_18029: {
-        i = 0 as ::core::ffi::c_int;
-        while i
-            < (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-        {
-            'port_c_scope_18057: {
-                free(*FS.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(FS as *mut ::core::ffi::c_void);
-    free(ko as *mut ::core::ffi::c_void);
-    free(iko as *mut ::core::ffi::c_void);
+macro_rules! Port_entries {
+    ($serial:ident, $threaded:ident, $body:ident, $($arg:ident: $ty:ty),+) => {
+        unsafe extern "C" fn $serial($($arg: $ty),+) { $body(false, ($($arg),+)); }
+        unsafe extern "C" fn $threaded($($arg: $ty),+) { $body(true, ($($arg),+)); }
+    };
 }
-unsafe extern "C" fn Embedding_Matrix(
-    mut spin: ::core::ffi::c_int,
-    mut Mc_AN: ::core::ffi::c_int,
-    mut Hks: *mut *mut *mut *mut *mut ::core::ffi::c_double,
-    mut Krylov_U: *mut *mut *mut ::core::ffi::c_double,
-    mut EC_matrix: *mut *mut *mut *mut ::core::ffi::c_double,
-    mut MP: *mut ::core::ffi::c_int,
-    mut Msize: *mut ::core::ffi::c_int,
-    mut Msize2: *mut ::core::ffi::c_int,
-    mut Msize3: *mut ::core::ffi::c_int,
-    mut tmpvec1: *mut *mut ::core::ffi::c_double,
-) {
-    let mut ct_AN: ::core::ffi::c_int = 0;
-    let mut fan: ::core::ffi::c_int = 0;
-    let mut san: ::core::ffi::c_int = 0;
-    let mut can: ::core::ffi::c_int = 0;
-    let mut wan: ::core::ffi::c_int = 0;
-    let mut ct_on: ::core::ffi::c_int = 0;
-    let mut rl: ::core::ffi::c_int = 0;
-    let mut rl0: ::core::ffi::c_int = 0;
-    let mut m: ::core::ffi::c_int = 0;
-    let mut n: ::core::ffi::c_int = 0;
-    let mut i: ::core::ffi::c_int = 0;
-    let mut j: ::core::ffi::c_int = 0;
-    let mut k: ::core::ffi::c_int = 0;
-    let mut kl: ::core::ffi::c_int = 0;
-    let mut jg: ::core::ffi::c_int = 0;
-    let mut jan: ::core::ffi::c_int = 0;
-    let mut ih: ::core::ffi::c_int = 0;
-    let mut ian: ::core::ffi::c_int = 0;
-    let mut Anum: ::core::ffi::c_int = 0;
-    let mut Bnum: ::core::ffi::c_int = 0;
-    let mut ig: ::core::ffi::c_int = 0;
-    let mut KU_d1: ::core::ffi::c_int = 0;
-    let mut KU_d2: ::core::ffi::c_int = 0;
-    let mut csize: ::core::ffi::c_int = 0;
-    let mut sum: ::core::ffi::c_double = 0.;
-    let mut tmp1: ::core::ffi::c_double = 0.;
-    let mut tmp2: ::core::ffi::c_double = 0.;
-    let mut tmp3: ::core::ffi::c_double = 0.;
-    let mut mmSum00: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum01: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum10: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum11: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum20: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum21: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum30: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum31: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp0: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp1: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp2: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp3: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp4: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp5: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmArr: [::core::ffi::c_double; 8] = [0.; 8];
-    let mut sum0: ::core::ffi::c_double = 0.;
-    let mut sum1: ::core::ffi::c_double = 0.;
-    let mut sum2: ::core::ffi::c_double = 0.;
-    let mut sum3: ::core::ffi::c_double = 0.;
-    let mut sum4: ::core::ffi::c_double = 0.;
-    let mut sum5: ::core::ffi::c_double = 0.;
-    let mut sum6: ::core::ffi::c_double = 0.;
-    let mut sum7: ::core::ffi::c_double = 0.;
-    let mut stime: ::core::ffi::c_double = 0.;
-    let mut etime: ::core::ffi::c_double = 0.;
-    let mut time1: ::core::ffi::c_double = 0.;
-    let mut time2: ::core::ffi::c_double = 0.;
-    let mut time3: ::core::ffi::c_double = 0.;
-    let mut time4: ::core::ffi::c_double = 0.;
-    let mut time5: ::core::ffi::c_double = 0.;
-    let mut time6: ::core::ffi::c_double = 0.;
-    let mut time7: ::core::ffi::c_double = 0.;
-    let mut time8: ::core::ffi::c_double = 0.;
-    ct_AN = *CGlobals::M2G.offset(Mc_AN as isize);
-    fan = *CGlobals::FNAN.offset(ct_AN as isize);
-    san = *CGlobals::SNAN.offset(ct_AN as isize);
-    can = fan + san;
-    wan = *CGlobals::WhatSpecies.offset(ct_AN as isize);
-    ct_on = *CGlobals::Spe_Total_CNO.offset(wan as isize);
-    if *Msize.offset(Mc_AN as isize) < *Msize3.offset(Mc_AN as isize) {
-        csize = *Msize3.offset(Mc_AN as isize) + 40 as ::core::ffi::c_int;
-    } else {
-        csize = *Msize.offset(Mc_AN as isize) + 40 as ::core::ffi::c_int;
-    }
-    KU_d1 = *CGlobals::EKC_core_size.offset(Mc_AN as isize) * *Msize2.offset(Mc_AN as isize);
-    KU_d2 = *Msize2.offset(Mc_AN as isize);
-    if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_17707: {
-            time1 = 0.0f64;
-            time2 = 0.0f64;
-            time3 = 0.0f64;
-            time4 = 0.0f64;
-            time5 = 0.0f64;
-            time6 = 0.0f64;
-            time7 = 0.0f64;
-            time8 = 0.0f64;
+Port_entries!(Generate_pMatrix, Generate_pMatrix_trd, Port_Generate_pMatrix, myid: i32, spin: i32, Mc_AN: i32, Hks: *mut *mut *mut Port_products::Matrix, OLP0: *mut *mut Port_products::Matrix, invS: Port_products::Matrix, Krylov_U: *mut Port_products::Matrix, Krylov_U_OLP: *mut Port_products::Matrix, inv_RS: Port_products::Matrix, MP: *mut i32, Msize: *mut i32, Msize2: *mut i32, Msize3: *mut i32, Msize4: *mut i32, Msize2_max: i32, tmpvec0: Port_products::Matrix, tmpvec1: Port_products::Matrix, tmpvec2: Port_products::Matrix);
+Port_entries!(Generate_pMatrix2, Generate_pMatrix2_trd, Port_Generate_pMatrix2, myid: i32, spin: i32, Mc_AN: i32, Hks: *mut *mut *mut Port_products::Matrix, OLP0: *mut *mut Port_products::Matrix, Krylov_U: *mut Port_products::Matrix, MP: *mut i32, Msize: *mut i32, Msize2: *mut i32, Msize3: *mut i32, tmpvec1: Port_products::Matrix);
+
+macro_rules! Port_embedding {
+    ($serial:ident, $threaded:ident, $($arg:ident: $ty:ty),+) => {
+        unsafe extern "C" fn $serial($($arg: $ty,)+ tmpvec1: Port_products::Matrix) {
+            Port_products::embed($($arg,)+ tmpvec1, None);
         }
-    }
-    'port_c_scope_16459: {
-        rl = 0 as ::core::ffi::c_int;
-        while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_17179: {
-                'port_c_scope_17180: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_17652: {
-                            'port_c_scope_17653: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_17657: {
-                                        *(*tmpvec1.offset(n as isize)).offset(i as isize) = 0.0f64;
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-                'port_c_scope_17181: {
-                    i = 0 as ::core::ffi::c_int;
-                    while i <= fan {
-                        'port_c_scope_17373: {
-                            ig = *(*CGlobals::natn.offset(ct_AN as isize)).offset(i as isize);
-                            ian = *CGlobals::Spe_Total_CNO
-                                .offset(*CGlobals::WhatSpecies.offset(ig as isize) as isize);
-                            Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                            ih = *CGlobals::S_G2M.offset(ig as isize);
-                            'port_c_scope_17378: {
-                                j = fan + 1 as ::core::ffi::c_int;
-                                while j <= can {
-                                    'port_c_scope_17382: {
-                                        kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
-                                            .offset(i as isize))
-                                        .offset(j as isize);
-                                        jg = *(*CGlobals::natn.offset(ct_AN as isize))
-                                            .offset(j as isize);
-                                        jan =
-                                            *CGlobals::Spe_Total_CNO
-                                                .offset(*CGlobals::WhatSpecies.offset(jg as isize)
-                                                    as isize);
-                                        Bnum = *MP.offset(j as isize);
-                                        if 0 as ::core::ffi::c_int <= kl {
-                                            'port_c_scope_17389: {
-                                                if measure_time == 1 as ::core::ffi::c_int {
-                                                    dtime(&raw mut stime);
-                                                }
-                                                'port_c_scope_17391: {
-                                                    m = 0 as ::core::ffi::c_int;
-                                                    while m < ian {
-                                                        'port_c_scope_17414: {
-                                                            'port_c_scope_17415: {
-                                                                n = 0 as ::core::ffi::c_int;
-                                                                while n < *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_17419: {
-                                                                        sum = 0.0f64;
-                                                                        'port_c_scope_17421: {
-                                                                            k = 0 as ::core::ffi::c_int;
-                                                                            while k < jan {
-                                                                                'port_c_scope_17441: {
-                                                                                    sum
-                                                                                        += *(*(*(*(*Hks.offset(spin as isize)).offset(ih as isize))
-                                                                                            .offset(kl as isize))
-                                                                                            .offset(m as isize))
-                                                                                            .offset(k as isize)
-                                                                                            * *(*(*Krylov_U.offset(spin as isize))
-                                                                                                .offset(Mc_AN as isize))
-                                                                                                .offset((rl * KU_d1 + n * KU_d2 + Bnum + k) as isize);
-                                                                                }
-                                                                                k += 1;
-                                                                            }
-                                                                        }
-                                                                        *(*tmpvec1
-                                                                            .offset(n as isize))
-                                                                        .offset(
-                                                                            (Anum + m) as isize,
-                                                                        ) += sum;
-                                                                    }
-                                                                    n += 1;
-                                                                }
-                                                            }
-                                                        }
-                                                        m += 1;
-                                                    }
-                                                }
-                                                if measure_time == 1 as ::core::ffi::c_int {
-                                                    'port_c_scope_17394: {
-                                                        dtime(&raw mut etime);
-                                                        time1 += etime - stime;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    j += 1;
-                                }
-                            }
-                        }
-                        i += 1;
-                    }
-                }
-                if measure_time == 1 as ::core::ffi::c_int {
-                    dtime(&raw mut stime);
-                }
-                'port_c_scope_17183: {
-                    rl0 = 0 as ::core::ffi::c_int;
-                    while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                        'port_c_scope_17206: {
-                            'port_c_scope_17207: {
-                                m = 0 as ::core::ffi::c_int;
-                                while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_17211: {
-                                        'port_c_scope_17212: {
-                                            n = 0 as ::core::ffi::c_int;
-                                            while n < *CGlobals::EKC_core_size
-                                                .offset(Mc_AN as isize)
-                                            {
-                                                'port_c_scope_17216: {
-                                                    sum = 0.0f64;
-                                                    'port_c_scope_17218: {
-                                                        i = 0 as ::core::ffi::c_int;
-                                                        while i < *Msize.offset(Mc_AN as isize) {
-                                                            'port_c_scope_17267: {
-                                                                sum += *(*(*Krylov_U
-                                                                    .offset(spin as isize))
-                                                                .offset(Mc_AN as isize))
-                                                                .offset(
-                                                                    (rl0 * KU_d1
-                                                                        + m * KU_d2
-                                                                        + i
-                                                                        + 1 as ::core::ffi::c_int)
-                                                                        as isize,
-                                                                ) * *(*tmpvec1
-                                                                    .offset(n as isize))
-                                                                .offset(i as isize);
-                                                            }
-                                                            i += 1;
-                                                        }
-                                                    }
-                                                    *(*(*(*EC_matrix.offset(spin as isize))
-                                                        .offset(Mc_AN as isize))
-                                                    .offset(
-                                                        (rl0 * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + m
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ))
-                                                    .offset(
-                                                        (rl * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + n
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ) = sum;
-                                                }
-                                                n += 1;
-                                            }
-                                        }
-                                    }
-                                    m += 1;
-                                }
-                            }
-                        }
-                        rl0 += 1;
-                    }
-                }
-                if measure_time == 1 as ::core::ffi::c_int {
-                    'port_c_scope_17186: {
-                        dtime(&raw mut etime);
-                        time2 += etime - stime;
-                    }
-                }
-            }
-            rl += 1;
-        }
-    }
-    'port_c_scope_16460: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize3.offset(Mc_AN as isize) {
-            'port_c_scope_17050: {
-                'port_c_scope_17051: {
-                    j = i;
-                    while j <= *Msize3.offset(Mc_AN as isize) {
-                        'port_c_scope_17055: {
-                            tmp1 = *(*(*(*EC_matrix.offset(spin as isize)).offset(Mc_AN as isize))
-                                .offset(i as isize))
-                            .offset(j as isize);
-                            tmp2 = *(*(*(*EC_matrix.offset(spin as isize)).offset(Mc_AN as isize))
-                                .offset(j as isize))
-                            .offset(i as isize);
-                            tmp3 = tmp1 + tmp2;
-                            *(*(*(*EC_matrix.offset(spin as isize)).offset(Mc_AN as isize))
-                                .offset(i as isize))
-                            .offset(j as isize) = tmp3;
-                            *(*(*(*EC_matrix.offset(spin as isize)).offset(Mc_AN as isize))
-                                .offset(j as isize))
-                            .offset(i as isize) = tmp3;
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    'port_c_scope_16461: {
-        rl = 0 as ::core::ffi::c_int;
-        while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_16489: {
-                'port_c_scope_16490: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_16993: {
-                            'port_c_scope_16994: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_16998: {
-                                        *(*tmpvec1.offset(n as isize)).offset(i as isize) = 0.0f64;
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-                'port_c_scope_16491: {
-                    i = fan + 1 as ::core::ffi::c_int;
-                    while i <= can {
-                        'port_c_scope_16698: {
-                            ig = *(*CGlobals::natn.offset(ct_AN as isize)).offset(i as isize);
-                            ian = *CGlobals::Spe_Total_CNO
-                                .offset(*CGlobals::WhatSpecies.offset(ig as isize) as isize);
-                            Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                            ih = *CGlobals::S_G2M.offset(ig as isize);
-                            'port_c_scope_16703: {
-                                j = fan + 1 as ::core::ffi::c_int;
-                                while j <= can {
-                                    'port_c_scope_16707: {
-                                        kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
-                                            .offset(i as isize))
-                                        .offset(j as isize);
-                                        jg = *(*CGlobals::natn.offset(ct_AN as isize))
-                                            .offset(j as isize);
-                                        jan =
-                                            *CGlobals::Spe_Total_CNO
-                                                .offset(*CGlobals::WhatSpecies.offset(jg as isize)
-                                                    as isize);
-                                        Bnum = *MP.offset(j as isize);
-                                        if 0 as ::core::ffi::c_int <= kl {
-                                            'port_c_scope_16714: {
-                                                if measure_time == 1 as ::core::ffi::c_int {
-                                                    dtime(&raw mut stime);
-                                                }
-                                                'port_c_scope_16716: {
-                                                    m = 0 as ::core::ffi::c_int;
-                                                    while m < ian {
-                                                        'port_c_scope_16739: {
-                                                            'port_c_scope_16740: {
-                                                                n = 0 as ::core::ffi::c_int;
-                                                                while n < *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_16744: {
-                                                                        sum = 0.0f64;
-                                                                        'port_c_scope_16746: {
-                                                                            k = 0 as ::core::ffi::c_int;
-                                                                            while k < jan {
-                                                                                'port_c_scope_16767: {
-                                                                                    sum
-                                                                                        += *(*(*(*(*Hks.offset(spin as isize)).offset(ih as isize))
-                                                                                            .offset(kl as isize))
-                                                                                            .offset(m as isize))
-                                                                                            .offset(k as isize)
-                                                                                            * *(*(*Krylov_U.offset(spin as isize))
-                                                                                                .offset(Mc_AN as isize))
-                                                                                                .offset((rl * KU_d1 + n * KU_d2 + Bnum + k) as isize);
-                                                                                }
-                                                                                k += 1;
-                                                                            }
-                                                                        }
-                                                                        *(*tmpvec1
-                                                                            .offset(n as isize))
-                                                                        .offset(
-                                                                            (Anum + m) as isize,
-                                                                        ) += sum;
-                                                                    }
-                                                                    n += 1;
-                                                                }
-                                                            }
-                                                        }
-                                                        m += 1;
-                                                    }
-                                                }
-                                                if measure_time == 1 as ::core::ffi::c_int {
-                                                    'port_c_scope_16719: {
-                                                        dtime(&raw mut etime);
-                                                        time3 += etime - stime;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    j += 1;
-                                }
-                            }
-                        }
-                        i += 1;
-                    }
-                }
-                if measure_time == 1 as ::core::ffi::c_int {
-                    dtime(&raw mut stime);
-                }
-                'port_c_scope_16493: {
-                    rl0 = 0 as ::core::ffi::c_int;
-                    while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                        'port_c_scope_16518: {
-                            'port_c_scope_16519: {
-                                m = 0 as ::core::ffi::c_int;
-                                while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_16523: {
-                                        'port_c_scope_16524: {
-                                            n = 0 as ::core::ffi::c_int;
-                                            while n < *CGlobals::EKC_core_size
-                                                .offset(Mc_AN as isize)
-                                            {
-                                                'port_c_scope_16528: {
-                                                    sum = 0.0f64;
-                                                    'port_c_scope_16530: {
-                                                        i = *Msize.offset(Mc_AN as isize);
-                                                        while i < *Msize2.offset(Mc_AN as isize) {
-                                                            'port_c_scope_16584: {
-                                                                sum += *(*(*Krylov_U
-                                                                    .offset(spin as isize))
-                                                                .offset(Mc_AN as isize))
-                                                                .offset(
-                                                                    (rl0 * KU_d1
-                                                                        + m * KU_d2
-                                                                        + i
-                                                                        + 1 as ::core::ffi::c_int)
-                                                                        as isize,
-                                                                ) * *(*tmpvec1
-                                                                    .offset(n as isize))
-                                                                .offset(i as isize);
-                                                            }
-                                                            i += 1;
-                                                        }
-                                                    }
-                                                    *(*(*(*EC_matrix.offset(spin as isize))
-                                                        .offset(Mc_AN as isize))
-                                                    .offset(
-                                                        (rl0 * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + m
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ))
-                                                    .offset(
-                                                        (rl * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + n
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ) += sum;
-                                                }
-                                                n += 1;
-                                            }
-                                        }
-                                    }
-                                    m += 1;
-                                }
-                            }
-                        }
-                        rl0 += 1;
-                    }
-                }
-                if measure_time == 1 as ::core::ffi::c_int {
-                    'port_c_scope_16496: {
-                        dtime(&raw mut etime);
-                        time4 += etime - stime;
-                    }
-                }
-            }
-            rl += 1;
-        }
-    }
-    if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_16464: {
-            printf(
-                b"Embedding_Matrix time1=%5.3f time2=%5.3f time3=%5.3f time4=%5.3f\n\0" as *const u8
-                    as *const ::core::ffi::c_char,
-                time1,
-                time2,
-                time3,
-                time4,
-            );
-        }
-    }
-}
-unsafe extern "C" fn Krylov_IOLP(
-    mut Mc_AN: ::core::ffi::c_int,
-    mut OLP0: *mut *mut *mut *mut ::core::ffi::c_double,
-    mut Krylov_U_OLP: *mut *mut *mut ::core::ffi::c_double,
-    mut inv_RS: *mut *mut ::core::ffi::c_double,
-    mut MP: *mut ::core::ffi::c_int,
-    mut Msize2: *mut ::core::ffi::c_int,
-    mut Msize4: *mut ::core::ffi::c_int,
-    mut Msize2_max: ::core::ffi::c_int,
-    mut tmpvec0: *mut *mut ::core::ffi::c_double,
-    mut tmpvec1: *mut *mut ::core::ffi::c_double,
-) {
-    let mut rl: ::core::ffi::c_int = 0;
-    let mut ct_AN: ::core::ffi::c_int = 0;
-    let mut fan: ::core::ffi::c_int = 0;
-    let mut san: ::core::ffi::c_int = 0;
-    let mut can: ::core::ffi::c_int = 0;
-    let mut wan: ::core::ffi::c_int = 0;
-    let mut ct_on: ::core::ffi::c_int = 0;
-    let mut i: ::core::ffi::c_int = 0;
-    let mut j: ::core::ffi::c_int = 0;
-    let mut n: ::core::ffi::c_int = 0;
-    let mut Anum: ::core::ffi::c_int = 0;
-    let mut Bnum: ::core::ffi::c_int = 0;
-    let mut k: ::core::ffi::c_int = 0;
-    let mut ian: ::core::ffi::c_int = 0;
-    let mut ih: ::core::ffi::c_int = 0;
-    let mut kl: ::core::ffi::c_int = 0;
-    let mut jg: ::core::ffi::c_int = 0;
-    let mut ig: ::core::ffi::c_int = 0;
-    let mut jan: ::core::ffi::c_int = 0;
-    let mut m: ::core::ffi::c_int = 0;
-    let mut m1: ::core::ffi::c_int = 0;
-    let mut n1: ::core::ffi::c_int = 0;
-    let mut rl0: ::core::ffi::c_int = 0;
-    let mut ZeroNum: ::core::ffi::c_int = 0;
-    let mut Neumann_series: ::core::ffi::c_int = 0;
-    let mut ns: ::core::ffi::c_int = 0;
-    let mut Gh_AN: ::core::ffi::c_int = 0;
-    let mut wanB: ::core::ffi::c_int = 0;
-    let mut sum: ::core::ffi::c_double = 0.;
-    let mut dum: ::core::ffi::c_double = 0.;
-    let mut tmp0: ::core::ffi::c_double = 0.;
-    let mut tmp1: ::core::ffi::c_double = 0.;
-    let mut tmp2: ::core::ffi::c_double = 0.;
-    let mut tmp3: ::core::ffi::c_double = 0.;
-    let mut rcutA: ::core::ffi::c_double = 0.;
-    let mut r0: ::core::ffi::c_double = 0.;
-    let mut tmpmat0: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut ko: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut iko: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut FS: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    ct_AN = *CGlobals::M2G.offset(Mc_AN as isize);
-    fan = *CGlobals::FNAN.offset(ct_AN as isize);
-    san = *CGlobals::SNAN.offset(ct_AN as isize);
-    can = fan + san;
-    wan = *CGlobals::WhatSpecies.offset(ct_AN as isize);
-    ct_on = *CGlobals::Spe_Total_CNO.offset(wan as isize);
-    rcutA = *CGlobals::Spe_Atom_Cut1.offset(wan as isize);
-    tmpmat0 = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t).wrapping_mul(
-            (*CGlobals::EKC_core_size.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int) as size_t,
-        ),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_27063: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::EKC_core_size.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int {
-            'port_c_scope_29369: {
-                let fresh30 = &raw mut *tmpmat0.offset(i as isize);
-                *fresh30 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
-                        (*CGlobals::EKC_core_size.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int)
-                            as size_t,
-                    ),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    FS = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC2.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_27065: {
-        i = 0 as ::core::ffi::c_int;
-        while i
-            < (*CGlobals::rlmax_EC2.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-        {
-            'port_c_scope_29286: {
-                let fresh31 = &raw mut *FS.offset(i as isize);
-                *fresh31 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(
-                            (*CGlobals::rlmax_EC2.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                                as size_t,
-                        )
-                        .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    ko = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC2.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut ::core::ffi::c_double;
-    iko = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC2.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut ::core::ffi::c_double;
-    'port_c_scope_27068: {
-        i = 0 as ::core::ffi::c_int;
-        while i < CGlobals::EKC_core_size_max {
-            'port_c_scope_29185: {
-                'port_c_scope_29186: {
-                    j = 0 as ::core::ffi::c_int;
-                    while j < Msize2_max {
-                        'port_c_scope_29190: {
-                            *(*tmpvec0.offset(i as isize)).offset(j as isize) = 0.0f64;
-                            *(*tmpvec1.offset(i as isize)).offset(j as isize) = 0.0f64;
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    r0 = 1.0e+10f64;
-    'port_c_scope_27070: {
-        k = 1 as ::core::ffi::c_int;
-        while k <= *CGlobals::FNAN.offset(ct_AN as isize) {
-            'port_c_scope_29117: {
-                Gh_AN = *(*CGlobals::natn.offset(ct_AN as isize)).offset(k as isize);
-                wanB = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                if *(*CGlobals::Dis.offset(ct_AN as isize)).offset(k as isize) < r0 {
-                    r0 = *(*CGlobals::Dis.offset(ct_AN as isize)).offset(k as isize);
-                }
-            }
-            k += 1;
-        }
-    }
-    m = 0 as ::core::ffi::c_int;
-    'port_c_scope_27072: {
-        k = 0 as ::core::ffi::c_int;
-        while k <= *CGlobals::FNAN.offset(ct_AN as isize) {
-            'port_c_scope_28986: {
-                Gh_AN = *(*CGlobals::natn.offset(ct_AN as isize)).offset(k as isize);
-                wanB = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                if *(*CGlobals::Dis.offset(ct_AN as isize)).offset(k as isize)
-                    < *CGlobals::scale_rc_EKC.offset(Mc_AN as isize) * r0
-                {
-                    'port_c_scope_28991: {
-                        Anum = *MP.offset(k as isize) - 1 as ::core::ffi::c_int;
-                        'port_c_scope_28993: {
-                            i = 0 as ::core::ffi::c_int;
-                            while i < *CGlobals::Spe_Total_CNO.offset(wanB as isize) {
-                                'port_c_scope_28997: {
-                                    *(*tmpvec0.offset(m as isize)).offset((Anum + i) as isize) =
-                                        1.0f64;
-                                    *(*(*Krylov_U_OLP.offset(0 as ::core::ffi::c_int as isize))
-                                        .offset(m as isize))
-                                    .offset((Anum + i) as isize) = 1.0f64;
-                                    m += 1;
-                                }
-                                i += 1;
-                            }
-                        }
-                    }
-                }
-            }
-            k += 1;
-        }
-    }
-    'port_c_scope_27073: {
-        rl = 0 as ::core::ffi::c_int;
-        while rl < *CGlobals::rlmax_EC2.offset(Mc_AN as isize) - 1 as ::core::ffi::c_int {
-            'port_c_scope_28013: {
-                'port_c_scope_28014: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_28926: {
-                            'port_c_scope_28927: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_28931: {
-                                        *(*tmpvec1.offset(n as isize)).offset(i as isize) = 0.0f64;
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-                'port_c_scope_28015: {
-                    i = 0 as ::core::ffi::c_int;
-                    while i <= can {
-                        'port_c_scope_28697: {
-                            ig = *(*CGlobals::natn.offset(ct_AN as isize)).offset(i as isize);
-                            ian = *CGlobals::Spe_Total_CNO
-                                .offset(*CGlobals::WhatSpecies.offset(ig as isize) as isize);
-                            Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                            ih = *CGlobals::S_G2M.offset(ig as isize);
-                            'port_c_scope_28702: {
-                                j = 0 as ::core::ffi::c_int;
-                                while j <= can {
-                                    'port_c_scope_28706: {
-                                        kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
-                                            .offset(i as isize))
-                                        .offset(j as isize);
-                                        jg = *(*CGlobals::natn.offset(ct_AN as isize))
-                                            .offset(j as isize);
-                                        jan =
-                                            *CGlobals::Spe_Total_CNO
-                                                .offset(*CGlobals::WhatSpecies.offset(jg as isize)
-                                                    as isize);
-                                        Bnum = *MP.offset(j as isize) - 1 as ::core::ffi::c_int;
-                                        if 0 as ::core::ffi::c_int <= kl {
-                                            'port_c_scope_28713: {
-                                                'port_c_scope_28714: {
-                                                    m = 0 as ::core::ffi::c_int;
-                                                    while m < ian {
-                                                        'port_c_scope_28718: {
-                                                            'port_c_scope_28719: {
-                                                                n = 0 as ::core::ffi::c_int;
-                                                                while n < *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_28723: {
-                                                                        sum = 0.0f64;
-                                                                        'port_c_scope_28725: {
-                                                                            k = 0 as ::core::ffi::c_int;
-                                                                            while k < jan {
-                                                                                'port_c_scope_28745: {
-                                                                                    sum
-                                                                                        += *(*(*(*OLP0.offset(ih as isize)).offset(kl as isize))
-                                                                                            .offset(m as isize))
-                                                                                            .offset(k as isize)
-                                                                                            * *(*tmpvec0.offset(n as isize))
-                                                                                                .offset((Bnum + k) as isize);
-                                                                                }
-                                                                                k += 1;
-                                                                            }
-                                                                        }
-                                                                        *(*tmpvec1
-                                                                            .offset(n as isize))
-                                                                        .offset(
-                                                                            (Anum + m) as isize,
-                                                                        ) += sum;
-                                                                    }
-                                                                    n += 1;
-                                                                }
-                                                            }
-                                                        }
-                                                        m += 1;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    j += 1;
-                                }
-                            }
-                        }
-                        i += 1;
-                    }
-                }
-                'port_c_scope_28016: {
-                    rl0 = 0 as ::core::ffi::c_int;
-                    while rl0 <= rl {
-                        'port_c_scope_28498: {
-                            'port_c_scope_28499: {
-                                m = 0 as ::core::ffi::c_int;
-                                while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_28594: {
-                                        'port_c_scope_28595: {
-                                            n = 0 as ::core::ffi::c_int;
-                                            while n < *CGlobals::EKC_core_size
-                                                .offset(Mc_AN as isize)
-                                            {
-                                                'port_c_scope_28599: {
-                                                    sum = 0.0f64;
-                                                    'port_c_scope_28601: {
-                                                        i = 0 as ::core::ffi::c_int;
-                                                        while i < *Msize2.offset(Mc_AN as isize) {
-                                                            'port_c_scope_28618: {
-                                                                sum += *(*(*Krylov_U_OLP
-                                                                    .offset(rl0 as isize))
-                                                                .offset(m as isize))
-                                                                .offset(i as isize)
-                                                                    * *(*tmpvec1
-                                                                        .offset(n as isize))
-                                                                    .offset(i as isize);
-                                                            }
-                                                            i += 1;
-                                                        }
-                                                    }
-                                                    *(*tmpmat0.offset(m as isize))
-                                                        .offset(n as isize) = sum;
-                                                }
-                                                n += 1;
-                                            }
-                                        }
-                                    }
-                                    m += 1;
-                                }
-                            }
-                            'port_c_scope_28500: {
-                                n = 0 as ::core::ffi::c_int;
-                                while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_28504: {
-                                        'port_c_scope_28505: {
-                                            k = 0 as ::core::ffi::c_int;
-                                            while k < *CGlobals::EKC_core_size
-                                                .offset(Mc_AN as isize)
-                                            {
-                                                'port_c_scope_28509: {
-                                                    dum = *(*tmpmat0.offset(k as isize))
-                                                        .offset(n as isize);
-                                                    'port_c_scope_28511: {
-                                                        i = 0 as ::core::ffi::c_int;
-                                                        while i < *Msize2.offset(Mc_AN as isize) {
-                                                            *(*tmpvec1.offset(n as isize))
-                                                                .offset(i as isize) -=
-                                                                *(*(*Krylov_U_OLP
-                                                                    .offset(rl0 as isize))
-                                                                .offset(k as isize))
-                                                                .offset(i as isize)
-                                                                    * dum;
-                                                            i += 1;
-                                                        }
-                                                    }
-                                                }
-                                                k += 1;
-                                            }
-                                        }
-                                    }
-                                    n += 1;
-                                }
-                            }
-                        }
-                        rl0 += 1;
-                    }
-                }
-                'port_c_scope_28017: {
-                    m = 0 as ::core::ffi::c_int;
-                    while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_28403: {
-                            'port_c_scope_28404: {
-                                n = 0 as ::core::ffi::c_int;
-                                while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_28408: {
-                                        sum = 0.0f64;
-                                        'port_c_scope_28410: {
-                                            i = 0 as ::core::ffi::c_int;
-                                            while i < *Msize2.offset(Mc_AN as isize) {
-                                                'port_c_scope_28431: {
-                                                    sum += *(*tmpvec1.offset(m as isize))
-                                                        .offset(i as isize)
-                                                        * *(*tmpvec1.offset(n as isize))
-                                                            .offset(i as isize);
-                                                }
-                                                i += 1;
-                                            }
-                                        }
-                                        *(*tmpmat0
-                                            .offset((m + 1 as ::core::ffi::c_int) as isize))
-                                        .offset((n + 1 as ::core::ffi::c_int) as isize) = sum;
-                                    }
-                                    n += 1;
-                                }
-                            }
-                        }
-                        m += 1;
-                    }
-                }
-                if *CGlobals::EKC_core_size.offset(Mc_AN as isize) == 1 as ::core::ffi::c_int {
-                    'port_c_scope_28347: {
-                        *ko.offset(1 as ::core::ffi::c_int as isize) = *(*tmpmat0
-                            .offset(1 as ::core::ffi::c_int as isize))
-                        .offset(1 as ::core::ffi::c_int as isize);
-                        *(*tmpmat0.offset(1 as ::core::ffi::c_int as isize))
-                            .offset(1 as ::core::ffi::c_int as isize) = 1.0f64;
-                    }
-                } else {
-                    'port_c_scope_28348: {
-                        Eigen_lapack(
-                            tmpmat0,
-                            ko,
-                            *CGlobals::EKC_core_size.offset(Mc_AN as isize),
-                            *CGlobals::EKC_core_size.offset(Mc_AN as isize),
-                        );
-                    }
-                }
-                ZeroNum = 0 as ::core::ffi::c_int;
-                'port_c_scope_28020: {
-                    n = 1 as ::core::ffi::c_int;
-                    while n <= *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_28247: {
-                            if cutoff_value < *ko.offset(n as isize) {
-                                'port_c_scope_28269: {
-                                    *ko.offset(n as isize) = sqrt(fabs(*ko.offset(n as isize)));
-                                    *iko.offset(n as isize) = 1.0f64 / *ko.offset(n as isize);
-                                }
-                            } else {
-                                'port_c_scope_28270: {
-                                    ZeroNum += 1;
-                                    *ko.offset(n as isize) = 0.0f64;
-                                    *iko.offset(n as isize) = 0.0f64;
-                                }
-                            }
-                            if error_check == 1 as ::core::ffi::c_int {
-                                'port_c_scope_28251: {
-                                    printf(
-                                        b"rl=%3d ko=%18.15f\n\0" as *const u8
-                                            as *const ::core::ffi::c_char,
-                                        rl,
-                                        *ko.offset(n as isize),
-                                    );
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-                if error_check == 1 as ::core::ffi::c_int {
-                    'port_c_scope_28231: {
-                        printf(
-                            b"rl=%3d ZeroNum=%3d\n\0" as *const u8 as *const ::core::ffi::c_char,
-                            rl,
-                            ZeroNum,
-                        );
-                    }
-                }
-                'port_c_scope_28022: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_28188: {
-                            'port_c_scope_28189: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_28193: {
-                                        *(*tmpvec0.offset(n as isize)).offset(i as isize) = 0.0f64;
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-                'port_c_scope_28023: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_28088: {
-                            'port_c_scope_28089: {
-                                k = 0 as ::core::ffi::c_int;
-                                while k < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_28093: {
-                                        dum = *(*tmpmat0
-                                            .offset((k + 1 as ::core::ffi::c_int) as isize))
-                                        .offset((n + 1 as ::core::ffi::c_int) as isize)
-                                            * *iko.offset((n + 1 as ::core::ffi::c_int) as isize);
-                                        'port_c_scope_28095: {
-                                            i = 0 as ::core::ffi::c_int;
-                                            while i < *Msize2.offset(Mc_AN as isize) {
-                                                *(*tmpvec0.offset(n as isize))
-                                                    .offset(i as isize) += *(*tmpvec1
-                                                    .offset(k as isize))
-                                                .offset(i as isize)
-                                                    * dum;
-                                                i += 1;
-                                            }
-                                        }
-                                    }
-                                    k += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-                'port_c_scope_28024: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_28028: {
-                            'port_c_scope_28029: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_28033: {
-                                        *(*(*Krylov_U_OLP
-                                            .offset((rl + 1 as ::core::ffi::c_int) as isize))
-                                        .offset(n as isize))
-                                        .offset(i as isize) =
-                                            *(*tmpvec0.offset(n as isize)).offset(i as isize);
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-            }
-            rl += 1;
-        }
-    }
-    'port_c_scope_27074: {
-        rl = 0 as ::core::ffi::c_int;
-        while rl < *CGlobals::rlmax_EC2.offset(Mc_AN as isize) {
-            'port_c_scope_27528: {
-                'port_c_scope_27529: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_27956: {
-                            'port_c_scope_27957: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_27961: {
-                                        *(*tmpvec1.offset(n as isize)).offset(i as isize) = 0.0f64;
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-                'port_c_scope_27530: {
-                    i = 0 as ::core::ffi::c_int;
-                    while i <= can {
-                        'port_c_scope_27713: {
-                            ig = *(*CGlobals::natn.offset(ct_AN as isize)).offset(i as isize);
-                            ian = *CGlobals::Spe_Total_CNO
-                                .offset(*CGlobals::WhatSpecies.offset(ig as isize) as isize);
-                            Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                            ih = *CGlobals::S_G2M.offset(ig as isize);
-                            'port_c_scope_27718: {
-                                j = 0 as ::core::ffi::c_int;
-                                while j <= can {
-                                    'port_c_scope_27722: {
-                                        kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
-                                            .offset(i as isize))
-                                        .offset(j as isize);
-                                        jg = *(*CGlobals::natn.offset(ct_AN as isize))
-                                            .offset(j as isize);
-                                        jan =
-                                            *CGlobals::Spe_Total_CNO
-                                                .offset(*CGlobals::WhatSpecies.offset(jg as isize)
-                                                    as isize);
-                                        Bnum = *MP.offset(j as isize) - 1 as ::core::ffi::c_int;
-                                        if 0 as ::core::ffi::c_int <= kl {
-                                            'port_c_scope_27729: {
-                                                'port_c_scope_27730: {
-                                                    m = 0 as ::core::ffi::c_int;
-                                                    while m < ian {
-                                                        'port_c_scope_27734: {
-                                                            'port_c_scope_27735: {
-                                                                n = 0 as ::core::ffi::c_int;
-                                                                while n < *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_27739: {
-                                                                        sum = 0.0f64;
-                                                                        'port_c_scope_27741: {
-                                                                            k = 0 as ::core::ffi::c_int;
-                                                                            while k < jan {
-                                                                                'port_c_scope_27762: {
-                                                                                    sum
-                                                                                        += *(*(*(*OLP0.offset(ih as isize)).offset(kl as isize))
-                                                                                            .offset(m as isize))
-                                                                                            .offset(k as isize)
-                                                                                            * *(*(*Krylov_U_OLP.offset(rl as isize)).offset(n as isize))
-                                                                                                .offset((Bnum + k) as isize);
-                                                                                }
-                                                                                k += 1;
-                                                                            }
-                                                                        }
-                                                                        *(*tmpvec1
-                                                                            .offset(n as isize))
-                                                                        .offset(
-                                                                            (Anum + m) as isize,
-                                                                        ) += sum;
-                                                                    }
-                                                                    n += 1;
-                                                                }
-                                                            }
-                                                        }
-                                                        m += 1;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    j += 1;
-                                }
-                            }
-                        }
-                        i += 1;
-                    }
-                }
-                'port_c_scope_27531: {
-                    rl0 = rl;
-                    while rl0 < *CGlobals::rlmax_EC2.offset(Mc_AN as isize) {
-                        'port_c_scope_27535: {
-                            'port_c_scope_27536: {
-                                m = 0 as ::core::ffi::c_int;
-                                while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_27540: {
-                                        'port_c_scope_27541: {
-                                            n = 0 as ::core::ffi::c_int;
-                                            while n < *CGlobals::EKC_core_size
-                                                .offset(Mc_AN as isize)
-                                            {
-                                                'port_c_scope_27545: {
-                                                    sum = 0.0f64;
-                                                    'port_c_scope_27547: {
-                                                        i = 0 as ::core::ffi::c_int;
-                                                        while i < *Msize2.offset(Mc_AN as isize) {
-                                                            'port_c_scope_27629: {
-                                                                sum += *(*(*Krylov_U_OLP
-                                                                    .offset(rl0 as isize))
-                                                                .offset(m as isize))
-                                                                .offset(i as isize)
-                                                                    * *(*tmpvec1
-                                                                        .offset(n as isize))
-                                                                    .offset(i as isize);
-                                                            }
-                                                            i += 1;
-                                                        }
-                                                    }
-                                                    *(*FS.offset(
-                                                        (rl0 * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + m
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ))
-                                                    .offset(
-                                                        (rl * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + n
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ) = sum;
-                                                    *(*FS.offset(
-                                                        (rl * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + n
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ))
-                                                    .offset(
-                                                        (rl0 * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + m
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ) = sum;
-                                                }
-                                                n += 1;
-                                            }
-                                        }
-                                    }
-                                    m += 1;
-                                }
-                            }
-                        }
-                        rl0 += 1;
-                    }
-                }
-            }
-            rl += 1;
-        }
-    }
-    Eigen_lapack(
-        FS,
-        ko,
-        *Msize4.offset(Mc_AN as isize),
-        *Msize4.offset(Mc_AN as isize),
-    );
-    ZeroNum = 0 as ::core::ffi::c_int;
-    'port_c_scope_27077: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize4.offset(Mc_AN as isize) {
-            'port_c_scope_27424: {
-                if error_check == 1 as ::core::ffi::c_int {
-                    'port_c_scope_27472: {
-                        printf(
-                            b"Mc_AN=%2d i=%3d ko[i]=%18.15f\n\0" as *const u8
-                                as *const ::core::ffi::c_char,
-                            Mc_AN,
-                            i,
-                            *ko.offset(i as isize),
-                        );
-                    }
-                }
-                if cutoff_value < *ko.offset(i as isize) {
-                    'port_c_scope_27428: {
-                        *iko.offset(i as isize) = 1.0f64 / *ko.offset(i as isize);
-                    }
-                } else {
-                    'port_c_scope_27429: {
-                        ZeroNum += 1;
-                        *ko.offset(i as isize) = 0.0f64;
-                        *iko.offset(i as isize) = 0.0f64;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    if error_check == 1 as ::core::ffi::c_int {
-        'port_c_scope_27407: {
-            printf(
-                b"Mc_AN=%2d ZeroNum=%2d\n\0" as *const u8 as *const ::core::ffi::c_char,
-                Mc_AN,
-                ZeroNum,
-            );
-        }
-    }
-    'port_c_scope_27079: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize4.offset(Mc_AN as isize) {
-            'port_c_scope_27305: {
-                'port_c_scope_27306: {
-                    j = 1 as ::core::ffi::c_int;
-                    while j <= *Msize4.offset(Mc_AN as isize) {
-                        'port_c_scope_27310: {
-                            sum = 0.0f64;
-                            'port_c_scope_27312: {
-                                k = 1 as ::core::ffi::c_int;
-                                while k <= *Msize4.offset(Mc_AN as isize) {
-                                    'port_c_scope_27334: {
-                                        sum += *(*FS.offset(i as isize)).offset(k as isize)
-                                            * *iko.offset(k as isize)
-                                            * *(*FS.offset(j as isize)).offset(k as isize);
-                                    }
-                                    k += 1;
-                                }
-                            }
-                            *(*inv_RS.offset((i - 1 as ::core::ffi::c_int) as isize))
-                                .offset((j - 1 as ::core::ffi::c_int) as isize) = sum;
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    'port_c_scope_27080: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize4.offset(Mc_AN as isize) {
-            'port_c_scope_27186: {
-                'port_c_scope_27187: {
-                    j = i + 1 as ::core::ffi::c_int;
-                    while j <= *Msize4.offset(Mc_AN as isize) {
-                        'port_c_scope_27191: {
-                            tmp0 = *(*inv_RS.offset((i - 1 as ::core::ffi::c_int) as isize))
-                                .offset((j - 1 as ::core::ffi::c_int) as isize);
-                            tmp1 = *(*inv_RS.offset((j - 1 as ::core::ffi::c_int) as isize))
-                                .offset((i - 1 as ::core::ffi::c_int) as isize);
-                            tmp2 = 0.5f64 * (tmp0 + tmp1);
-                            *(*inv_RS.offset((i - 1 as ::core::ffi::c_int) as isize))
-                                .offset((j - 1 as ::core::ffi::c_int) as isize) = tmp2;
-                            *(*inv_RS.offset((j - 1 as ::core::ffi::c_int) as isize))
-                                .offset((i - 1 as ::core::ffi::c_int) as isize) = tmp2;
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    'port_c_scope_27081: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::EKC_core_size.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int {
-            'port_c_scope_27156: {
-                free(*tmpmat0.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(tmpmat0 as *mut ::core::ffi::c_void);
-    'port_c_scope_27083: {
-        i = 0 as ::core::ffi::c_int;
-        while i
-            < (*CGlobals::rlmax_EC2.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-        {
-            'port_c_scope_27111: {
-                free(*FS.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(FS as *mut ::core::ffi::c_void);
-    free(ko as *mut ::core::ffi::c_void);
-    free(iko as *mut ::core::ffi::c_void);
-}
-unsafe extern "C" fn S_orthonormalize_vec(
-    mut Mc_AN: ::core::ffi::c_int,
-    mut ct_on: ::core::ffi::c_int,
-    mut vec: *mut *mut ::core::ffi::c_double,
-    mut workvec: *mut *mut ::core::ffi::c_double,
-    mut OLP0: *mut *mut *mut *mut ::core::ffi::c_double,
-    mut tmpmat0: *mut *mut ::core::ffi::c_double,
-    mut ko: *mut ::core::ffi::c_double,
-    mut iko: *mut ::core::ffi::c_double,
-    mut MP: *mut ::core::ffi::c_int,
-    mut Msize2: *mut ::core::ffi::c_int,
-) {
-    let mut n: ::core::ffi::c_int = 0;
-    let mut i: ::core::ffi::c_int = 0;
-    let mut j: ::core::ffi::c_int = 0;
-    let mut can: ::core::ffi::c_int = 0;
-    let mut san: ::core::ffi::c_int = 0;
-    let mut fan: ::core::ffi::c_int = 0;
-    let mut ct_AN: ::core::ffi::c_int = 0;
-    let mut k: ::core::ffi::c_int = 0;
-    let mut m: ::core::ffi::c_int = 0;
-    let mut ZeroNum: ::core::ffi::c_int = 0;
-    let mut Anum: ::core::ffi::c_int = 0;
-    let mut Bnum: ::core::ffi::c_int = 0;
-    let mut ih: ::core::ffi::c_int = 0;
-    let mut kl: ::core::ffi::c_int = 0;
-    let mut jg: ::core::ffi::c_int = 0;
-    let mut jan: ::core::ffi::c_int = 0;
-    let mut ig: ::core::ffi::c_int = 0;
-    let mut ian: ::core::ffi::c_int = 0;
-    let mut dum: ::core::ffi::c_double = 0.;
-    let mut sum: ::core::ffi::c_double = 0.;
-    let mut tmp0: ::core::ffi::c_double = 0.;
-    let mut tmp1: ::core::ffi::c_double = 0.;
-    let mut tmp2: ::core::ffi::c_double = 0.;
-    let mut tmp3: ::core::ffi::c_double = 0.;
-    let mut mmSum00: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum01: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum10: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum11: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum20: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum21: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum30: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum31: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp0: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp1: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp2: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp3: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp4: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp5: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmArr: [::core::ffi::c_double; 8] = [0.; 8];
-    let mut sum0: ::core::ffi::c_double = 0.;
-    let mut sum1: ::core::ffi::c_double = 0.;
-    let mut sum2: ::core::ffi::c_double = 0.;
-    let mut sum3: ::core::ffi::c_double = 0.;
-    let mut sum4: ::core::ffi::c_double = 0.;
-    let mut sum5: ::core::ffi::c_double = 0.;
-    let mut sum6: ::core::ffi::c_double = 0.;
-    let mut sum7: ::core::ffi::c_double = 0.;
-    ct_AN = *CGlobals::M2G.offset(Mc_AN as isize);
-    fan = *CGlobals::FNAN.offset(ct_AN as isize);
-    san = *CGlobals::SNAN.offset(ct_AN as isize);
-    can = fan + san;
-    'port_c_scope_23389: {
-        n = 0 as ::core::ffi::c_int;
-        while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-            'port_c_scope_24096: {
-                'port_c_scope_24097: {
-                    i = 0 as ::core::ffi::c_int;
-                    while i < *Msize2.offset(Mc_AN as isize) {
-                        'port_c_scope_24101: {
-                            *(*workvec.offset(n as isize)).offset(i as isize) = 0.0f64;
-                        }
-                        i += 1;
-                    }
-                }
-            }
-            n += 1;
-        }
-    }
-    'port_c_scope_23390: {
-        i = 0 as ::core::ffi::c_int;
-        while i <= can {
-            'port_c_scope_23856: {
-                ig = *(*CGlobals::natn.offset(ct_AN as isize)).offset(i as isize);
-                ian = *CGlobals::Spe_Total_CNO
-                    .offset(*CGlobals::WhatSpecies.offset(ig as isize) as isize);
-                Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                ih = *CGlobals::S_G2M.offset(ig as isize);
-                'port_c_scope_23861: {
-                    j = 0 as ::core::ffi::c_int;
-                    while j <= can {
-                        'port_c_scope_23865: {
-                            kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize)).offset(i as isize))
-                                .offset(j as isize);
-                            jg = *(*CGlobals::natn.offset(ct_AN as isize)).offset(j as isize);
-                            jan = *CGlobals::Spe_Total_CNO
-                                .offset(*CGlobals::WhatSpecies.offset(jg as isize) as isize);
-                            Bnum = *MP.offset(j as isize) - 1 as ::core::ffi::c_int;
-                            if 0 as ::core::ffi::c_int <= kl {
-                                'port_c_scope_23872: {
-                                    'port_c_scope_23873: {
-                                        m = 0 as ::core::ffi::c_int;
-                                        while m < ian {
-                                            'port_c_scope_23877: {
-                                                'port_c_scope_23878: {
-                                                    n = 0 as ::core::ffi::c_int;
-                                                    while n < *CGlobals::EKC_core_size
-                                                        .offset(Mc_AN as isize)
-                                                    {
-                                                        'port_c_scope_23882: {
-                                                            sum = 0.0f64;
-                                                            'port_c_scope_23884: {
-                                                                k = 0 as ::core::ffi::c_int;
-                                                                while k < jan {
-                                                                    'port_c_scope_23905: {
-                                                                        sum += *(*(*(*OLP0
-                                                                            .offset(ih as isize))
-                                                                        .offset(kl as isize))
-                                                                        .offset(m as isize))
-                                                                        .offset(k as isize)
-                                                                            * *(*vec.offset(
-                                                                                n as isize,
-                                                                            ))
-                                                                            .offset(
-                                                                                (Bnum + k) as isize,
-                                                                            );
-                                                                    }
-                                                                    k += 1;
-                                                                }
-                                                            }
-                                                            *(*workvec.offset(n as isize))
-                                                                .offset((Anum + m) as isize) += sum;
-                                                        }
-                                                        n += 1;
-                                                    }
-                                                }
-                                            }
-                                            m += 1;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    'port_c_scope_23391: {
-        m = 0 as ::core::ffi::c_int;
-        while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-            'port_c_scope_23741: {
-                'port_c_scope_23742: {
-                    n = m;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_23746: {
-                            sum = 0.0f64;
-                            'port_c_scope_23748: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_23788: {
-                                        sum += *(*vec.offset(m as isize)).offset(i as isize)
-                                            * *(*workvec.offset(n as isize)).offset(i as isize);
-                                    }
-                                    i += 1;
-                                }
-                            }
-                            *(*tmpmat0.offset((m + 1 as ::core::ffi::c_int) as isize))
-                                .offset((n + 1 as ::core::ffi::c_int) as isize) = sum;
-                            *(*tmpmat0.offset((n + 1 as ::core::ffi::c_int) as isize))
-                                .offset((m + 1 as ::core::ffi::c_int) as isize) = sum;
-                        }
-                        n += 1;
-                    }
-                }
-            }
-            m += 1;
-        }
-    }
-    if *CGlobals::EKC_core_size.offset(Mc_AN as isize) == 1 as ::core::ffi::c_int {
-        'port_c_scope_23685: {
-            *ko.offset(1 as ::core::ffi::c_int as isize) = *(*tmpmat0
-                .offset(1 as ::core::ffi::c_int as isize))
-            .offset(1 as ::core::ffi::c_int as isize);
-            *(*tmpmat0.offset(1 as ::core::ffi::c_int as isize))
-                .offset(1 as ::core::ffi::c_int as isize) = 1.0f64;
-        }
-    } else {
-        'port_c_scope_23686: {
-            Eigen_lapack(
-                tmpmat0,
-                ko,
-                *CGlobals::EKC_core_size.offset(Mc_AN as isize),
-                *CGlobals::EKC_core_size.offset(Mc_AN as isize),
-            );
-        }
-    }
-    ZeroNum = 0 as ::core::ffi::c_int;
-    'port_c_scope_23394: {
-        n = 1 as ::core::ffi::c_int;
-        while n <= *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-            'port_c_scope_23603: {
-                if cutoff_value < *ko.offset(n as isize) {
-                    'port_c_scope_23606: {
-                        *ko.offset(n as isize) = sqrt(fabs(*ko.offset(n as isize)));
-                        *iko.offset(n as isize) = 1.0f64 / *ko.offset(n as isize);
-                    }
-                } else {
-                    'port_c_scope_23607: {
-                        ZeroNum += 1;
-                        *ko.offset(n as isize) = 0.0f64;
-                        *iko.offset(n as isize) = 0.0f64;
-                    }
-                }
-            }
-            n += 1;
-        }
-    }
-    'port_c_scope_23395: {
-        n = 0 as ::core::ffi::c_int;
-        while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-            'port_c_scope_23558: {
-                'port_c_scope_23559: {
-                    i = 0 as ::core::ffi::c_int;
-                    while i < *Msize2.offset(Mc_AN as isize) {
-                        'port_c_scope_23563: {
-                            *(*workvec.offset(n as isize)).offset(i as isize) = 0.0f64;
-                        }
-                        i += 1;
-                    }
-                }
-            }
-            n += 1;
-        }
-    }
-    'port_c_scope_23396: {
-        n = 0 as ::core::ffi::c_int;
-        while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-            'port_c_scope_23457: {
-                'port_c_scope_23458: {
-                    k = 0 as ::core::ffi::c_int;
-                    while k < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_23462: {
-                            dum = *(*tmpmat0.offset((k + 1 as ::core::ffi::c_int) as isize))
-                                .offset((n + 1 as ::core::ffi::c_int) as isize)
-                                * *iko.offset((n + 1 as ::core::ffi::c_int) as isize);
-                            'port_c_scope_23464: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    *(*workvec.offset(n as isize)).offset(i as isize) +=
-                                        *(*vec.offset(k as isize)).offset(i as isize) * dum;
-                                    i += 1;
-                                }
-                            }
-                        }
-                        k += 1;
-                    }
-                }
-            }
-            n += 1;
-        }
-    }
-    'port_c_scope_23397: {
-        n = 0 as ::core::ffi::c_int;
-        while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-            'port_c_scope_23401: {
-                'port_c_scope_23402: {
-                    i = 0 as ::core::ffi::c_int;
-                    while i < *Msize2.offset(Mc_AN as isize) {
-                        'port_c_scope_23406: {
-                            *(*vec.offset(n as isize)).offset(i as isize) =
-                                *(*workvec.offset(n as isize)).offset(i as isize);
-                        }
-                        i += 1;
-                    }
-                }
-            }
-            n += 1;
+        unsafe extern "C" fn $threaded($($arg: $ty,)+ tmpvec: Port_products::Matrix,
+                EKC_core_size_max: i32, Msize2_max: i32) {
+            Port_products::embed($($arg,)+ tmpvec, Some((EKC_core_size_max, Msize2_max)));
         }
     };
 }
+Port_embedding!(Embedding_Matrix, Embedding_Matrix_trd, spin: i32,
+    Mc_AN: i32,
+    Hks: *mut *mut *mut Port_products::Matrix,
+    Krylov_U: *mut Port_products::Matrix,
+    EC_matrix: *mut *mut Port_products::Matrix,
+    MP: *mut i32,
+    Msize: *mut i32,
+    Msize2: *mut i32,
+    Msize3: *mut i32);
+Port_entries!(Krylov_IOLP, Krylov_IOLP_trd, Port_Krylov_IOLP, Mc_AN: i32, OLP0: *mut *mut Port_products::Matrix, Krylov_U_OLP: *mut Port_products::Matrix, inv_RS: Port_products::Matrix, MP: *mut i32, Msize2: *mut i32, Msize4: *mut i32, Msize2_max: i32, tmpvec0: Port_products::Matrix, tmpvec1: Port_products::Matrix);
+Port_entries!(S_orthonormalize_vec, S_orthonormalize_vec_trd, Port_S_orthonormalize_vec, Mc_AN: i32, ct_on: i32, vec: Port_products::Matrix, workvec: Port_products::Matrix, OLP0: *mut *mut Port_products::Matrix, tmpmat0: Port_products::Matrix, ko: *mut f64, iko: *mut f64, MP: *mut i32, Msize2: *mut i32);
 unsafe extern "C" fn Inverse_S_by_Cholesky(
     mut Mc_AN: ::core::ffi::c_int,
     mut OLP0: *mut *mut *mut *mut ::core::ffi::c_double,
@@ -8026,22 +3699,22 @@ unsafe extern "C" fn Inverse_S_by_Cholesky(
     let mut tmp1: ::core::ffi::c_double = 0.;
     N = NUM as INTEGER;
     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
-    'port_c_scope_29799: {
+    'port_c_scope_43444: {
         i = 0 as ::core::ffi::c_int;
         while i <= *CGlobals::FNAN.offset(Gc_AN as isize) + *CGlobals::SNAN.offset(Gc_AN as isize) {
-            'port_c_scope_30022: {
+            'port_c_scope_43667: {
                 ig = *(*CGlobals::natn.offset(Gc_AN as isize)).offset(i as isize);
                 ian = *CGlobals::Spe_Total_CNO
                     .offset(*CGlobals::WhatSpecies.offset(ig as isize) as isize);
                 Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
                 ih = *CGlobals::S_G2M.offset(ig as isize);
-                'port_c_scope_30027: {
+                'port_c_scope_43672: {
                     j = 0 as ::core::ffi::c_int;
                     while j
                         <= *CGlobals::FNAN.offset(Gc_AN as isize)
                             + *CGlobals::SNAN.offset(Gc_AN as isize)
                     {
-                        'port_c_scope_30031: {
+                        'port_c_scope_43676: {
                             kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize)).offset(i as isize))
                                 .offset(j as isize);
                             jg = *(*CGlobals::natn.offset(Gc_AN as isize)).offset(j as isize);
@@ -8049,15 +3722,15 @@ unsafe extern "C" fn Inverse_S_by_Cholesky(
                                 .offset(*CGlobals::WhatSpecies.offset(jg as isize) as isize);
                             Bnum = *MP.offset(j as isize) - 1 as ::core::ffi::c_int;
                             if 0 as ::core::ffi::c_int <= kl {
-                                'port_c_scope_30038: {
-                                    'port_c_scope_30089: {
+                                'port_c_scope_43683: {
+                                    'port_c_scope_43734: {
                                         m = 0 as ::core::ffi::c_int;
                                         while m < ian {
-                                            'port_c_scope_30093: {
-                                                'port_c_scope_30094: {
+                                            'port_c_scope_43738: {
+                                                'port_c_scope_43739: {
                                                     n = 0 as ::core::ffi::c_int;
                                                     while n < jan {
-                                                        'port_c_scope_30098: {
+                                                        'port_c_scope_43743: {
                                                             *(*invS.offset((Anum + m) as isize))
                                                                 .offset((Bnum + n) as isize) =
                                                                 *(*(*(*OLP0.offset(ih as isize))
@@ -8074,15 +3747,15 @@ unsafe extern "C" fn Inverse_S_by_Cholesky(
                                     }
                                 }
                             } else {
-                                'port_c_scope_30039: {
-                                    'port_c_scope_30040: {
+                                'port_c_scope_43684: {
+                                    'port_c_scope_43685: {
                                         m = 0 as ::core::ffi::c_int;
                                         while m < ian {
-                                            'port_c_scope_30044: {
-                                                'port_c_scope_30045: {
+                                            'port_c_scope_43689: {
+                                                'port_c_scope_43690: {
                                                     n = 0 as ::core::ffi::c_int;
                                                     while n < jan {
-                                                        'port_c_scope_30049: {
+                                                        'port_c_scope_43694: {
                                                             *(*invS.offset((Anum + m) as isize))
                                                                 .offset((Bnum + n) as isize) =
                                                                 0.0f64;
@@ -8104,14 +3777,14 @@ unsafe extern "C" fn Inverse_S_by_Cholesky(
             i += 1;
         }
     }
-    'port_c_scope_29800: {
+    'port_c_scope_43445: {
         i = 0 as ::core::ffi::c_int;
         while i < N {
-            'port_c_scope_29974: {
-                'port_c_scope_29975: {
+            'port_c_scope_43619: {
+                'port_c_scope_43620: {
                     j = 0 as ::core::ffi::c_int;
                     while j < N {
-                        'port_c_scope_29979: {
+                        'port_c_scope_43624: {
                             *LoS.offset((j * N as ::core::ffi::c_int + i) as isize) =
                                 *(*invS.offset(i as isize)).offset(j as isize);
                         }
@@ -8125,7 +3798,7 @@ unsafe extern "C" fn Inverse_S_by_Cholesky(
     lda = N;
     dpotrf_(UPLO, &raw mut N, LoS, &raw mut lda, &raw mut info);
     if info != 0 as ::core::ffi::c_int {
-        'port_c_scope_29936: {
+        'port_c_scope_43581: {
             printf(
                 b"Error in dpotrf_() which is called from Embedding_Cluster.c  info=%2d\n\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -8136,7 +3809,7 @@ unsafe extern "C" fn Inverse_S_by_Cholesky(
     lwork = N;
     dpotri_(UPLO, &raw mut N, LoS, &raw mut lda, &raw mut info);
     if info != 0 as ::core::ffi::c_int {
-        'port_c_scope_29888: {
+        'port_c_scope_43533: {
             printf(
                 b"Error in dpotri_() which is called from Embedding_Cluster.c  info=%2d\n\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -8144,15 +3817,15 @@ unsafe extern "C" fn Inverse_S_by_Cholesky(
             );
         }
     }
-    'port_c_scope_29807: {
+    'port_c_scope_43452: {
         j = 0 as ::core::ffi::c_int;
         while j < N {
-            'port_c_scope_29811: {
+            'port_c_scope_43456: {
                 m = (j as INTEGER * N) as ::core::ffi::c_int;
-                'port_c_scope_29813: {
+                'port_c_scope_43458: {
                     i = 0 as ::core::ffi::c_int;
                     while i <= j {
-                        'port_c_scope_29817: {
+                        'port_c_scope_43462: {
                             *(*invS.offset(i as isize)).offset(j as isize) =
                                 *LoS.offset((m + i) as isize);
                             *(*invS.offset(j as isize)).offset(i as isize) =
@@ -8205,7 +3878,7 @@ unsafe extern "C" fn Save_DOS_Col(
     MPI_Comm_size(CGlobals::mpi_comm_level1, &raw mut numprocs);
     MPI_Comm_rank(CGlobals::mpi_comm_level1, &raw mut myid);
     if myid == Host_ID {
-        'port_c_scope_12038: {
+        'port_c_scope_11953: {
             printf(
                 b"The DOS is supported for a range from -10 to 10 eV for the O(N) Krylov subspace method.\n\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -8213,7 +3886,7 @@ unsafe extern "C" fn Save_DOS_Col(
         }
     }
     if myid == Host_ID {
-        'port_c_scope_11994: {
+        'port_c_scope_11909: {
             sprintf(
                 &raw mut file_eig as *mut ::core::ffi::c_char,
                 b"%s%s.Dos.val\0" as *const u8 as *const ::core::ffi::c_char,
@@ -8225,7 +3898,7 @@ unsafe extern "C" fn Save_DOS_Col(
                 b"w\0" as *const u8 as *const ::core::ffi::c_char,
             ) as *mut FILE;
             if fp_eig == NULL.cast() {
-                'port_c_scope_11998: {
+                'port_c_scope_11913: {
                     printf(
                         b"cannot open a file %s\n\0" as *const u8 as *const ::core::ffi::c_char,
                         &raw mut file_eig as *mut ::core::ffi::c_char,
@@ -8246,21 +3919,21 @@ unsafe extern "C" fn Save_DOS_Col(
         b"w\0" as *const u8 as *const ::core::ffi::c_char,
     ) as *mut FILE;
     if fp_ev == NULL.cast() {
-        'port_c_scope_11954: {
+        'port_c_scope_11869: {
             printf(
                 b"cannot open a file %s\n\0" as *const u8 as *const ::core::ffi::c_char,
                 &raw mut file_ev as *mut ::core::ffi::c_char,
             );
         }
     }
-    'port_c_scope_11283: {
+    'port_c_scope_11198: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_11591: {
-                'port_c_scope_11592: {
+            'port_c_scope_11506: {
+                'port_c_scope_11507: {
                     Mc_AN = 1 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_11596: {
+                        'port_c_scope_11511: {
                             dtime(&raw mut Stime_atom);
                             Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                             wanA = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
@@ -8278,14 +3951,14 @@ unsafe extern "C" fn Save_DOS_Col(
                                     - *(*LO_TC.offset(spin as isize)).offset(Mc_AN as isize)
                                     + 1 as ::core::ffi::c_int,
                             );
-                            'port_c_scope_11603: {
+                            'port_c_scope_11518: {
                                 i1 = 0 as ::core::ffi::c_int;
                                 while i1
                                     < *(*HO_TC.offset(spin as isize)).offset(Mc_AN as isize)
                                         - *(*LO_TC.offset(spin as isize)).offset(Mc_AN as isize)
                                         + 1 as ::core::ffi::c_int
                                 {
-                                    'port_c_scope_11643: {
+                                    'port_c_scope_11558: {
                                         fprintf(
                                             fp_ev,
                                             b"%4d  %10.6f  \0" as *const u8
@@ -8300,18 +3973,18 @@ unsafe extern "C" fn Save_DOS_Col(
                                                     as isize,
                                             ),
                                         );
-                                        'port_c_scope_11645: {
+                                        'port_c_scope_11560: {
                                             i = 0 as ::core::ffi::c_int;
                                             while i < tno1 {
-                                                'port_c_scope_11657: {
+                                                'port_c_scope_11572: {
                                                     sum = 0.0f64;
-                                                    'port_c_scope_11659: {
+                                                    'port_c_scope_11574: {
                                                         h_AN = 0 as ::core::ffi::c_int;
                                                         while h_AN
                                                             <= *CGlobals::FNAN
                                                                 .offset(Gc_AN as isize)
                                                         {
-                                                            'port_c_scope_11675: {
+                                                            'port_c_scope_11590: {
                                                                 Gh_AN = *(*CGlobals::natn
                                                                     .offset(Gc_AN as isize))
                                                                 .offset(h_AN as isize);
@@ -8319,10 +3992,10 @@ unsafe extern "C" fn Save_DOS_Col(
                                                                     .offset(Gh_AN as isize);
                                                                 tno2 = *CGlobals::Spe_Total_CNO
                                                                     .offset(wanB as isize);
-                                                                'port_c_scope_11679: {
+                                                                'port_c_scope_11594: {
                                                                     j = 0 as ::core::ffi::c_int;
                                                                     while j < tno2 {
-                                                                        'port_c_scope_11683: {
+                                                                        'port_c_scope_11598: {
                                                                             sum
                                                                                 += *(*(*(*(*(*Residues.offset(spin as isize))
                                                                                     .offset(Mc_AN as isize))
@@ -8381,7 +4054,7 @@ unsafe extern "C" fn Save_DOS_Col(
         b"w\0" as *const u8 as *const ::core::ffi::c_char,
     ) as *mut FILE;
     if fp_eig != NULL.cast() {
-        'port_c_scope_11315: {
+        'port_c_scope_11230: {
             fprintf(
                 fp_eig,
                 b"mode        5\n\0" as *const u8 as *const ::core::ffi::c_char,
@@ -8410,10 +4083,10 @@ unsafe extern "C" fn Save_DOS_Col(
                 fp_eig,
                 b"<WhatSpecies\n\0" as *const u8 as *const ::core::ffi::c_char,
             );
-            'port_c_scope_11322: {
+            'port_c_scope_11237: {
                 i = 1 as ::core::ffi::c_int;
                 while i <= CGlobals::atomnum {
-                    'port_c_scope_11489: {
+                    'port_c_scope_11404: {
                         fprintf(
                             fp_eig,
                             b"%d \0" as *const u8 as *const ::core::ffi::c_char,
@@ -8436,10 +4109,10 @@ unsafe extern "C" fn Save_DOS_Col(
                 fp_eig,
                 b"<Spe_Total_CNO\n\0" as *const u8 as *const ::core::ffi::c_char,
             );
-            'port_c_scope_11326: {
+            'port_c_scope_11241: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::SpeciesNum {
-                    'port_c_scope_11438: {
+                    'port_c_scope_11353: {
                         fprintf(
                             fp_eig,
                             b"%d \0" as *const u8 as *const ::core::ffi::c_char,
@@ -8463,14 +4136,14 @@ unsafe extern "C" fn Save_DOS_Col(
                 fp_eig,
                 b"<Spe_Num_CBasis\n\0" as *const u8 as *const ::core::ffi::c_char,
             );
-            'port_c_scope_11331: {
+            'port_c_scope_11246: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::SpeciesNum {
-                    'port_c_scope_11355: {
-                        'port_c_scope_11356: {
+                    'port_c_scope_11270: {
+                        'port_c_scope_11271: {
                             l = 0 as ::core::ffi::c_int;
                             while l <= MaxL {
-                                'port_c_scope_11369: {
+                                'port_c_scope_11284: {
                                     fprintf(
                                         fp_eig,
                                         b"%d \0" as *const u8 as *const ::core::ffi::c_char,
@@ -8498,7 +4171,7 @@ unsafe extern "C" fn Save_DOS_Col(
         }
     }
     if myid == Host_ID {
-        'port_c_scope_11298: {
+        'port_c_scope_11213: {
             if !fp_eig.is_null() {
                 fclose(fp_eig);
             }
@@ -8708,7 +4381,7 @@ unsafe extern "C" fn Krylov_Col_trd(
     );
     dtime(&raw mut TStime);
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_57157: {
+        'port_c_scope_84690: {
             time1 = 0.0f64;
             time2 = 0.0f64;
             time3 = 0.0f64;
@@ -8743,22 +4416,22 @@ unsafe extern "C" fn Krylov_Col_trd(
             .wrapping_mul((CGlobals::Matomnum + 1 as ::core::ffi::c_int) as size_t),
     ) as *mut ::core::ffi::c_int;
     Msize2_max = 0 as ::core::ffi::c_int;
-    'port_c_scope_34065: {
+    'port_c_scope_47710: {
         Mc_AN = 0 as ::core::ffi::c_int;
         while Mc_AN <= CGlobals::Matomnum {
-            'port_c_scope_57003: {
+            'port_c_scope_84536: {
                 if Mc_AN == 0 as ::core::ffi::c_int {
-                    'port_c_scope_57006: {
+                    'port_c_scope_84539: {
                         *Msize.offset(Mc_AN as isize) = 1 as ::core::ffi::c_int;
                     }
                 } else {
-                    'port_c_scope_57007: {
+                    'port_c_scope_84540: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         NUM = 0 as ::core::ffi::c_int;
-                        'port_c_scope_57010: {
+                        'port_c_scope_84543: {
                             i = 0 as ::core::ffi::c_int;
                             while i <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_57023: {
+                                'port_c_scope_84556: {
                                     Gi = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(i as isize);
                                     wanA = *CGlobals::WhatSpecies.offset(Gi as isize);
@@ -8774,25 +4447,25 @@ unsafe extern "C" fn Krylov_Col_trd(
             Mc_AN += 1;
         }
     }
-    'port_c_scope_34066: {
+    'port_c_scope_47711: {
         Mc_AN = 0 as ::core::ffi::c_int;
         while Mc_AN <= CGlobals::Matomnum {
-            'port_c_scope_56875: {
+            'port_c_scope_84408: {
                 if Mc_AN == 0 as ::core::ffi::c_int {
-                    'port_c_scope_56899: {
+                    'port_c_scope_84432: {
                         *Msize2.offset(Mc_AN as isize) = 1 as ::core::ffi::c_int;
                     }
                 } else {
-                    'port_c_scope_56900: {
+                    'port_c_scope_84433: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         NUM = 0 as ::core::ffi::c_int;
-                        'port_c_scope_56903: {
+                        'port_c_scope_84436: {
                             i = 0 as ::core::ffi::c_int;
                             while i
                                 <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                     + *CGlobals::SNAN.offset(Gc_AN as isize)
                             {
-                                'port_c_scope_56917: {
+                                'port_c_scope_84450: {
                                     Gi = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(i as isize);
                                     wanA = *CGlobals::WhatSpecies.offset(Gi as isize);
@@ -8813,10 +4486,10 @@ unsafe extern "C" fn Krylov_Col_trd(
     }
     *Msize3.offset(0 as ::core::ffi::c_int as isize) = 1 as ::core::ffi::c_int;
     *Msize4.offset(0 as ::core::ffi::c_int as isize) = 1 as ::core::ffi::c_int;
-    'port_c_scope_34069: {
+    'port_c_scope_47714: {
         Mc_AN = 1 as ::core::ffi::c_int;
         while Mc_AN <= CGlobals::Matomnum {
-            'port_c_scope_56783: {
+            'port_c_scope_84316: {
                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                 wan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                 ct_on = *CGlobals::Spe_Total_CNO.offset(wan as isize);
@@ -8833,19 +4506,19 @@ unsafe extern "C" fn Krylov_Col_trd(
         (::core::mem::size_of::<*mut *mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul((CGlobals::SpinP_switch + 1 as ::core::ffi::c_int) as size_t),
     ) as *mut *mut *mut ::core::ffi::c_double;
-    'port_c_scope_34072: {
+    'port_c_scope_47717: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_56686: {
+            'port_c_scope_84219: {
                 let fresh32 = &raw mut *EVal.offset(spin as isize);
                 *fresh32 = malloc(
                     (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
                         .wrapping_mul((CGlobals::Matomnum + 1 as ::core::ffi::c_int) as size_t),
                 ) as *mut *mut ::core::ffi::c_double;
-                'port_c_scope_56688: {
+                'port_c_scope_84221: {
                     Mc_AN = 0 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_56692: {
+                        'port_c_scope_84225: {
                             n2 = *Msize3.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int;
                             m_size += n2;
                             let fresh33 =
@@ -8863,7 +4536,7 @@ unsafe extern "C" fn Krylov_Col_trd(
         }
     }
     if firsttime != 0 {
-        'port_c_scope_56664: {
+        'port_c_scope_84197: {
             PrintMemory(
                 b"Krylov: EVal\0" as *const u8 as *const ::core::ffi::c_char
                     as *mut ::core::ffi::c_char,
@@ -8874,11 +4547,11 @@ unsafe extern "C" fn Krylov_Col_trd(
         }
     }
     if 2 as ::core::ffi::c_int <= CGlobals::level_stdout {
-        'port_c_scope_56624: {
-            'port_c_scope_56625: {
+        'port_c_scope_84157: {
+            'port_c_scope_84158: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_56629: {
+                    'port_c_scope_84162: {
                         printf(
                             b"<Krylov> myid=%4d Mc_AN=%4d Gc_AN=%4d Msize=%4d\n\0" as *const u8
                                 as *const ::core::ffi::c_char,
@@ -8898,19 +4571,19 @@ unsafe extern "C" fn Krylov_Col_trd(
         (::core::mem::size_of::<*mut *mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul((CGlobals::SpinP_switch + 1 as ::core::ffi::c_int) as size_t),
     ) as *mut *mut *mut ::core::ffi::c_double;
-    'port_c_scope_34077: {
+    'port_c_scope_47722: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_56529: {
+            'port_c_scope_84062: {
                 let fresh34 = &raw mut *PDOS_DC.offset(spin as isize);
                 *fresh34 = malloc(
                     (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
                         .wrapping_mul((CGlobals::Matomnum + 1 as ::core::ffi::c_int) as size_t),
                 ) as *mut *mut ::core::ffi::c_double;
-                'port_c_scope_56531: {
+                'port_c_scope_84064: {
                     Mc_AN = 0 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_56535: {
+                        'port_c_scope_84068: {
                             n2 = *Msize3.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int;
                             m_size += n2;
                             let fresh35 =
@@ -8928,7 +4601,7 @@ unsafe extern "C" fn Krylov_Col_trd(
         }
     }
     if firsttime != 0 {
-        'port_c_scope_56506: {
+        'port_c_scope_84039: {
             PrintMemory(
                 b"Krylov: PDOS_DC\0" as *const u8 as *const ::core::ffi::c_char
                     as *mut ::core::ffi::c_char,
@@ -8942,10 +4615,10 @@ unsafe extern "C" fn Krylov_Col_trd(
         (::core::mem::size_of::<*mut ::core::ffi::c_int>() as size_t)
             .wrapping_mul((CGlobals::SpinP_switch + 1 as ::core::ffi::c_int) as size_t),
     ) as *mut *mut ::core::ffi::c_int;
-    'port_c_scope_34080: {
+    'port_c_scope_47725: {
         spin = 0 as ::core::ffi::c_int;
         while spin < CGlobals::SpinP_switch + 1 as ::core::ffi::c_int {
-            'port_c_scope_56460: {
+            'port_c_scope_83993: {
                 let fresh36 = &raw mut *LO_TC.offset(spin as isize);
                 *fresh36 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
@@ -8959,10 +4632,10 @@ unsafe extern "C" fn Krylov_Col_trd(
         (::core::mem::size_of::<*mut ::core::ffi::c_int>() as size_t)
             .wrapping_mul((CGlobals::SpinP_switch + 1 as ::core::ffi::c_int) as size_t),
     ) as *mut *mut ::core::ffi::c_int;
-    'port_c_scope_34082: {
+    'port_c_scope_47727: {
         spin = 0 as ::core::ffi::c_int;
         while spin < CGlobals::SpinP_switch + 1 as ::core::ffi::c_int {
-            'port_c_scope_56412: {
+            'port_c_scope_83945: {
                 let fresh37 = &raw mut *HO_TC.offset(spin as isize);
                 *fresh37 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
@@ -8976,28 +4649,28 @@ unsafe extern "C" fn Krylov_Col_trd(
         (::core::mem::size_of::<*mut *mut *mut *mut *mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul((CGlobals::SpinP_switch + 1 as ::core::ffi::c_int) as size_t),
     ) as *mut *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    'port_c_scope_34084: {
+    'port_c_scope_47729: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_56154: {
+            'port_c_scope_83687: {
                 let fresh38 = &raw mut *Residues.offset(spin as isize);
                 *fresh38 = malloc(
                     (::core::mem::size_of::<*mut *mut *mut *mut ::core::ffi::c_double>() as size_t)
                         .wrapping_mul((CGlobals::Matomnum + 1 as ::core::ffi::c_int) as size_t),
                 ) as *mut *mut *mut *mut *mut ::core::ffi::c_double;
-                'port_c_scope_56156: {
+                'port_c_scope_83689: {
                     Mc_AN = 0 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_56160: {
+                        'port_c_scope_83693: {
                             if Mc_AN == 0 as ::core::ffi::c_int {
-                                'port_c_scope_56314: {
+                                'port_c_scope_83847: {
                                     Gc_AN = 0 as ::core::ffi::c_int;
                                     *CGlobals::FNAN.offset(0 as ::core::ffi::c_int as isize) =
                                         0 as ::core::ffi::c_int;
                                     tno1 = 1 as ::core::ffi::c_int;
                                 }
                             } else {
-                                'port_c_scope_56315: {
+                                'port_c_scope_83848: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     wanA = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                                     tno1 = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
@@ -9015,16 +4688,16 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     ),
                             )
                                 as *mut *mut *mut *mut ::core::ffi::c_double;
-                            'port_c_scope_56163: {
+                            'port_c_scope_83696: {
                                 h_AN = 0 as ::core::ffi::c_int;
                                 while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                    'port_c_scope_56167: {
+                                    'port_c_scope_83700: {
                                         if Mc_AN == 0 as ::core::ffi::c_int {
-                                            'port_c_scope_56235: {
+                                            'port_c_scope_83768: {
                                                 tno2 = 1 as ::core::ffi::c_int;
                                             }
                                         } else {
-                                            'port_c_scope_56236: {
+                                            'port_c_scope_83769: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 wanB =
@@ -9046,10 +4719,10 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                     .wrapping_mul(tno1 as size_t),
                                             )
                                                 as *mut *mut *mut ::core::ffi::c_double;
-                                        'port_c_scope_56170: {
+                                        'port_c_scope_83703: {
                                             i = 0 as ::core::ffi::c_int;
                                             while i < tno1 {
-                                                'port_c_scope_56174: {
+                                                'port_c_scope_83707: {
                                                     let fresh41 = &raw mut *(*(*(*Residues
                                                         .offset(spin as isize))
                                                     .offset(Mc_AN as isize))
@@ -9080,10 +4753,10 @@ unsafe extern "C" fn Krylov_Col_trd(
             spin += 1;
         }
     }
-    'port_c_scope_34085: {
+    'port_c_scope_47730: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_56115: {
+            'port_c_scope_83648: {
                 let fresh42 = &raw mut *(*(*(*(*Residues.offset(spin as isize))
                     .offset(0 as ::core::ffi::c_int as isize))
                 .offset(0 as ::core::ffi::c_int as isize))
@@ -9097,33 +4770,33 @@ unsafe extern "C" fn Krylov_Col_trd(
             spin += 1;
         }
     }
-    'port_c_scope_34086: {
+    'port_c_scope_47731: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_55941: {
-                'port_c_scope_55942: {
+            'port_c_scope_83474: {
+                'port_c_scope_83475: {
                     Mc_AN = 1 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_55946: {
+                        'port_c_scope_83479: {
                             Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                             wanA = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                             tno1 = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
-                            'port_c_scope_55950: {
+                            'port_c_scope_83483: {
                                 h_AN = 0 as ::core::ffi::c_int;
                                 while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                    'port_c_scope_55954: {
+                                    'port_c_scope_83487: {
                                         Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                             .offset(h_AN as isize);
                                         wanB = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
                                         tno2 = *CGlobals::Spe_Total_CNO.offset(wanB as isize);
-                                        'port_c_scope_55958: {
+                                        'port_c_scope_83491: {
                                             i = 0 as ::core::ffi::c_int;
                                             while i < tno1 {
-                                                'port_c_scope_55962: {
-                                                    'port_c_scope_55963: {
+                                                'port_c_scope_83495: {
+                                                    'port_c_scope_83496: {
                                                         j = 0 as ::core::ffi::c_int;
                                                         while j < tno2 {
-                                                            'port_c_scope_55967: {
+                                                            'port_c_scope_83500: {
                                                                 *(*(*(*(*CDM
                                                                     .offset(spin as isize))
                                                                 .offset(Mc_AN as isize))
@@ -9160,34 +4833,34 @@ unsafe extern "C" fn Krylov_Col_trd(
         dtime(&raw mut Stime1);
     }
     if SCF_iter == 1 as ::core::ffi::c_int {
-        'port_c_scope_55573: {
-            'port_c_scope_55574: {
+        'port_c_scope_83106: {
+            'port_c_scope_83107: {
                 ID = 0 as ::core::ffi::c_int;
                 while ID < numprocs {
-                    'port_c_scope_55578: {
+                    'port_c_scope_83111: {
                         IDS = (myid + ID) % numprocs;
                         IDR = (myid - ID + numprocs) % numprocs;
                         if ID != 0 as ::core::ffi::c_int {
-                            'port_c_scope_55583: {
+                            'port_c_scope_83116: {
                                 tag = 999 as ::core::ffi::c_int;
                                 if *CGlobals::F_Snd_Num.offset(IDS as isize)
                                     + *CGlobals::S_Snd_Num.offset(IDS as isize)
                                     != 0 as ::core::ffi::c_int
                                 {
-                                    'port_c_scope_55688: {
+                                    'port_c_scope_83221: {
                                         size1 = 0 as ::core::ffi::c_int;
-                                        'port_c_scope_55699: {
+                                        'port_c_scope_83232: {
                                             spin = 0 as ::core::ffi::c_int;
                                             while spin <= CGlobals::SpinP_switch {
-                                                'port_c_scope_55735: {
-                                                    'port_c_scope_55736: {
+                                                'port_c_scope_83268: {
+                                                    'port_c_scope_83269: {
                                                         n = 0 as ::core::ffi::c_int;
                                                         while n < *CGlobals::F_Snd_Num
                                                             .offset(IDS as isize)
                                                             + *CGlobals::S_Snd_Num
                                                                 .offset(IDS as isize)
                                                         {
-                                                            'port_c_scope_55740: {
+                                                            'port_c_scope_83273: {
                                                                 Mc_AN = *(*CGlobals::Snd_MAN
                                                                     .offset(IDS as isize))
                                                                 .offset(n as isize);
@@ -9198,13 +4871,13 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                                     .offset(Gc_AN as isize);
                                                                 tno1 = *CGlobals::Spe_Total_CNO
                                                                     .offset(Cwan as isize);
-                                                                'port_c_scope_55745: {
+                                                                'port_c_scope_83278: {
                                                                     h_AN = 0 as ::core::ffi::c_int;
                                                                     while h_AN
                                                                         <= *CGlobals::FNAN
                                                                             .offset(Gc_AN as isize)
                                                                     {
-                                                                        'port_c_scope_55749: {
+                                                                        'port_c_scope_83282: {
                                                                             Gh_AN =
                                                                                 *(*CGlobals::natn
                                                                                     .offset(
@@ -9246,7 +4919,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                         );
                                     }
                                 } else {
-                                    'port_c_scope_55689: {
+                                    'port_c_scope_83222: {
                                         *CGlobals::Snd_HFS_Size.offset(IDS as isize) =
                                             0 as ::core::ffi::c_int;
                                     }
@@ -9255,7 +4928,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     + *CGlobals::S_Rcv_Num.offset(IDR as isize)
                                     != 0 as ::core::ffi::c_int
                                 {
-                                    'port_c_scope_55630: {
+                                    'port_c_scope_83163: {
                                         MPI_Recv(
                                             &raw mut size2 as *mut ::core::ffi::c_void,
                                             1 as ::core::ffi::c_int,
@@ -9268,7 +4941,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                         *CGlobals::Rcv_HFS_Size.offset(IDR as isize) = size2;
                                     }
                                 } else {
-                                    'port_c_scope_55631: {
+                                    'port_c_scope_83164: {
                                         *CGlobals::Rcv_HFS_Size.offset(IDR as isize) =
                                             0 as ::core::ffi::c_int;
                                     }
@@ -9281,7 +4954,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                 }
                             }
                         } else {
-                            'port_c_scope_55584: {
+                            'port_c_scope_83117: {
                                 *CGlobals::Snd_HFS_Size.offset(IDS as isize) =
                                     0 as ::core::ffi::c_int;
                                 *CGlobals::Rcv_HFS_Size.offset(IDR as isize) =
@@ -9296,10 +4969,10 @@ unsafe extern "C" fn Krylov_Col_trd(
     }
     max_size1 = 0 as ::core::ffi::c_int;
     max_size2 = 0 as ::core::ffi::c_int;
-    'port_c_scope_34091: {
+    'port_c_scope_47736: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_55517: {
+            'port_c_scope_83050: {
                 size1 = *CGlobals::Snd_HFS_Size.offset(ID as isize);
                 if max_size1 < size1 {
                     max_size1 = size1;
@@ -9321,31 +4994,31 @@ unsafe extern "C" fn Krylov_Col_trd(
             .wrapping_mul(max_size2 as size_t),
     ) as *mut ::core::ffi::c_double;
     tag = 999 as ::core::ffi::c_int;
-    'port_c_scope_34095: {
+    'port_c_scope_47740: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_54926: {
+            'port_c_scope_82459: {
                 IDS = (myid + ID) % numprocs;
                 IDR = (myid - ID + numprocs) % numprocs;
                 if ID != 0 as ::core::ffi::c_int {
-                    'port_c_scope_54931: {
+                    'port_c_scope_82464: {
                         if *CGlobals::F_Snd_Num.offset(IDS as isize)
                             + *CGlobals::S_Snd_Num.offset(IDS as isize)
                             != 0 as ::core::ffi::c_int
                         {
-                            'port_c_scope_55207: {
+                            'port_c_scope_82740: {
                                 size1 = *CGlobals::Snd_HFS_Size.offset(IDS as isize);
                                 num = 0 as ::core::ffi::c_int;
-                                'port_c_scope_55210: {
+                                'port_c_scope_82743: {
                                     spin = 0 as ::core::ffi::c_int;
                                     while spin <= CGlobals::SpinP_switch {
-                                        'port_c_scope_55241: {
-                                            'port_c_scope_55242: {
+                                        'port_c_scope_82774: {
+                                            'port_c_scope_82775: {
                                                 n = 0 as ::core::ffi::c_int;
                                                 while n < *CGlobals::F_Snd_Num.offset(IDS as isize)
                                                     + *CGlobals::S_Snd_Num.offset(IDS as isize)
                                                 {
-                                                    'port_c_scope_55246: {
+                                                    'port_c_scope_82779: {
                                                         Mc_AN = *(*CGlobals::Snd_MAN
                                                             .offset(IDS as isize))
                                                         .offset(n as isize);
@@ -9356,13 +5029,13 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                             .offset(Gc_AN as isize);
                                                         tno1 = *CGlobals::Spe_Total_CNO
                                                             .offset(Cwan as isize);
-                                                        'port_c_scope_55251: {
+                                                        'port_c_scope_82784: {
                                                             h_AN = 0 as ::core::ffi::c_int;
                                                             while h_AN
                                                                 <= *CGlobals::FNAN
                                                                     .offset(Gc_AN as isize)
                                                             {
-                                                                'port_c_scope_55255: {
+                                                                'port_c_scope_82788: {
                                                                     Gh_AN = *(*CGlobals::natn
                                                                         .offset(Gc_AN as isize))
                                                                     .offset(h_AN as isize);
@@ -9370,14 +5043,14 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                                         .offset(Gh_AN as isize);
                                                                     tno2 = *CGlobals::Spe_Total_CNO
                                                                         .offset(Hwan as isize);
-                                                                    'port_c_scope_55259: {
+                                                                    'port_c_scope_82792: {
                                                                         i = 0 as ::core::ffi::c_int;
                                                                         while i < tno1 {
-                                                                            'port_c_scope_55263: {
-                                                                                'port_c_scope_55264: {
+                                                                            'port_c_scope_82796: {
+                                                                                'port_c_scope_82797: {
                                                                                     j = 0 as ::core::ffi::c_int;
                                                                                     while j < tno2 {
-                                                                                        'port_c_scope_55268: {
+                                                                                        'port_c_scope_82801: {
                                                                                             *tmp_array.offset(num as isize) = *(*(*(*(*Hks
                                                                                                 .offset(spin as isize))
                                                                                                 .offset(Mc_AN as isize))
@@ -9423,7 +5096,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                             + *CGlobals::S_Rcv_Num.offset(IDR as isize)
                             != 0 as ::core::ffi::c_int
                         {
-                            'port_c_scope_54961: {
+                            'port_c_scope_82494: {
                                 size2 = *CGlobals::Rcv_HFS_Size.offset(IDR as isize);
                                 MPI_Recv(
                                     tmp_array2.offset(0 as ::core::ffi::c_int as isize)
@@ -9437,18 +5110,18 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     &raw mut stat,
                                 );
                                 num = 0 as ::core::ffi::c_int;
-                                'port_c_scope_54965: {
+                                'port_c_scope_82498: {
                                     spin = 0 as ::core::ffi::c_int;
                                     while spin <= CGlobals::SpinP_switch {
-                                        'port_c_scope_54969: {
+                                        'port_c_scope_82502: {
                                             Mc_AN = *CGlobals::S_TopMAN.offset(IDR as isize)
                                                 - 1 as ::core::ffi::c_int;
-                                            'port_c_scope_54971: {
+                                            'port_c_scope_82504: {
                                                 n = 0 as ::core::ffi::c_int;
                                                 while n < *CGlobals::F_Rcv_Num.offset(IDR as isize)
                                                     + *CGlobals::S_Rcv_Num.offset(IDR as isize)
                                                 {
-                                                    'port_c_scope_54975: {
+                                                    'port_c_scope_82508: {
                                                         Mc_AN += 1;
                                                         Gc_AN = *(*CGlobals::Rcv_GAN
                                                             .offset(IDR as isize))
@@ -9457,13 +5130,13 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                             .offset(Gc_AN as isize);
                                                         tno1 = *CGlobals::Spe_Total_CNO
                                                             .offset(Cwan as isize);
-                                                        'port_c_scope_54980: {
+                                                        'port_c_scope_82513: {
                                                             h_AN = 0 as ::core::ffi::c_int;
                                                             while h_AN
                                                                 <= *CGlobals::FNAN
                                                                     .offset(Gc_AN as isize)
                                                             {
-                                                                'port_c_scope_54984: {
+                                                                'port_c_scope_82517: {
                                                                     Gh_AN = *(*CGlobals::natn
                                                                         .offset(Gc_AN as isize))
                                                                     .offset(h_AN as isize);
@@ -9471,14 +5144,14 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                                         .offset(Gh_AN as isize);
                                                                     tno2 = *CGlobals::Spe_Total_CNO
                                                                         .offset(Hwan as isize);
-                                                                    'port_c_scope_54988: {
+                                                                    'port_c_scope_82521: {
                                                                         i = 0 as ::core::ffi::c_int;
                                                                         while i < tno1 {
-                                                                            'port_c_scope_54992: {
-                                                                                'port_c_scope_54993: {
+                                                                            'port_c_scope_82525: {
+                                                                                'port_c_scope_82526: {
                                                                                     j = 0 as ::core::ffi::c_int;
                                                                                     while j < tno2 {
-                                                                                        'port_c_scope_54997: {
+                                                                                        'port_c_scope_82530: {
                                                                                             *(*(*(*(*Hks.offset(spin as isize)).offset(Mc_AN as isize))
                                                                                                 .offset(h_AN as isize))
                                                                                                 .offset(i as isize))
@@ -9511,7 +5184,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                             + *CGlobals::S_Snd_Num.offset(IDS as isize)
                             != 0 as ::core::ffi::c_int
                         {
-                            'port_c_scope_54936: {
+                            'port_c_scope_82469: {
                                 MPI_Wait(&raw mut request, &raw mut stat);
                             }
                         }
@@ -9522,30 +5195,30 @@ unsafe extern "C" fn Krylov_Col_trd(
         }
     }
     if SCF_iter == 1 as ::core::ffi::c_int {
-        'port_c_scope_54358: {
+        'port_c_scope_81891: {
             tag = 999 as ::core::ffi::c_int;
-            'port_c_scope_54360: {
+            'port_c_scope_81893: {
                 ID = 0 as ::core::ffi::c_int;
                 while ID < numprocs {
-                    'port_c_scope_54364: {
+                    'port_c_scope_81897: {
                         IDS = (myid + ID) % numprocs;
                         IDR = (myid - ID + numprocs) % numprocs;
                         if ID != 0 as ::core::ffi::c_int {
-                            'port_c_scope_54369: {
+                            'port_c_scope_81902: {
                                 if *CGlobals::F_Snd_Num.offset(IDS as isize)
                                     + *CGlobals::S_Snd_Num.offset(IDS as isize)
                                     != 0 as ::core::ffi::c_int
                                 {
-                                    'port_c_scope_54645: {
+                                    'port_c_scope_82178: {
                                         size1 = *CGlobals::Snd_HFS_Size.offset(IDS as isize)
                                             / (1 as ::core::ffi::c_int + CGlobals::SpinP_switch);
                                         num = 0 as ::core::ffi::c_int;
-                                        'port_c_scope_54648: {
+                                        'port_c_scope_82181: {
                                             n = 0 as ::core::ffi::c_int;
                                             while n < *CGlobals::F_Snd_Num.offset(IDS as isize)
                                                 + *CGlobals::S_Snd_Num.offset(IDS as isize)
                                             {
-                                                'port_c_scope_54680: {
+                                                'port_c_scope_82213: {
                                                     Mc_AN = *(*CGlobals::Snd_MAN
                                                         .offset(IDS as isize))
                                                     .offset(n as isize);
@@ -9556,13 +5229,13 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                         .offset(Gc_AN as isize);
                                                     tno1 = *CGlobals::Spe_Total_CNO
                                                         .offset(Cwan as isize);
-                                                    'port_c_scope_54685: {
+                                                    'port_c_scope_82218: {
                                                         h_AN = 0 as ::core::ffi::c_int;
                                                         while h_AN
                                                             <= *CGlobals::FNAN
                                                                 .offset(Gc_AN as isize)
                                                         {
-                                                            'port_c_scope_54689: {
+                                                            'port_c_scope_82222: {
                                                                 Gh_AN = *(*CGlobals::natn
                                                                     .offset(Gc_AN as isize))
                                                                 .offset(h_AN as isize);
@@ -9570,14 +5243,14 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                                     .offset(Gh_AN as isize);
                                                                 tno2 = *CGlobals::Spe_Total_CNO
                                                                     .offset(Hwan as isize);
-                                                                'port_c_scope_54693: {
+                                                                'port_c_scope_82226: {
                                                                     i = 0 as ::core::ffi::c_int;
                                                                     while i < tno1 {
-                                                                        'port_c_scope_54697: {
-                                                                            'port_c_scope_54698: {
+                                                                        'port_c_scope_82230: {
+                                                                            'port_c_scope_82231: {
                                                                                 j = 0 as ::core::ffi::c_int;
                                                                                 while j < tno2 {
-                                                                                    'port_c_scope_54702: {
+                                                                                    'port_c_scope_82235: {
                                                                                         *tmp_array.offset(num as isize) = *(*(*(*OLP0
                                                                                             .offset(Mc_AN as isize))
                                                                                             .offset(h_AN as isize))
@@ -9617,7 +5290,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     + *CGlobals::S_Rcv_Num.offset(IDR as isize)
                                     != 0 as ::core::ffi::c_int
                                 {
-                                    'port_c_scope_54402: {
+                                    'port_c_scope_81935: {
                                         size2 = *CGlobals::Rcv_HFS_Size.offset(IDR as isize)
                                             / (1 as ::core::ffi::c_int + CGlobals::SpinP_switch);
                                         MPI_Recv(
@@ -9634,12 +5307,12 @@ unsafe extern "C" fn Krylov_Col_trd(
                                         num = 0 as ::core::ffi::c_int;
                                         Mc_AN = *CGlobals::S_TopMAN.offset(IDR as isize)
                                             - 1 as ::core::ffi::c_int;
-                                        'port_c_scope_54407: {
+                                        'port_c_scope_81940: {
                                             n = 0 as ::core::ffi::c_int;
                                             while n < *CGlobals::F_Rcv_Num.offset(IDR as isize)
                                                 + *CGlobals::S_Rcv_Num.offset(IDR as isize)
                                             {
-                                                'port_c_scope_54411: {
+                                                'port_c_scope_81944: {
                                                     Mc_AN += 1;
                                                     Gc_AN = *(*CGlobals::Rcv_GAN
                                                         .offset(IDR as isize))
@@ -9648,13 +5321,13 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                         .offset(Gc_AN as isize);
                                                     tno1 = *CGlobals::Spe_Total_CNO
                                                         .offset(Cwan as isize);
-                                                    'port_c_scope_54416: {
+                                                    'port_c_scope_81949: {
                                                         h_AN = 0 as ::core::ffi::c_int;
                                                         while h_AN
                                                             <= *CGlobals::FNAN
                                                                 .offset(Gc_AN as isize)
                                                         {
-                                                            'port_c_scope_54420: {
+                                                            'port_c_scope_81953: {
                                                                 Gh_AN = *(*CGlobals::natn
                                                                     .offset(Gc_AN as isize))
                                                                 .offset(h_AN as isize);
@@ -9662,14 +5335,14 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                                     .offset(Gh_AN as isize);
                                                                 tno2 = *CGlobals::Spe_Total_CNO
                                                                     .offset(Hwan as isize);
-                                                                'port_c_scope_54424: {
+                                                                'port_c_scope_81957: {
                                                                     i = 0 as ::core::ffi::c_int;
                                                                     while i < tno1 {
-                                                                        'port_c_scope_54428: {
-                                                                            'port_c_scope_54429: {
+                                                                        'port_c_scope_81961: {
+                                                                            'port_c_scope_81962: {
                                                                                 j = 0 as ::core::ffi::c_int;
                                                                                 while j < tno2 {
-                                                                                    'port_c_scope_54433: {
+                                                                                    'port_c_scope_81966: {
                                                                                         *(*(*(*OLP0.offset(Mc_AN as isize)).offset(h_AN as isize))
                                                                                             .offset(i as isize))
                                                                                             .offset(j as isize) = *tmp_array2.offset(num as isize);
@@ -9696,7 +5369,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     + *CGlobals::S_Snd_Num.offset(IDS as isize)
                                     != 0 as ::core::ffi::c_int
                                 {
-                                    'port_c_scope_54374: {
+                                    'port_c_scope_81907: {
                                         MPI_Wait(&raw mut request, &raw mut stat);
                                     }
                                 }
@@ -9711,7 +5384,7 @@ unsafe extern "C" fn Krylov_Col_trd(
     free(tmp_array as *mut ::core::ffi::c_void);
     free(tmp_array2 as *mut ::core::ffi::c_void);
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_54326: {
+        'port_c_scope_81859: {
             dtime(&raw mut Etime1);
             time1 = Etime1 - Stime1;
         }
@@ -9720,12 +5393,12 @@ unsafe extern "C" fn Krylov_Col_trd(
         < 0.2f64 + 0.10f64 * CGlobals::atomnum as ::core::ffi::c_double
         && recalc_firsttime != 0
     {
-        'port_c_scope_54289: {
+        'port_c_scope_81822: {
             recalc_flag = 1 as ::core::ffi::c_int;
             recalc_firsttime = 0 as ::core::ffi::c_int;
         }
     } else {
-        'port_c_scope_54290: {
+        'port_c_scope_81823: {
             recalc_flag = 0 as ::core::ffi::c_int;
         }
     }
@@ -9733,7 +5406,7 @@ unsafe extern "C" fn Krylov_Col_trd(
         recalc_firsttime = 1 as ::core::ffi::c_int;
     }
     if error_check == 1 as ::core::ffi::c_int {
-        'port_c_scope_54265: {
+        'port_c_scope_81798: {
             printf(
                 b"SCF_iter=%2d recalc_firsttime=%2d\n\0" as *const u8 as *const ::core::ffi::c_char,
                 SCF_iter,
@@ -9744,7 +5417,7 @@ unsafe extern "C" fn Krylov_Col_trd(
     if measure_time == 1 as ::core::ffi::c_int {
         dtime(&raw mut Stime2);
     }
-    'port_c_scope_34104: {
+    'port_c_scope_47749: {
         let mut OMPID: ::core::ffi::c_int = 0;
         let mut Nthrds: ::core::ffi::c_int = 0;
         let mut Nprocs: ::core::ffi::c_int = 0;
@@ -9825,20 +5498,7 @@ unsafe extern "C" fn Krylov_Col_trd(
             ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
         let mut tmpvec2: *mut *mut ::core::ffi::c_double =
             ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-        let mut mmSum00: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum01: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum10: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum11: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum20: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum21: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum30: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum31: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmTmp0: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmTmp1: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmTmp2: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmTmp3: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmTmp4: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmTmp5: __m128d = __m128d { m128d_f64: [0.; 2] };
+
         OMPID = omp_get_thread_num();
         MP = malloc(
             (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
@@ -9848,10 +5508,10 @@ unsafe extern "C" fn Krylov_Col_trd(
             (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
                 .wrapping_mul(CGlobals::EKC_core_size_max as size_t),
         ) as *mut *mut ::core::ffi::c_double;
-        'port_c_scope_36924: {
+        'port_c_scope_50569: {
             i = 0 as ::core::ffi::c_int;
             while i < CGlobals::EKC_core_size_max {
-                'port_c_scope_54171: {
+                'port_c_scope_81704: {
                     let fresh43 = &raw mut *tmpvec0.offset(i as isize);
                     *fresh43 = malloc(
                         (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -9865,10 +5525,10 @@ unsafe extern "C" fn Krylov_Col_trd(
             (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
                 .wrapping_mul(CGlobals::EKC_core_size_max as size_t),
         ) as *mut *mut ::core::ffi::c_double;
-        'port_c_scope_36926: {
+        'port_c_scope_50571: {
             i = 0 as ::core::ffi::c_int;
             while i < CGlobals::EKC_core_size_max {
-                'port_c_scope_54132: {
+                'port_c_scope_81665: {
                     let fresh44 = &raw mut *tmpvec1.offset(i as isize);
                     *fresh44 = malloc(
                         (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -9882,10 +5542,10 @@ unsafe extern "C" fn Krylov_Col_trd(
             (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
                 .wrapping_mul(CGlobals::EKC_core_size_max as size_t),
         ) as *mut *mut ::core::ffi::c_double;
-        'port_c_scope_36928: {
+        'port_c_scope_50573: {
             i = 0 as ::core::ffi::c_int;
             while i < CGlobals::EKC_core_size_max {
-                'port_c_scope_54093: {
+                'port_c_scope_81626: {
                     let fresh45 = &raw mut *tmpvec2.offset(i as isize);
                     *fresh45 = malloc(
                         (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -9896,7 +5556,7 @@ unsafe extern "C" fn Krylov_Col_trd(
             }
         }
         if firsttime != 0 && OMPID == 0 as ::core::ffi::c_int {
-            'port_c_scope_54019: {
+            'port_c_scope_81552: {
                 PrintMemory(
                     b"Krylov: tmpvec0\0" as *const u8 as *const ::core::ffi::c_char
                         as *mut ::core::ffi::c_char,
@@ -9926,21 +5586,21 @@ unsafe extern "C" fn Krylov_Col_trd(
                 );
             }
         }
-        'port_c_scope_36930: {
+        'port_c_scope_50575: {
             Mc_AN = 1 as ::core::ffi::c_int;
             while Mc_AN <= CGlobals::Matomnum {
-                'port_c_scope_37039: {
+                'port_c_scope_50684: {
                     dtime(&raw mut Stime_atom);
                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                     wan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                     Anum = 1 as ::core::ffi::c_int;
-                    'port_c_scope_37044: {
+                    'port_c_scope_50689: {
                         i = 0 as ::core::ffi::c_int;
                         while i
                             <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                 + *CGlobals::SNAN.offset(Gc_AN as isize)
                         {
-                            'port_c_scope_53923: {
+                            'port_c_scope_81456: {
                                 *MP.offset(i as isize) = Anum;
                                 Gi = *(*CGlobals::natn.offset(Gc_AN as isize)).offset(i as isize);
                                 wanA = *CGlobals::WhatSpecies.offset(Gi as isize);
@@ -9985,7 +5645,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                         && *Msize3.offset(Mc_AN as isize) < *Msize2.offset(Mc_AN as isize)
                         && CGlobals::EKC_Exact_invS_flag == 1 as ::core::ffi::c_int
                     {
-                        'port_c_scope_50755: {
+                        'port_c_scope_78288: {
                             LoS = malloc(
                                 (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
                                     .wrapping_mul(
@@ -10004,10 +5664,10 @@ unsafe extern "C" fn Krylov_Col_trd(
                                             as size_t,
                                     ),
                             ) as *mut *mut ::core::ffi::c_double;
-                            'port_c_scope_53622: {
+                            'port_c_scope_81155: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i < *Msize2.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int {
-                                    'port_c_scope_53672: {
+                                    'port_c_scope_81205: {
                                         let fresh46 = &raw mut *invS.offset(i as isize);
                                         *fresh46 = malloc(
                                             (::core::mem::size_of::<::core::ffi::c_double>()
@@ -10028,7 +5688,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                             }
                             Inverse_S_by_Cholesky(Mc_AN, OLP0, invS, MP, NUM, LoS);
                             if measure_time == 1 as ::core::ffi::c_int {
-                                'port_c_scope_53627: {
+                                'port_c_scope_81160: {
                                     dtime(&raw mut Etime1);
                                     time2 += Etime1 - Stime1;
                                 }
@@ -10038,7 +5698,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                         && *Msize3.offset(Mc_AN as isize) < *Msize2.offset(Mc_AN as isize)
                         && CGlobals::EKC_invS_flag == 1 as ::core::ffi::c_int
                     {
-                        'port_c_scope_50758: {
+                        'port_c_scope_78291: {
                             Krylov_U_OLP = malloc(
                                 (::core::mem::size_of::<*mut *mut ::core::ffi::c_double>()
                                     as size_t)
@@ -10047,10 +5707,10 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     ),
                             )
                                 as *mut *mut *mut ::core::ffi::c_double;
-                            'port_c_scope_50760: {
+                            'port_c_scope_78293: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i < *CGlobals::rlmax_EC2.offset(Mc_AN as isize) {
-                                    'port_c_scope_53470: {
+                                    'port_c_scope_81003: {
                                         let fresh47 = &raw mut *Krylov_U_OLP.offset(i as isize);
                                         *fresh47 = malloc(
                                             (::core::mem::size_of::<*mut ::core::ffi::c_double>()
@@ -10061,12 +5721,12 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                 ),
                                         )
                                             as *mut *mut ::core::ffi::c_double;
-                                        'port_c_scope_53472: {
+                                        'port_c_scope_81005: {
                                             j = 0 as ::core::ffi::c_int;
                                             while j < *CGlobals::EKC_core_size
                                                 .offset(Mc_AN as isize)
                                             {
-                                                'port_c_scope_53476: {
+                                                'port_c_scope_81009: {
                                                     let fresh48 = &raw mut *(*Krylov_U_OLP
                                                         .offset(i as isize))
                                                     .offset(j as isize);
@@ -10084,7 +5744,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                                 ),
                                                         )
                                                             as *mut ::core::ffi::c_double;
-                                                    'port_c_scope_53478: {
+                                                    'port_c_scope_81011: {
                                                         k = 0 as ::core::ffi::c_int;
                                                         while k < *Msize2.offset(Mc_AN as isize)
                                                             + 3 as ::core::ffi::c_int
@@ -10116,14 +5776,14 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     ),
                             )
                                 as *mut *mut ::core::ffi::c_double;
-                            'port_c_scope_50762: {
+                            'port_c_scope_78295: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i
                                     < (*CGlobals::rlmax_EC2.offset(Mc_AN as isize)
                                         + 1 as ::core::ffi::c_int)
                                         * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
                                 {
-                                    'port_c_scope_53387: {
+                                    'port_c_scope_80920: {
                                         let fresh49 = &raw mut *inv_RS.offset(i as isize);
                                         *fresh49 = malloc(
                                             (::core::mem::size_of::<::core::ffi::c_double>()
@@ -10159,17 +5819,17 @@ unsafe extern "C" fn Krylov_Col_trd(
                                 tmpvec1,
                             );
                             if measure_time == 1 as ::core::ffi::c_int {
-                                'port_c_scope_50767: {
+                                'port_c_scope_78300: {
                                     dtime(&raw mut Etime1);
                                     time2 += Etime1 - Stime1;
                                 }
                             }
                         }
                     }
-                    'port_c_scope_37055: {
+                    'port_c_scope_50700: {
                         spin = 0 as ::core::ffi::c_int;
                         while spin <= CGlobals::SpinP_switch {
-                            'port_c_scope_37325: {
+                            'port_c_scope_50970: {
                                 if measure_time == 1 as ::core::ffi::c_int {
                                     dtime(&raw mut Stime1);
                                 }
@@ -10177,7 +5837,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     && *Msize3.offset(Mc_AN as isize)
                                         < *Msize2.offset(Mc_AN as isize)
                                 {
-                                    'port_c_scope_40498: {
+                                    'port_c_scope_58166: {
                                         Generate_pMatrix_trd(
                                             myid,
                                             spin,
@@ -10200,7 +5860,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                         );
                                     }
                                 } else if SCF_iter == 1 as ::core::ffi::c_int {
-                                    'port_c_scope_40501: {
+                                    'port_c_scope_58169: {
                                         Generate_pMatrix2_trd(
                                             myid,
                                             spin,
@@ -10217,7 +5877,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     }
                                 }
                                 if measure_time == 1 as ::core::ffi::c_int {
-                                    'port_c_scope_40480: {
+                                    'port_c_scope_58148: {
                                         dtime(&raw mut Etime1);
                                         time3 += Etime1 - Stime1;
                                     }
@@ -10229,7 +5889,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     || SCF_iter <= 3 as ::core::ffi::c_int
                                     || recalc_flag == 1 as ::core::ffi::c_int
                                 {
-                                    'port_c_scope_38959: {
+                                    'port_c_scope_52604: {
                                         Embedding_Matrix_trd(
                                             spin,
                                             Mc_AN,
@@ -10247,7 +5907,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     }
                                 }
                                 if measure_time == 1 as ::core::ffi::c_int {
-                                    'port_c_scope_38941: {
+                                    'port_c_scope_52586: {
                                         dtime(&raw mut Etime1);
                                         time4 += Etime1 - Stime1;
                                     }
@@ -10255,10 +5915,10 @@ unsafe extern "C" fn Krylov_Col_trd(
                                 if measure_time == 1 as ::core::ffi::c_int {
                                     dtime(&raw mut Stime1);
                                 }
-                                'port_c_scope_37333: {
+                                'port_c_scope_50978: {
                                     i = 0 as ::core::ffi::c_int;
                                     while i <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                        'port_c_scope_38663: {
+                                        'port_c_scope_52308: {
                                             ig = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                 .offset(i as isize);
                                             ian = *CGlobals::Spe_Total_CNO
@@ -10266,10 +5926,10 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                     as isize);
                                             Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
                                             ih = *CGlobals::S_G2M.offset(ig as isize);
-                                            'port_c_scope_38668: {
+                                            'port_c_scope_52313: {
                                                 j = 0 as ::core::ffi::c_int;
                                                 while j <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                                    'port_c_scope_38672: {
+                                                    'port_c_scope_52317: {
                                                         kl = *(*(*CGlobals::RMI1
                                                             .offset(Mc_AN as isize))
                                                         .offset(i as isize))
@@ -10285,15 +5945,15 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                         Bnum = *MP.offset(j as isize)
                                                             - 1 as ::core::ffi::c_int;
                                                         if 0 as ::core::ffi::c_int <= kl {
-                                                            'port_c_scope_38679: {
-                                                                'port_c_scope_38736: {
+                                                            'port_c_scope_52324: {
+                                                                'port_c_scope_52381: {
                                                                     m = 0 as ::core::ffi::c_int;
                                                                     while m < ian {
-                                                                        'port_c_scope_38740: {
-                                                                            'port_c_scope_38741: {
+                                                                        'port_c_scope_52385: {
+                                                                            'port_c_scope_52386: {
                                                                                 n = 0 as ::core::ffi::c_int;
                                                                                 while n < jan {
-                                                                                    'port_c_scope_38745: {
+                                                                                    'port_c_scope_52390: {
                                                                                         *H_DC
                                                                                             .offset(
                                                                                                 ((Anum + m) * *Msize.offset(Mc_AN as isize) + Bnum
@@ -10313,15 +5973,15 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                                 }
                                                             }
                                                         } else {
-                                                            'port_c_scope_38680: {
-                                                                'port_c_scope_38681: {
+                                                            'port_c_scope_52325: {
+                                                                'port_c_scope_52326: {
                                                                     m = 0 as ::core::ffi::c_int;
                                                                     while m < ian {
-                                                                        'port_c_scope_38685: {
-                                                                            'port_c_scope_38686: {
+                                                                        'port_c_scope_52330: {
+                                                                            'port_c_scope_52331: {
                                                                                 n = 0 as ::core::ffi::c_int;
                                                                                 while n < jan {
-                                                                                    'port_c_scope_38690: {
+                                                                                    'port_c_scope_52335: {
                                                                                         *H_DC
                                                                                             .offset(
                                                                                                 ((Anum + m) * *Msize.offset(Mc_AN as isize) + Bnum
@@ -10346,7 +6006,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     }
                                 }
                                 if measure_time == 1 as ::core::ffi::c_int {
-                                    'port_c_scope_38643: {
+                                    'port_c_scope_52288: {
                                         dtime(&raw mut Etime1);
                                         time5 += Etime1 - Stime1;
                                     }
@@ -10354,14 +6014,14 @@ unsafe extern "C" fn Krylov_Col_trd(
                                 if measure_time == 1 as ::core::ffi::c_int {
                                     dtime(&raw mut Stime1);
                                 }
-                                'port_c_scope_37336: {
+                                'port_c_scope_50981: {
                                     i = 0 as ::core::ffi::c_int;
                                     while i < *Msize.offset(Mc_AN as isize) {
-                                        'port_c_scope_38560: {
-                                            'port_c_scope_38561: {
+                                        'port_c_scope_52205: {
+                                            'port_c_scope_52206: {
                                                 j = 0 as ::core::ffi::c_int;
                                                 while j < *Msize3.offset(Mc_AN as isize) {
-                                                    'port_c_scope_38565: {
+                                                    'port_c_scope_52210: {
                                                         *KU.offset(
                                                             (j * *Msize.offset(Mc_AN as isize) + i)
                                                                 as isize,
@@ -10408,7 +6068,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     &raw mut ldc,
                                 );
                                 if measure_time == 1 as ::core::ffi::c_int {
-                                    'port_c_scope_38463: {
+                                    'port_c_scope_52108: {
                                         dtime(&raw mut Etime1);
                                         time6 += Etime1 - Stime1;
                                     }
@@ -10442,7 +6102,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     &raw mut ldc,
                                 );
                                 if measure_time == 1 as ::core::ffi::c_int {
-                                    'port_c_scope_38359: {
+                                    'port_c_scope_52004: {
                                         dtime(&raw mut Etime1);
                                         time7 += Etime1 - Stime1;
                                     }
@@ -10451,10 +6111,10 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     .offset(Mc_AN as isize))
                                 .offset(0 as ::core::ffi::c_int as isize)
                                     as ::core::ffi::c_int;
-                                'port_c_scope_37359: {
+                                'port_c_scope_51004: {
                                     i = 0 as ::core::ffi::c_int;
                                     while i < m {
-                                        'port_c_scope_38314: {
+                                        'port_c_scope_51959: {
                                             *H_DC.offset(
                                                 (i * *Msize3.offset(Mc_AN as isize) + i) as isize,
                                             ) = 1.0e+3f64;
@@ -10465,14 +6125,14 @@ unsafe extern "C" fn Krylov_Col_trd(
                                 if measure_time == 1 as ::core::ffi::c_int {
                                     dtime(&raw mut Stime1);
                                 }
-                                'port_c_scope_37361: {
+                                'port_c_scope_51006: {
                                     i = *Msize3.offset(Mc_AN as isize) - 1 as ::core::ffi::c_int;
                                     while 0 as ::core::ffi::c_int <= i {
-                                        'port_c_scope_38204: {
-                                            'port_c_scope_38205: {
+                                        'port_c_scope_51849: {
+                                            'port_c_scope_51850: {
                                                 j = 0 as ::core::ffi::c_int;
                                                 while j < *Msize3.offset(Mc_AN as isize) {
-                                                    'port_c_scope_38209: {
+                                                    'port_c_scope_51854: {
                                                         *H_DC.offset(
                                                             ((i + 1 as ::core::ffi::c_int)
                                                                 * (*Msize3.offset(Mc_AN as isize)
@@ -10500,7 +6160,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     }
                                 }
                                 if measure_time == 1 as ::core::ffi::c_int {
-                                    'port_c_scope_38184: {
+                                    'port_c_scope_51829: {
                                         dtime(&raw mut Etime1);
                                         time8 += Etime1 - Stime1;
                                     }
@@ -10516,7 +6176,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     *Msize3.offset(Mc_AN as isize),
                                 );
                                 if measure_time == 1 as ::core::ffi::c_int {
-                                    'port_c_scope_38130: {
+                                    'port_c_scope_51775: {
                                         dtime(&raw mut Etime1);
                                         time9 += Etime1 - Stime1;
                                     }
@@ -10550,7 +6210,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     &raw mut ldc,
                                 );
                                 if measure_time == 1 as ::core::ffi::c_int {
-                                    'port_c_scope_38018: {
+                                    'port_c_scope_51663: {
                                         dtime(&raw mut Etime1);
                                         time10 += Etime1 - Stime1;
                                     }
@@ -10558,10 +6218,10 @@ unsafe extern "C" fn Krylov_Col_trd(
                                 if measure_time == 1 as ::core::ffi::c_int {
                                     dtime(&raw mut Stime1);
                                 }
-                                'port_c_scope_37378: {
+                                'port_c_scope_51023: {
                                     i = 1 as ::core::ffi::c_int;
                                     while i <= *Msize3.offset(Mc_AN as isize) {
-                                        'port_c_scope_37972: {
+                                        'port_c_scope_51617: {
                                             *(*(*EVal.offset(spin as isize))
                                                 .offset(Mc_AN as isize))
                                             .offset((i - 1 as ::core::ffi::c_int) as isize) =
@@ -10575,13 +6235,13 @@ unsafe extern "C" fn Krylov_Col_trd(
                                 ip = 0 as ::core::ffi::c_int;
                                 po1 = 0 as ::core::ffi::c_int;
                                 loop {
-                                    'port_c_scope_37907: {
+                                    'port_c_scope_51552: {
                                         if CGlobals::ChemP - Erange
                                             < *(*(*EVal.offset(spin as isize))
                                                 .offset(Mc_AN as isize))
                                             .offset(i as isize)
                                         {
-                                            'port_c_scope_37927: {
+                                            'port_c_scope_51572: {
                                                 ip = i;
                                                 po1 = 1 as ::core::ffi::c_int;
                                             }
@@ -10599,13 +6259,13 @@ unsafe extern "C" fn Krylov_Col_trd(
                                 ip = *Msize3.offset(Mc_AN as isize) - 1 as ::core::ffi::c_int;
                                 po1 = 0 as ::core::ffi::c_int;
                                 loop {
-                                    'port_c_scope_37827: {
+                                    'port_c_scope_51472: {
                                         if CGlobals::ChemP + Erange
                                             < *(*(*EVal.offset(spin as isize))
                                                 .offset(Mc_AN as isize))
                                             .offset(i as isize)
                                         {
-                                            'port_c_scope_37848: {
+                                            'port_c_scope_51493: {
                                                 ip = i;
                                                 po1 = 1 as ::core::ffi::c_int;
                                             }
@@ -10621,15 +6281,15 @@ unsafe extern "C" fn Krylov_Col_trd(
                                 *(*HO_TC.offset(spin as isize)).offset(Mc_AN as isize) = ip;
                                 wanA = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                                 tno1 = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
-                                'port_c_scope_37392: {
+                                'port_c_scope_51037: {
                                     i = 0 as ::core::ffi::c_int;
                                     while i < tno1 {
-                                        'port_c_scope_37417: {
-                                            'port_c_scope_37418: {
+                                        'port_c_scope_51062: {
+                                            'port_c_scope_51063: {
                                                 h_AN = 0 as ::core::ffi::c_int;
                                                 while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                 {
-                                                    'port_c_scope_37422: {
+                                                    'port_c_scope_51067: {
                                                         Gh_AN = *(*CGlobals::natn
                                                             .offset(Gc_AN as isize))
                                                         .offset(h_AN as isize);
@@ -10639,11 +6299,11 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                             .offset(wanB as isize);
                                                         Bnum = *MP.offset(h_AN as isize)
                                                             - 1 as ::core::ffi::c_int;
-                                                        'port_c_scope_37427: {
+                                                        'port_c_scope_51072: {
                                                             j = 0 as ::core::ffi::c_int;
                                                             while j < tno2 {
-                                                                'port_c_scope_37431: {
-                                                                    'port_c_scope_37432: {
+                                                                'port_c_scope_51076: {
+                                                                    'port_c_scope_51077: {
                                                                         i1 =
                                                                             0 as ::core::ffi::c_int;
                                                                         while i1
@@ -10652,7 +6312,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                                             ))
                                                                             .offset(Mc_AN as isize)
                                                                         {
-                                                                            'port_c_scope_37604: {
+                                                                            'port_c_scope_51249: {
                                                                                 tmp1 = *C
                                                                                     .offset(
                                                                                         (i * *Msize3.offset(Mc_AN as isize) + i1) as isize,
@@ -10697,7 +6357,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                                         (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
                                                                             .wrapping_mul(n2 as size_t),
                                                                     ) as *mut ::core::ffi::c_double;
-                                                                    'port_c_scope_37435: {
+                                                                    'port_c_scope_51080: {
                                                                         i1 = *(*LO_TC
                                                                             .offset(spin as isize))
                                                                         .offset(Mc_AN as isize);
@@ -10707,7 +6367,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                                             ))
                                                                             .offset(Mc_AN as isize)
                                                                         {
-                                                                            'port_c_scope_37439: {
+                                                                            'port_c_scope_51084: {
                                                                                 *(*(*(*(*(*Residues.offset(spin as isize))
                                                                                     .offset(Mc_AN as isize))
                                                                                     .offset(h_AN as isize))
@@ -10743,7 +6403,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                     }
                                 }
                                 if measure_time == 1 as ::core::ffi::c_int {
-                                    'port_c_scope_37395: {
+                                    'port_c_scope_51040: {
                                         dtime(&raw mut Etime1);
                                         time11 += Etime1 - Stime1;
                                     }
@@ -10760,12 +6420,12 @@ unsafe extern "C" fn Krylov_Col_trd(
                         && *Msize3.offset(Mc_AN as isize) < *Msize2.offset(Mc_AN as isize)
                         && CGlobals::EKC_Exact_invS_flag == 1 as ::core::ffi::c_int
                     {
-                        'port_c_scope_37083: {
+                        'port_c_scope_50728: {
                             free(LoS as *mut ::core::ffi::c_void);
-                            'port_c_scope_37226: {
+                            'port_c_scope_50871: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i < *Msize2.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int {
-                                    'port_c_scope_37238: {
+                                    'port_c_scope_50883: {
                                         free(*invS.offset(i as isize) as *mut ::core::ffi::c_void);
                                     }
                                     i += 1;
@@ -10777,17 +6437,17 @@ unsafe extern "C" fn Krylov_Col_trd(
                         && *Msize3.offset(Mc_AN as isize) < *Msize2.offset(Mc_AN as isize)
                         && CGlobals::EKC_invS_flag == 1 as ::core::ffi::c_int
                     {
-                        'port_c_scope_37086: {
-                            'port_c_scope_37087: {
+                        'port_c_scope_50731: {
+                            'port_c_scope_50732: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i < *CGlobals::rlmax_EC2.offset(Mc_AN as isize) {
-                                    'port_c_scope_37146: {
-                                        'port_c_scope_37147: {
+                                    'port_c_scope_50791: {
+                                        'port_c_scope_50792: {
                                             j = 0 as ::core::ffi::c_int;
                                             while j < *CGlobals::EKC_core_size
                                                 .offset(Mc_AN as isize)
                                             {
-                                                'port_c_scope_37162: {
+                                                'port_c_scope_50807: {
                                                     free(
                                                         *(*Krylov_U_OLP.offset(i as isize))
                                                             .offset(j as isize)
@@ -10804,14 +6464,14 @@ unsafe extern "C" fn Krylov_Col_trd(
                                 }
                             }
                             free(Krylov_U_OLP as *mut ::core::ffi::c_void);
-                            'port_c_scope_37089: {
+                            'port_c_scope_50734: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i
                                     < (*CGlobals::rlmax_EC2.offset(Mc_AN as isize)
                                         + 1 as ::core::ffi::c_int)
                                         * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
                                 {
-                                    'port_c_scope_37101: {
+                                    'port_c_scope_50746: {
                                         free(*inv_RS.offset(i as isize) as *mut ::core::ffi::c_void);
                                     }
                                     i += 1;
@@ -10827,30 +6487,30 @@ unsafe extern "C" fn Krylov_Col_trd(
             }
         }
         free(MP as *mut ::core::ffi::c_void);
-        'port_c_scope_36932: {
+        'port_c_scope_50577: {
             i = 0 as ::core::ffi::c_int;
             while i < CGlobals::EKC_core_size_max {
-                'port_c_scope_37009: {
+                'port_c_scope_50654: {
                     free(*tmpvec0.offset(i as isize) as *mut ::core::ffi::c_void);
                 }
                 i += 1;
             }
         }
         free(tmpvec0 as *mut ::core::ffi::c_void);
-        'port_c_scope_36934: {
+        'port_c_scope_50579: {
             i = 0 as ::core::ffi::c_int;
             while i < CGlobals::EKC_core_size_max {
-                'port_c_scope_36979: {
+                'port_c_scope_50624: {
                     free(*tmpvec1.offset(i as isize) as *mut ::core::ffi::c_void);
                 }
                 i += 1;
             }
         }
         free(tmpvec1 as *mut ::core::ffi::c_void);
-        'port_c_scope_36936: {
+        'port_c_scope_50581: {
             i = 0 as ::core::ffi::c_int;
             while i < CGlobals::EKC_core_size_max {
-                'port_c_scope_36948: {
+                'port_c_scope_50593: {
                     free(*tmpvec2.offset(i as isize) as *mut ::core::ffi::c_void);
                 }
                 i += 1;
@@ -10859,29 +6519,29 @@ unsafe extern "C" fn Krylov_Col_trd(
         free(tmpvec2 as *mut ::core::ffi::c_void);
     }
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_36876: {
+        'port_c_scope_50521: {
             dtime(&raw mut Etime2);
             time16 = Etime2 - Stime2;
         }
     }
     if firsttime != 0 {
-        'port_c_scope_36712: {
+        'port_c_scope_50357: {
             Residues_size = 1 as ::core::ffi::c_int;
-            'port_c_scope_36714: {
+            'port_c_scope_50359: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_36736: {
-                        'port_c_scope_36737: {
+                    'port_c_scope_50381: {
+                        'port_c_scope_50382: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_36741: {
+                                'port_c_scope_50386: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     wan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                                     tno1 = *CGlobals::Spe_Total_CNO.offset(wan as isize);
-                                    'port_c_scope_36745: {
+                                    'port_c_scope_50390: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_36749: {
+                                            'port_c_scope_50394: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 wanB =
@@ -10918,25 +6578,25 @@ unsafe extern "C" fn Krylov_Col_trd(
     if measure_time == 1 as ::core::ffi::c_int {
         dtime(&raw mut Stime1);
     }
-    'port_c_scope_34108: {
-        'port_c_scope_36335: {
+    'port_c_scope_47753: {
+        'port_c_scope_49980: {
             Mc_AN = 1 as ::core::ffi::c_int;
             while Mc_AN <= CGlobals::Matomnum {
-                'port_c_scope_36339: {
+                'port_c_scope_49984: {
                     dtime(&raw mut Stime_atom);
-                    'port_c_scope_36341: {
+                    'port_c_scope_49986: {
                         spin = 0 as ::core::ffi::c_int;
                         while spin <= CGlobals::SpinP_switch {
-                            'port_c_scope_36363: {
+                            'port_c_scope_50008: {
                                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                 wanA = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                                 tno1 = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
-                                'port_c_scope_36367: {
+                                'port_c_scope_50012: {
                                     i1 = 0 as ::core::ffi::c_int;
                                     while i1
                                         <= *Msize3.offset(Mc_AN as isize) + 1 as ::core::ffi::c_int
                                     {
-                                        'port_c_scope_36625: {
+                                        'port_c_scope_50270: {
                                             *(*(*PDOS_DC.offset(spin as isize))
                                                 .offset(Mc_AN as isize))
                                             .offset(i1 as isize) = 0.0f64;
@@ -10944,15 +6604,15 @@ unsafe extern "C" fn Krylov_Col_trd(
                                         i1 += 1;
                                     }
                                 }
-                                'port_c_scope_36368: {
+                                'port_c_scope_50013: {
                                     i = 0 as ::core::ffi::c_int;
                                     while i < tno1 {
-                                        'port_c_scope_36372: {
-                                            'port_c_scope_36373: {
+                                        'port_c_scope_50017: {
+                                            'port_c_scope_50018: {
                                                 h_AN = 0 as ::core::ffi::c_int;
                                                 while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                 {
-                                                    'port_c_scope_36377: {
+                                                    'port_c_scope_50022: {
                                                         Gh_AN = *(*CGlobals::natn
                                                             .offset(Gc_AN as isize))
                                                         .offset(h_AN as isize);
@@ -10960,10 +6620,10 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                             .offset(Gh_AN as isize);
                                                         tno2 = *CGlobals::Spe_Total_CNO
                                                             .offset(wanB as isize);
-                                                        'port_c_scope_36381: {
+                                                        'port_c_scope_50026: {
                                                             j = 0 as ::core::ffi::c_int;
                                                             while j < tno2 {
-                                                                'port_c_scope_36385: {
+                                                                'port_c_scope_50030: {
                                                                     tmp1 = *(*(*(*OLP0
                                                                         .offset(Mc_AN as isize))
                                                                     .offset(h_AN as isize))
@@ -10997,7 +6657,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                                         .offset(h_AN as isize))
                                                                         .offset(i as isize))
                                                                         .offset(j as isize);
-                                                                    'port_c_scope_36389: {
+                                                                    'port_c_scope_50034: {
                                                                         i1 =
                                                                             0 as ::core::ffi::c_int;
                                                                         while i1
@@ -11005,7 +6665,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                                                 - *(*LO_TC.offset(spin as isize)).offset(Mc_AN as isize)
                                                                                 + 1 as ::core::ffi::c_int
                                                                         {
-                                                                            'port_c_scope_36393: {
+                                                                            'port_c_scope_50038: {
                                                                                 *(*(*PDOS_DC.offset(spin as isize)).offset(Mc_AN as isize))
                                                                                     .offset((i1 + 2 as ::core::ffi::c_int) as isize)
                                                                                     += *(*(*(*(*(*Residues.offset(spin as isize))
@@ -11042,7 +6702,7 @@ unsafe extern "C" fn Krylov_Col_trd(
         }
     }
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_36318: {
+        'port_c_scope_49963: {
             dtime(&raw mut Etime1);
             time12 += Etime1 - Stime1;
         }
@@ -11051,10 +6711,10 @@ unsafe extern "C" fn Krylov_Col_trd(
         dtime(&raw mut Stime1);
     }
     My_TZ = 0.0f64;
-    'port_c_scope_34112: {
+    'port_c_scope_47757: {
         i = 1 as ::core::ffi::c_int;
         while i <= CGlobals::Matomnum {
-            'port_c_scope_36268: {
+            'port_c_scope_49913: {
                 Gc_AN = *CGlobals::M2G.offset(i as isize);
                 wan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                 My_TZ += *CGlobals::Spe_Core_Charge.offset(wan as isize);
@@ -11081,31 +6741,31 @@ unsafe extern "C" fn Krylov_Col_trd(
         spin_degeneracy = 1.0f64;
     }
     loop {
-        'port_c_scope_35861: {
+        'port_c_scope_49506: {
             CGlobals::ChemP = 0.50f64 * (ChemP_MAX + ChemP_MIN);
             My_Num_State = 0.0f64;
-            'port_c_scope_35875: {
+            'port_c_scope_49520: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_35983: {
-                        'port_c_scope_35984: {
+                    'port_c_scope_49628: {
+                        'port_c_scope_49629: {
                             spin = 0 as ::core::ffi::c_int;
                             while spin <= CGlobals::SpinP_switch {
-                                'port_c_scope_35988: {
+                                'port_c_scope_49633: {
                                     dtime(&raw mut Stime_atom);
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     My_Num_State += spin_degeneracy
                                         * *(*(*PDOS_DC.offset(spin as isize))
                                             .offset(Mc_AN as isize))
                                         .offset(0 as ::core::ffi::c_int as isize);
-                                    'port_c_scope_35992: {
+                                    'port_c_scope_49637: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *(*HO_TC.offset(spin as isize))
                                             .offset(Mc_AN as isize)
                                             - *(*LO_TC.offset(spin as isize)).offset(Mc_AN as isize)
                                             + 1 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_36014: {
+                                            'port_c_scope_49659: {
                                                 x = (*(*(*EVal.offset(spin as isize))
                                                     .offset(Mc_AN as isize))
                                                 .offset(
@@ -11160,7 +6820,7 @@ unsafe extern "C" fn Krylov_Col_trd(
                 po = 1 as ::core::ffi::c_int;
             }
             if myid == Host_ID && 3 as ::core::ffi::c_int <= CGlobals::level_stdout {
-                'port_c_scope_35886: {
+                'port_c_scope_49531: {
                     printf(
                         b"  ChemP=%15.12f TZ=%15.12f Num_state=%15.12f\n\0" as *const u8
                             as *const ::core::ffi::c_char,
@@ -11177,7 +6837,7 @@ unsafe extern "C" fn Krylov_Col_trd(
         }
     }
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_35844: {
+        'port_c_scope_49489: {
             dtime(&raw mut Etime1);
             time13 += Etime1 - Stime1;
         }
@@ -11187,26 +6847,26 @@ unsafe extern "C" fn Krylov_Col_trd(
     }
     My_Eele0[0 as ::core::ffi::c_int as usize] = 0.0f64;
     My_Eele0[1 as ::core::ffi::c_int as usize] = 0.0f64;
-    'port_c_scope_34125: {
+    'port_c_scope_47770: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_35588: {
-                'port_c_scope_35589: {
+            'port_c_scope_49233: {
+                'port_c_scope_49234: {
                     Mc_AN = 1 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_35593: {
+                        'port_c_scope_49238: {
                             dtime(&raw mut Stime_atom);
                             Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                             My_Eele0[spin as usize] += *(*(*PDOS_DC.offset(spin as isize))
                                 .offset(Mc_AN as isize))
                             .offset(1 as ::core::ffi::c_int as isize);
-                            'port_c_scope_35597: {
+                            'port_c_scope_49242: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i < *(*HO_TC.offset(spin as isize)).offset(Mc_AN as isize)
                                     - *(*LO_TC.offset(spin as isize)).offset(Mc_AN as isize)
                                     + 1 as ::core::ffi::c_int
                                 {
-                                    'port_c_scope_35619: {
+                                    'port_c_scope_49264: {
                                         x = (*(*(*EVal.offset(spin as isize))
                                             .offset(Mc_AN as isize))
                                         .offset(
@@ -11248,10 +6908,10 @@ unsafe extern "C" fn Krylov_Col_trd(
             spin += 1;
         }
     }
-    'port_c_scope_34126: {
+    'port_c_scope_47771: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_35534: {
+            'port_c_scope_49179: {
                 MPI_Barrier(CGlobals::mpi_comm_level1);
                 MPI_Allreduce(
                     (&raw mut My_Eele0 as *mut ::core::ffi::c_double).offset(spin as isize)
@@ -11269,13 +6929,13 @@ unsafe extern "C" fn Krylov_Col_trd(
         }
     }
     if CGlobals::SpinP_switch == 0 as ::core::ffi::c_int {
-        'port_c_scope_35516: {
+        'port_c_scope_49161: {
             *Eele0.offset(1 as ::core::ffi::c_int as isize) =
                 *Eele0.offset(0 as ::core::ffi::c_int as isize);
         }
     }
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_35498: {
+        'port_c_scope_49143: {
             dtime(&raw mut Etime1);
             time14 += Etime1 - Stime1;
         }
@@ -11283,27 +6943,27 @@ unsafe extern "C" fn Krylov_Col_trd(
     if measure_time == 1 as ::core::ffi::c_int {
         dtime(&raw mut Stime1);
     }
-    'port_c_scope_34130: {
-        'port_c_scope_35114: {
+    'port_c_scope_47775: {
+        'port_c_scope_48759: {
             Mc_AN = 1 as ::core::ffi::c_int;
             while Mc_AN <= CGlobals::Matomnum {
-                'port_c_scope_35118: {
-                    'port_c_scope_35119: {
+                'port_c_scope_48763: {
+                    'port_c_scope_48764: {
                         spin = 0 as ::core::ffi::c_int;
                         while spin <= CGlobals::SpinP_switch {
-                            'port_c_scope_35123: {
+                            'port_c_scope_48768: {
                                 dtime(&raw mut Stime_atom);
                                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                 wanA = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                                 tno1 = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
-                                'port_c_scope_35128: {
+                                'port_c_scope_48773: {
                                     i1 = 0 as ::core::ffi::c_int;
                                     while i1
                                         < *(*HO_TC.offset(spin as isize)).offset(Mc_AN as isize)
                                             - *(*LO_TC.offset(spin as isize)).offset(Mc_AN as isize)
                                             + 1 as ::core::ffi::c_int
                                     {
-                                        'port_c_scope_35152: {
+                                        'port_c_scope_48797: {
                                             x = (*(*(*EVal.offset(spin as isize))
                                                 .offset(Mc_AN as isize))
                                             .offset(
@@ -11319,11 +6979,11 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                 x = max_x;
                                             }
                                             FermiF = 1.0f64 / (1.0f64 + exp(x));
-                                            'port_c_scope_35157: {
+                                            'port_c_scope_48802: {
                                                 h_AN = 0 as ::core::ffi::c_int;
                                                 while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                 {
-                                                    'port_c_scope_35161: {
+                                                    'port_c_scope_48806: {
                                                         Gh_AN = *(*CGlobals::natn
                                                             .offset(Gc_AN as isize))
                                                         .offset(h_AN as isize);
@@ -11331,14 +6991,14 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                             .offset(Gh_AN as isize);
                                                         tno2 = *CGlobals::Spe_Total_CNO
                                                             .offset(wanB as isize);
-                                                        'port_c_scope_35165: {
+                                                        'port_c_scope_48810: {
                                                             i = 0 as ::core::ffi::c_int;
                                                             while i < tno1 {
-                                                                'port_c_scope_35169: {
-                                                                    'port_c_scope_35170: {
+                                                                'port_c_scope_48814: {
+                                                                    'port_c_scope_48815: {
                                                                         j = 0 as ::core::ffi::c_int;
                                                                         while j < tno2 {
-                                                                            'port_c_scope_35174: {
+                                                                            'port_c_scope_48819: {
                                                                                 tmp1 = FermiF
                                                                                     * *(*(*(*(*(*Residues.offset(spin as isize))
                                                                                         .offset(Mc_AN as isize))
@@ -11392,32 +7052,32 @@ unsafe extern "C" fn Krylov_Col_trd(
     }
     My_Eele1[0 as ::core::ffi::c_int as usize] = 0.0f64;
     My_Eele1[1 as ::core::ffi::c_int as usize] = 0.0f64;
-    'port_c_scope_34133: {
+    'port_c_scope_47778: {
         MA_AN = 1 as ::core::ffi::c_int;
         while MA_AN <= CGlobals::Matomnum {
-            'port_c_scope_34920: {
+            'port_c_scope_48565: {
                 GA_AN = *CGlobals::M2G.offset(MA_AN as isize);
                 wanA = *CGlobals::WhatSpecies.offset(GA_AN as isize);
                 tnoA = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
-                'port_c_scope_34924: {
+                'port_c_scope_48569: {
                     j = 0 as ::core::ffi::c_int;
                     while j <= *CGlobals::FNAN.offset(GA_AN as isize) {
-                        'port_c_scope_34928: {
+                        'port_c_scope_48573: {
                             GB_AN = *(*CGlobals::natn.offset(GA_AN as isize)).offset(j as isize);
                             wanB = *CGlobals::WhatSpecies.offset(GB_AN as isize);
                             tnoB = *CGlobals::Spe_Total_CNO.offset(wanB as isize);
-                            'port_c_scope_34932: {
+                            'port_c_scope_48577: {
                                 k = 0 as ::core::ffi::c_int;
                                 while k < tnoA {
-                                    'port_c_scope_34936: {
-                                        'port_c_scope_34937: {
+                                    'port_c_scope_48581: {
+                                        'port_c_scope_48582: {
                                             l = 0 as ::core::ffi::c_int;
                                             while l < tnoB {
-                                                'port_c_scope_34941: {
-                                                    'port_c_scope_34942: {
+                                                'port_c_scope_48586: {
+                                                    'port_c_scope_48587: {
                                                         spin = 0 as ::core::ffi::c_int;
                                                         while spin <= CGlobals::SpinP_switch {
-                                                            'port_c_scope_34946: {
+                                                            'port_c_scope_48591: {
                                                                 My_Eele1[spin as usize] +=
                                                                     *(*(*(*(*CDM
                                                                         .offset(spin as isize))
@@ -11453,10 +7113,10 @@ unsafe extern "C" fn Krylov_Col_trd(
         }
     }
     MPI_Barrier(CGlobals::mpi_comm_level1);
-    'port_c_scope_34135: {
+    'port_c_scope_47780: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_34867: {
+            'port_c_scope_48512: {
                 MPI_Allreduce(
                     (&raw mut My_Eele1 as *mut ::core::ffi::c_double).offset(spin as isize)
                         as *mut ::core::ffi::c_double
@@ -11473,13 +7133,13 @@ unsafe extern "C" fn Krylov_Col_trd(
         }
     }
     if CGlobals::SpinP_switch == 0 as ::core::ffi::c_int {
-        'port_c_scope_34849: {
+        'port_c_scope_48494: {
             *Eele1.offset(1 as ::core::ffi::c_int as isize) =
                 *Eele1.offset(0 as ::core::ffi::c_int as isize);
         }
     }
     if 3 as ::core::ffi::c_int <= CGlobals::level_stdout && myid == Host_ID {
-        'port_c_scope_34807: {
+        'port_c_scope_48452: {
             printf(
                 b"  Eele00=%15.12f Eele01=%15.12f\n\0" as *const u8 as *const ::core::ffi::c_char,
                 *Eele0.offset(0 as ::core::ffi::c_int as isize),
@@ -11493,7 +7153,7 @@ unsafe extern "C" fn Krylov_Col_trd(
         }
     }
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_34787: {
+        'port_c_scope_48432: {
             dtime(&raw mut Etime1);
             time15 += Etime1 - Stime1;
         }
@@ -11501,12 +7161,12 @@ unsafe extern "C" fn Krylov_Col_trd(
     if strcasecmp(mode, b"dos\0" as *const u8 as *const ::core::ffi::c_char)
         == 0 as ::core::ffi::c_int
     {
-        'port_c_scope_34762: {
+        'port_c_scope_48407: {
             Save_DOS_Col(Residues, OLP0, EVal, LO_TC, HO_TC);
         }
     }
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_34677: {
+        'port_c_scope_48322: {
             printf(
                 b"myid=%2d time1 =%5.3f time2 =%5.3f time3 =%5.3f time4 =%5.3f time5 =%5.3f\n\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -11548,34 +7208,34 @@ unsafe extern "C" fn Krylov_Col_trd(
     free(Msize2 as *mut ::core::ffi::c_void);
     free(Msize3 as *mut ::core::ffi::c_void);
     free(Msize4 as *mut ::core::ffi::c_void);
-    'port_c_scope_34145: {
+    'port_c_scope_47790: {
         spin = 0 as ::core::ffi::c_int;
         while spin < CGlobals::SpinP_switch + 1 as ::core::ffi::c_int {
-            'port_c_scope_34625: {
+            'port_c_scope_48270: {
                 free(*LO_TC.offset(spin as isize) as *mut ::core::ffi::c_void);
             }
             spin += 1;
         }
     }
     free(LO_TC as *mut ::core::ffi::c_void);
-    'port_c_scope_34147: {
+    'port_c_scope_47792: {
         spin = 0 as ::core::ffi::c_int;
         while spin < CGlobals::SpinP_switch + 1 as ::core::ffi::c_int {
-            'port_c_scope_34592: {
+            'port_c_scope_48237: {
                 free(*HO_TC.offset(spin as isize) as *mut ::core::ffi::c_void);
             }
             spin += 1;
         }
     }
     free(HO_TC as *mut ::core::ffi::c_void);
-    'port_c_scope_34149: {
+    'port_c_scope_47794: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_34534: {
-                'port_c_scope_34535: {
+            'port_c_scope_48179: {
+                'port_c_scope_48180: {
                     Mc_AN = 0 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_34550: {
+                        'port_c_scope_48195: {
                             free(*(*EVal.offset(spin as isize)).offset(Mc_AN as isize)
                                 as *mut ::core::ffi::c_void);
                         }
@@ -11588,38 +7248,38 @@ unsafe extern "C" fn Krylov_Col_trd(
         }
     }
     free(EVal as *mut ::core::ffi::c_void);
-    'port_c_scope_34151: {
+    'port_c_scope_47796: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_34264: {
-                'port_c_scope_34265: {
+            'port_c_scope_47909: {
+                'port_c_scope_47910: {
                     Mc_AN = 0 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_34280: {
+                        'port_c_scope_47925: {
                             if Mc_AN == 0 as ::core::ffi::c_int {
-                                'port_c_scope_34460: {
+                                'port_c_scope_48105: {
                                     Gc_AN = 0 as ::core::ffi::c_int;
                                     *CGlobals::FNAN.offset(0 as ::core::ffi::c_int as isize) =
                                         0 as ::core::ffi::c_int;
                                     tno1 = 1 as ::core::ffi::c_int;
                                 }
                             } else {
-                                'port_c_scope_34461: {
+                                'port_c_scope_48106: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     wanA = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                                     tno1 = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
                                 }
                             }
-                            'port_c_scope_34282: {
+                            'port_c_scope_47927: {
                                 h_AN = 0 as ::core::ffi::c_int;
                                 while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                    'port_c_scope_34301: {
+                                    'port_c_scope_47946: {
                                         if Mc_AN == 0 as ::core::ffi::c_int {
-                                            'port_c_scope_34404: {
+                                            'port_c_scope_48049: {
                                                 tno2 = 1 as ::core::ffi::c_int;
                                             }
                                         } else {
-                                            'port_c_scope_34405: {
+                                            'port_c_scope_48050: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 wanB =
@@ -11628,14 +7288,14 @@ unsafe extern "C" fn Krylov_Col_trd(
                                                     *CGlobals::Spe_Total_CNO.offset(wanB as isize);
                                             }
                                         }
-                                        'port_c_scope_34303: {
+                                        'port_c_scope_47948: {
                                             i = 0 as ::core::ffi::c_int;
                                             while i < tno1 {
-                                                'port_c_scope_34327: {
-                                                    'port_c_scope_34328: {
+                                                'port_c_scope_47972: {
+                                                    'port_c_scope_47973: {
                                                         j = 0 as ::core::ffi::c_int;
                                                         while j < tno2 {
-                                                            'port_c_scope_34356: {
+                                                            'port_c_scope_48001: {
                                                                 free(
                                                                     *(*(*(*(*Residues
                                                                         .offset(spin as isize))
@@ -11682,14 +7342,14 @@ unsafe extern "C" fn Krylov_Col_trd(
         }
     }
     free(Residues as *mut ::core::ffi::c_void);
-    'port_c_scope_34153: {
+    'port_c_scope_47798: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_34204: {
-                'port_c_scope_34205: {
+            'port_c_scope_47849: {
+                'port_c_scope_47850: {
                     Mc_AN = 0 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_34221: {
+                        'port_c_scope_47866: {
                             free(*(*PDOS_DC.offset(spin as isize)).offset(Mc_AN as isize)
                                 as *mut ::core::ffi::c_void);
                         }
@@ -11705,7 +7365,7 @@ unsafe extern "C" fn Krylov_Col_trd(
     dtime(&raw mut TEtime);
     time0 = TEtime - TStime;
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_34169: {
+        'port_c_scope_47814: {
             printf(
                 b"total time=%15.12f\n\0" as *const u8 as *const ::core::ffi::c_char,
                 time0,
@@ -11715,90 +7375,59 @@ unsafe extern "C" fn Krylov_Col_trd(
     firsttime = 0 as ::core::ffi::c_int;
     return time0;
 }
-unsafe extern "C" fn Generate_pMatrix_trd(
-    mut myid: ::core::ffi::c_int,
-    mut spin: ::core::ffi::c_int,
-    mut Mc_AN: ::core::ffi::c_int,
-    mut Hks: *mut *mut *mut *mut *mut ::core::ffi::c_double,
-    mut OLP0: *mut *mut *mut *mut ::core::ffi::c_double,
-    mut invS: *mut *mut ::core::ffi::c_double,
-    mut Krylov_U: *mut *mut *mut ::core::ffi::c_double,
-    mut Krylov_U_OLP: *mut *mut *mut ::core::ffi::c_double,
-    mut inv_RS: *mut *mut ::core::ffi::c_double,
-    mut MP: *mut ::core::ffi::c_int,
-    mut Msize: *mut ::core::ffi::c_int,
-    mut Msize2: *mut ::core::ffi::c_int,
-    mut Msize3: *mut ::core::ffi::c_int,
-    mut Msize4: *mut ::core::ffi::c_int,
-    mut Msize2_max: ::core::ffi::c_int,
-    mut tmpvec0: *mut *mut ::core::ffi::c_double,
-    mut tmpvec1: *mut *mut ::core::ffi::c_double,
-    mut tmpvec2: *mut *mut ::core::ffi::c_double,
+
+unsafe fn Port_Generate_pMatrix(
+    Port_threaded: bool,
+    (
+        mut myid,
+        mut spin,
+        mut Mc_AN,
+        Hks,
+        OLP0,
+        invS,
+        Krylov_U,
+        Krylov_U_OLP,
+        inv_RS,
+        MP,
+        Msize,
+        Msize2,
+        Msize3,
+        Msize4,
+        Msize2_max,
+        tmpvec0,
+        mut tmpvec1,
+        tmpvec2,
+    ): (
+        i32,
+        i32,
+        i32,
+        *mut *mut *mut Port_products::Matrix,
+        *mut *mut Port_products::Matrix,
+        Port_products::Matrix,
+        *mut Port_products::Matrix,
+        *mut Port_products::Matrix,
+        Port_products::Matrix,
+        *mut i32,
+        *mut i32,
+        *mut i32,
+        *mut i32,
+        *mut i32,
+        i32,
+        Port_products::Matrix,
+        Port_products::Matrix,
+        Port_products::Matrix,
+    ),
 ) {
-    let mut rl: ::core::ffi::c_int = 0;
-    let mut rl0: ::core::ffi::c_int = 0;
-    let mut rl1: ::core::ffi::c_int = 0;
-    let mut ct_AN: ::core::ffi::c_int = 0;
-    let mut fan: ::core::ffi::c_int = 0;
-    let mut san: ::core::ffi::c_int = 0;
-    let mut can: ::core::ffi::c_int = 0;
-    let mut wan: ::core::ffi::c_int = 0;
-    let mut ct_on: ::core::ffi::c_int = 0;
-    let mut i: ::core::ffi::c_int = 0;
-    let mut j: ::core::ffi::c_int = 0;
-    let mut n: ::core::ffi::c_int = 0;
-    let mut Anum: ::core::ffi::c_int = 0;
-    let mut Bnum: ::core::ffi::c_int = 0;
-    let mut k: ::core::ffi::c_int = 0;
-    let mut ian: ::core::ffi::c_int = 0;
-    let mut ih: ::core::ffi::c_int = 0;
-    let mut kl: ::core::ffi::c_int = 0;
-    let mut jg: ::core::ffi::c_int = 0;
-    let mut ig: ::core::ffi::c_int = 0;
-    let mut jan: ::core::ffi::c_int = 0;
-    let mut m: ::core::ffi::c_int = 0;
-    let mut m1: ::core::ffi::c_int = 0;
-    let mut n1: ::core::ffi::c_int = 0;
-    let mut ZeroNum: ::core::ffi::c_int = 0;
-    let mut Gh_AN: ::core::ffi::c_int = 0;
-    let mut wanB: ::core::ffi::c_int = 0;
-    let mut m1s: ::core::ffi::c_int = 0;
-    let mut is: ::core::ffi::c_int = 0;
-    let mut info: ::core::ffi::c_int = 0;
-    let mut rl00: ::core::ffi::c_int = 0;
-    let mut rl01: ::core::ffi::c_int = 0;
-    let mut rl02: ::core::ffi::c_int = 0;
-    let mut rl03: ::core::ffi::c_int = 0;
-    let mut rl04: ::core::ffi::c_int = 0;
-    let mut rl05: ::core::ffi::c_int = 0;
-    let mut rl06: ::core::ffi::c_int = 0;
-    let mut rl07: ::core::ffi::c_int = 0;
-    let mut mm0: ::core::ffi::c_int = 0;
-    let mut mm1: ::core::ffi::c_int = 0;
-    let mut mm2: ::core::ffi::c_int = 0;
-    let mut mm3: ::core::ffi::c_int = 0;
-    let mut mm4: ::core::ffi::c_int = 0;
-    let mut mm5: ::core::ffi::c_int = 0;
-    let mut mm6: ::core::ffi::c_int = 0;
-    let mut mm7: ::core::ffi::c_int = 0;
-    let mut KU_d1: ::core::ffi::c_int = 0;
-    let mut KU_d2: ::core::ffi::c_int = 0;
-    let mut csize: ::core::ffi::c_int = 0;
-    let mut mmSum00: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum01: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum10: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum11: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum20: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum21: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum30: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum31: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp0: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp1: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp2: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp3: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp4: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp5: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmArr: [::core::ffi::c_double; 8] = [0.; 8];
+    let (mut rl, mut rl0) = (0_i32, 0_i32);
+
+    Port_indices!(i, j, n, Anum, Bnum, k, ian, ih, kl, jg, ig, jan, m, ZeroNum);
+    let Port_orthonormalize = if Port_threaded {
+        S_orthonormalize_vec_trd
+    } else {
+        S_orthonormalize_vec
+    };
+    Port_indices!(Gh_AN, wanB);
+
     let mut time1: ::core::ffi::c_double = 0.;
     let mut time2: ::core::ffi::c_double = 0.;
     let mut time3: ::core::ffi::c_double = 0.;
@@ -11811,183 +7440,35 @@ unsafe extern "C" fn Generate_pMatrix_trd(
     let mut time10: ::core::ffi::c_double = 0.;
     let mut Stime1: ::core::ffi::c_double = 0.;
     let mut Etime1: ::core::ffi::c_double = 0.;
-    let mut sum0: ::core::ffi::c_double = 0.;
-    let mut sum1: ::core::ffi::c_double = 0.;
-    let mut sum2: ::core::ffi::c_double = 0.;
-    let mut sum3: ::core::ffi::c_double = 0.;
-    let mut sum4: ::core::ffi::c_double = 0.;
-    let mut sum5: ::core::ffi::c_double = 0.;
-    let mut sum6: ::core::ffi::c_double = 0.;
-    let mut sum7: ::core::ffi::c_double = 0.;
+
     let mut sum: ::core::ffi::c_double = 0.;
     let mut dum: ::core::ffi::c_double = 0.;
     let mut tmp0: ::core::ffi::c_double = 0.;
-    let mut tmp1: ::core::ffi::c_double = 0.;
-    let mut tmp2: ::core::ffi::c_double = 0.;
-    let mut tmp3: ::core::ffi::c_double = 0.;
+
     let mut rcutA: ::core::ffi::c_double = 0.;
     let mut r0: ::core::ffi::c_double = 0.;
-    let mut Utmp: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
+
     let mut matRS0: *mut *mut ::core::ffi::c_double =
         ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
     let mut matRS1: *mut *mut ::core::ffi::c_double =
         ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut tmpmat0: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut ko: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut iko: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut FS: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut U0: *mut *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut *mut ::core::ffi::c_double>();
-    let mut OMPID: ::core::ffi::c_int = 0;
-    let mut Nthrds: ::core::ffi::c_int = 0;
-    let mut Nprocs: ::core::ffi::c_int = 0;
-    ct_AN = *CGlobals::M2G.offset(Mc_AN as isize);
-    fan = *CGlobals::FNAN.offset(ct_AN as isize);
-    san = *CGlobals::SNAN.offset(ct_AN as isize);
-    can = fan + san;
-    wan = *CGlobals::WhatSpecies.offset(ct_AN as isize);
-    ct_on = *CGlobals::Spe_Total_CNO.offset(wan as isize);
+
+    let (ct_AN, fan, san, can, wan, ct_on) = Port_products::neighbors(Mc_AN);
     rcutA = *CGlobals::Spe_Atom_Cut1.offset(wan as isize);
-    if *Msize.offset(Mc_AN as isize) < *Msize3.offset(Mc_AN as isize) {
-        csize = *Msize3.offset(Mc_AN as isize) + 40 as ::core::ffi::c_int;
-    } else {
-        csize = *Msize.offset(Mc_AN as isize) + 40 as ::core::ffi::c_int;
-    }
-    KU_d1 = *CGlobals::EKC_core_size.offset(Mc_AN as isize) * *Msize2.offset(Mc_AN as isize);
-    KU_d2 = *Msize2.offset(Mc_AN as isize);
-    Utmp = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(*CGlobals::rlmax_EC.offset(Mc_AN as isize) as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_44288: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_50525: {
-                let fresh57 = &raw mut *Utmp.offset(i as isize);
-                *fresh57 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    U0 = malloc(
-        (::core::mem::size_of::<*mut *mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(*CGlobals::rlmax_EC.offset(Mc_AN as isize) as size_t),
-    ) as *mut *mut *mut ::core::ffi::c_double;
-    'port_c_scope_44290: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_50395: {
-                let fresh58 = &raw mut *U0.offset(i as isize);
-                *fresh58 = malloc(
-                    (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-                ) as *mut *mut ::core::ffi::c_double;
-                'port_c_scope_50397: {
-                    j = 0 as ::core::ffi::c_int;
-                    while j < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_50401: {
-                            let fresh59 = &raw mut *(*U0.offset(i as isize)).offset(j as isize);
-                            *fresh59 = malloc(
-                                (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                                    .wrapping_mul(
-                                        (*Msize2.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int)
-                                            as size_t,
-                                    ),
-                            ) as *mut ::core::ffi::c_double;
-                            'port_c_scope_50403: {
-                                k = 0 as ::core::ffi::c_int;
-                                while k < *Msize2.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int {
-                                    *(*(*U0.offset(i as isize)).offset(j as isize))
-                                        .offset(k as isize) = 0.0f64;
-                                    k += 1;
-                                }
-                            }
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    tmpmat0 = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t).wrapping_mul(
-            (*CGlobals::EKC_core_size.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int) as size_t,
-        ),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_44292: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::EKC_core_size.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int {
-            'port_c_scope_50335: {
-                let fresh60 = &raw mut *tmpmat0.offset(i as isize);
-                *fresh60 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
-                        (*CGlobals::EKC_core_size.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int)
-                            as size_t,
-                    ),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    FS = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_44294: {
-        i = 0 as ::core::ffi::c_int;
-        while i
-            < (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-        {
-            'port_c_scope_50252: {
-                let fresh61 = &raw mut *FS.offset(i as isize);
-                *fresh61 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(
-                            (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                                as size_t,
-                        )
-                        .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    ko = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut ::core::ffi::c_double;
-    iko = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut ::core::ffi::c_double;
+    let (csize, KU_d1, KU_d2, Utmp, U0) = Port_products::workspace(Mc_AN, Msize, Msize2, Msize3);
+    let tmpmat0 = Port_products::square(Port_products::size(Mc_AN) + 4);
+    let (FS, ko, iko) = Port_products::spectrum(Mc_AN, CGlobals::rlmax_EC);
     matRS0 = malloc(
         (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t).wrapping_mul(
             (*CGlobals::EKC_core_size.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
         ),
     ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_44298: {
+    'port_c_scope_27465: {
         i = 0 as ::core::ffi::c_int;
         while i < *CGlobals::EKC_core_size.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int {
-            'port_c_scope_50140: {
-                let fresh62 = &raw mut *matRS0.offset(i as isize);
-                *fresh62 = malloc(
+            'port_c_scope_40017: {
+                let fresh28 = &raw mut *matRS0.offset(i as isize);
+                *fresh28 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
                         (*Msize4.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int) as size_t,
                     ),
@@ -12000,12 +7481,12 @@ unsafe extern "C" fn Generate_pMatrix_trd(
         (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul((*Msize4.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int) as size_t),
     ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_44300: {
+    'port_c_scope_27467: {
         i = 0 as ::core::ffi::c_int;
         while i < *Msize4.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int {
-            'port_c_scope_50080: {
-                let fresh63 = &raw mut *matRS1.offset(i as isize);
-                *fresh63 = malloc(
+            'port_c_scope_39957: {
+                let fresh29 = &raw mut *matRS1.offset(i as isize);
+                *fresh29 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
                         (*CGlobals::EKC_core_size.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
                             as size_t,
@@ -12016,7 +7497,7 @@ unsafe extern "C" fn Generate_pMatrix_trd(
         }
     }
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_50033: {
+        'port_c_scope_39910: {
             time1 = 0.0f64;
             time2 = 0.0f64;
             time3 = 0.0f64;
@@ -12032,14 +7513,14 @@ unsafe extern "C" fn Generate_pMatrix_trd(
     if measure_time == 1 as ::core::ffi::c_int {
         dtime(&raw mut Stime1);
     }
-    'port_c_scope_44303: {
+    'port_c_scope_27470: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::EKC_core_size_max {
-            'port_c_scope_49977: {
-                'port_c_scope_49978: {
+            'port_c_scope_39854: {
+                'port_c_scope_39855: {
                     j = 0 as ::core::ffi::c_int;
                     while j < Msize2_max {
-                        'port_c_scope_49982: {
+                        'port_c_scope_39859: {
                             *(*tmpvec0.offset(i as isize)).offset(j as isize) = 0.0f64;
                             *(*tmpvec1.offset(i as isize)).offset(j as isize) = 0.0f64;
                         }
@@ -12051,10 +7532,10 @@ unsafe extern "C" fn Generate_pMatrix_trd(
         }
     }
     r0 = 1.0e+10f64;
-    'port_c_scope_44305: {
+    'port_c_scope_27472: {
         k = 1 as ::core::ffi::c_int;
         while k <= *CGlobals::FNAN.offset(ct_AN as isize) {
-            'port_c_scope_49909: {
+            'port_c_scope_39786: {
                 Gh_AN = *(*CGlobals::natn.offset(ct_AN as isize)).offset(k as isize);
                 wanB = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
                 if *(*CGlobals::Dis.offset(ct_AN as isize)).offset(k as isize) < r0 {
@@ -12065,21 +7546,21 @@ unsafe extern "C" fn Generate_pMatrix_trd(
         }
     }
     m = 0 as ::core::ffi::c_int;
-    'port_c_scope_44307: {
+    'port_c_scope_27474: {
         k = 0 as ::core::ffi::c_int;
         while k <= *CGlobals::FNAN.offset(ct_AN as isize) {
-            'port_c_scope_49796: {
+            'port_c_scope_39673: {
                 Gh_AN = *(*CGlobals::natn.offset(ct_AN as isize)).offset(k as isize);
                 wanB = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
                 if *(*CGlobals::Dis.offset(ct_AN as isize)).offset(k as isize)
                     < *CGlobals::scale_rc_EKC.offset(Mc_AN as isize) * r0
                 {
-                    'port_c_scope_49801: {
+                    'port_c_scope_39678: {
                         Anum = *MP.offset(k as isize) - 1 as ::core::ffi::c_int;
-                        'port_c_scope_49803: {
+                        'port_c_scope_39680: {
                             i = 0 as ::core::ffi::c_int;
                             while i < *CGlobals::Spe_Total_CNO.offset(wanB as isize) {
-                                'port_c_scope_49807: {
+                                'port_c_scope_39684: {
                                     *(*tmpvec0.offset(m as isize)).offset((Anum + i) as isize) =
                                         1.0f64;
                                     m += 1;
@@ -12093,17 +7574,17 @@ unsafe extern "C" fn Generate_pMatrix_trd(
             k += 1;
         }
     }
-    S_orthonormalize_vec_trd(
+    Port_orthonormalize(
         Mc_AN, ct_on, tmpvec0, tmpvec1, OLP0, tmpmat0, ko, iko, MP, Msize2,
     );
-    'port_c_scope_44309: {
+    'port_c_scope_27476: {
         n = 0 as ::core::ffi::c_int;
         while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-            'port_c_scope_49716: {
-                'port_c_scope_49717: {
+            'port_c_scope_39593: {
+                'port_c_scope_39594: {
                     i = 0 as ::core::ffi::c_int;
                     while i < *Msize2.offset(Mc_AN as isize) {
-                        'port_c_scope_49721: {
+                        'port_c_scope_39598: {
                             *(*(*U0.offset(0 as ::core::ffi::c_int as isize)).offset(n as isize))
                                 .offset(i as isize) =
                                 *(*tmpvec0.offset(n as isize)).offset(i as isize);
@@ -12116,251 +7597,58 @@ unsafe extern "C" fn Generate_pMatrix_trd(
         }
     }
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_49696: {
+        'port_c_scope_39573: {
             dtime(&raw mut Etime1);
             time1 = Etime1 - Stime1;
         }
     }
-    'port_c_scope_44311: {
+    'port_c_scope_27478: {
         rl = 0 as ::core::ffi::c_int;
         while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) - 1 as ::core::ffi::c_int {
-            'port_c_scope_46968: {
-                if measure_time == 1 as ::core::ffi::c_int {
-                    dtime(&raw mut Stime1);
-                }
-                'port_c_scope_46970: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_49629: {
-                            'port_c_scope_49630: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_49634: {
-                                        *(*tmpvec1.offset(n as isize)).offset(i as isize) = 0.0f64;
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-                'port_c_scope_46971: {
-                    i = 0 as ::core::ffi::c_int;
-                    while i <= can {
-                        'port_c_scope_49396: {
-                            ig = *(*CGlobals::natn.offset(ct_AN as isize)).offset(i as isize);
-                            ian = *CGlobals::Spe_Total_CNO
-                                .offset(*CGlobals::WhatSpecies.offset(ig as isize) as isize);
-                            Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                            ih = *CGlobals::S_G2M.offset(ig as isize);
-                            'port_c_scope_49401: {
-                                j = 0 as ::core::ffi::c_int;
-                                while j <= can {
-                                    'port_c_scope_49405: {
-                                        kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
-                                            .offset(i as isize))
-                                        .offset(j as isize);
-                                        jg = *(*CGlobals::natn.offset(ct_AN as isize))
-                                            .offset(j as isize);
-                                        jan =
-                                            *CGlobals::Spe_Total_CNO
-                                                .offset(*CGlobals::WhatSpecies.offset(jg as isize)
-                                                    as isize);
-                                        Bnum = *MP.offset(j as isize) - 1 as ::core::ffi::c_int;
-                                        if 0 as ::core::ffi::c_int <= kl {
-                                            'port_c_scope_49412: {
-                                                'port_c_scope_49413: {
-                                                    m = 0 as ::core::ffi::c_int;
-                                                    while m < ian {
-                                                        'port_c_scope_49417: {
-                                                            'port_c_scope_49418: {
-                                                                n = 0 as ::core::ffi::c_int;
-                                                                while n < *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_49422: {
-                                                                        sum = 0.0f64;
-                                                                        'port_c_scope_49424: {
-                                                                            k = 0 as ::core::ffi::c_int;
-                                                                            while k < jan {
-                                                                                'port_c_scope_49444: {
-                                                                                    sum
-                                                                                        += *(*(*(*(*Hks.offset(spin as isize)).offset(ih as isize))
-                                                                                            .offset(kl as isize))
-                                                                                            .offset(m as isize))
-                                                                                            .offset(k as isize)
-                                                                                            * *(*tmpvec0.offset(n as isize))
-                                                                                                .offset((Bnum + k) as isize);
-                                                                                }
-                                                                                k += 1;
-                                                                            }
-                                                                        }
-                                                                        *(*tmpvec1
-                                                                            .offset(n as isize))
-                                                                        .offset(
-                                                                            (Anum + m) as isize,
-                                                                        ) += sum;
-                                                                    }
-                                                                    n += 1;
-                                                                }
-                                                            }
-                                                        }
-                                                        m += 1;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    j += 1;
-                                }
-                            }
-                        }
-                        i += 1;
-                    }
-                }
-                if measure_time == 1 as ::core::ffi::c_int {
-                    'port_c_scope_49376: {
-                        dtime(&raw mut Etime1);
-                        time2 += Etime1 - Stime1;
-                    }
-                }
+            'port_c_scope_32379: {
+                Port_products::timed(&raw mut time2, || {
+                    Port_products::patch(
+                        Mc_AN,
+                        ct_AN,
+                        MP,
+                        can,
+                        Msize2,
+                        None,
+                        *Hks.offset(spin as isize),
+                        Port_products::Input::Rows(tmpvec0),
+                        tmpvec1,
+                        None,
+                    );
+                });
                 if CGlobals::EKC_Exact_invS_flag == 1 as ::core::ffi::c_int {
-                    'port_c_scope_48515: {
-                        if measure_time == 1 as ::core::ffi::c_int {
-                            dtime(&raw mut Stime1);
-                        }
-                        'port_c_scope_48997: {
-                            i = 0 as ::core::ffi::c_int;
-                            while i < *Msize2.offset(Mc_AN as isize) - 3 as ::core::ffi::c_int {
-                                'port_c_scope_49132: {
-                                    'port_c_scope_49133: {
-                                        n = 0 as ::core::ffi::c_int;
-                                        while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                            'port_c_scope_49137: {
-                                                sum0 = 0.0f64;
-                                                sum1 = 0.0f64;
-                                                sum2 = 0.0f64;
-                                                sum3 = 0.0f64;
-                                                'port_c_scope_49142: {
-                                                    j = 0 as ::core::ffi::c_int;
-                                                    while j < *Msize2.offset(Mc_AN as isize) {
-                                                        'port_c_scope_49206: {
-                                                            sum0 += *(*invS.offset(
-                                                                (i + 0 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ))
-                                                            .offset(j as isize)
-                                                                * *(*tmpvec1.offset(n as isize))
-                                                                    .offset(j as isize);
-                                                            sum1 += *(*invS.offset(
-                                                                (i + 1 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ))
-                                                            .offset(j as isize)
-                                                                * *(*tmpvec1.offset(n as isize))
-                                                                    .offset(j as isize);
-                                                            sum2 += *(*invS.offset(
-                                                                (i + 2 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ))
-                                                            .offset(j as isize)
-                                                                * *(*tmpvec1.offset(n as isize))
-                                                                    .offset(j as isize);
-                                                            sum3 += *(*invS.offset(
-                                                                (i + 3 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ))
-                                                            .offset(j as isize)
-                                                                * *(*tmpvec1.offset(n as isize))
-                                                                    .offset(j as isize);
-                                                        }
-                                                        j += 1;
-                                                    }
-                                                }
-                                                *(*tmpvec0.offset(n as isize)).offset(
-                                                    (i + 0 as ::core::ffi::c_int) as isize,
-                                                ) = sum0;
-                                                *(*tmpvec0.offset(n as isize)).offset(
-                                                    (i + 1 as ::core::ffi::c_int) as isize,
-                                                ) = sum1;
-                                                *(*tmpvec0.offset(n as isize)).offset(
-                                                    (i + 2 as ::core::ffi::c_int) as isize,
-                                                ) = sum2;
-                                                *(*tmpvec0.offset(n as isize)).offset(
-                                                    (i + 3 as ::core::ffi::c_int) as isize,
-                                                ) = sum3;
-                                            }
-                                            n += 1;
-                                        }
-                                    }
-                                }
-                                i += 4 as ::core::ffi::c_int;
-                            }
-                        }
-                        is = *Msize2.offset(Mc_AN as isize)
-                            - *Msize2.offset(Mc_AN as isize) % 4 as ::core::ffi::c_int;
-                        'port_c_scope_48999: {
-                            i = is;
-                            while i < *Msize2.offset(Mc_AN as isize) {
-                                'port_c_scope_49022: {
-                                    'port_c_scope_49023: {
-                                        n = 0 as ::core::ffi::c_int;
-                                        while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                            'port_c_scope_49027: {
-                                                sum = 0.0f64;
-                                                'port_c_scope_49029: {
-                                                    j = 0 as ::core::ffi::c_int;
-                                                    while j < *Msize2.offset(Mc_AN as isize) {
-                                                        'port_c_scope_49046: {
-                                                            sum += *(*invS.offset(i as isize))
-                                                                .offset(j as isize)
-                                                                * *(*tmpvec1.offset(n as isize))
-                                                                    .offset(j as isize);
-                                                        }
-                                                        j += 1;
-                                                    }
-                                                }
-                                                *(*tmpvec0.offset(n as isize)).offset(i as isize) =
-                                                    sum;
-                                            }
-                                            n += 1;
-                                        }
-                                    }
-                                }
-                                i += 1;
-                            }
-                        }
-                        if measure_time == 1 as ::core::ffi::c_int {
-                            'port_c_scope_49002: {
-                                dtime(&raw mut Etime1);
-                                time3 += Etime1 - Stime1;
-                            }
-                        }
+                    'port_c_scope_37049: {
+                        Port_products::timed(&raw mut time3, || {
+                            Port_products::inverse(Mc_AN, Msize2, invS, tmpvec1, tmpvec0);
+                        });
                     }
                 } else if CGlobals::EKC_invS_flag == 1 as ::core::ffi::c_int {
-                    'port_c_scope_48518: {
-                        'port_c_scope_48575: {
+                    'port_c_scope_37052: {
+                        'port_c_scope_37109: {
                             rl0 = 0 as ::core::ffi::c_int;
                             while rl0 < *CGlobals::rlmax_EC2.offset(Mc_AN as isize) {
-                                'port_c_scope_48874: {
-                                    'port_c_scope_48875: {
+                                'port_c_scope_37408: {
+                                    'port_c_scope_37409: {
                                         n = 0 as ::core::ffi::c_int;
                                         while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                            'port_c_scope_48879: {
-                                                'port_c_scope_48880: {
+                                            'port_c_scope_37413: {
+                                                'port_c_scope_37414: {
                                                     m = 0 as ::core::ffi::c_int;
                                                     while m < *CGlobals::EKC_core_size
                                                         .offset(Mc_AN as isize)
                                                     {
-                                                        'port_c_scope_48884: {
+                                                        'port_c_scope_37418: {
                                                             sum = 0.0f64;
-                                                            'port_c_scope_48886: {
+                                                            'port_c_scope_37420: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < *Msize2
                                                                     .offset(Mc_AN as isize)
                                                                 {
-                                                                    'port_c_scope_48913: {
+                                                                    'port_c_scope_37447: {
                                                                         sum += *(*(*Krylov_U_OLP
                                                                             .offset(rl0 as isize))
                                                                         .offset(n as isize))
@@ -12391,27 +7679,27 @@ unsafe extern "C" fn Generate_pMatrix_trd(
                                 rl0 += 1;
                             }
                         }
-                        'port_c_scope_48576: {
+                        'port_c_scope_37110: {
                             rl0 = 0 as ::core::ffi::c_int;
                             while rl0 < *CGlobals::rlmax_EC2.offset(Mc_AN as isize) {
-                                'port_c_scope_48746: {
-                                    'port_c_scope_48747: {
+                                'port_c_scope_37280: {
+                                    'port_c_scope_37281: {
                                         n = 0 as ::core::ffi::c_int;
                                         while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                            'port_c_scope_48751: {
-                                                'port_c_scope_48752: {
+                                            'port_c_scope_37285: {
+                                                'port_c_scope_37286: {
                                                     m = 0 as ::core::ffi::c_int;
                                                     while m < *CGlobals::EKC_core_size
                                                         .offset(Mc_AN as isize)
                                                     {
-                                                        'port_c_scope_48756: {
+                                                        'port_c_scope_37290: {
                                                             sum = 0.0f64;
-                                                            'port_c_scope_48758: {
+                                                            'port_c_scope_37292: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < *Msize4
                                                                     .offset(Mc_AN as isize)
                                                                 {
-                                                                    'port_c_scope_48785: {
+                                                                    'port_c_scope_37319: {
                                                                         sum += *(*inv_RS.offset(
                                                                             (rl0 * *CGlobals::EKC_core_size
                                                                                 .offset(
@@ -12448,14 +7736,14 @@ unsafe extern "C" fn Generate_pMatrix_trd(
                                 rl0 += 1;
                             }
                         }
-                        'port_c_scope_48577: {
+                        'port_c_scope_37111: {
                             n = 0 as ::core::ffi::c_int;
                             while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                'port_c_scope_48701: {
-                                    'port_c_scope_48702: {
+                                'port_c_scope_37235: {
+                                    'port_c_scope_37236: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *Msize2.offset(Mc_AN as isize) {
-                                            'port_c_scope_48706: {
+                                            'port_c_scope_37240: {
                                                 *(*tmpvec0.offset(n as isize)).offset(i as isize) =
                                                     0.0f64;
                                             }
@@ -12466,20 +7754,20 @@ unsafe extern "C" fn Generate_pMatrix_trd(
                                 n += 1;
                             }
                         }
-                        'port_c_scope_48578: {
+                        'port_c_scope_37112: {
                             rl0 = 0 as ::core::ffi::c_int;
                             while rl0 < *CGlobals::rlmax_EC2.offset(Mc_AN as isize) {
-                                'port_c_scope_48582: {
-                                    'port_c_scope_48583: {
+                                'port_c_scope_37116: {
+                                    'port_c_scope_37117: {
                                         n = 0 as ::core::ffi::c_int;
                                         while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                            'port_c_scope_48587: {
-                                                'port_c_scope_48588: {
+                                            'port_c_scope_37121: {
+                                                'port_c_scope_37122: {
                                                     m = 0 as ::core::ffi::c_int;
                                                     while m < *CGlobals::EKC_core_size
                                                         .offset(Mc_AN as isize)
                                                     {
-                                                        'port_c_scope_48592: {
+                                                        'port_c_scope_37126: {
                                                             tmp0 = *(*matRS1.offset(
                                                                 (rl0 * *CGlobals::EKC_core_size
                                                                     .offset(Mc_AN as isize)
@@ -12487,12 +7775,12 @@ unsafe extern "C" fn Generate_pMatrix_trd(
                                                                     as isize,
                                                             ))
                                                             .offset(m as isize);
-                                                            'port_c_scope_48594: {
+                                                            'port_c_scope_37128: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < *Msize2
                                                                     .offset(Mc_AN as isize)
                                                                 {
-                                                                    'port_c_scope_48598: {
+                                                                    'port_c_scope_37132: {
                                                                         *(*tmpvec0
                                                                             .offset(m as isize))
                                                                         .offset(i as isize) +=
@@ -12521,15 +7809,15 @@ unsafe extern "C" fn Generate_pMatrix_trd(
                         }
                     }
                 } else {
-                    'port_c_scope_48519: {
-                        'port_c_scope_48520: {
+                    'port_c_scope_37053: {
+                        'port_c_scope_37054: {
                             n = 0 as ::core::ffi::c_int;
                             while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                'port_c_scope_48524: {
-                                    'port_c_scope_48525: {
+                                'port_c_scope_37058: {
+                                    'port_c_scope_37059: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *Msize2.offset(Mc_AN as isize) {
-                                            'port_c_scope_48529: {
+                                            'port_c_scope_37063: {
                                                 *(*tmpvec0.offset(n as isize)).offset(i as isize) =
                                                     *(*tmpvec1.offset(n as isize))
                                                         .offset(i as isize);
@@ -12543,161 +7831,49 @@ unsafe extern "C" fn Generate_pMatrix_trd(
                         }
                     }
                 }
+                Port_products::timed(&raw mut time4, || {
+                    Port_products::patch(
+                        Mc_AN,
+                        ct_AN,
+                        MP,
+                        can,
+                        Msize2,
+                        None,
+                        OLP0,
+                        Port_products::Input::Rows(tmpvec0),
+                        tmpvec2,
+                        None,
+                    );
+                });
                 if measure_time == 1 as ::core::ffi::c_int {
                     dtime(&raw mut Stime1);
                 }
-                'port_c_scope_46975: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_48463: {
-                            'port_c_scope_48464: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_48468: {
-                                        *(*tmpvec2.offset(n as isize)).offset(i as isize) = 0.0f64;
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-                'port_c_scope_46976: {
-                    i = 0 as ::core::ffi::c_int;
-                    while i <= can {
-                        'port_c_scope_48234: {
-                            ig = *(*CGlobals::natn.offset(ct_AN as isize)).offset(i as isize);
-                            ian = *CGlobals::Spe_Total_CNO
-                                .offset(*CGlobals::WhatSpecies.offset(ig as isize) as isize);
-                            Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                            ih = *CGlobals::S_G2M.offset(ig as isize);
-                            'port_c_scope_48239: {
-                                j = 0 as ::core::ffi::c_int;
-                                while j <= can {
-                                    'port_c_scope_48243: {
-                                        kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
-                                            .offset(i as isize))
-                                        .offset(j as isize);
-                                        jg = *(*CGlobals::natn.offset(ct_AN as isize))
-                                            .offset(j as isize);
-                                        jan =
-                                            *CGlobals::Spe_Total_CNO
-                                                .offset(*CGlobals::WhatSpecies.offset(jg as isize)
-                                                    as isize);
-                                        Bnum = *MP.offset(j as isize) - 1 as ::core::ffi::c_int;
-                                        if 0 as ::core::ffi::c_int <= kl {
-                                            'port_c_scope_48250: {
-                                                'port_c_scope_48251: {
-                                                    m = 0 as ::core::ffi::c_int;
-                                                    while m < ian {
-                                                        'port_c_scope_48255: {
-                                                            'port_c_scope_48256: {
-                                                                n = 0 as ::core::ffi::c_int;
-                                                                while n < *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_48260: {
-                                                                        sum = 0.0f64;
-                                                                        'port_c_scope_48262: {
-                                                                            k = 0 as ::core::ffi::c_int;
-                                                                            while k < jan {
-                                                                                'port_c_scope_48282: {
-                                                                                    sum
-                                                                                        += *(*(*(*OLP0.offset(ih as isize)).offset(kl as isize))
-                                                                                            .offset(m as isize))
-                                                                                            .offset(k as isize)
-                                                                                            * *(*tmpvec0.offset(n as isize))
-                                                                                                .offset((Bnum + k) as isize);
-                                                                                }
-                                                                                k += 1;
-                                                                            }
-                                                                        }
-                                                                        *(*tmpvec2
-                                                                            .offset(n as isize))
-                                                                        .offset(
-                                                                            (Anum + m) as isize,
-                                                                        ) += sum;
-                                                                    }
-                                                                    n += 1;
-                                                                }
-                                                            }
-                                                        }
-                                                        m += 1;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    j += 1;
-                                }
-                            }
-                        }
-                        i += 1;
-                    }
-                }
-                if measure_time == 1 as ::core::ffi::c_int {
-                    'port_c_scope_48214: {
-                        dtime(&raw mut Etime1);
-                        time4 += Etime1 - Stime1;
-                    }
-                }
-                if measure_time == 1 as ::core::ffi::c_int {
-                    dtime(&raw mut Stime1);
-                }
-                'port_c_scope_46979: {
+                'port_c_scope_32390: {
                     rl0 = 0 as ::core::ffi::c_int;
                     while rl0 <= rl {
-                        'port_c_scope_48007: {
-                            'port_c_scope_48008: {
-                                m = 0 as ::core::ffi::c_int;
-                                while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_48104: {
-                                        'port_c_scope_48105: {
-                                            n = 0 as ::core::ffi::c_int;
-                                            while n < *CGlobals::EKC_core_size
-                                                .offset(Mc_AN as isize)
-                                            {
-                                                'port_c_scope_48109: {
-                                                    sum = 0.0f64;
-                                                    'port_c_scope_48111: {
-                                                        i = 0 as ::core::ffi::c_int;
-                                                        while i < *Msize2.offset(Mc_AN as isize) {
-                                                            'port_c_scope_48128: {
-                                                                sum += *(*(*U0
-                                                                    .offset(rl0 as isize))
-                                                                .offset(m as isize))
-                                                                .offset(i as isize)
-                                                                    * *(*tmpvec2
-                                                                        .offset(n as isize))
-                                                                    .offset(i as isize);
-                                                            }
-                                                            i += 1;
-                                                        }
-                                                    }
-                                                    *(*tmpmat0.offset(m as isize))
-                                                        .offset(n as isize) = sum;
-                                                }
-                                                n += 1;
-                                            }
-                                        }
-                                    }
-                                    m += 1;
-                                }
-                            }
-                            'port_c_scope_48009: {
+                        'port_c_scope_34967: {
+                            Port_products::project(
+                                Mc_AN,
+                                Msize2,
+                                *U0.offset(rl0 as isize),
+                                tmpvec2,
+                                tmpmat0,
+                                None,
+                                false,
+                            );
+                            'port_c_scope_34970: {
                                 n = 0 as ::core::ffi::c_int;
                                 while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_48013: {
-                                        'port_c_scope_48014: {
+                                    'port_c_scope_34974: {
+                                        'port_c_scope_34975: {
                                             k = 0 as ::core::ffi::c_int;
                                             while k < *CGlobals::EKC_core_size
                                                 .offset(Mc_AN as isize)
                                             {
-                                                'port_c_scope_48018: {
+                                                'port_c_scope_34979: {
                                                     dum = *(*tmpmat0.offset(k as isize))
                                                         .offset(n as isize);
-                                                    'port_c_scope_48020: {
+                                                    'port_c_scope_34981: {
                                                         i = 0 as ::core::ffi::c_int;
                                                         while i < *Msize2.offset(Mc_AN as isize) {
                                                             *(*tmpvec0.offset(n as isize))
@@ -12722,7 +7898,7 @@ unsafe extern "C" fn Generate_pMatrix_trd(
                     }
                 }
                 if measure_time == 1 as ::core::ffi::c_int {
-                    'port_c_scope_47987: {
+                    'port_c_scope_34947: {
                         dtime(&raw mut Etime1);
                         time5 += Etime1 - Stime1;
                     }
@@ -12730,17 +7906,17 @@ unsafe extern "C" fn Generate_pMatrix_trd(
                 if measure_time == 1 as ::core::ffi::c_int {
                     dtime(&raw mut Stime1);
                 }
-                S_orthonormalize_vec_trd(
+                Port_orthonormalize(
                     Mc_AN, ct_on, tmpvec0, tmpvec1, OLP0, tmpmat0, ko, iko, MP, Msize2,
                 );
-                'port_c_scope_46983: {
+                'port_c_scope_32394: {
                     n = 0 as ::core::ffi::c_int;
                     while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_47006: {
-                            'port_c_scope_47007: {
+                        'port_c_scope_32417: {
+                            'port_c_scope_32418: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_47011: {
+                                    'port_c_scope_32422: {
                                         *(*(*U0.offset((rl + 1 as ::core::ffi::c_int) as isize))
                                             .offset(n as isize))
                                         .offset(i as isize) =
@@ -12754,7 +7930,7 @@ unsafe extern "C" fn Generate_pMatrix_trd(
                     }
                 }
                 if measure_time == 1 as ::core::ffi::c_int {
-                    'port_c_scope_46986: {
+                    'port_c_scope_32397: {
                         dtime(&raw mut Etime1);
                         time6 += Etime1 - Stime1;
                     }
@@ -12763,557 +7939,46 @@ unsafe extern "C" fn Generate_pMatrix_trd(
             rl += 1;
         }
     }
-    if measure_time == 1 as ::core::ffi::c_int {
-        dtime(&raw mut Stime1);
-    }
-    crate::port_openmp::parallel(&|| {
-        // Original C7720 private bindings; the join precedes the original continuation.
-        let mut OMPID: ::core::ffi::c_int = 0;
-        let mut Nthrds: ::core::ffi::c_int = 0;
-        let mut Nprocs: ::core::ffi::c_int = 0;
-        let mut rl: ::core::ffi::c_int = 0;
-        let mut n: ::core::ffi::c_int = 0;
-        let mut i: ::core::ffi::c_int = 0;
-        let mut ig: ::core::ffi::c_int = 0;
-        let mut ian: ::core::ffi::c_int = 0;
-        let mut Anum: ::core::ffi::c_int = 0;
-        let mut ih: ::core::ffi::c_int = 0;
-        let mut j: ::core::ffi::c_int = 0;
-        let mut kl: ::core::ffi::c_int = 0;
-        let mut jg: ::core::ffi::c_int = 0;
-        let mut jan: ::core::ffi::c_int = 0;
-        let mut Bnum: ::core::ffi::c_int = 0;
-        let mut m: ::core::ffi::c_int = 0;
-        let mut sum: ::core::ffi::c_double = 0.;
-        let mut k: ::core::ffi::c_int = 0;
-        let mut mmSum00: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum01: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum10: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum11: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum20: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum21: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum30: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum31: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmTmp0: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmTmp1: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmArr: [::core::ffi::c_double; 8] = [0.; 8];
-        let mut sum0: ::core::ffi::c_double = 0.;
-        let mut sum1: ::core::ffi::c_double = 0.;
-        let mut sum2: ::core::ffi::c_double = 0.;
-        let mut sum3: ::core::ffi::c_double = 0.;
-        let mut rl0: ::core::ffi::c_int = 0;
-        'port_c_scope_44313: {
-            let mut tmpvec1: *mut *mut ::core::ffi::c_double =
-                ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-            tmpvec1 = malloc(
-                (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-                    .wrapping_mul(CGlobals::EKC_core_size_max as size_t),
-            ) as *mut *mut ::core::ffi::c_double;
-            'port_c_scope_46386: {
-                i = 0 as ::core::ffi::c_int;
-                while i < CGlobals::EKC_core_size_max {
-                    'port_c_scope_46920: {
-                        let fresh64 = &raw mut *tmpvec1.offset(i as isize);
-                        *fresh64 = malloc(
-                            (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                                .wrapping_mul(Msize2_max as size_t),
-                        ) as *mut ::core::ffi::c_double;
-                    }
-                    i += 1;
-                }
-            }
-            OMPID = omp_get_thread_num();
-            Nthrds = omp_get_num_threads();
-            Nprocs = omp_get_num_procs();
-            'port_c_scope_46390: {
-                rl = 0 as ::core::ffi::c_int + OMPID;
-                while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                    'port_c_scope_46426: {
-                        'port_c_scope_46427: {
-                            n = 0 as ::core::ffi::c_int;
-                            while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                'port_c_scope_46840: {
-                                    'port_c_scope_46841: {
-                                        i = 0 as ::core::ffi::c_int;
-                                        while i < *Msize2.offset(Mc_AN as isize) {
-                                            'port_c_scope_46845: {
-                                                *(*tmpvec1.offset(n as isize)).offset(i as isize) =
-                                                    0.0f64;
-                                            }
-                                            i += 1;
-                                        }
-                                    }
-                                }
-                                n += 1;
-                            }
-                        }
-                        'port_c_scope_46428: {
-                            i = 0 as ::core::ffi::c_int;
-                            while i <= can {
-                                'port_c_scope_46607: {
-                                    ig = *(*CGlobals::natn.offset(ct_AN as isize))
-                                        .offset(i as isize);
-                                    ian =
-                                        *CGlobals::Spe_Total_CNO.offset(
-                                            *CGlobals::WhatSpecies.offset(ig as isize) as isize,
-                                        );
-                                    Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                                    ih = *CGlobals::S_G2M.offset(ig as isize);
-                                    'port_c_scope_46612: {
-                                        j = 0 as ::core::ffi::c_int;
-                                        while j <= can {
-                                            'port_c_scope_46616: {
-                                                kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
-                                                    .offset(i as isize))
-                                                .offset(j as isize);
-                                                jg = *(*CGlobals::natn.offset(ct_AN as isize))
-                                                    .offset(j as isize);
-                                                jan = *CGlobals::Spe_Total_CNO.offset(
-                                                    *CGlobals::WhatSpecies.offset(jg as isize)
-                                                        as isize,
-                                                );
-                                                Bnum = *MP.offset(j as isize)
-                                                    - 1 as ::core::ffi::c_int;
-                                                if 0 as ::core::ffi::c_int <= kl {
-                                                    'port_c_scope_46623: {
-                                                        'port_c_scope_46624: {
-                                                            m = 0 as ::core::ffi::c_int;
-                                                            while m < ian {
-                                                                'port_c_scope_46628: {
-                                                                    'port_c_scope_46629: {
-                                                                        n = 0 as ::core::ffi::c_int;
-                                                                        while n < *CGlobals::EKC_core_size
-                                                                        .offset(Mc_AN as isize)
-                                                                    {
-                                                                        'port_c_scope_46633: {
-                                                                            sum = 0.0f64;
-                                                                            'port_c_scope_46635: {
-                                                                                k = 0 as ::core::ffi::c_int;
-                                                                                while k < jan {
-                                                                                    'port_c_scope_46655: {
-                                                                                        sum
-                                                                                            += *(*(*(*OLP0.offset(ih as isize)).offset(kl as isize))
-                                                                                                .offset(m as isize))
-                                                                                                .offset(k as isize)
-                                                                                                * *(*(*U0.offset(rl as isize)).offset(n as isize))
-                                                                                                    .offset((Bnum + k) as isize);
-                                                                                    }
-                                                                                    k += 1;
-                                                                                }
-                                                                            }
-                                                                            *(*tmpvec1
-                                                                                .offset(
-                                                                                    n as isize,
-                                                                                ))
-                                                                            .offset(
-                                                                                (Anum + m) as isize,
-                                                                            ) += sum;
-                                                                        }
-                                                                        n += 1;
-                                                                    }
-                                                                    }
-                                                                }
-                                                                m += 1;
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                            j += 1;
-                                        }
-                                    }
-                                }
-                                i += 1;
-                            }
-                        }
-                        'port_c_scope_46429: {
-                            rl0 = rl;
-                            while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                                'port_c_scope_46433: {
-                                    'port_c_scope_46434: {
-                                        m = 0 as ::core::ffi::c_int;
-                                        while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                            'port_c_scope_46438: {
-                                                'port_c_scope_46439: {
-                                                    n = 0 as ::core::ffi::c_int;
-                                                    while n < *CGlobals::EKC_core_size
-                                                        .offset(Mc_AN as isize)
-                                                    {
-                                                        'port_c_scope_46443: {
-                                                            sum = 0.0f64;
-                                                            'port_c_scope_46445: {
-                                                                i = 0 as ::core::ffi::c_int;
-                                                                while i < *Msize2
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_46523: {
-                                                                        sum += *(*(*U0
-                                                                            .offset(rl0 as isize))
-                                                                        .offset(m as isize))
-                                                                        .offset(i as isize)
-                                                                            * *(*tmpvec1.offset(
-                                                                                n as isize,
-                                                                            ))
-                                                                            .offset(i as isize);
-                                                                    }
-                                                                    i += 1;
-                                                                }
-                                                            }
-                                                            *(*FS.offset(
-                                                                (rl0 * *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                    + m
-                                                                    + 1 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ))
-                                                            .offset(
-                                                                (rl * *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                    + n
-                                                                    + 1 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ) = sum;
-                                                            *(*FS.offset(
-                                                                (rl * *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                    + n
-                                                                    + 1 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ))
-                                                            .offset(
-                                                                (rl0 * *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                    + m
-                                                                    + 1 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ) = sum;
-                                                        }
-                                                        n += 1;
-                                                    }
-                                                }
-                                            }
-                                            m += 1;
-                                        }
-                                    }
-                                }
-                                rl0 += 1;
-                            }
-                        }
-                    }
-                    rl += Nthrds;
-                }
-            }
-            'port_c_scope_46391: {
-                i = 0 as ::core::ffi::c_int;
-                while i < CGlobals::EKC_core_size_max {
-                    'port_c_scope_46403: {
-                        free(*tmpvec1.offset(i as isize) as *mut ::core::ffi::c_void);
-                    }
-                    i += 1;
-                }
-            }
-            free(tmpvec1 as *mut ::core::ffi::c_void);
-        }
+    Port_products::timed(&raw mut time7, || {
+        Port_products::build_basis(
+            Mc_AN,
+            ct_AN,
+            MP,
+            can,
+            Msize2,
+            OLP0,
+            U0,
+            tmpvec1,
+            FS,
+            Port_threaded.then_some(Msize2_max),
+        );
     });
-    if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_46367: {
-            dtime(&raw mut Etime1);
-            time7 += Etime1 - Stime1;
-        }
-    }
+    Port_products::timed(&raw mut time8, || {
+        Port_products::solve_basis(Port_threaded, FS, ko, Mc_AN, Msize3);
+    });
+    ZeroNum = Port_products::scale_basis(Mc_AN, Msize3, spin, FS, ko, iko);
     if measure_time == 1 as ::core::ffi::c_int {
         dtime(&raw mut Stime1);
     }
-    info = Eigen_lapack_d(
-        FS,
-        ko,
-        *Msize3.offset(Mc_AN as isize),
-        *Msize3.offset(Mc_AN as isize),
-    );
-    if info != 0 as ::core::ffi::c_int {
-        'port_c_scope_46283: {
-            info = Eigen_lapack_x(
-                FS,
-                ko,
-                *Msize3.offset(Mc_AN as isize),
-                *Msize3.offset(Mc_AN as isize),
-            );
-            if info != 0 as ::core::ffi::c_int {
-                'port_c_scope_46287: {
-                    Eigen_lapack_r(
-                        FS,
-                        ko,
-                        *Msize3.offset(Mc_AN as isize),
-                        *Msize3.offset(Mc_AN as isize),
-                    );
-                }
-            }
-        }
-    }
-    if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_46265: {
-            dtime(&raw mut Etime1);
-            time8 += Etime1 - Stime1;
-        }
-    }
-    ZeroNum = 0 as ::core::ffi::c_int;
-    'port_c_scope_44320: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize3.offset(Mc_AN as isize) {
-            'port_c_scope_46161: {
-                if error_check == 1 as ::core::ffi::c_int {
-                    'port_c_scope_46228: {
-                        printf(
-                            b"spin=%2d Mc_AN=%2d i=%3d ko[i]=%18.15f\n\0" as *const u8
-                                as *const ::core::ffi::c_char,
-                            spin,
-                            Mc_AN,
-                            i,
-                            *ko.offset(i as isize),
-                        );
-                    }
-                }
-                if cutoff_value < *ko.offset(i as isize) {
-                    'port_c_scope_46165: {
-                        *ko.offset(i as isize) = sqrt(fabs(*ko.offset(i as isize)));
-                        *iko.offset(i as isize) = 1.0f64 / *ko.offset(i as isize);
-                    }
-                } else {
-                    'port_c_scope_46166: {
-                        ZeroNum += 1;
-                        *ko.offset(i as isize) = 0.0f64;
-                        *iko.offset(i as isize) = 0.0f64;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    if error_check == 1 as ::core::ffi::c_int {
-        'port_c_scope_46143: {
-            printf(
-                b"spin=%2d Mc_AN=%2d ZeroNum=%2d\n\0" as *const u8 as *const ::core::ffi::c_char,
-                spin,
-                Mc_AN,
-                ZeroNum,
-            );
-        }
-    }
-    'port_c_scope_44322: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize3.offset(Mc_AN as isize) {
-            'port_c_scope_46084: {
-                'port_c_scope_46085: {
-                    j = 1 as ::core::ffi::c_int;
-                    while j <= *Msize3.offset(Mc_AN as isize) {
-                        'port_c_scope_46089: {
-                            *(*FS.offset(i as isize)).offset(j as isize) =
-                                *(*FS.offset(i as isize)).offset(j as isize)
-                                    * *iko.offset(j as isize);
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    'port_c_scope_44323: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize3.offset(Mc_AN as isize) {
-            'port_c_scope_45994: {
-                'port_c_scope_45995: {
-                    j = i + 1 as ::core::ffi::c_int;
-                    while j <= *Msize3.offset(Mc_AN as isize) {
-                        'port_c_scope_45999: {
-                            tmp1 = *(*FS.offset(i as isize)).offset(j as isize);
-                            tmp2 = *(*FS.offset(j as isize)).offset(i as isize);
-                            *(*FS.offset(i as isize)).offset(j as isize) = tmp2;
-                            *(*FS.offset(j as isize)).offset(i as isize) = tmp1;
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    if measure_time == 1 as ::core::ffi::c_int {
-        dtime(&raw mut Stime1);
-    }
-    'port_c_scope_44325: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *Msize2.offset(Mc_AN as isize) {
-            'port_c_scope_45297: {
-                'port_c_scope_45298: {
-                    rl = 0 as ::core::ffi::c_int;
-                    while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                        'port_c_scope_45915: {
-                            'port_c_scope_45916: {
-                                n = 0 as ::core::ffi::c_int;
-                                while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_45920: {
-                                        *(*Utmp.offset(rl as isize)).offset(n as isize) =
-                                            *(*(*U0.offset(rl as isize)).offset(n as isize))
-                                                .offset(i as isize);
-                                    }
-                                    n += 1;
-                                }
-                            }
-                        }
-                        rl += 1;
-                    }
-                }
-                'port_c_scope_45299: {
-                    m1 = 1 as ::core::ffi::c_int;
-                    while m1
-                        <= *CGlobals::rlmax_EC.offset(Mc_AN as isize)
-                            * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-                            - 3 as ::core::ffi::c_int
-                    {
-                        'port_c_scope_45492: {
-                            rl00 = (m1 + 0 as ::core::ffi::c_int - 1 as ::core::ffi::c_int)
-                                / *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            rl01 = (m1 + 1 as ::core::ffi::c_int - 1 as ::core::ffi::c_int)
-                                / *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            rl02 = (m1 + 2 as ::core::ffi::c_int - 1 as ::core::ffi::c_int)
-                                / *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            rl03 = (m1 + 3 as ::core::ffi::c_int - 1 as ::core::ffi::c_int)
-                                / *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            mm0 = (m1 + 0 as ::core::ffi::c_int - 1 as ::core::ffi::c_int)
-                                % *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            mm1 = (m1 + 1 as ::core::ffi::c_int - 1 as ::core::ffi::c_int)
-                                % *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            mm2 = (m1 + 2 as ::core::ffi::c_int - 1 as ::core::ffi::c_int)
-                                % *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            mm3 = (m1 + 3 as ::core::ffi::c_int - 1 as ::core::ffi::c_int)
-                                % *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            sum0 = 0.0f64;
-                            sum1 = 0.0f64;
-                            sum2 = 0.0f64;
-                            sum3 = 0.0f64;
-                            'port_c_scope_45505: {
-                                rl = 0 as ::core::ffi::c_int;
-                                while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                                    'port_c_scope_45589: {
-                                        n1 = rl * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-                                            + 1 as ::core::ffi::c_int;
-                                        'port_c_scope_45591: {
-                                            n = 0 as ::core::ffi::c_int;
-                                            while n < *CGlobals::EKC_core_size
-                                                .offset(Mc_AN as isize)
-                                            {
-                                                'port_c_scope_45595: {
-                                                    sum0 += *(*Utmp.offset(rl as isize))
-                                                        .offset(n as isize)
-                                                        * *(*FS.offset(
-                                                            (m1 + 0 as ::core::ffi::c_int) as isize,
-                                                        ))
-                                                        .offset((n1 + n) as isize);
-                                                    sum1 += *(*Utmp.offset(rl as isize))
-                                                        .offset(n as isize)
-                                                        * *(*FS.offset(
-                                                            (m1 + 1 as ::core::ffi::c_int) as isize,
-                                                        ))
-                                                        .offset((n1 + n) as isize);
-                                                    sum2 += *(*Utmp.offset(rl as isize))
-                                                        .offset(n as isize)
-                                                        * *(*FS.offset(
-                                                            (m1 + 2 as ::core::ffi::c_int) as isize,
-                                                        ))
-                                                        .offset((n1 + n) as isize);
-                                                    sum3 += *(*Utmp.offset(rl as isize))
-                                                        .offset(n as isize)
-                                                        * *(*FS.offset(
-                                                            (m1 + 3 as ::core::ffi::c_int) as isize,
-                                                        ))
-                                                        .offset((n1 + n) as isize);
-                                                }
-                                                n += 1;
-                                            }
-                                        }
-                                    }
-                                    rl += 1;
-                                }
-                            }
-                            *(*(*U0.offset(rl00 as isize)).offset(mm0 as isize))
-                                .offset(i as isize) = sum0;
-                            *(*(*U0.offset(rl01 as isize)).offset(mm1 as isize))
-                                .offset(i as isize) = sum1;
-                            *(*(*U0.offset(rl02 as isize)).offset(mm2 as isize))
-                                .offset(i as isize) = sum2;
-                            *(*(*U0.offset(rl03 as isize)).offset(mm3 as isize))
-                                .offset(i as isize) = sum3;
-                        }
-                        m1 += 4 as ::core::ffi::c_int;
-                    }
-                }
-                m1s = *CGlobals::rlmax_EC.offset(Mc_AN as isize)
-                    * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-                    - *CGlobals::rlmax_EC.offset(Mc_AN as isize)
-                        * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-                        % 4 as ::core::ffi::c_int
-                    + 1 as ::core::ffi::c_int;
-                'port_c_scope_45301: {
-                    m1 = m1s;
-                    while m1
-                        <= *CGlobals::rlmax_EC.offset(Mc_AN as isize)
-                            * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-                    {
-                        'port_c_scope_45305: {
-                            rl0 = (m1 - 1 as ::core::ffi::c_int)
-                                / *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            m = (m1 - 1 as ::core::ffi::c_int)
-                                % *CGlobals::EKC_core_size.offset(Mc_AN as isize);
-                            sum = 0.0f64;
-                            'port_c_scope_45309: {
-                                rl = 0 as ::core::ffi::c_int;
-                                while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                                    'port_c_scope_45330: {
-                                        n1 = rl * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-                                            + 1 as ::core::ffi::c_int;
-                                        'port_c_scope_45332: {
-                                            n = 0 as ::core::ffi::c_int;
-                                            while n < *CGlobals::EKC_core_size
-                                                .offset(Mc_AN as isize)
-                                            {
-                                                'port_c_scope_45336: {
-                                                    sum += *(*Utmp.offset(rl as isize))
-                                                        .offset(n as isize)
-                                                        * *(*FS.offset(m1 as isize))
-                                                            .offset((n1 + n) as isize);
-                                                }
-                                                n += 1;
-                                            }
-                                        }
-                                    }
-                                    rl += 1;
-                                }
-                            }
-                            *(*(*U0.offset(rl0 as isize)).offset(m as isize)).offset(i as isize) =
-                                sum;
-                        }
-                        m1 += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
+    if Port_threaded {
+        Port_products::parallel_rotation(Mc_AN, Msize2, FS, U0);
+    } else {
+        Port_products::rotate_columns(Mc_AN, Msize2, Utmp, FS, U0);
     }
     *(*(*Krylov_U.offset(spin as isize)).offset(Mc_AN as isize))
         .offset(0 as ::core::ffi::c_int as isize) = ZeroNum as ::core::ffi::c_double;
-    'port_c_scope_44327: {
+    'port_c_scope_27493: {
         rl = 0 as ::core::ffi::c_int;
         while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_45185: {
-                'port_c_scope_45186: {
+            'port_c_scope_28352: {
+                'port_c_scope_28353: {
                     n = 0 as ::core::ffi::c_int;
                     while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_45190: {
-                            'port_c_scope_45191: {
+                        'port_c_scope_28357: {
+                            'port_c_scope_28358: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_45195: {
+                                    'port_c_scope_28362: {
                                         *(*(*Krylov_U.offset(spin as isize))
                                             .offset(Mc_AN as isize))
                                         .offset(
@@ -13334,25 +7999,25 @@ unsafe extern "C" fn Generate_pMatrix_trd(
         }
     }
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_45163: {
+        'port_c_scope_28330: {
             dtime(&raw mut Etime1);
             time9 += Etime1 - Stime1;
         }
     }
     if error_check == 1 as ::core::ffi::c_int {
-        'port_c_scope_44672: {
-            'port_c_scope_44673: {
+        'port_c_scope_27839: {
+            'port_c_scope_27840: {
                 rl = 0 as ::core::ffi::c_int;
                 while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                    'port_c_scope_44677: {
-                        'port_c_scope_44678: {
+                    'port_c_scope_27844: {
+                        'port_c_scope_27845: {
                             n = 0 as ::core::ffi::c_int;
                             while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                'port_c_scope_45106: {
-                                    'port_c_scope_45107: {
+                                'port_c_scope_28273: {
+                                    'port_c_scope_28274: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *Msize2.offset(Mc_AN as isize) {
-                                            'port_c_scope_45111: {
+                                            'port_c_scope_28278: {
                                                 *(*tmpvec1.offset(n as isize)).offset(i as isize) =
                                                     0.0f64;
                                             }
@@ -13363,10 +8028,10 @@ unsafe extern "C" fn Generate_pMatrix_trd(
                                 n += 1;
                             }
                         }
-                        'port_c_scope_44679: {
+                        'port_c_scope_27846: {
                             i = 0 as ::core::ffi::c_int;
                             while i <= can {
-                                'port_c_scope_44862: {
+                                'port_c_scope_28029: {
                                     ig = *(*CGlobals::natn.offset(ct_AN as isize))
                                         .offset(i as isize);
                                     ian =
@@ -13375,10 +8040,10 @@ unsafe extern "C" fn Generate_pMatrix_trd(
                                         );
                                     Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
                                     ih = *CGlobals::S_G2M.offset(ig as isize);
-                                    'port_c_scope_44867: {
+                                    'port_c_scope_28034: {
                                         j = 0 as ::core::ffi::c_int;
                                         while j <= can {
-                                            'port_c_scope_44871: {
+                                            'port_c_scope_28038: {
                                                 kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
                                                     .offset(i as isize))
                                                 .offset(j as isize);
@@ -13391,22 +8056,22 @@ unsafe extern "C" fn Generate_pMatrix_trd(
                                                 Bnum = *MP.offset(j as isize)
                                                     - 1 as ::core::ffi::c_int;
                                                 if 0 as ::core::ffi::c_int <= kl {
-                                                    'port_c_scope_44878: {
-                                                        'port_c_scope_44879: {
+                                                    'port_c_scope_28045: {
+                                                        'port_c_scope_28046: {
                                                             m = 0 as ::core::ffi::c_int;
                                                             while m < ian {
-                                                                'port_c_scope_44883: {
-                                                                    'port_c_scope_44884: {
+                                                                'port_c_scope_28050: {
+                                                                    'port_c_scope_28051: {
                                                                         n = 0 as ::core::ffi::c_int;
                                                                         while n < *CGlobals::EKC_core_size
                                                                             .offset(Mc_AN as isize)
                                                                         {
-                                                                            'port_c_scope_44888: {
+                                                                            'port_c_scope_28055: {
                                                                                 sum = 0.0f64;
-                                                                                'port_c_scope_44890: {
+                                                                                'port_c_scope_28057: {
                                                                                     k = 0 as ::core::ffi::c_int;
                                                                                     while k < jan {
-                                                                                        'port_c_scope_44911: {
+                                                                                        'port_c_scope_28078: {
                                                                                             sum
                                                                                                 += *(*(*(*OLP0.offset(ih as isize)).offset(kl as isize))
                                                                                                     .offset(m as isize))
@@ -13443,27 +8108,27 @@ unsafe extern "C" fn Generate_pMatrix_trd(
                                 i += 1;
                             }
                         }
-                        'port_c_scope_44680: {
+                        'port_c_scope_27847: {
                             rl0 = 0 as ::core::ffi::c_int;
                             while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                                'port_c_scope_44684: {
-                                    'port_c_scope_44685: {
+                                'port_c_scope_27851: {
+                                    'port_c_scope_27852: {
                                         m = 0 as ::core::ffi::c_int;
                                         while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                            'port_c_scope_44689: {
-                                                'port_c_scope_44690: {
+                                            'port_c_scope_27856: {
+                                                'port_c_scope_27857: {
                                                     n = 0 as ::core::ffi::c_int;
                                                     while n < *CGlobals::EKC_core_size
                                                         .offset(Mc_AN as isize)
                                                     {
-                                                        'port_c_scope_44694: {
+                                                        'port_c_scope_27861: {
                                                             sum = 0.0f64;
-                                                            'port_c_scope_44696: {
+                                                            'port_c_scope_27863: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < *Msize2
                                                                     .offset(Mc_AN as isize)
                                                                 {
-                                                                    'port_c_scope_44779: {
+                                                                    'port_c_scope_27946: {
                                                                         sum += *(*(*U0
                                                                             .offset(rl0 as isize))
                                                                         .offset(m as isize))
@@ -13477,11 +8142,11 @@ unsafe extern "C" fn Generate_pMatrix_trd(
                                                                 }
                                                             }
                                                             if rl == rl0 && m == n {
-                                                                'port_c_scope_44699: {
+                                                                'port_c_scope_27866: {
                                                                     if 1.0e-10f64
                                                                         < fabs(sum - 1.0f64)
                                                                     {
-                                                                        'port_c_scope_44737: {
+                                                                        'port_c_scope_27904: {
                                                                             printf(
                                                                                 b"A spin=%2d Mc_AN=%2d rl=%2d rl0=%2d m=%2d n=%2d sum=%18.15f\n\0"
                                                                                     as *const u8 as *const ::core::ffi::c_char,
@@ -13497,9 +8162,9 @@ unsafe extern "C" fn Generate_pMatrix_trd(
                                                                     }
                                                                 }
                                                             } else {
-                                                                'port_c_scope_44700: {
+                                                                'port_c_scope_27867: {
                                                                     if 1.0e-10f64 < fabs(sum) {
-                                                                        'port_c_scope_44703: {
+                                                                        'port_c_scope_27870: {
                                                                             printf(
                                                                                 b"B spin=%2d Mc_AN=%2d rl=%2d rl0=%2d m=%2d n=%2d sum=%18.15f\n\0"
                                                                                     as *const u8 as *const ::core::ffi::c_char,
@@ -13534,7 +8199,7 @@ unsafe extern "C" fn Generate_pMatrix_trd(
         }
     }
     if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_44617: {
+        'port_c_scope_27783: {
             printf(
                 b"pMatrix myid=%2d time1 =%5.3f time2 =%5.3f time3 =%5.3f time4 =%5.3f\n\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -13560,75 +8225,23 @@ unsafe extern "C" fn Generate_pMatrix_trd(
             );
         }
     }
-    'port_c_scope_44331: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_44592: {
-                free(*Utmp.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(Utmp as *mut ::core::ffi::c_void);
-    'port_c_scope_44333: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_44525: {
-                'port_c_scope_44526: {
-                    j = 0 as ::core::ffi::c_int;
-                    while j < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_44541: {
-                            free(*(*U0.offset(i as isize)).offset(j as isize)
-                                as *mut ::core::ffi::c_void);
-                        }
-                        j += 1;
-                    }
-                }
-                free(*U0.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(U0 as *mut ::core::ffi::c_void);
-    'port_c_scope_44335: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::EKC_core_size.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int {
-            'port_c_scope_44488: {
-                free(*tmpmat0.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(tmpmat0 as *mut ::core::ffi::c_void);
-    'port_c_scope_44337: {
-        i = 0 as ::core::ffi::c_int;
-        while i
-            < (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-        {
-            'port_c_scope_44444: {
-                free(*FS.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(FS as *mut ::core::ffi::c_void);
-    free(ko as *mut ::core::ffi::c_void);
-    free(iko as *mut ::core::ffi::c_void);
-    'port_c_scope_44341: {
+    Port_products::finish(Mc_AN, Utmp, U0);
+    Port_products::free_matrix(tmpmat0, Port_products::size(Mc_AN) + 4);
+    Port_products::free_spectrum(Mc_AN, CGlobals::rlmax_EC, FS, ko, iko);
+    'port_c_scope_27507: {
         i = 0 as ::core::ffi::c_int;
         while i < *CGlobals::EKC_core_size.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int {
-            'port_c_scope_44393: {
+            'port_c_scope_27559: {
                 free(*matRS0.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
         }
     }
     free(matRS0 as *mut ::core::ffi::c_void);
-    'port_c_scope_44343: {
+    'port_c_scope_27509: {
         i = 0 as ::core::ffi::c_int;
         while i < *Msize4.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int {
-            'port_c_scope_44355: {
+            'port_c_scope_27521: {
                 free(*matRS1.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
@@ -13636,227 +8249,44 @@ unsafe extern "C" fn Generate_pMatrix_trd(
     }
     free(matRS1 as *mut ::core::ffi::c_void);
 }
-unsafe extern "C" fn Generate_pMatrix2_trd(
-    mut myid: ::core::ffi::c_int,
-    mut spin: ::core::ffi::c_int,
-    mut Mc_AN: ::core::ffi::c_int,
-    mut Hks: *mut *mut *mut *mut *mut ::core::ffi::c_double,
-    mut OLP0: *mut *mut *mut *mut ::core::ffi::c_double,
-    mut Krylov_U: *mut *mut *mut ::core::ffi::c_double,
-    mut MP: *mut ::core::ffi::c_int,
-    mut Msize: *mut ::core::ffi::c_int,
-    mut Msize2: *mut ::core::ffi::c_int,
-    mut Msize3: *mut ::core::ffi::c_int,
-    mut tmpvec1: *mut *mut ::core::ffi::c_double,
+
+unsafe fn Port_Generate_pMatrix2(
+    Port_threaded: bool,
+    (myid, mut spin, mut Mc_AN, Hks, OLP0, Krylov_U, MP, Msize, Msize2, Msize3, tmpvec1): (
+        i32,
+        i32,
+        i32,
+        *mut *mut *mut Port_products::Matrix,
+        *mut *mut Port_products::Matrix,
+        *mut Port_products::Matrix,
+        *mut i32,
+        *mut i32,
+        *mut i32,
+        *mut i32,
+        Port_products::Matrix,
+    ),
 ) {
-    let mut rl: ::core::ffi::c_int = 0;
-    let mut rl0: ::core::ffi::c_int = 0;
-    let mut rl1: ::core::ffi::c_int = 0;
-    let mut ct_AN: ::core::ffi::c_int = 0;
-    let mut fan: ::core::ffi::c_int = 0;
-    let mut san: ::core::ffi::c_int = 0;
-    let mut can: ::core::ffi::c_int = 0;
-    let mut wan: ::core::ffi::c_int = 0;
-    let mut ct_on: ::core::ffi::c_int = 0;
-    let mut i: ::core::ffi::c_int = 0;
-    let mut j: ::core::ffi::c_int = 0;
-    let mut n: ::core::ffi::c_int = 0;
-    let mut Anum: ::core::ffi::c_int = 0;
-    let mut Bnum: ::core::ffi::c_int = 0;
-    let mut k: ::core::ffi::c_int = 0;
-    let mut ian: ::core::ffi::c_int = 0;
-    let mut ih: ::core::ffi::c_int = 0;
-    let mut kl: ::core::ffi::c_int = 0;
-    let mut jg: ::core::ffi::c_int = 0;
-    let mut ig: ::core::ffi::c_int = 0;
-    let mut jan: ::core::ffi::c_int = 0;
-    let mut m: ::core::ffi::c_int = 0;
-    let mut m1: ::core::ffi::c_int = 0;
-    let mut n1: ::core::ffi::c_int = 0;
-    let mut info: ::core::ffi::c_int = 0;
-    let mut ZeroNum: ::core::ffi::c_int = 0;
-    let mut rl_half: ::core::ffi::c_int = 0;
-    let mut KU_d1: ::core::ffi::c_int = 0;
-    let mut KU_d2: ::core::ffi::c_int = 0;
-    let mut csize: ::core::ffi::c_int = 0;
+    let (mut rl, mut rl0) = (0_i32, 0_i32);
+
+    Port_indices!(i, j, n, Anum, Bnum, k, ian, ih, kl, jg, ig, jan, m, m1, n1, ZeroNum);
+
     let mut sum: ::core::ffi::c_double = 0.;
-    let mut dum: ::core::ffi::c_double = 0.;
-    let mut tmp0: ::core::ffi::c_double = 0.;
-    let mut tmp1: ::core::ffi::c_double = 0.;
-    let mut tmp2: ::core::ffi::c_double = 0.;
-    let mut tmp3: ::core::ffi::c_double = 0.;
-    let mut Utmp: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut ko: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut iko: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut FS: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut U0: *mut *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut *mut ::core::ffi::c_double>();
-    let mut rl00: ::core::ffi::c_int = 0;
-    let mut rl01: ::core::ffi::c_int = 0;
-    let mut rl02: ::core::ffi::c_int = 0;
-    let mut rl03: ::core::ffi::c_int = 0;
-    let mut rl04: ::core::ffi::c_int = 0;
-    let mut rl05: ::core::ffi::c_int = 0;
-    let mut rl06: ::core::ffi::c_int = 0;
-    let mut rl07: ::core::ffi::c_int = 0;
-    let mut mm0: ::core::ffi::c_int = 0;
-    let mut mm1: ::core::ffi::c_int = 0;
-    let mut mm2: ::core::ffi::c_int = 0;
-    let mut mm3: ::core::ffi::c_int = 0;
-    let mut mm4: ::core::ffi::c_int = 0;
-    let mut mm5: ::core::ffi::c_int = 0;
-    let mut mm6: ::core::ffi::c_int = 0;
-    let mut mm7: ::core::ffi::c_int = 0;
-    let mut m1s: ::core::ffi::c_int = 0;
-    let mut mmSum00: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum01: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum10: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum11: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum20: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum21: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum30: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum31: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp0: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp1: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp2: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp3: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp4: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp5: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmArr: [::core::ffi::c_double; 8] = [0.; 8];
-    let mut sum0: ::core::ffi::c_double = 0.;
-    let mut sum1: ::core::ffi::c_double = 0.;
-    let mut sum2: ::core::ffi::c_double = 0.;
-    let mut sum3: ::core::ffi::c_double = 0.;
-    let mut sum4: ::core::ffi::c_double = 0.;
-    let mut sum5: ::core::ffi::c_double = 0.;
-    let mut sum6: ::core::ffi::c_double = 0.;
-    let mut sum7: ::core::ffi::c_double = 0.;
-    ct_AN = *CGlobals::M2G.offset(Mc_AN as isize);
-    fan = *CGlobals::FNAN.offset(ct_AN as isize);
-    san = *CGlobals::SNAN.offset(ct_AN as isize);
-    can = fan + san;
-    wan = *CGlobals::WhatSpecies.offset(ct_AN as isize);
-    ct_on = *CGlobals::Spe_Total_CNO.offset(wan as isize);
-    if *Msize.offset(Mc_AN as isize) < *Msize3.offset(Mc_AN as isize) {
-        csize = *Msize3.offset(Mc_AN as isize) + 40 as ::core::ffi::c_int;
-    } else {
-        csize = *Msize.offset(Mc_AN as isize) + 40 as ::core::ffi::c_int;
-    }
-    KU_d1 = *CGlobals::EKC_core_size.offset(Mc_AN as isize) * *Msize2.offset(Mc_AN as isize);
-    KU_d2 = *Msize2.offset(Mc_AN as isize);
-    Utmp = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(*CGlobals::rlmax_EC.offset(Mc_AN as isize) as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_40565: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_43992: {
-                let fresh53 = &raw mut *Utmp.offset(i as isize);
-                *fresh53 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    U0 = malloc(
-        (::core::mem::size_of::<*mut *mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(*CGlobals::rlmax_EC.offset(Mc_AN as isize) as size_t),
-    ) as *mut *mut *mut ::core::ffi::c_double;
-    'port_c_scope_40567: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_43862: {
-                let fresh54 = &raw mut *U0.offset(i as isize);
-                *fresh54 = malloc(
-                    (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-                ) as *mut *mut ::core::ffi::c_double;
-                'port_c_scope_43864: {
-                    j = 0 as ::core::ffi::c_int;
-                    while j < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_43868: {
-                            let fresh55 = &raw mut *(*U0.offset(i as isize)).offset(j as isize);
-                            *fresh55 = malloc(
-                                (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                                    .wrapping_mul(
-                                        (*Msize2.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int)
-                                            as size_t,
-                                    ),
-                            ) as *mut ::core::ffi::c_double;
-                            'port_c_scope_43870: {
-                                k = 0 as ::core::ffi::c_int;
-                                while k < *Msize2.offset(Mc_AN as isize) + 3 as ::core::ffi::c_int {
-                                    *(*(*U0.offset(i as isize)).offset(j as isize))
-                                        .offset(k as isize) = 0.0f64;
-                                    k += 1;
-                                }
-                            }
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    FS = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_40569: {
-        i = 0 as ::core::ffi::c_int;
-        while i
-            < (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-        {
-            'port_c_scope_43779: {
-                let fresh56 = &raw mut *FS.offset(i as isize);
-                *fresh56 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(
-                            (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                                as size_t,
-                        )
-                        .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    ko = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut ::core::ffi::c_double;
-    iko = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut ::core::ffi::c_double;
-    'port_c_scope_40572: {
+
+    let (ct_AN, fan, san, can, wan, ct_on) = Port_products::neighbors(Mc_AN);
+    let (csize, KU_d1, KU_d2, Utmp, U0) = Port_products::workspace(Mc_AN, Msize, Msize2, Msize3);
+    let (FS, ko, iko) = Port_products::spectrum(Mc_AN, CGlobals::rlmax_EC);
+    'port_c_scope_21945: {
         rl = 0 as ::core::ffi::c_int;
         while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_43661: {
-                'port_c_scope_43662: {
+            'port_c_scope_26849: {
+                'port_c_scope_26850: {
                     n = 0 as ::core::ffi::c_int;
                     while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_43666: {
-                            'port_c_scope_43667: {
+                        'port_c_scope_26854: {
+                            'port_c_scope_26855: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_43671: {
+                                    'port_c_scope_26859: {
                                         *(*(*U0.offset(rl as isize)).offset(n as isize))
                                             .offset(i as isize) = 0.0f64;
                                     }
@@ -13872,14 +8302,14 @@ unsafe extern "C" fn Generate_pMatrix2_trd(
         }
     }
     i = 0 as ::core::ffi::c_int;
-    'port_c_scope_40574: {
+    'port_c_scope_21947: {
         rl = 0 as ::core::ffi::c_int;
         while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_43596: {
-                'port_c_scope_43597: {
+            'port_c_scope_26784: {
+                'port_c_scope_26785: {
                     n = 0 as ::core::ffi::c_int;
                     while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_43601: {
+                        'port_c_scope_26789: {
                             if i < *Msize2.offset(Mc_AN as isize) {
                                 *(*(*U0.offset(rl as isize)).offset(n as isize))
                                     .offset(i as isize) = 1.0f64;
@@ -13893,372 +8323,107 @@ unsafe extern "C" fn Generate_pMatrix2_trd(
             rl += 1;
         }
     }
-    'port_c_scope_40575: {
-        rl = 0 as ::core::ffi::c_int;
-        while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_43125: {
-                'port_c_scope_43126: {
-                    n = 0 as ::core::ffi::c_int;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_43539: {
-                            'port_c_scope_43540: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_43544: {
-                                        *(*tmpvec1.offset(n as isize)).offset(i as isize) = 0.0f64;
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
-                'port_c_scope_43127: {
-                    i = 0 as ::core::ffi::c_int;
-                    while i <= can {
-                        'port_c_scope_43306: {
-                            ig = *(*CGlobals::natn.offset(ct_AN as isize)).offset(i as isize);
-                            ian = *CGlobals::Spe_Total_CNO
-                                .offset(*CGlobals::WhatSpecies.offset(ig as isize) as isize);
-                            Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                            ih = *CGlobals::S_G2M.offset(ig as isize);
-                            'port_c_scope_43311: {
-                                j = 0 as ::core::ffi::c_int;
-                                while j <= can {
-                                    'port_c_scope_43315: {
-                                        kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
-                                            .offset(i as isize))
-                                        .offset(j as isize);
-                                        jg = *(*CGlobals::natn.offset(ct_AN as isize))
-                                            .offset(j as isize);
-                                        jan =
-                                            *CGlobals::Spe_Total_CNO
-                                                .offset(*CGlobals::WhatSpecies.offset(jg as isize)
-                                                    as isize);
-                                        Bnum = *MP.offset(j as isize) - 1 as ::core::ffi::c_int;
-                                        if 0 as ::core::ffi::c_int <= kl {
-                                            'port_c_scope_43322: {
-                                                'port_c_scope_43323: {
-                                                    m = 0 as ::core::ffi::c_int;
-                                                    while m < ian {
-                                                        'port_c_scope_43327: {
-                                                            'port_c_scope_43328: {
-                                                                n = 0 as ::core::ffi::c_int;
-                                                                while n < *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_43332: {
-                                                                        sum = 0.0f64;
-                                                                        'port_c_scope_43334: {
-                                                                            k = 0 as ::core::ffi::c_int;
-                                                                            while k < jan {
-                                                                                'port_c_scope_43354: {
-                                                                                    sum
-                                                                                        += *(*(*(*OLP0.offset(ih as isize)).offset(kl as isize))
-                                                                                            .offset(m as isize))
-                                                                                            .offset(k as isize)
-                                                                                            * *(*(*U0.offset(rl as isize)).offset(n as isize))
-                                                                                                .offset((Bnum + k) as isize);
-                                                                                }
-                                                                                k += 1;
-                                                                            }
-                                                                        }
-                                                                        *(*tmpvec1
-                                                                            .offset(n as isize))
-                                                                        .offset(
-                                                                            (Anum + m) as isize,
-                                                                        ) += sum;
-                                                                    }
-                                                                    n += 1;
-                                                                }
-                                                            }
-                                                        }
-                                                        m += 1;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    j += 1;
-                                }
-                            }
-                        }
-                        i += 1;
-                    }
-                }
-                'port_c_scope_43128: {
-                    rl0 = rl;
-                    while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                        'port_c_scope_43132: {
-                            'port_c_scope_43133: {
-                                m = 0 as ::core::ffi::c_int;
-                                while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_43137: {
-                                        'port_c_scope_43138: {
-                                            n = 0 as ::core::ffi::c_int;
-                                            while n < *CGlobals::EKC_core_size
-                                                .offset(Mc_AN as isize)
-                                            {
-                                                'port_c_scope_43142: {
-                                                    sum = 0.0f64;
-                                                    'port_c_scope_43144: {
-                                                        i = 0 as ::core::ffi::c_int;
-                                                        while i < *Msize2.offset(Mc_AN as isize) {
-                                                            'port_c_scope_43222: {
-                                                                sum += *(*(*U0
-                                                                    .offset(rl0 as isize))
-                                                                .offset(m as isize))
-                                                                .offset(i as isize)
-                                                                    * *(*tmpvec1
-                                                                        .offset(n as isize))
-                                                                    .offset(i as isize);
-                                                            }
-                                                            i += 1;
-                                                        }
-                                                    }
-                                                    *(*FS.offset(
-                                                        (rl0 * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + m
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ))
-                                                    .offset(
-                                                        (rl * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + n
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ) = sum;
-                                                    *(*FS.offset(
-                                                        (rl * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + n
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ))
-                                                    .offset(
-                                                        (rl0 * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                            + m
-                                                            + 1 as ::core::ffi::c_int)
-                                                            as isize,
-                                                    ) = sum;
-                                                }
-                                                n += 1;
-                                            }
-                                        }
-                                    }
-                                    m += 1;
-                                }
-                            }
-                        }
-                        rl0 += 1;
-                    }
-                }
-            }
-            rl += 1;
-        }
-    }
-    info = Eigen_lapack_d(
-        FS,
-        ko,
-        *Msize3.offset(Mc_AN as isize),
-        *Msize3.offset(Mc_AN as isize),
-    );
-    if info != 0 as ::core::ffi::c_int {
-        'port_c_scope_41856: {
-            info = Eigen_lapack_x(
-                FS,
-                ko,
-                *Msize3.offset(Mc_AN as isize),
-                *Msize3.offset(Mc_AN as isize),
-            );
-            if info != 0 as ::core::ffi::c_int {
-                'port_c_scope_41860: {
-                    Eigen_lapack_r(
-                        FS,
-                        ko,
-                        *Msize3.offset(Mc_AN as isize),
-                        *Msize3.offset(Mc_AN as isize),
-                    );
-                }
-            }
-        }
-    }
-    ZeroNum = 0 as ::core::ffi::c_int;
-    'port_c_scope_40579: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize3.offset(Mc_AN as isize) {
-            'port_c_scope_41752: {
-                if error_check == 1 as ::core::ffi::c_int {
-                    'port_c_scope_41819: {
-                        printf(
-                            b"spin=%2d Mc_AN=%2d i=%3d ko[i]=%18.15f\n\0" as *const u8
-                                as *const ::core::ffi::c_char,
-                            spin,
-                            Mc_AN,
-                            i,
-                            *ko.offset(i as isize),
-                        );
-                    }
-                }
-                if cutoff_value < *ko.offset(i as isize) {
-                    'port_c_scope_41756: {
-                        *ko.offset(i as isize) = sqrt(fabs(*ko.offset(i as isize)));
-                        *iko.offset(i as isize) = 1.0f64 / *ko.offset(i as isize);
-                    }
-                } else {
-                    'port_c_scope_41757: {
-                        ZeroNum += 1;
-                        *ko.offset(i as isize) = 0.0f64;
-                        *iko.offset(i as isize) = 0.0f64;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    if error_check == 1 as ::core::ffi::c_int {
-        'port_c_scope_41734: {
-            printf(
-                b"spin=%2d Mc_AN=%2d ZeroNum=%2d\n\0" as *const u8 as *const ::core::ffi::c_char,
-                spin,
-                Mc_AN,
-                ZeroNum,
-            );
-        }
-    }
-    'port_c_scope_40581: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize3.offset(Mc_AN as isize) {
-            'port_c_scope_41675: {
-                'port_c_scope_41676: {
-                    j = 1 as ::core::ffi::c_int;
-                    while j <= *Msize3.offset(Mc_AN as isize) {
-                        'port_c_scope_41680: {
-                            *(*FS.offset(i as isize)).offset(j as isize) =
-                                *(*FS.offset(i as isize)).offset(j as isize)
-                                    * *iko.offset(j as isize);
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    'port_c_scope_40582: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize3.offset(Mc_AN as isize) {
-            'port_c_scope_41585: {
-                'port_c_scope_41586: {
-                    j = i + 1 as ::core::ffi::c_int;
-                    while j <= *Msize3.offset(Mc_AN as isize) {
-                        'port_c_scope_41590: {
-                            tmp1 = *(*FS.offset(i as isize)).offset(j as isize);
-                            tmp2 = *(*FS.offset(j as isize)).offset(i as isize);
-                            *(*FS.offset(i as isize)).offset(j as isize) = tmp2;
-                            *(*FS.offset(j as isize)).offset(i as isize) = tmp1;
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    'port_c_scope_40583: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *Msize2.offset(Mc_AN as isize) {
-            'port_c_scope_41361: {
-                'port_c_scope_41362: {
-                    rl0 = 0 as ::core::ffi::c_int;
-                    while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                        'port_c_scope_41425: {
-                            'port_c_scope_41426: {
-                                m = 0 as ::core::ffi::c_int;
-                                while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_41430: {
-                                        m1 = rl0 * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-                                            + m
-                                            + 1 as ::core::ffi::c_int;
-                                        sum = 0.0f64;
-                                        'port_c_scope_41433: {
-                                            rl = 0 as ::core::ffi::c_int;
-                                            while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                                                'port_c_scope_41450: {
-                                                    n1 = rl
-                                                        * *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                        + 1 as ::core::ffi::c_int;
-                                                    'port_c_scope_41452: {
-                                                        n = 0 as ::core::ffi::c_int;
-                                                        while n < *CGlobals::EKC_core_size
-                                                            .offset(Mc_AN as isize)
-                                                        {
-                                                            'port_c_scope_41456: {
-                                                                sum += *(*(*U0
-                                                                    .offset(rl as isize))
-                                                                .offset(n as isize))
-                                                                .offset(i as isize)
-                                                                    * *(*FS.offset(m1 as isize))
+    Port_products::build_basis(Mc_AN, ct_AN, MP, can, Msize2, OLP0, U0, tmpvec1, FS, None);
+    Port_products::solve_basis(Port_threaded, FS, ko, Mc_AN, Msize3);
+    ZeroNum = Port_products::scale_basis(Mc_AN, Msize3, spin, FS, ko, iko);
+    if Port_threaded {
+        Port_products::rotate_columns(Mc_AN, Msize2, Utmp, FS, U0);
+    } else {
+        'port_c_scope_21955: {
+            i = 0 as ::core::ffi::c_int;
+            while i < *Msize2.offset(Mc_AN as isize) {
+                'port_c_scope_23953: {
+                    'port_c_scope_23954: {
+                        rl0 = 0 as ::core::ffi::c_int;
+                        while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
+                            'port_c_scope_24017: {
+                                'port_c_scope_24018: {
+                                    m = 0 as ::core::ffi::c_int;
+                                    while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
+                                        'port_c_scope_24022: {
+                                            m1 = rl0
+                                                * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
+                                                + m
+                                                + 1 as ::core::ffi::c_int;
+                                            sum = 0.0f64;
+                                            'port_c_scope_24025: {
+                                                rl = 0 as ::core::ffi::c_int;
+                                                while rl
+                                                    < *CGlobals::rlmax_EC.offset(Mc_AN as isize)
+                                                {
+                                                    'port_c_scope_24042: {
+                                                        n1 = rl
+                                                            * *CGlobals::EKC_core_size
+                                                                .offset(Mc_AN as isize)
+                                                            + 1 as ::core::ffi::c_int;
+                                                        'port_c_scope_24044: {
+                                                            n = 0 as ::core::ffi::c_int;
+                                                            while n < *CGlobals::EKC_core_size
+                                                                .offset(Mc_AN as isize)
+                                                            {
+                                                                'port_c_scope_24048: {
+                                                                    sum += *(*(*U0
+                                                                        .offset(rl as isize))
+                                                                    .offset(n as isize))
+                                                                    .offset(i as isize)
+                                                                        * *(*FS
+                                                                            .offset(m1 as isize))
                                                                         .offset((n1 + n) as isize);
+                                                                }
+                                                                n += 1;
                                                             }
-                                                            n += 1;
                                                         }
                                                     }
+                                                    rl += 1;
                                                 }
-                                                rl += 1;
                                             }
+                                            *(*Utmp.offset(rl0 as isize)).offset(m as isize) = sum;
                                         }
-                                        *(*Utmp.offset(rl0 as isize)).offset(m as isize) = sum;
+                                        m += 1;
                                     }
-                                    m += 1;
                                 }
                             }
+                            rl0 += 1;
                         }
-                        rl0 += 1;
                     }
-                }
-                'port_c_scope_41363: {
-                    rl0 = 0 as ::core::ffi::c_int;
-                    while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                        'port_c_scope_41367: {
-                            'port_c_scope_41368: {
-                                m = 0 as ::core::ffi::c_int;
-                                while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_41372: {
-                                        *(*(*U0.offset(rl0 as isize)).offset(m as isize))
-                                            .offset(i as isize) =
-                                            *(*Utmp.offset(rl0 as isize)).offset(m as isize);
+                    'port_c_scope_23955: {
+                        rl0 = 0 as ::core::ffi::c_int;
+                        while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
+                            'port_c_scope_23959: {
+                                'port_c_scope_23960: {
+                                    m = 0 as ::core::ffi::c_int;
+                                    while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
+                                        'port_c_scope_23964: {
+                                            *(*(*U0.offset(rl0 as isize)).offset(m as isize))
+                                                .offset(i as isize) =
+                                                *(*Utmp.offset(rl0 as isize)).offset(m as isize);
+                                        }
+                                        m += 1;
                                     }
-                                    m += 1;
                                 }
                             }
+                            rl0 += 1;
                         }
-                        rl0 += 1;
                     }
                 }
+                i += 1;
             }
-            i += 1;
         }
     }
     *(*(*Krylov_U.offset(spin as isize)).offset(Mc_AN as isize))
         .offset(0 as ::core::ffi::c_int as isize) = ZeroNum as ::core::ffi::c_double;
-    'port_c_scope_40585: {
+    'port_c_scope_21958: {
         rl = 0 as ::core::ffi::c_int;
         while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_41249: {
-                'port_c_scope_41250: {
+            'port_c_scope_22624: {
+                'port_c_scope_22625: {
                     n = 0 as ::core::ffi::c_int;
                     while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_41254: {
-                            'port_c_scope_41255: {
+                        'port_c_scope_22629: {
+                            'port_c_scope_22630: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_41259: {
+                                    'port_c_scope_22634: {
                                         *(*(*Krylov_U.offset(spin as isize))
                                             .offset(Mc_AN as isize))
                                         .offset(
@@ -14279,19 +8444,19 @@ unsafe extern "C" fn Generate_pMatrix2_trd(
         }
     }
     if error_check == 1 as ::core::ffi::c_int {
-        'port_c_scope_40756: {
-            'port_c_scope_40757: {
+        'port_c_scope_22129: {
+            'port_c_scope_22130: {
                 rl = 0 as ::core::ffi::c_int;
                 while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                    'port_c_scope_40761: {
-                        'port_c_scope_40762: {
+                    'port_c_scope_22134: {
+                        'port_c_scope_22135: {
                             n = 0 as ::core::ffi::c_int;
                             while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                'port_c_scope_41190: {
-                                    'port_c_scope_41191: {
+                                'port_c_scope_22564: {
+                                    'port_c_scope_22565: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *Msize2.offset(Mc_AN as isize) {
-                                            'port_c_scope_41195: {
+                                            'port_c_scope_22569: {
                                                 *(*tmpvec1.offset(n as isize)).offset(i as isize) =
                                                     0.0f64;
                                             }
@@ -14302,10 +8467,10 @@ unsafe extern "C" fn Generate_pMatrix2_trd(
                                 n += 1;
                             }
                         }
-                        'port_c_scope_40763: {
+                        'port_c_scope_22136: {
                             i = 0 as ::core::ffi::c_int;
                             while i <= can {
-                                'port_c_scope_40946: {
+                                'port_c_scope_22320: {
                                     ig = *(*CGlobals::natn.offset(ct_AN as isize))
                                         .offset(i as isize);
                                     ian =
@@ -14314,10 +8479,10 @@ unsafe extern "C" fn Generate_pMatrix2_trd(
                                         );
                                     Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
                                     ih = *CGlobals::S_G2M.offset(ig as isize);
-                                    'port_c_scope_40951: {
+                                    'port_c_scope_22325: {
                                         j = 0 as ::core::ffi::c_int;
                                         while j <= can {
-                                            'port_c_scope_40955: {
+                                            'port_c_scope_22329: {
                                                 kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
                                                     .offset(i as isize))
                                                 .offset(j as isize);
@@ -14330,22 +8495,22 @@ unsafe extern "C" fn Generate_pMatrix2_trd(
                                                 Bnum = *MP.offset(j as isize)
                                                     - 1 as ::core::ffi::c_int;
                                                 if 0 as ::core::ffi::c_int <= kl {
-                                                    'port_c_scope_40962: {
-                                                        'port_c_scope_40963: {
+                                                    'port_c_scope_22336: {
+                                                        'port_c_scope_22337: {
                                                             m = 0 as ::core::ffi::c_int;
                                                             while m < ian {
-                                                                'port_c_scope_40967: {
-                                                                    'port_c_scope_40968: {
+                                                                'port_c_scope_22341: {
+                                                                    'port_c_scope_22342: {
                                                                         n = 0 as ::core::ffi::c_int;
                                                                         while n < *CGlobals::EKC_core_size
                                                                             .offset(Mc_AN as isize)
                                                                         {
-                                                                            'port_c_scope_40972: {
+                                                                            'port_c_scope_22346: {
                                                                                 sum = 0.0f64;
-                                                                                'port_c_scope_40974: {
+                                                                                'port_c_scope_22348: {
                                                                                     k = 0 as ::core::ffi::c_int;
                                                                                     while k < jan {
-                                                                                        'port_c_scope_40995: {
+                                                                                        'port_c_scope_22369: {
                                                                                             sum
                                                                                                 += *(*(*(*OLP0.offset(ih as isize)).offset(kl as isize))
                                                                                                     .offset(m as isize))
@@ -14382,27 +8547,27 @@ unsafe extern "C" fn Generate_pMatrix2_trd(
                                 i += 1;
                             }
                         }
-                        'port_c_scope_40764: {
+                        'port_c_scope_22137: {
                             rl0 = 0 as ::core::ffi::c_int;
                             while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                                'port_c_scope_40768: {
-                                    'port_c_scope_40769: {
+                                'port_c_scope_22141: {
+                                    'port_c_scope_22142: {
                                         m = 0 as ::core::ffi::c_int;
                                         while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                            'port_c_scope_40773: {
-                                                'port_c_scope_40774: {
+                                            'port_c_scope_22146: {
+                                                'port_c_scope_22147: {
                                                     n = 0 as ::core::ffi::c_int;
                                                     while n < *CGlobals::EKC_core_size
                                                         .offset(Mc_AN as isize)
                                                     {
-                                                        'port_c_scope_40778: {
+                                                        'port_c_scope_22151: {
                                                             sum = 0.0f64;
-                                                            'port_c_scope_40780: {
+                                                            'port_c_scope_22153: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < *Msize2
                                                                     .offset(Mc_AN as isize)
                                                                 {
-                                                                    'port_c_scope_40863: {
+                                                                    'port_c_scope_22237: {
                                                                         sum += *(*(*U0
                                                                             .offset(rl0 as isize))
                                                                         .offset(m as isize))
@@ -14416,11 +8581,11 @@ unsafe extern "C" fn Generate_pMatrix2_trd(
                                                                 }
                                                             }
                                                             if rl == rl0 && m == n {
-                                                                'port_c_scope_40783: {
+                                                                'port_c_scope_22156: {
                                                                     if 1.0e-10f64
                                                                         < fabs(sum - 1.0f64)
                                                                     {
-                                                                        'port_c_scope_40821: {
+                                                                        'port_c_scope_22195: {
                                                                             printf(
                                                                                 b"A spin=%2d Mc_AN=%2d rl=%2d rl0=%2d m=%2d n=%2d sum=%18.15f\n\0"
                                                                                     as *const u8 as *const ::core::ffi::c_char,
@@ -14436,9 +8601,9 @@ unsafe extern "C" fn Generate_pMatrix2_trd(
                                                                     }
                                                                 }
                                                             } else {
-                                                                'port_c_scope_40784: {
+                                                                'port_c_scope_22157: {
                                                                     if 1.0e-10f64 < fabs(sum) {
-                                                                        'port_c_scope_40787: {
+                                                                        'port_c_scope_22160: {
                                                                             printf(
                                                                                 b"B spin=%2d Mc_AN=%2d rl=%2d rl0=%2d m=%2d n=%2d sum=%18.15f\n\0"
                                                                                     as *const u8 as *const ::core::ffi::c_char,
@@ -14472,653 +8637,27 @@ unsafe extern "C" fn Generate_pMatrix2_trd(
             }
         }
     }
-    'port_c_scope_40587: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_40731: {
-                free(*Utmp.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(Utmp as *mut ::core::ffi::c_void);
-    'port_c_scope_40589: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-            'port_c_scope_40664: {
-                'port_c_scope_40665: {
-                    j = 0 as ::core::ffi::c_int;
-                    while j < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_40680: {
-                            free(*(*U0.offset(i as isize)).offset(j as isize)
-                                as *mut ::core::ffi::c_void);
-                        }
-                        j += 1;
-                    }
-                }
-                free(*U0.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(U0 as *mut ::core::ffi::c_void);
-    'port_c_scope_40591: {
-        i = 0 as ::core::ffi::c_int;
-        while i
-            < (*CGlobals::rlmax_EC.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-        {
-            'port_c_scope_40619: {
-                free(*FS.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(FS as *mut ::core::ffi::c_void);
-    free(ko as *mut ::core::ffi::c_void);
-    free(iko as *mut ::core::ffi::c_void);
+    Port_products::finish(Mc_AN, Utmp, U0);
+    Port_products::free_spectrum(Mc_AN, CGlobals::rlmax_EC, FS, ko, iko);
 }
-unsafe extern "C" fn Embedding_Matrix_trd(
-    mut spin: ::core::ffi::c_int,
-    mut Mc_AN: ::core::ffi::c_int,
-    mut Hks: *mut *mut *mut *mut *mut ::core::ffi::c_double,
-    mut Krylov_U: *mut *mut *mut ::core::ffi::c_double,
-    mut EC_matrix: *mut *mut *mut *mut ::core::ffi::c_double,
-    mut MP: *mut ::core::ffi::c_int,
-    mut Msize: *mut ::core::ffi::c_int,
-    mut Msize2: *mut ::core::ffi::c_int,
-    mut Msize3: *mut ::core::ffi::c_int,
-    mut tmpvec: *mut *mut ::core::ffi::c_double,
-    mut EKC_core_size_max: ::core::ffi::c_int,
-    mut Msize2_max: ::core::ffi::c_int,
-) {
-    let mut ct_AN: ::core::ffi::c_int = 0;
-    let mut fan: ::core::ffi::c_int = 0;
-    let mut san: ::core::ffi::c_int = 0;
-    let mut can: ::core::ffi::c_int = 0;
-    let mut wan: ::core::ffi::c_int = 0;
-    let mut ct_on: ::core::ffi::c_int = 0;
-    let mut rl: ::core::ffi::c_int = 0;
-    let mut rl0: ::core::ffi::c_int = 0;
-    let mut m: ::core::ffi::c_int = 0;
-    let mut n: ::core::ffi::c_int = 0;
-    let mut i: ::core::ffi::c_int = 0;
-    let mut j: ::core::ffi::c_int = 0;
-    let mut k: ::core::ffi::c_int = 0;
-    let mut kl: ::core::ffi::c_int = 0;
-    let mut jg: ::core::ffi::c_int = 0;
-    let mut jan: ::core::ffi::c_int = 0;
-    let mut ih: ::core::ffi::c_int = 0;
-    let mut ian: ::core::ffi::c_int = 0;
-    let mut Anum: ::core::ffi::c_int = 0;
-    let mut Bnum: ::core::ffi::c_int = 0;
-    let mut ig: ::core::ffi::c_int = 0;
-    let mut KU_d1: ::core::ffi::c_int = 0;
-    let mut KU_d2: ::core::ffi::c_int = 0;
-    let mut csize: ::core::ffi::c_int = 0;
-    let mut sum: ::core::ffi::c_double = 0.;
-    let mut tmp1: ::core::ffi::c_double = 0.;
-    let mut tmp2: ::core::ffi::c_double = 0.;
-    let mut tmp3: ::core::ffi::c_double = 0.;
-    let mut mmSum00: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum01: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum10: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum11: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum20: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum21: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum30: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum31: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp0: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp1: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmArr: [::core::ffi::c_double; 8] = [0.; 8];
-    let mut sum0: ::core::ffi::c_double = 0.;
-    let mut sum1: ::core::ffi::c_double = 0.;
-    let mut sum2: ::core::ffi::c_double = 0.;
-    let mut sum3: ::core::ffi::c_double = 0.;
-    let mut sum4: ::core::ffi::c_double = 0.;
-    let mut sum5: ::core::ffi::c_double = 0.;
-    let mut sum6: ::core::ffi::c_double = 0.;
-    let mut sum7: ::core::ffi::c_double = 0.;
-    let mut OMPID: ::core::ffi::c_int = 0;
-    let mut Nthrds: ::core::ffi::c_int = 0;
-    let mut Nprocs: ::core::ffi::c_int = 0;
-    ct_AN = *CGlobals::M2G.offset(Mc_AN as isize);
-    fan = *CGlobals::FNAN.offset(ct_AN as isize);
-    san = *CGlobals::SNAN.offset(ct_AN as isize);
-    can = fan + san;
-    wan = *CGlobals::WhatSpecies.offset(ct_AN as isize);
-    ct_on = *CGlobals::Spe_Total_CNO.offset(wan as isize);
-    if *Msize.offset(Mc_AN as isize) < *Msize3.offset(Mc_AN as isize) {
-        csize = *Msize3.offset(Mc_AN as isize) + 40 as ::core::ffi::c_int;
-    } else {
-        csize = *Msize.offset(Mc_AN as isize) + 40 as ::core::ffi::c_int;
-    }
-    KU_d1 = *CGlobals::EKC_core_size.offset(Mc_AN as isize) * *Msize2.offset(Mc_AN as isize);
-    KU_d2 = *Msize2.offset(Mc_AN as isize);
-    crate::port_openmp::parallel(&|| {
-        // Original C9081 private bindings; the join precedes the original continuation.
-        let mut OMPID: ::core::ffi::c_int = 0;
-        let mut Nthrds: ::core::ffi::c_int = 0;
-        let mut Nprocs: ::core::ffi::c_int = 0;
-        let mut rl: ::core::ffi::c_int = 0;
-        let mut n: ::core::ffi::c_int = 0;
-        let mut i: ::core::ffi::c_int = 0;
-        let mut ig: ::core::ffi::c_int = 0;
-        let mut ian: ::core::ffi::c_int = 0;
-        let mut Anum: ::core::ffi::c_int = 0;
-        let mut ih: ::core::ffi::c_int = 0;
-        let mut j: ::core::ffi::c_int = 0;
-        let mut kl: ::core::ffi::c_int = 0;
-        let mut jg: ::core::ffi::c_int = 0;
-        let mut jan: ::core::ffi::c_int = 0;
-        let mut Bnum: ::core::ffi::c_int = 0;
-        let mut m: ::core::ffi::c_int = 0;
-        let mut sum: ::core::ffi::c_double = 0.;
-        let mut k: ::core::ffi::c_int = 0;
-        let mut mmSum00: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum01: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum10: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum11: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum20: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum21: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum30: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum31: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmTmp0: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmTmp1: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmArr: [::core::ffi::c_double; 8] = [0.; 8];
-        let mut sum0: ::core::ffi::c_double = 0.;
-        let mut sum1: ::core::ffi::c_double = 0.;
-        let mut sum2: ::core::ffi::c_double = 0.;
-        let mut sum3: ::core::ffi::c_double = 0.;
-        let mut rl0: ::core::ffi::c_int = 0;
-        'port_c_scope_39024: {
-            let mut tmpvec1: *mut *mut ::core::ffi::c_double =
-                ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-            tmpvec1 = malloc(
-                (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-                    .wrapping_mul(EKC_core_size_max as size_t),
-            ) as *mut *mut ::core::ffi::c_double;
-            'port_c_scope_39760: {
-                i = 0 as ::core::ffi::c_int;
-                while i < EKC_core_size_max {
-                    'port_c_scope_40292: {
-                        let fresh51 = &raw mut *tmpvec1.offset(i as isize);
-                        *fresh51 = malloc(
-                            (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                                .wrapping_mul(Msize2_max as size_t),
-                        ) as *mut ::core::ffi::c_double;
-                    }
-                    i += 1;
-                }
-            }
-            OMPID = omp_get_thread_num();
-            Nthrds = omp_get_num_threads();
-            Nprocs = omp_get_num_procs();
-            'port_c_scope_39764: {
-                rl = 0 as ::core::ffi::c_int + OMPID;
-                while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                    'port_c_scope_39800: {
-                        'port_c_scope_39801: {
-                            n = 0 as ::core::ffi::c_int;
-                            while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                'port_c_scope_40215: {
-                                    'port_c_scope_40216: {
-                                        i = 0 as ::core::ffi::c_int;
-                                        while i < *Msize2.offset(Mc_AN as isize) {
-                                            'port_c_scope_40220: {
-                                                *(*tmpvec1.offset(n as isize)).offset(i as isize) =
-                                                    0.0f64;
-                                            }
-                                            i += 1;
-                                        }
-                                    }
-                                }
-                                n += 1;
-                            }
-                        }
-                        'port_c_scope_39802: {
-                            i = 0 as ::core::ffi::c_int;
-                            while i <= fan {
-                                'port_c_scope_39965: {
-                                    ig = *(*CGlobals::natn.offset(ct_AN as isize))
-                                        .offset(i as isize);
-                                    ian =
-                                        *CGlobals::Spe_Total_CNO.offset(
-                                            *CGlobals::WhatSpecies.offset(ig as isize) as isize,
-                                        );
-                                    Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                                    ih = *CGlobals::S_G2M.offset(ig as isize);
-                                    'port_c_scope_39970: {
-                                        j = fan + 1 as ::core::ffi::c_int;
-                                        while j <= can {
-                                            'port_c_scope_39974: {
-                                                kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
-                                                    .offset(i as isize))
-                                                .offset(j as isize);
-                                                jg = *(*CGlobals::natn.offset(ct_AN as isize))
-                                                    .offset(j as isize);
-                                                jan = *CGlobals::Spe_Total_CNO.offset(
-                                                    *CGlobals::WhatSpecies.offset(jg as isize)
-                                                        as isize,
-                                                );
-                                                Bnum = *MP.offset(j as isize);
-                                                if 0 as ::core::ffi::c_int <= kl {
-                                                    'port_c_scope_39981: {
-                                                        'port_c_scope_39982: {
-                                                            m = 0 as ::core::ffi::c_int;
-                                                            while m < ian {
-                                                                'port_c_scope_39986: {
-                                                                    'port_c_scope_39987: {
-                                                                        n = 0 as ::core::ffi::c_int;
-                                                                        while n < *CGlobals::EKC_core_size
-                                                                        .offset(Mc_AN as isize)
-                                                                    {
-                                                                        'port_c_scope_39991: {
-                                                                            sum = 0.0f64;
-                                                                            'port_c_scope_39993: {
-                                                                                k = 0 as ::core::ffi::c_int;
-                                                                                while k < jan {
-                                                                                    'port_c_scope_40013: {
-                                                                                        sum
-                                                                                            += *(*(*(*(*Hks.offset(spin as isize)).offset(ih as isize))
-                                                                                                .offset(kl as isize))
-                                                                                                .offset(m as isize))
-                                                                                                .offset(k as isize)
-                                                                                                * *(*(*Krylov_U.offset(spin as isize))
-                                                                                                    .offset(Mc_AN as isize))
-                                                                                                    .offset((rl * KU_d1 + n * KU_d2 + Bnum + k) as isize);
-                                                                                    }
-                                                                                    k += 1;
-                                                                                }
-                                                                            }
-                                                                            *(*tmpvec1.offset(
-                                                                                n as isize,
-                                                                            ))
-                                                                            .offset(
-                                                                                (Anum + m) as isize,
-                                                                            ) += sum;
-                                                                        }
-                                                                        n += 1;
-                                                                    }
-                                                                    }
-                                                                }
-                                                                m += 1;
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                            j += 1;
-                                        }
-                                    }
-                                }
-                                i += 1;
-                            }
-                        }
-                        'port_c_scope_39803: {
-                            rl0 = 0 as ::core::ffi::c_int;
-                            while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                                'port_c_scope_39807: {
-                                    'port_c_scope_39808: {
-                                        m = 0 as ::core::ffi::c_int;
-                                        while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                            'port_c_scope_39812: {
-                                                'port_c_scope_39813: {
-                                                    n = 0 as ::core::ffi::c_int;
-                                                    while n < *CGlobals::EKC_core_size
-                                                        .offset(Mc_AN as isize)
-                                                    {
-                                                        'port_c_scope_39817: {
-                                                            sum = 0.0f64;
-                                                            'port_c_scope_39819: {
-                                                                i = 0 as ::core::ffi::c_int;
-                                                                while i < *Msize
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_39868: {
-                                                                        sum
-                                                                        += *(*(*Krylov_U.offset(spin as isize))
-                                                                            .offset(Mc_AN as isize))
-                                                                            .offset(
-                                                                                (rl0 * KU_d1 + m * KU_d2 + i + 1 as ::core::ffi::c_int)
-                                                                                    as isize,
-                                                                            ) * *(*tmpvec1.offset(n as isize)).offset(i as isize);
-                                                                    }
-                                                                    i += 1;
-                                                                }
-                                                            }
-                                                            *(*(*(*EC_matrix
-                                                                .offset(spin as isize))
-                                                            .offset(Mc_AN as isize))
-                                                            .offset(
-                                                                (rl0 * *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                    + m
-                                                                    + 1 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ))
-                                                            .offset(
-                                                                (rl * *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                    + n
-                                                                    + 1 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ) = sum;
-                                                        }
-                                                        n += 1;
-                                                    }
-                                                }
-                                            }
-                                            m += 1;
-                                        }
-                                    }
-                                }
-                                rl0 += 1;
-                            }
-                        }
-                    }
-                    rl += Nthrds;
-                }
-            }
-            'port_c_scope_39765: {
-                i = 0 as ::core::ffi::c_int;
-                while i < EKC_core_size_max {
-                    'port_c_scope_39777: {
-                        free(*tmpvec1.offset(i as isize) as *mut ::core::ffi::c_void);
-                    }
-                    i += 1;
-                }
-            }
-            free(tmpvec1 as *mut ::core::ffi::c_void);
-        }
-    });
-    'port_c_scope_39025: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize3.offset(Mc_AN as isize) {
-            'port_c_scope_39632: {
-                'port_c_scope_39633: {
-                    j = i;
-                    while j <= *Msize3.offset(Mc_AN as isize) {
-                        'port_c_scope_39637: {
-                            tmp1 = *(*(*(*EC_matrix.offset(spin as isize)).offset(Mc_AN as isize))
-                                .offset(i as isize))
-                            .offset(j as isize);
-                            tmp2 = *(*(*(*EC_matrix.offset(spin as isize)).offset(Mc_AN as isize))
-                                .offset(j as isize))
-                            .offset(i as isize);
-                            tmp3 = tmp1 + tmp2;
-                            *(*(*(*EC_matrix.offset(spin as isize)).offset(Mc_AN as isize))
-                                .offset(i as isize))
-                            .offset(j as isize) = tmp3;
-                            *(*(*(*EC_matrix.offset(spin as isize)).offset(Mc_AN as isize))
-                                .offset(j as isize))
-                            .offset(i as isize) = tmp3;
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    crate::port_openmp::parallel(&|| {
-        // Original C9347 private bindings; the join precedes the original continuation.
-        let mut OMPID: ::core::ffi::c_int = 0;
-        let mut Nthrds: ::core::ffi::c_int = 0;
-        let mut Nprocs: ::core::ffi::c_int = 0;
-        let mut rl: ::core::ffi::c_int = 0;
-        let mut n: ::core::ffi::c_int = 0;
-        let mut i: ::core::ffi::c_int = 0;
-        let mut ig: ::core::ffi::c_int = 0;
-        let mut ian: ::core::ffi::c_int = 0;
-        let mut Anum: ::core::ffi::c_int = 0;
-        let mut ih: ::core::ffi::c_int = 0;
-        let mut j: ::core::ffi::c_int = 0;
-        let mut kl: ::core::ffi::c_int = 0;
-        let mut jg: ::core::ffi::c_int = 0;
-        let mut jan: ::core::ffi::c_int = 0;
-        let mut Bnum: ::core::ffi::c_int = 0;
-        let mut m: ::core::ffi::c_int = 0;
-        let mut sum: ::core::ffi::c_double = 0.;
-        let mut k: ::core::ffi::c_int = 0;
-        let mut mmSum00: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum01: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum10: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum11: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum20: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum21: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum30: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmSum31: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmTmp0: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmTmp1: __m128d = __m128d { m128d_f64: [0.; 2] };
-        let mut mmArr: [::core::ffi::c_double; 8] = [0.; 8];
-        let mut sum0: ::core::ffi::c_double = 0.;
-        let mut sum1: ::core::ffi::c_double = 0.;
-        let mut sum2: ::core::ffi::c_double = 0.;
-        let mut sum3: ::core::ffi::c_double = 0.;
-        let mut rl0: ::core::ffi::c_int = 0;
-        'port_c_scope_39026: {
-            let mut tmpvec1: *mut *mut ::core::ffi::c_double =
-                ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-            tmpvec1 = malloc(
-                (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-                    .wrapping_mul(EKC_core_size_max as size_t),
-            ) as *mut *mut ::core::ffi::c_double;
-            'port_c_scope_39029: {
-                i = 0 as ::core::ffi::c_int;
-                while i < EKC_core_size_max {
-                    'port_c_scope_39593: {
-                        let fresh52 = &raw mut *tmpvec1.offset(i as isize);
-                        *fresh52 = malloc(
-                            (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                                .wrapping_mul(Msize2_max as size_t),
-                        ) as *mut ::core::ffi::c_double;
-                    }
-                    i += 1;
-                }
-            }
-            OMPID = omp_get_thread_num();
-            Nthrds = omp_get_num_threads();
-            Nprocs = omp_get_num_procs();
-            'port_c_scope_39033: {
-                rl = 0 as ::core::ffi::c_int + OMPID;
-                while rl < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                    'port_c_scope_39070: {
-                        'port_c_scope_39071: {
-                            n = 0 as ::core::ffi::c_int;
-                            while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                'port_c_scope_39513: {
-                                    'port_c_scope_39514: {
-                                        i = 0 as ::core::ffi::c_int;
-                                        while i < *Msize2.offset(Mc_AN as isize) {
-                                            'port_c_scope_39518: {
-                                                *(*tmpvec1.offset(n as isize)).offset(i as isize) =
-                                                    0.0f64;
-                                            }
-                                            i += 1;
-                                        }
-                                    }
-                                }
-                                n += 1;
-                            }
-                        }
-                        'port_c_scope_39072: {
-                            i = fan + 1 as ::core::ffi::c_int;
-                            while i <= can {
-                                'port_c_scope_39247: {
-                                    ig = *(*CGlobals::natn.offset(ct_AN as isize))
-                                        .offset(i as isize);
-                                    ian =
-                                        *CGlobals::Spe_Total_CNO.offset(
-                                            *CGlobals::WhatSpecies.offset(ig as isize) as isize,
-                                        );
-                                    Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                                    ih = *CGlobals::S_G2M.offset(ig as isize);
-                                    'port_c_scope_39252: {
-                                        j = fan + 1 as ::core::ffi::c_int;
-                                        while j <= can {
-                                            'port_c_scope_39256: {
-                                                kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
-                                                    .offset(i as isize))
-                                                .offset(j as isize);
-                                                jg = *(*CGlobals::natn.offset(ct_AN as isize))
-                                                    .offset(j as isize);
-                                                jan = *CGlobals::Spe_Total_CNO.offset(
-                                                    *CGlobals::WhatSpecies.offset(jg as isize)
-                                                        as isize,
-                                                );
-                                                Bnum = *MP.offset(j as isize);
-                                                if 0 as ::core::ffi::c_int <= kl {
-                                                    'port_c_scope_39263: {
-                                                        'port_c_scope_39264: {
-                                                            m = 0 as ::core::ffi::c_int;
-                                                            while m < ian {
-                                                                'port_c_scope_39268: {
-                                                                    'port_c_scope_39269: {
-                                                                        n = 0 as ::core::ffi::c_int;
-                                                                        while n < *CGlobals::EKC_core_size
-                                                                        .offset(Mc_AN as isize)
-                                                                    {
-                                                                        'port_c_scope_39273: {
-                                                                            sum = 0.0f64;
-                                                                            'port_c_scope_39275: {
-                                                                                k = 0 as ::core::ffi::c_int;
-                                                                                while k < jan {
-                                                                                    'port_c_scope_39296: {
-                                                                                        sum
-                                                                                            += *(*(*(*(*Hks.offset(spin as isize)).offset(ih as isize))
-                                                                                                .offset(kl as isize))
-                                                                                                .offset(m as isize))
-                                                                                                .offset(k as isize)
-                                                                                                * *(*(*Krylov_U.offset(spin as isize))
-                                                                                                    .offset(Mc_AN as isize))
-                                                                                                    .offset((rl * KU_d1 + n * KU_d2 + Bnum + k) as isize);
-                                                                                    }
-                                                                                    k += 1;
-                                                                                }
-                                                                            }
-                                                                            *(*tmpvec1
-                                                                                .offset(
-                                                                                    n as isize,
-                                                                                ))
-                                                                            .offset(
-                                                                                (Anum + m) as isize,
-                                                                            ) += sum;
-                                                                        }
-                                                                        n += 1;
-                                                                    }
-                                                                    }
-                                                                }
-                                                                m += 1;
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                            j += 1;
-                                        }
-                                    }
-                                }
-                                i += 1;
-                            }
-                        }
-                        'port_c_scope_39073: {
-                            rl0 = 0 as ::core::ffi::c_int;
-                            while rl0 < *CGlobals::rlmax_EC.offset(Mc_AN as isize) {
-                                'port_c_scope_39077: {
-                                    'port_c_scope_39078: {
-                                        m = 0 as ::core::ffi::c_int;
-                                        while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                            'port_c_scope_39082: {
-                                                'port_c_scope_39083: {
-                                                    n = 0 as ::core::ffi::c_int;
-                                                    while n < *CGlobals::EKC_core_size
-                                                        .offset(Mc_AN as isize)
-                                                    {
-                                                        'port_c_scope_39087: {
-                                                            sum = 0.0f64;
-                                                            'port_c_scope_39089: {
-                                                                i = *Msize.offset(Mc_AN as isize);
-                                                                while i < *Msize2
-                                                                    .offset(Mc_AN as isize)
-                                                                {
-                                                                    'port_c_scope_39143: {
-                                                                        sum
-                                                                        += *(*(*Krylov_U.offset(spin as isize))
-                                                                            .offset(Mc_AN as isize))
-                                                                            .offset(
-                                                                                (rl0 * KU_d1 + m * KU_d2 + i + 1 as ::core::ffi::c_int)
-                                                                                    as isize,
-                                                                            ) * *(*tmpvec1.offset(n as isize)).offset(i as isize);
-                                                                    }
-                                                                    i += 1;
-                                                                }
-                                                            }
-                                                            *(*(*(*EC_matrix
-                                                                .offset(spin as isize))
-                                                            .offset(Mc_AN as isize))
-                                                            .offset(
-                                                                (rl0 * *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                    + m
-                                                                    + 1 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ))
-                                                            .offset(
-                                                                (rl * *CGlobals::EKC_core_size
-                                                                    .offset(Mc_AN as isize)
-                                                                    + n
-                                                                    + 1 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ) += sum;
-                                                        }
-                                                        n += 1;
-                                                    }
-                                                }
-                                            }
-                                            m += 1;
-                                        }
-                                    }
-                                }
-                                rl0 += 1;
-                            }
-                        }
-                    }
-                    rl += Nthrds;
-                }
-            }
-            'port_c_scope_39034: {
-                i = 0 as ::core::ffi::c_int;
-                while i < EKC_core_size_max {
-                    'port_c_scope_39046: {
-                        free(*tmpvec1.offset(i as isize) as *mut ::core::ffi::c_void);
-                    }
-                    i += 1;
-                }
-            }
-            free(tmpvec1 as *mut ::core::ffi::c_void);
-        }
-    });
-}
-unsafe extern "C" fn Krylov_IOLP_trd(
-    mut Mc_AN: ::core::ffi::c_int,
-    mut OLP0: *mut *mut *mut *mut ::core::ffi::c_double,
-    mut Krylov_U_OLP: *mut *mut *mut ::core::ffi::c_double,
-    mut inv_RS: *mut *mut ::core::ffi::c_double,
-    mut MP: *mut ::core::ffi::c_int,
-    mut Msize2: *mut ::core::ffi::c_int,
-    mut Msize4: *mut ::core::ffi::c_int,
-    mut Msize2_max: ::core::ffi::c_int,
-    mut tmpvec0: *mut *mut ::core::ffi::c_double,
-    mut tmpvec1: *mut *mut ::core::ffi::c_double,
+
+unsafe fn Port_Krylov_IOLP(
+    Port_threaded: bool,
+    (mut Mc_AN, OLP0, Krylov_U_OLP, inv_RS, MP, Msize2, Msize4, Msize2_max, tmpvec0, tmpvec1): (
+        i32,
+        *mut *mut Port_products::Matrix,
+        *mut Port_products::Matrix,
+        Port_products::Matrix,
+        *mut i32,
+        *mut i32,
+        *mut i32,
+        i32,
+        Port_products::Matrix,
+        Port_products::Matrix,
+    ),
 ) {
     let mut rl: ::core::ffi::c_int = 0;
-    let mut ct_AN: ::core::ffi::c_int = 0;
-    let mut fan: ::core::ffi::c_int = 0;
-    let mut san: ::core::ffi::c_int = 0;
-    let mut can: ::core::ffi::c_int = 0;
-    let mut wan: ::core::ffi::c_int = 0;
-    let mut ct_on: ::core::ffi::c_int = 0;
+
     let mut i: ::core::ffi::c_int = 0;
     let mut j: ::core::ffi::c_int = 0;
     let mut n: ::core::ffi::c_int = 0;
@@ -15134,7 +8673,6 @@ unsafe extern "C" fn Krylov_IOLP_trd(
     let mut m: ::core::ffi::c_int = 0;
     let mut m1: ::core::ffi::c_int = 0;
     let mut n1: ::core::ffi::c_int = 0;
-    let mut info: ::core::ffi::c_int = 0;
     let mut rl0: ::core::ffi::c_int = 0;
     let mut ZeroNum: ::core::ffi::c_int = 0;
     let mut Neumann_series: ::core::ffi::c_int = 0;
@@ -15146,91 +8684,22 @@ unsafe extern "C" fn Krylov_IOLP_trd(
     let mut tmp0: ::core::ffi::c_double = 0.;
     let mut tmp1: ::core::ffi::c_double = 0.;
     let mut tmp2: ::core::ffi::c_double = 0.;
-    let mut tmp3: ::core::ffi::c_double = 0.;
+
     let mut rcutA: ::core::ffi::c_double = 0.;
     let mut r0: ::core::ffi::c_double = 0.;
-    let mut tmpmat0: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut ko: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut iko: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut FS: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    ct_AN = *CGlobals::M2G.offset(Mc_AN as isize);
-    fan = *CGlobals::FNAN.offset(ct_AN as isize);
-    san = *CGlobals::SNAN.offset(ct_AN as isize);
-    can = fan + san;
-    wan = *CGlobals::WhatSpecies.offset(ct_AN as isize);
-    ct_on = *CGlobals::Spe_Total_CNO.offset(wan as isize);
+
+    let (ct_AN, fan, san, can, wan, ct_on) = Port_products::neighbors(Mc_AN);
     rcutA = *CGlobals::Spe_Atom_Cut1.offset(wan as isize);
-    tmpmat0 = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t).wrapping_mul(
-            (*CGlobals::EKC_core_size.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int) as size_t,
-        ),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_50834: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::EKC_core_size.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int {
-            'port_c_scope_53253: {
-                let fresh65 = &raw mut *tmpmat0.offset(i as isize);
-                *fresh65 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
-                        (*CGlobals::EKC_core_size.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int)
-                            as size_t,
-                    ),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    FS = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC2.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_50836: {
-        i = 0 as ::core::ffi::c_int;
-        while i
-            < (*CGlobals::rlmax_EC2.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-        {
-            'port_c_scope_53170: {
-                let fresh66 = &raw mut *FS.offset(i as isize);
-                *fresh66 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(
-                            (*CGlobals::rlmax_EC2.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                                as size_t,
-                        )
-                        .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    ko = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC2.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut ::core::ffi::c_double;
-    iko = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(
-                (*CGlobals::rlmax_EC2.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int) as size_t,
-            )
-            .wrapping_mul(*CGlobals::EKC_core_size.offset(Mc_AN as isize) as size_t),
-    ) as *mut ::core::ffi::c_double;
-    'port_c_scope_50839: {
+    let tmpmat0 = Port_products::square(Port_products::size(Mc_AN) + 4);
+    let (FS, ko, iko) = Port_products::spectrum(Mc_AN, CGlobals::rlmax_EC2);
+    'port_c_scope_40713: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::EKC_core_size_max {
-            'port_c_scope_53069: {
-                'port_c_scope_53070: {
+            'port_c_scope_42830: {
+                'port_c_scope_42831: {
                     j = 0 as ::core::ffi::c_int;
                     while j < Msize2_max {
-                        'port_c_scope_53074: {
+                        'port_c_scope_42835: {
                             *(*tmpvec0.offset(i as isize)).offset(j as isize) = 0.0f64;
                             *(*tmpvec1.offset(i as isize)).offset(j as isize) = 0.0f64;
                         }
@@ -15242,10 +8711,10 @@ unsafe extern "C" fn Krylov_IOLP_trd(
         }
     }
     r0 = 1.0e+10f64;
-    'port_c_scope_50841: {
+    'port_c_scope_40715: {
         k = 1 as ::core::ffi::c_int;
         while k <= *CGlobals::FNAN.offset(ct_AN as isize) {
-            'port_c_scope_53001: {
+            'port_c_scope_42762: {
                 Gh_AN = *(*CGlobals::natn.offset(ct_AN as isize)).offset(k as isize);
                 wanB = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
                 if *(*CGlobals::Dis.offset(ct_AN as isize)).offset(k as isize) < r0 {
@@ -15256,21 +8725,21 @@ unsafe extern "C" fn Krylov_IOLP_trd(
         }
     }
     m = 0 as ::core::ffi::c_int;
-    'port_c_scope_50843: {
+    'port_c_scope_40717: {
         k = 0 as ::core::ffi::c_int;
         while k <= *CGlobals::FNAN.offset(ct_AN as isize) {
-            'port_c_scope_52870: {
+            'port_c_scope_42631: {
                 Gh_AN = *(*CGlobals::natn.offset(ct_AN as isize)).offset(k as isize);
                 wanB = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
                 if *(*CGlobals::Dis.offset(ct_AN as isize)).offset(k as isize)
                     < *CGlobals::scale_rc_EKC.offset(Mc_AN as isize) * r0
                 {
-                    'port_c_scope_52875: {
+                    'port_c_scope_42636: {
                         Anum = *MP.offset(k as isize) - 1 as ::core::ffi::c_int;
-                        'port_c_scope_52877: {
+                        'port_c_scope_42638: {
                             i = 0 as ::core::ffi::c_int;
                             while i < *CGlobals::Spe_Total_CNO.offset(wanB as isize) {
-                                'port_c_scope_52881: {
+                                'port_c_scope_42642: {
                                     *(*tmpvec0.offset(m as isize)).offset((Anum + i) as isize) =
                                         1.0f64;
                                     *(*(*Krylov_U_OLP.offset(0 as ::core::ffi::c_int as isize))
@@ -15287,18 +8756,18 @@ unsafe extern "C" fn Krylov_IOLP_trd(
             k += 1;
         }
     }
-    'port_c_scope_50844: {
+    'port_c_scope_40718: {
         rl = 0 as ::core::ffi::c_int;
         while rl < *CGlobals::rlmax_EC2.offset(Mc_AN as isize) - 1 as ::core::ffi::c_int {
-            'port_c_scope_51841: {
-                'port_c_scope_51842: {
+            'port_c_scope_41658: {
+                'port_c_scope_41659: {
                     n = 0 as ::core::ffi::c_int;
                     while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_52810: {
-                            'port_c_scope_52811: {
+                        'port_c_scope_42571: {
+                            'port_c_scope_42572: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_52815: {
+                                    'port_c_scope_42576: {
                                         *(*tmpvec1.offset(n as isize)).offset(i as isize) = 0.0f64;
                                     }
                                     i += 1;
@@ -15308,19 +8777,19 @@ unsafe extern "C" fn Krylov_IOLP_trd(
                         n += 1;
                     }
                 }
-                'port_c_scope_51843: {
+                'port_c_scope_41660: {
                     i = 0 as ::core::ffi::c_int;
                     while i <= can {
-                        'port_c_scope_52581: {
+                        'port_c_scope_42342: {
                             ig = *(*CGlobals::natn.offset(ct_AN as isize)).offset(i as isize);
                             ian = *CGlobals::Spe_Total_CNO
                                 .offset(*CGlobals::WhatSpecies.offset(ig as isize) as isize);
                             Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
                             ih = *CGlobals::S_G2M.offset(ig as isize);
-                            'port_c_scope_52586: {
+                            'port_c_scope_42347: {
                                 j = 0 as ::core::ffi::c_int;
                                 while j <= can {
-                                    'port_c_scope_52590: {
+                                    'port_c_scope_42351: {
                                         kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
                                             .offset(i as isize))
                                         .offset(j as isize);
@@ -15332,22 +8801,22 @@ unsafe extern "C" fn Krylov_IOLP_trd(
                                                     as isize);
                                         Bnum = *MP.offset(j as isize) - 1 as ::core::ffi::c_int;
                                         if 0 as ::core::ffi::c_int <= kl {
-                                            'port_c_scope_52597: {
-                                                'port_c_scope_52598: {
+                                            'port_c_scope_42358: {
+                                                'port_c_scope_42359: {
                                                     m = 0 as ::core::ffi::c_int;
                                                     while m < ian {
-                                                        'port_c_scope_52602: {
-                                                            'port_c_scope_52603: {
+                                                        'port_c_scope_42363: {
+                                                            'port_c_scope_42364: {
                                                                 n = 0 as ::core::ffi::c_int;
                                                                 while n < *CGlobals::EKC_core_size
                                                                     .offset(Mc_AN as isize)
                                                                 {
-                                                                    'port_c_scope_52607: {
+                                                                    'port_c_scope_42368: {
                                                                         sum = 0.0f64;
-                                                                        'port_c_scope_52609: {
+                                                                        'port_c_scope_42370: {
                                                                             k = 0 as ::core::ffi::c_int;
                                                                             while k < jan {
-                                                                                'port_c_scope_52629: {
+                                                                                'port_c_scope_42390: {
                                                                                     sum
                                                                                         += *(*(*(*OLP0.offset(ih as isize)).offset(kl as isize))
                                                                                             .offset(m as isize))
@@ -15381,25 +8850,25 @@ unsafe extern "C" fn Krylov_IOLP_trd(
                         i += 1;
                     }
                 }
-                'port_c_scope_51844: {
+                'port_c_scope_41661: {
                     rl0 = 0 as ::core::ffi::c_int;
                     while rl0 <= rl {
-                        'port_c_scope_52382: {
-                            'port_c_scope_52383: {
+                        'port_c_scope_42143: {
+                            'port_c_scope_42144: {
                                 m = 0 as ::core::ffi::c_int;
                                 while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_52478: {
-                                        'port_c_scope_52479: {
+                                    'port_c_scope_42239: {
+                                        'port_c_scope_42240: {
                                             n = 0 as ::core::ffi::c_int;
                                             while n < *CGlobals::EKC_core_size
                                                 .offset(Mc_AN as isize)
                                             {
-                                                'port_c_scope_52483: {
+                                                'port_c_scope_42244: {
                                                     sum = 0.0f64;
-                                                    'port_c_scope_52485: {
+                                                    'port_c_scope_42246: {
                                                         i = 0 as ::core::ffi::c_int;
                                                         while i < *Msize2.offset(Mc_AN as isize) {
-                                                            'port_c_scope_52502: {
+                                                            'port_c_scope_42263: {
                                                                 sum += *(*(*Krylov_U_OLP
                                                                     .offset(rl0 as isize))
                                                                 .offset(m as isize))
@@ -15421,19 +8890,19 @@ unsafe extern "C" fn Krylov_IOLP_trd(
                                     m += 1;
                                 }
                             }
-                            'port_c_scope_52384: {
+                            'port_c_scope_42145: {
                                 n = 0 as ::core::ffi::c_int;
                                 while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_52388: {
-                                        'port_c_scope_52389: {
+                                    'port_c_scope_42149: {
+                                        'port_c_scope_42150: {
                                             k = 0 as ::core::ffi::c_int;
                                             while k < *CGlobals::EKC_core_size
                                                 .offset(Mc_AN as isize)
                                             {
-                                                'port_c_scope_52393: {
+                                                'port_c_scope_42154: {
                                                     dum = *(*tmpmat0.offset(k as isize))
                                                         .offset(n as isize);
-                                                    'port_c_scope_52395: {
+                                                    'port_c_scope_42156: {
                                                         i = 0 as ::core::ffi::c_int;
                                                         while i < *Msize2.offset(Mc_AN as isize) {
                                                             *(*tmpvec1.offset(n as isize))
@@ -15458,19 +8927,19 @@ unsafe extern "C" fn Krylov_IOLP_trd(
                         rl0 += 1;
                     }
                 }
-                'port_c_scope_51845: {
+                'port_c_scope_41662: {
                     m = 0 as ::core::ffi::c_int;
                     while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_52287: {
-                            'port_c_scope_52288: {
+                        'port_c_scope_42048: {
+                            'port_c_scope_42049: {
                                 n = 0 as ::core::ffi::c_int;
                                 while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_52292: {
+                                    'port_c_scope_42053: {
                                         sum = 0.0f64;
-                                        'port_c_scope_52294: {
+                                        'port_c_scope_42055: {
                                             i = 0 as ::core::ffi::c_int;
                                             while i < *Msize2.offset(Mc_AN as isize) {
-                                                'port_c_scope_52315: {
+                                                'port_c_scope_42076: {
                                                     sum += *(*tmpvec1.offset(m as isize))
                                                         .offset(i as isize)
                                                         * *(*tmpvec1.offset(n as isize))
@@ -15490,77 +8959,17 @@ unsafe extern "C" fn Krylov_IOLP_trd(
                         m += 1;
                     }
                 }
-                if *CGlobals::EKC_core_size.offset(Mc_AN as isize) == 1 as ::core::ffi::c_int {
-                    'port_c_scope_52175: {
-                        *ko.offset(1 as ::core::ffi::c_int as isize) = *(*tmpmat0
-                            .offset(1 as ::core::ffi::c_int as isize))
-                        .offset(1 as ::core::ffi::c_int as isize);
-                        *(*tmpmat0.offset(1 as ::core::ffi::c_int as isize))
-                            .offset(1 as ::core::ffi::c_int as isize) = 1.0f64;
-                    }
-                } else {
-                    'port_c_scope_52176: {
-                        info = Eigen_lapack_d(
-                            tmpmat0,
-                            ko,
-                            *CGlobals::EKC_core_size.offset(Mc_AN as isize),
-                            *CGlobals::EKC_core_size.offset(Mc_AN as isize),
-                        );
-                        if info != 0 as ::core::ffi::c_int {
-                            'port_c_scope_52180: {
-                                info = Eigen_lapack_x(
-                                    tmpmat0,
-                                    ko,
-                                    *CGlobals::EKC_core_size.offset(Mc_AN as isize),
-                                    *CGlobals::EKC_core_size.offset(Mc_AN as isize),
-                                );
-                                if info != 0 as ::core::ffi::c_int {
-                                    'port_c_scope_52184: {
-                                        Eigen_lapack_r(
-                                            tmpmat0,
-                                            ko,
-                                            *CGlobals::EKC_core_size.offset(Mc_AN as isize),
-                                            *CGlobals::EKC_core_size.offset(Mc_AN as isize),
-                                        );
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                ZeroNum = 0 as ::core::ffi::c_int;
-                'port_c_scope_51848: {
-                    n = 1 as ::core::ffi::c_int;
-                    while n <= *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_52075: {
-                            if cutoff_value < *ko.offset(n as isize) {
-                                'port_c_scope_52097: {
-                                    *ko.offset(n as isize) = sqrt(fabs(*ko.offset(n as isize)));
-                                    *iko.offset(n as isize) = 1.0f64 / *ko.offset(n as isize);
-                                }
-                            } else {
-                                'port_c_scope_52098: {
-                                    ZeroNum += 1;
-                                    *ko.offset(n as isize) = 0.0f64;
-                                    *iko.offset(n as isize) = 0.0f64;
-                                }
-                            }
-                            if error_check == 1 as ::core::ffi::c_int {
-                                'port_c_scope_52079: {
-                                    printf(
-                                        b"rl=%3d ko=%18.15f\n\0" as *const u8
-                                            as *const ::core::ffi::c_char,
-                                        rl,
-                                        *ko.offset(n as isize),
-                                    );
-                                }
-                            }
-                        }
-                        n += 1;
-                    }
-                }
+                ZeroNum = Port_products::solve_core(
+                    Port_threaded,
+                    Mc_AN,
+                    tmpmat0,
+                    ko,
+                    iko,
+                    cutoff_value,
+                    (error_check == 1).then_some(rl),
+                );
                 if error_check == 1 as ::core::ffi::c_int {
-                    'port_c_scope_52059: {
+                    'port_c_scope_41876: {
                         printf(
                             b"rl=%3d ZeroNum=%3d\n\0" as *const u8 as *const ::core::ffi::c_char,
                             rl,
@@ -15568,14 +8977,14 @@ unsafe extern "C" fn Krylov_IOLP_trd(
                         );
                     }
                 }
-                'port_c_scope_51850: {
+                'port_c_scope_41667: {
                     n = 0 as ::core::ffi::c_int;
                     while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_52016: {
-                            'port_c_scope_52017: {
+                        'port_c_scope_41833: {
+                            'port_c_scope_41834: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_52021: {
+                                    'port_c_scope_41838: {
                                         *(*tmpvec0.offset(n as isize)).offset(i as isize) = 0.0f64;
                                     }
                                     i += 1;
@@ -15585,19 +8994,19 @@ unsafe extern "C" fn Krylov_IOLP_trd(
                         n += 1;
                     }
                 }
-                'port_c_scope_51851: {
+                'port_c_scope_41668: {
                     n = 0 as ::core::ffi::c_int;
                     while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_51916: {
-                            'port_c_scope_51917: {
+                        'port_c_scope_41733: {
+                            'port_c_scope_41734: {
                                 k = 0 as ::core::ffi::c_int;
                                 while k < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_51921: {
+                                    'port_c_scope_41738: {
                                         dum = *(*tmpmat0
                                             .offset((k + 1 as ::core::ffi::c_int) as isize))
                                         .offset((n + 1 as ::core::ffi::c_int) as isize)
                                             * *iko.offset((n + 1 as ::core::ffi::c_int) as isize);
-                                        'port_c_scope_51923: {
+                                        'port_c_scope_41740: {
                                             i = 0 as ::core::ffi::c_int;
                                             while i < *Msize2.offset(Mc_AN as isize) {
                                                 *(*tmpvec0.offset(n as isize))
@@ -15616,14 +9025,14 @@ unsafe extern "C" fn Krylov_IOLP_trd(
                         n += 1;
                     }
                 }
-                'port_c_scope_51852: {
+                'port_c_scope_41669: {
                     n = 0 as ::core::ffi::c_int;
                     while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_51856: {
-                            'port_c_scope_51857: {
+                        'port_c_scope_41673: {
+                            'port_c_scope_41674: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_51861: {
+                                    'port_c_scope_41678: {
                                         *(*(*Krylov_U_OLP
                                             .offset((rl + 1 as ::core::ffi::c_int) as isize))
                                         .offset(n as isize))
@@ -15641,18 +9050,18 @@ unsafe extern "C" fn Krylov_IOLP_trd(
             rl += 1;
         }
     }
-    'port_c_scope_50845: {
+    'port_c_scope_40719: {
         rl = 0 as ::core::ffi::c_int;
         while rl < *CGlobals::rlmax_EC2.offset(Mc_AN as isize) {
-            'port_c_scope_51356: {
-                'port_c_scope_51357: {
+            'port_c_scope_41173: {
+                'port_c_scope_41174: {
                     n = 0 as ::core::ffi::c_int;
                     while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_51784: {
-                            'port_c_scope_51785: {
+                        'port_c_scope_41601: {
+                            'port_c_scope_41602: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_51789: {
+                                    'port_c_scope_41606: {
                                         *(*tmpvec1.offset(n as isize)).offset(i as isize) = 0.0f64;
                                     }
                                     i += 1;
@@ -15662,19 +9071,19 @@ unsafe extern "C" fn Krylov_IOLP_trd(
                         n += 1;
                     }
                 }
-                'port_c_scope_51358: {
+                'port_c_scope_41175: {
                     i = 0 as ::core::ffi::c_int;
                     while i <= can {
-                        'port_c_scope_51541: {
+                        'port_c_scope_41358: {
                             ig = *(*CGlobals::natn.offset(ct_AN as isize)).offset(i as isize);
                             ian = *CGlobals::Spe_Total_CNO
                                 .offset(*CGlobals::WhatSpecies.offset(ig as isize) as isize);
                             Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
                             ih = *CGlobals::S_G2M.offset(ig as isize);
-                            'port_c_scope_51546: {
+                            'port_c_scope_41363: {
                                 j = 0 as ::core::ffi::c_int;
                                 while j <= can {
-                                    'port_c_scope_51550: {
+                                    'port_c_scope_41367: {
                                         kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize))
                                             .offset(i as isize))
                                         .offset(j as isize);
@@ -15686,22 +9095,22 @@ unsafe extern "C" fn Krylov_IOLP_trd(
                                                     as isize);
                                         Bnum = *MP.offset(j as isize) - 1 as ::core::ffi::c_int;
                                         if 0 as ::core::ffi::c_int <= kl {
-                                            'port_c_scope_51557: {
-                                                'port_c_scope_51558: {
+                                            'port_c_scope_41374: {
+                                                'port_c_scope_41375: {
                                                     m = 0 as ::core::ffi::c_int;
                                                     while m < ian {
-                                                        'port_c_scope_51562: {
-                                                            'port_c_scope_51563: {
+                                                        'port_c_scope_41379: {
+                                                            'port_c_scope_41380: {
                                                                 n = 0 as ::core::ffi::c_int;
                                                                 while n < *CGlobals::EKC_core_size
                                                                     .offset(Mc_AN as isize)
                                                                 {
-                                                                    'port_c_scope_51567: {
+                                                                    'port_c_scope_41384: {
                                                                         sum = 0.0f64;
-                                                                        'port_c_scope_51569: {
+                                                                        'port_c_scope_41386: {
                                                                             k = 0 as ::core::ffi::c_int;
                                                                             while k < jan {
-                                                                                'port_c_scope_51590: {
+                                                                                'port_c_scope_41407: {
                                                                                     sum
                                                                                         += *(*(*(*OLP0.offset(ih as isize)).offset(kl as isize))
                                                                                             .offset(m as isize))
@@ -15735,25 +9144,25 @@ unsafe extern "C" fn Krylov_IOLP_trd(
                         i += 1;
                     }
                 }
-                'port_c_scope_51359: {
+                'port_c_scope_41176: {
                     rl0 = rl;
                     while rl0 < *CGlobals::rlmax_EC2.offset(Mc_AN as isize) {
-                        'port_c_scope_51363: {
-                            'port_c_scope_51364: {
+                        'port_c_scope_41180: {
+                            'port_c_scope_41181: {
                                 m = 0 as ::core::ffi::c_int;
                                 while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                                    'port_c_scope_51368: {
-                                        'port_c_scope_51369: {
+                                    'port_c_scope_41185: {
+                                        'port_c_scope_41186: {
                                             n = 0 as ::core::ffi::c_int;
                                             while n < *CGlobals::EKC_core_size
                                                 .offset(Mc_AN as isize)
                                             {
-                                                'port_c_scope_51373: {
+                                                'port_c_scope_41190: {
                                                     sum = 0.0f64;
-                                                    'port_c_scope_51375: {
+                                                    'port_c_scope_41192: {
                                                         i = 0 as ::core::ffi::c_int;
                                                         while i < *Msize2.offset(Mc_AN as isize) {
-                                                            'port_c_scope_51457: {
+                                                            'port_c_scope_41274: {
                                                                 sum += *(*(*Krylov_U_OLP
                                                                     .offset(rl0 as isize))
                                                                 .offset(m as isize))
@@ -15809,65 +9218,16 @@ unsafe extern "C" fn Krylov_IOLP_trd(
             rl += 1;
         }
     }
-    info = Eigen_lapack_d(
-        FS,
+    Port_products::solve_basis(Port_threaded, FS, ko, Mc_AN, Msize4);
+    ZeroNum = Port_products::weights(
         ko,
+        iko,
         *Msize4.offset(Mc_AN as isize),
-        *Msize4.offset(Mc_AN as isize),
+        cutoff_value,
+        Port_products::Report::Basis(Mc_AN, None),
     );
-    if info != 0 as ::core::ffi::c_int {
-        'port_c_scope_51279: {
-            info = Eigen_lapack_x(
-                FS,
-                ko,
-                *Msize4.offset(Mc_AN as isize),
-                *Msize4.offset(Mc_AN as isize),
-            );
-            if info != 0 as ::core::ffi::c_int {
-                'port_c_scope_51283: {
-                    Eigen_lapack_r(
-                        FS,
-                        ko,
-                        *Msize4.offset(Mc_AN as isize),
-                        *Msize4.offset(Mc_AN as isize),
-                    );
-                }
-            }
-        }
-    }
-    ZeroNum = 0 as ::core::ffi::c_int;
-    'port_c_scope_50849: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= *Msize4.offset(Mc_AN as isize) {
-            'port_c_scope_51196: {
-                if error_check == 1 as ::core::ffi::c_int {
-                    'port_c_scope_51244: {
-                        printf(
-                            b"Mc_AN=%2d i=%3d ko[i]=%18.15f\n\0" as *const u8
-                                as *const ::core::ffi::c_char,
-                            Mc_AN,
-                            i,
-                            *ko.offset(i as isize),
-                        );
-                    }
-                }
-                if cutoff_value < *ko.offset(i as isize) {
-                    'port_c_scope_51200: {
-                        *iko.offset(i as isize) = 1.0f64 / *ko.offset(i as isize);
-                    }
-                } else {
-                    'port_c_scope_51201: {
-                        ZeroNum += 1;
-                        *ko.offset(i as isize) = 0.0f64;
-                        *iko.offset(i as isize) = 0.0f64;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
     if error_check == 1 as ::core::ffi::c_int {
-        'port_c_scope_51179: {
+        'port_c_scope_41052: {
             printf(
                 b"Mc_AN=%2d ZeroNum=%2d\n\0" as *const u8 as *const ::core::ffi::c_char,
                 Mc_AN,
@@ -15875,19 +9235,19 @@ unsafe extern "C" fn Krylov_IOLP_trd(
             );
         }
     }
-    'port_c_scope_50851: {
+    'port_c_scope_40724: {
         i = 1 as ::core::ffi::c_int;
         while i <= *Msize4.offset(Mc_AN as isize) {
-            'port_c_scope_51077: {
-                'port_c_scope_51078: {
+            'port_c_scope_40950: {
+                'port_c_scope_40951: {
                     j = 1 as ::core::ffi::c_int;
                     while j <= *Msize4.offset(Mc_AN as isize) {
-                        'port_c_scope_51082: {
+                        'port_c_scope_40955: {
                             sum = 0.0f64;
-                            'port_c_scope_51084: {
+                            'port_c_scope_40957: {
                                 k = 1 as ::core::ffi::c_int;
                                 while k <= *Msize4.offset(Mc_AN as isize) {
-                                    'port_c_scope_51106: {
+                                    'port_c_scope_40979: {
                                         sum += *(*FS.offset(i as isize)).offset(k as isize)
                                             * *iko.offset(k as isize)
                                             * *(*FS.offset(j as isize)).offset(k as isize);
@@ -15905,14 +9265,14 @@ unsafe extern "C" fn Krylov_IOLP_trd(
             i += 1;
         }
     }
-    'port_c_scope_50852: {
+    'port_c_scope_40725: {
         i = 1 as ::core::ffi::c_int;
         while i <= *Msize4.offset(Mc_AN as isize) {
-            'port_c_scope_50958: {
-                'port_c_scope_50959: {
+            'port_c_scope_40831: {
+                'port_c_scope_40832: {
                     j = i + 1 as ::core::ffi::c_int;
                     while j <= *Msize4.offset(Mc_AN as isize) {
-                        'port_c_scope_50963: {
+                        'port_c_scope_40836: {
                             tmp0 = *(*inv_RS.offset((i - 1 as ::core::ffi::c_int) as isize))
                                 .offset((j - 1 as ::core::ffi::c_int) as isize);
                             tmp1 = *(*inv_RS.offset((j - 1 as ::core::ffi::c_int) as isize))
@@ -15930,43 +9290,24 @@ unsafe extern "C" fn Krylov_IOLP_trd(
             i += 1;
         }
     }
-    'port_c_scope_50853: {
-        i = 0 as ::core::ffi::c_int;
-        while i < *CGlobals::EKC_core_size.offset(Mc_AN as isize) + 4 as ::core::ffi::c_int {
-            'port_c_scope_50928: {
-                free(*tmpmat0.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(tmpmat0 as *mut ::core::ffi::c_void);
-    'port_c_scope_50855: {
-        i = 0 as ::core::ffi::c_int;
-        while i
-            < (*CGlobals::rlmax_EC2.offset(Mc_AN as isize) + 2 as ::core::ffi::c_int)
-                * *CGlobals::EKC_core_size.offset(Mc_AN as isize)
-        {
-            'port_c_scope_50883: {
-                free(*FS.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(FS as *mut ::core::ffi::c_void);
-    free(ko as *mut ::core::ffi::c_void);
-    free(iko as *mut ::core::ffi::c_void);
+    Port_products::free_matrix(tmpmat0, Port_products::size(Mc_AN) + 4);
+    Port_products::free_spectrum(Mc_AN, CGlobals::rlmax_EC2, FS, ko, iko);
 }
-unsafe extern "C" fn S_orthonormalize_vec_trd(
-    mut Mc_AN: ::core::ffi::c_int,
-    mut ct_on: ::core::ffi::c_int,
-    mut vec: *mut *mut ::core::ffi::c_double,
-    mut workvec: *mut *mut ::core::ffi::c_double,
-    mut OLP0: *mut *mut *mut *mut ::core::ffi::c_double,
-    mut tmpmat0: *mut *mut ::core::ffi::c_double,
-    mut ko: *mut ::core::ffi::c_double,
-    mut iko: *mut ::core::ffi::c_double,
-    mut MP: *mut ::core::ffi::c_int,
-    mut Msize2: *mut ::core::ffi::c_int,
+
+unsafe fn Port_S_orthonormalize_vec(
+    Port_threaded: bool,
+    (Mc_AN, ct_on, vec, workvec, OLP0, tmpmat0, ko, iko, MP, Msize2): (
+        i32,
+        i32,
+        Port_products::Matrix,
+        Port_products::Matrix,
+        *mut *mut Port_products::Matrix,
+        Port_products::Matrix,
+        *mut f64,
+        *mut f64,
+        *mut i32,
+        *mut i32,
+    ),
 ) {
     let mut n: ::core::ffi::c_int = 0;
     let mut i: ::core::ffi::c_int = 0;
@@ -15986,48 +9327,39 @@ unsafe extern "C" fn S_orthonormalize_vec_trd(
     let mut jan: ::core::ffi::c_int = 0;
     let mut ig: ::core::ffi::c_int = 0;
     let mut ian: ::core::ffi::c_int = 0;
-    let mut info: ::core::ffi::c_int = 0;
     let mut dum: ::core::ffi::c_double = 0.;
     let mut sum: ::core::ffi::c_double = 0.;
     let mut tmp0: ::core::ffi::c_double = 0.;
     let mut tmp1: ::core::ffi::c_double = 0.;
     let mut tmp2: ::core::ffi::c_double = 0.;
     let mut tmp3: ::core::ffi::c_double = 0.;
-    let mut mmSum00: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum01: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum10: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum11: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum20: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum21: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum30: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmSum31: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp0: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp1: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp2: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp3: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp4: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmTmp5: __m128d = __m128d { m128d_f64: [0.; 2] };
-    let mut mmArr: [::core::ffi::c_double; 8] = [0.; 8];
-    let mut sum0: ::core::ffi::c_double = 0.;
-    let mut sum1: ::core::ffi::c_double = 0.;
-    let mut sum2: ::core::ffi::c_double = 0.;
-    let mut sum3: ::core::ffi::c_double = 0.;
-    let mut sum4: ::core::ffi::c_double = 0.;
-    let mut sum5: ::core::ffi::c_double = 0.;
-    let mut sum6: ::core::ffi::c_double = 0.;
-    let mut sum7: ::core::ffi::c_double = 0.;
+
     ct_AN = *CGlobals::M2G.offset(Mc_AN as isize);
     fan = *CGlobals::FNAN.offset(ct_AN as isize);
     san = *CGlobals::SNAN.offset(ct_AN as isize);
     can = fan + san;
-    'port_c_scope_47111: {
+    Port_products::patch(
+        Mc_AN,
+        ct_AN,
+        MP,
+        can,
+        Msize2,
+        None,
+        OLP0,
+        Port_products::Input::Rows(vec),
+        workvec,
+        None,
+    );
+    Port_products::project(Mc_AN, Msize2, vec, workvec, tmpmat0, Some((0, 0)), true);
+    ZeroNum = Port_products::solve_core(Port_threaded, Mc_AN, tmpmat0, ko, iko, cutoff_value, None);
+    'port_c_scope_32532: {
         n = 0 as ::core::ffi::c_int;
         while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-            'port_c_scope_47875: {
-                'port_c_scope_47876: {
+            'port_c_scope_32695: {
+                'port_c_scope_32696: {
                     i = 0 as ::core::ffi::c_int;
                     while i < *Msize2.offset(Mc_AN as isize) {
-                        'port_c_scope_47880: {
+                        'port_c_scope_32700: {
                             *(*workvec.offset(n as isize)).offset(i as isize) = 0.0f64;
                         }
                         i += 1;
@@ -16037,196 +9369,18 @@ unsafe extern "C" fn S_orthonormalize_vec_trd(
             n += 1;
         }
     }
-    'port_c_scope_47112: {
-        i = 0 as ::core::ffi::c_int;
-        while i <= can {
-            'port_c_scope_47635: {
-                ig = *(*CGlobals::natn.offset(ct_AN as isize)).offset(i as isize);
-                ian = *CGlobals::Spe_Total_CNO
-                    .offset(*CGlobals::WhatSpecies.offset(ig as isize) as isize);
-                Anum = *MP.offset(i as isize) - 1 as ::core::ffi::c_int;
-                ih = *CGlobals::S_G2M.offset(ig as isize);
-                'port_c_scope_47640: {
-                    j = 0 as ::core::ffi::c_int;
-                    while j <= can {
-                        'port_c_scope_47644: {
-                            kl = *(*(*CGlobals::RMI1.offset(Mc_AN as isize)).offset(i as isize))
-                                .offset(j as isize);
-                            jg = *(*CGlobals::natn.offset(ct_AN as isize)).offset(j as isize);
-                            jan = *CGlobals::Spe_Total_CNO
-                                .offset(*CGlobals::WhatSpecies.offset(jg as isize) as isize);
-                            Bnum = *MP.offset(j as isize) - 1 as ::core::ffi::c_int;
-                            if 0 as ::core::ffi::c_int <= kl {
-                                'port_c_scope_47651: {
-                                    'port_c_scope_47652: {
-                                        m = 0 as ::core::ffi::c_int;
-                                        while m < ian {
-                                            'port_c_scope_47656: {
-                                                'port_c_scope_47657: {
-                                                    n = 0 as ::core::ffi::c_int;
-                                                    while n < *CGlobals::EKC_core_size
-                                                        .offset(Mc_AN as isize)
-                                                    {
-                                                        'port_c_scope_47661: {
-                                                            sum = 0.0f64;
-                                                            'port_c_scope_47663: {
-                                                                k = 0 as ::core::ffi::c_int;
-                                                                while k < jan {
-                                                                    'port_c_scope_47684: {
-                                                                        sum += *(*(*(*OLP0
-                                                                            .offset(ih as isize))
-                                                                        .offset(kl as isize))
-                                                                        .offset(m as isize))
-                                                                        .offset(k as isize)
-                                                                            * *(*vec.offset(
-                                                                                n as isize,
-                                                                            ))
-                                                                            .offset(
-                                                                                (Bnum + k) as isize,
-                                                                            );
-                                                                    }
-                                                                    k += 1;
-                                                                }
-                                                            }
-                                                            *(*workvec.offset(n as isize))
-                                                                .offset((Anum + m) as isize) += sum;
-                                                        }
-                                                        n += 1;
-                                                    }
-                                                }
-                                            }
-                                            m += 1;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    'port_c_scope_47113: {
-        m = 0 as ::core::ffi::c_int;
-        while m < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-            'port_c_scope_47520: {
-                'port_c_scope_47521: {
-                    n = m;
-                    while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_47525: {
-                            sum = 0.0f64;
-                            'port_c_scope_47527: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < *Msize2.offset(Mc_AN as isize) {
-                                    'port_c_scope_47567: {
-                                        sum += *(*vec.offset(m as isize)).offset(i as isize)
-                                            * *(*workvec.offset(n as isize)).offset(i as isize);
-                                    }
-                                    i += 1;
-                                }
-                            }
-                            *(*tmpmat0.offset((m + 1 as ::core::ffi::c_int) as isize))
-                                .offset((n + 1 as ::core::ffi::c_int) as isize) = sum;
-                            *(*tmpmat0.offset((n + 1 as ::core::ffi::c_int) as isize))
-                                .offset((m + 1 as ::core::ffi::c_int) as isize) = sum;
-                        }
-                        n += 1;
-                    }
-                }
-            }
-            m += 1;
-        }
-    }
-    if *CGlobals::EKC_core_size.offset(Mc_AN as isize) == 1 as ::core::ffi::c_int {
-        'port_c_scope_47407: {
-            *ko.offset(1 as ::core::ffi::c_int as isize) = *(*tmpmat0
-                .offset(1 as ::core::ffi::c_int as isize))
-            .offset(1 as ::core::ffi::c_int as isize);
-            *(*tmpmat0.offset(1 as ::core::ffi::c_int as isize))
-                .offset(1 as ::core::ffi::c_int as isize) = 1.0f64;
-        }
-    } else {
-        'port_c_scope_47408: {
-            info = Eigen_lapack_d(
-                tmpmat0,
-                ko,
-                *CGlobals::EKC_core_size.offset(Mc_AN as isize),
-                *CGlobals::EKC_core_size.offset(Mc_AN as isize),
-            );
-            if info != 0 as ::core::ffi::c_int {
-                'port_c_scope_47412: {
-                    info = Eigen_lapack_x(
-                        tmpmat0,
-                        ko,
-                        *CGlobals::EKC_core_size.offset(Mc_AN as isize),
-                        *CGlobals::EKC_core_size.offset(Mc_AN as isize),
-                    );
-                    if info != 0 as ::core::ffi::c_int {
-                        'port_c_scope_47416: {
-                            Eigen_lapack_r(
-                                tmpmat0,
-                                ko,
-                                *CGlobals::EKC_core_size.offset(Mc_AN as isize),
-                                *CGlobals::EKC_core_size.offset(Mc_AN as isize),
-                            );
-                        }
-                    }
-                }
-            }
-        }
-    }
-    ZeroNum = 0 as ::core::ffi::c_int;
-    'port_c_scope_47116: {
-        n = 1 as ::core::ffi::c_int;
-        while n <= *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-            'port_c_scope_47325: {
-                if cutoff_value < *ko.offset(n as isize) {
-                    'port_c_scope_47328: {
-                        *ko.offset(n as isize) = sqrt(fabs(*ko.offset(n as isize)));
-                        *iko.offset(n as isize) = 1.0f64 / *ko.offset(n as isize);
-                    }
-                } else {
-                    'port_c_scope_47329: {
-                        ZeroNum += 1;
-                        *ko.offset(n as isize) = 0.0f64;
-                        *iko.offset(n as isize) = 0.0f64;
-                    }
-                }
-            }
-            n += 1;
-        }
-    }
-    'port_c_scope_47117: {
+    'port_c_scope_32533: {
         n = 0 as ::core::ffi::c_int;
         while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-            'port_c_scope_47280: {
-                'port_c_scope_47281: {
-                    i = 0 as ::core::ffi::c_int;
-                    while i < *Msize2.offset(Mc_AN as isize) {
-                        'port_c_scope_47285: {
-                            *(*workvec.offset(n as isize)).offset(i as isize) = 0.0f64;
-                        }
-                        i += 1;
-                    }
-                }
-            }
-            n += 1;
-        }
-    }
-    'port_c_scope_47118: {
-        n = 0 as ::core::ffi::c_int;
-        while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-            'port_c_scope_47179: {
-                'port_c_scope_47180: {
+            'port_c_scope_32594: {
+                'port_c_scope_32595: {
                     k = 0 as ::core::ffi::c_int;
                     while k < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-                        'port_c_scope_47184: {
+                        'port_c_scope_32599: {
                             dum = *(*tmpmat0.offset((k + 1 as ::core::ffi::c_int) as isize))
                                 .offset((n + 1 as ::core::ffi::c_int) as isize)
                                 * *iko.offset((n + 1 as ::core::ffi::c_int) as isize);
-                            'port_c_scope_47186: {
+                            'port_c_scope_32601: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i < *Msize2.offset(Mc_AN as isize) {
                                     *(*workvec.offset(n as isize)).offset(i as isize) +=
@@ -16242,14 +9396,14 @@ unsafe extern "C" fn S_orthonormalize_vec_trd(
             n += 1;
         }
     }
-    'port_c_scope_47119: {
+    'port_c_scope_32534: {
         n = 0 as ::core::ffi::c_int;
         while n < *CGlobals::EKC_core_size.offset(Mc_AN as isize) {
-            'port_c_scope_47123: {
-                'port_c_scope_47124: {
+            'port_c_scope_32538: {
+                'port_c_scope_32539: {
                     i = 0 as ::core::ffi::c_int;
                     while i < *Msize2.offset(Mc_AN as isize) {
-                        'port_c_scope_47128: {
+                        'port_c_scope_32543: {
                             *(*vec.offset(n as isize)).offset(i as isize) =
                                 *(*workvec.offset(n as isize)).offset(i as isize);
                         }
@@ -16261,6 +9415,7 @@ unsafe extern "C" fn S_orthonormalize_vec_trd(
         }
     };
 }
+
 unsafe extern "C" fn Eigen_lapack_x(
     mut a: *mut *mut ::core::ffi::c_double,
     mut ko: *mut ::core::ffi::c_double,
@@ -16316,14 +9471,14 @@ unsafe extern "C" fn Eigen_lapack_x(
         as *mut INTEGER;
     IL = 1 as ::core::ffi::c_int as INTEGER;
     IU = EVmax as INTEGER;
-    'port_c_scope_42382: {
+    'port_c_scope_61081: {
         i = 0 as ::core::ffi::c_int;
         while i < n {
-            'port_c_scope_42622: {
-                'port_c_scope_42623: {
+            'port_c_scope_61321: {
+                'port_c_scope_61322: {
                     j = 0 as ::core::ffi::c_int;
                     while j < n {
-                        'port_c_scope_42627: {
+                        'port_c_scope_61326: {
                             *A.offset((i * n as ::core::ffi::c_int + j) as isize) = *(*a
                                 .offset((i + 1 as ::core::ffi::c_int) as isize))
                             .offset((j + 1 as ::core::ffi::c_int) as isize);
@@ -16358,15 +9513,15 @@ unsafe extern "C" fn Eigen_lapack_x(
         &raw mut INFO,
     );
     if INFO == 0 as ::core::ffi::c_int {
-        'port_c_scope_42436: {
-            'port_c_scope_42437: {
+        'port_c_scope_61135: {
+            'port_c_scope_61136: {
                 i = 0 as ::core::ffi::c_int;
                 while i < EVmax {
-                    'port_c_scope_42470: {
-                        'port_c_scope_42471: {
+                    'port_c_scope_61169: {
+                        'port_c_scope_61170: {
                             j = 0 as ::core::ffi::c_int;
                             while j < n {
-                                'port_c_scope_42475: {
+                                'port_c_scope_61174: {
                                     *(*a.offset((j + 1 as ::core::ffi::c_int) as isize))
                                         .offset((i + 1 as ::core::ffi::c_int) as isize) =
                                         *Z.offset((i * n as ::core::ffi::c_int + j) as isize);
@@ -16378,10 +9533,10 @@ unsafe extern "C" fn Eigen_lapack_x(
                     i += 1;
                 }
             }
-            'port_c_scope_42438: {
+            'port_c_scope_61137: {
                 i = EVmax;
                 while i >= 1 as ::core::ffi::c_int {
-                    'port_c_scope_42442: {
+                    'port_c_scope_61141: {
                         *ko.offset(i as isize) = *ko.offset((i - 1 as ::core::ffi::c_int) as isize);
                     }
                     i -= 1;
@@ -16390,7 +9545,7 @@ unsafe extern "C" fn Eigen_lapack_x(
         }
     }
     if INFO != 0 as ::core::ffi::c_int {
-        'port_c_scope_42431: {}
+        'port_c_scope_61130: {}
     }
     free(IFAIL as *mut ::core::ffi::c_void);
     free(IWORK as *mut ::core::ffi::c_void);
@@ -16442,14 +9597,14 @@ unsafe extern "C" fn Eigen_lapack_d(
         as *mut INTEGER;
     IL = 1 as ::core::ffi::c_int as INTEGER;
     IU = EVmax as INTEGER;
-    'port_c_scope_42807: {
+    'port_c_scope_61506: {
         i = 0 as ::core::ffi::c_int;
         while i < n {
-            'port_c_scope_42991: {
-                'port_c_scope_42992: {
+            'port_c_scope_61690: {
+                'port_c_scope_61691: {
                     j = 0 as ::core::ffi::c_int;
                     while j < n {
-                        'port_c_scope_42996: {
+                        'port_c_scope_61695: {
                             *A.offset((i * n as ::core::ffi::c_int + j) as isize) = *(*a
                                 .offset((i + 1 as ::core::ffi::c_int) as isize))
                             .offset((j + 1 as ::core::ffi::c_int) as isize);
@@ -16475,15 +9630,15 @@ unsafe extern "C" fn Eigen_lapack_d(
         &raw mut INFO,
     );
     if INFO == 0 as ::core::ffi::c_int {
-        'port_c_scope_42845: {
-            'port_c_scope_42846: {
+        'port_c_scope_61544: {
+            'port_c_scope_61545: {
                 i = 0 as ::core::ffi::c_int;
                 while i < EVmax {
-                    'port_c_scope_42879: {
-                        'port_c_scope_42880: {
+                    'port_c_scope_61578: {
+                        'port_c_scope_61579: {
                             j = 0 as ::core::ffi::c_int;
                             while j < n {
-                                'port_c_scope_42884: {
+                                'port_c_scope_61583: {
                                     *(*a.offset((j + 1 as ::core::ffi::c_int) as isize))
                                         .offset((i + 1 as ::core::ffi::c_int) as isize) =
                                         *A.offset((i * n as ::core::ffi::c_int + j) as isize);
@@ -16495,10 +9650,10 @@ unsafe extern "C" fn Eigen_lapack_d(
                     i += 1;
                 }
             }
-            'port_c_scope_42847: {
+            'port_c_scope_61546: {
                 i = EVmax;
                 while i >= 1 as ::core::ffi::c_int {
-                    'port_c_scope_42851: {
+                    'port_c_scope_61550: {
                         *ko.offset(i as isize) = *ko.offset((i - 1 as ::core::ffi::c_int) as isize);
                     }
                     i -= 1;
@@ -16507,7 +9662,7 @@ unsafe extern "C" fn Eigen_lapack_d(
         }
     }
     if INFO != 0 as ::core::ffi::c_int {
-        'port_c_scope_42840: {}
+        'port_c_scope_61539: {}
     }
     free(IWORK as *mut ::core::ffi::c_void);
     free(WORK as *mut ::core::ffi::c_void);
@@ -16571,14 +9726,14 @@ unsafe extern "C" fn Eigen_lapack_r(
     ) as *mut INTEGER;
     IL = 1 as ::core::ffi::c_int as INTEGER;
     IU = EVmax as INTEGER;
-    'port_c_scope_41917: {
+    'port_c_scope_60616: {
         i = 0 as ::core::ffi::c_int;
         while i < n {
-            'port_c_scope_42184: {
-                'port_c_scope_42185: {
+            'port_c_scope_60883: {
+                'port_c_scope_60884: {
                     j = 0 as ::core::ffi::c_int;
                     while j < n {
-                        'port_c_scope_42189: {
+                        'port_c_scope_60888: {
                             *A.offset((i * n as ::core::ffi::c_int + j) as isize) = *(*a
                                 .offset((i + 1 as ::core::ffi::c_int) as isize))
                             .offset((j + 1 as ::core::ffi::c_int) as isize);
@@ -16614,15 +9769,15 @@ unsafe extern "C" fn Eigen_lapack_r(
         &raw mut INFO,
     );
     if INFO == 0 as ::core::ffi::c_int {
-        'port_c_scope_41994: {
-            'port_c_scope_41995: {
+        'port_c_scope_60693: {
+            'port_c_scope_60694: {
                 i = 0 as ::core::ffi::c_int;
                 while i < EVmax {
-                    'port_c_scope_42028: {
-                        'port_c_scope_42029: {
+                    'port_c_scope_60727: {
+                        'port_c_scope_60728: {
                             j = 0 as ::core::ffi::c_int;
                             while j < n {
-                                'port_c_scope_42033: {
+                                'port_c_scope_60732: {
                                     *(*a.offset((j + 1 as ::core::ffi::c_int) as isize))
                                         .offset((i + 1 as ::core::ffi::c_int) as isize) =
                                         *Z.offset((i * n as ::core::ffi::c_int + j) as isize);
@@ -16634,10 +9789,10 @@ unsafe extern "C" fn Eigen_lapack_r(
                     i += 1;
                 }
             }
-            'port_c_scope_41996: {
+            'port_c_scope_60695: {
                 i = EVmax;
                 while i >= 1 as ::core::ffi::c_int {
-                    'port_c_scope_42000: {
+                    'port_c_scope_60699: {
                         *ko.offset(i as isize) = *ko.offset((i - 1 as ::core::ffi::c_int) as isize);
                     }
                     i -= 1;
@@ -16646,7 +9801,7 @@ unsafe extern "C" fn Eigen_lapack_r(
         }
     }
     if INFO != 0 as ::core::ffi::c_int {
-        'port_c_scope_41966: {
+        'port_c_scope_60665: {
             printf(
                 b"\n%s: error in dsyevr_, info=%d\n\n\0" as *const u8 as *const ::core::ffi::c_char,
                 name,
@@ -16666,3619 +9821,25 @@ unsafe extern "C" fn Eigen_lapack_r(
 pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 
 // Additional Rust storage namespace; original C variable names/symbols unchanged.
-pub mod CGlobals {
-    use super::{
-        dcomplex, ompi_communicator_t, ompi_predefined_datatype_t, ompi_predefined_op_t, EXX_t,
-        MPI_Comm, Type_DS_VNA, Type_Orbs_Grid, FILE,
-    };
+use crate::openmx_common::CGlobals;
+mod Port_mpi {
+    use super::{ompi_predefined_datatype_t, ompi_predefined_op_t};
     unsafe extern "C" {
         pub(super) static mut ompi_mpi_op_sum: ompi_predefined_op_t;
-    }
-    unsafe extern "C" {
+
         pub(super) static mut ompi_mpi_int: ompi_predefined_datatype_t;
-    }
-    unsafe extern "C" {
+
         pub(super) static mut ompi_mpi_double: ompi_predefined_datatype_t;
-    }
-    unsafe extern "C" {
-        pub(super) static mut mpi_comm_level1: MPI_Comm;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MPI_COMM_WORLD1: MPI_Comm;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SpeName: *mut *mut ::core::ffi::c_char;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SpeBasis: *mut *mut ::core::ffi::c_char;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SpeBasisName: *mut *mut ::core::ffi::c_char;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SpeVPS: *mut *mut ::core::ffi::c_char;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_AtomicMass: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_MaxL_Basis: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_Num_Basis: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_Num_CBasis: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EH0_scaling: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SO_factor: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Hub_U_Basis: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Hund_J_Basis: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Nonzero_UJ: *mut *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Coulomb_Array: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut AMF_Array: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Bessel_j_Array0: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Bessel_h_Array0: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OrbPol_flag: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Gxyz: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GxyzHistoryIn: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GxyzHistoryR: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut His_Gxyz: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut atom_Fixed_XYZ: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Cell_Gxyz: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut InitN_USpin: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut InitN_DSpin: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut InitMagneticMoment: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Angle0_Spin: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Angle1_Spin: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut InitAngle0_Spin: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut InitAngle1_Spin: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Angle0_Orbital: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Angle1_Orbital: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OrbitalMoment: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Constraint_SpinAngle: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut InitAngle0_Orbital: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut InitAngle1_Orbital: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Orbital_Moment_XYZ: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Constraint_OrbitalAngle: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut WhatSpecies: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GridN_Atom: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NormK: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_Atom_Cut1: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_Core_Charge: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut TGN_EH0: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut dv_EH0: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_Num_Mesh_VPS: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_Num_Mesh_PAO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_Total_VPS_Pro: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_Num_RVPS: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_PAO_LMAX: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_PAO_Mul: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_WhatAtom: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_Total_NO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_Total_CNO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut FNAN_DCLNO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SNAN_DCLNO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut FNAN: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SNAN: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ONAN: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut natn: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ncn: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut natn_onan: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ncn_onan3: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ncn_onan1: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ncn_onan2: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Dis: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GridX_EH0: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GridY_EH0: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GridZ_EH0: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Arho_EH0: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Arho_EH0_Orb: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wt_EH0: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut atv: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ratv: *mut *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut atv_ijk: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MO_kpoint: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_PAO_XV: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_PAO_RV: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_Atomic_Den: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_Atomic_Den2: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_PAO_RWF: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_RF_Bessel: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_VPS_XV: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_VPS_RV: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_Vna: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_VH_Atom: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_Atomic_PCC: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_VNL: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_VNLE: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_VPS_List: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_NLRF_Bessel: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GListTAtoms1: *mut *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GListTAtoms2: *mut *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GridListAtom: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CellListAtom: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MGridListAtom: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Density_Grid: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Density_Grid_B: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Density_Grid_D: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ADensity_Grid_B: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut PCCDensity_Grid_B: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut PCCDensity_Grid_D: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Vxc_Grid: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Vxc_Grid_B: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Vxc_Grid_D: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut RefVxc_Grid: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut RefVxc_Grid_B: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut VNA_Grid: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut VNA_Grid_B: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut VEF_Grid: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut VEF_Grid_B: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut dVHart_Grid: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut dVHart_Grid_B: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut dVHart_Periodic_Grid_B: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Density_Periodic_Grid_B: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Vpot_Grid: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Vpot_Grid_B: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ReVKSk: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ImVKSk: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Residual_ReVKSk: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Residual_ImVKSk: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Orbs_Grid: *mut *mut *mut Type_Orbs_Grid;
-    }
-    unsafe extern "C" {
-        pub(super) static mut COrbs_Grid: *mut *mut *mut Type_Orbs_Grid;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Orbs_Grid_FNAN: *mut *mut *mut *mut Type_Orbs_Grid;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNO_coes: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNOs_Num_predefined: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNO_pops: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNO_Num: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_Guiding_AO: *mut *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_Num_predefined: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_file_Atoms: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_file_MOs: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_Coef: *mut *mut *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_CWF_MOs_Group: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_Guiding_MOs: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_Charge: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_Energy: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut H0: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CntH0: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut HNL: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut iHNL: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut iCntHNL: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut HCH: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut iHCH: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OLP_L: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OLP: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OLP_p: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OLP_CH: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CntOLP: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut H: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CntH: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut HisH1: *mut *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut HisH2: *mut *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ResidualH1: *mut *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ResidualH2: *mut *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut H_Hub: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut iHNL0: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DS_NL: *mut *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CntDS_NL: *mut *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut H_Zeeman_NCO: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut TRAN_DecMulP: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DM: *mut *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DM0: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ParDM: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut iParDM: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Partial_DM: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DM_onsite: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut v_eff: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NC_OcpN: *mut *mut *mut *mut *mut *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NC_v_eff: *mut *mut *mut *mut *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ResidualDM: *mut *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut iResidualDM: *mut *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EDM: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut PDM: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut iDM: *mut *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut S12: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NumOLG: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut RNUM: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut RNUM2: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut RMI1: *mut *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut RMI2: *mut *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NE_KGrids3: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NE_KGrids2: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NE_KGrids1: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NE_T_k_op: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut HOMOs_Coef: *mut *mut *mut *mut *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LUMOs_Coef: *mut *mut *mut *mut *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_Specified_Num: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_Trans_Orbital: *mut *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_OpenCore_flag: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_Spe2Ban: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Bulk_Num_HOMOs: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Bulk_Num_LUMOs: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Bulk_HOMO: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CntCoes: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CntCoes_Species: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CntOrb_Atoms: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut S: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EV_S: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut IEV_S: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut M2G: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_M2G: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut S_M2G: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut VPS_j_dependency: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Projector_VNA: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut VNA_proj_ene: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_VNA_Bessel: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_CrudeVNA_Bessel: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Spe_ProductRF_Bessel:
-            *mut *mut *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut HVNA: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DS_VNA: *mut *mut *mut *mut *mut Type_DS_VNA;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CntDS_VNA: *mut *mut *mut *mut *mut Type_DS_VNA;
-    }
-    unsafe extern "C" {
-        pub(super) static mut HVNA2: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut HVNA3: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CntHVNA2: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CntHVNA3: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Krylov_U: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut First_Moment_EC: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Second_Moment_EC: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EC_matrix: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut rlmax_EC: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut rlmax_EC2: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EKC_core_size: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut scale_rc_EKC: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut InvHessian: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Hessian: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DecEkin: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DecEv: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DecEcon: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DecEscc: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DecEvdw: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut empty_occupation_spin: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut empty_occupation_orbital: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut QAO_coes: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNAO1_pops: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut QAO2_coes: *mut *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut pre_spin_moment: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut H_XMCD: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Ep: *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut zp: *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Rp: *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GL_Weight: [::core::ffi::c_double; 302];
-    }
-    unsafe extern "C" {
-        pub(super) static mut GL_Abscissae: [::core::ffi::c_double; 302];
-    }
-    unsafe extern "C" {
-        pub(super) static mut FineGL_Weight: [::core::ffi::c_double; 1502];
-    }
-    unsafe extern "C" {
-        pub(super) static mut FineGL_Abscissae: [::core::ffi::c_double; 1502];
-    }
-    unsafe extern "C" {
-        pub(super) static mut CoarseGL_Abscissae: [::core::ffi::c_double; 152];
-    }
-    unsafe extern "C" {
-        pub(super) static mut CoarseGL_Weight: [::core::ffi::c_double; 152];
-    }
-    unsafe extern "C" {
-        pub(super) static mut GL_NormK: [::core::ffi::c_double; 302];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Atom_Symbol: [[::core::ffi::c_char; 4]; 104];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Atom_Weight: [::core::ffi::c_double; 104];
-    }
-    unsafe extern "C" {
-        pub(super) static mut tv: [[::core::ffi::c_double; 4]; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut tv_velocity: [[::core::ffi::c_double; 4]; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut rtv: [[::core::ffi::c_double; 4]; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut init_tv: [[::core::ffi::c_double; 4]; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Right_tv: [[::core::ffi::c_double; 4]; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Left_tv: [[::core::ffi::c_double; 4]; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut gtv: [[::core::ffi::c_double; 4]; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut rgtv: [[::core::ffi::c_double; 4]; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut length_gtv: [::core::ffi::c_double; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut gtv_FE: [[::core::ffi::c_double; 4]; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut rgtv_FE: [[::core::ffi::c_double; 4]; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Stress_Tensor: [::core::ffi::c_double; 9];
-    }
-    unsafe extern "C" {
-        pub(super) static mut MD_applied_pressure: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut UpV: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MD_applied_pressure_flag: [::core::ffi::c_int; 3];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Number_of_Electrons_Species_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Number_of_Electrons_Species: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Grid_Origin: [::core::ffi::c_double; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut dipole_moment: [[::core::ffi::c_double; 4]; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut TempPara: [[::core::ffi::c_double; 3]; 30];
-    }
-    unsafe extern "C" {
-        pub(super) static mut PrePara: [[::core::ffi::c_double; 3]; 30];
-    }
-    unsafe extern "C" {
-        pub(super) static mut MD_TimeStep: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ChemP: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Beta: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Original_E_Temp: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut orderN_LNO_Buffer: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut E_Temp: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CN_Error: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut FCR: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut BCR: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNO_Occ_Cutoff: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uele1: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut UH_dc: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uxc0_dc: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uxc1_dc: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Cell_Volume: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uele: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uele0: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Weight: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Ukc: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uvdw: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uch: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GP: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GT: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut T: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uele_IS1: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uxc1: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uele_OS1: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uele_IS0: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uele_OS0: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uxc0: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uhub: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uzo: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut UvdW: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Ucore: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut UH1: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut UH0: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Ucs: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uef: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Ukin: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Unl: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Una: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uzs: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut UH2: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Ucc: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Ucoh: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uatom: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Udc: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Utot: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Uxc: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Given_Total_Charge: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Calc_Total_Charge: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Min_Mixing_weight: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Mixing_weight: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Mixing_weight2: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Mixing_weight: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Criterion_MP_Special_Kpt: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Kerker_factor: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Total_Num_Electrons: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut system_charge: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut VNA_reduce_ratio: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Gdiis_Mixing: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Total_SpinS: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Total_SpinSx: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Total_SpinSy: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Total_SpinSz: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Total_OrbitalMoment: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Total_OrbitalMomentx: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Total_OrbitalMomenty: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Total_OrbitalMomentz: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Total_SpinAngle0: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Total_SpinAngle1: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Total_OrbitalMomentAngle0: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Total_OrbitalMomentAngle1: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ScaleSize: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Pin: [[::core::ffi::c_double; 4]; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Ptot: [[::core::ffi::c_double; 4]; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut LastBoxCenterX: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LastBoxCenterZ: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LastBoxCenterY: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut W: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Vol: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Vol1: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Vol2: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Vol3: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut History_Uele: [::core::ffi::c_double; 5];
-    }
-    unsafe extern "C" {
-        pub(super) static mut NormRD: [::core::ffi::c_double; 5];
-    }
-    unsafe extern "C" {
-        pub(super) static mut BestNormRD: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SCF_Criterion: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut PAO_Nkmax: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Grid_Ecut: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Finite_Elements_Ecut: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut rcut_FEB: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut orbitalOpt_criterion: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MD_Opt_criterion: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut orbitalOpt_SD_step: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MD_EvsLattice_Step: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Restart_Spin_Angle_Theta: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Restart_Spin_Angle_Phi: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MD_EvsLattice_flag: [::core::ffi::c_int; 3];
-    }
-    unsafe extern "C" {
-        pub(super) static mut MD_OutABC: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut X_Center_Coordinate: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Y_Center_Coordinate: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Z_Center_Coordinate: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Comp2Real: [[[dcomplex; 31]; 31]; 15];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Temp: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut RatScale: [::core::ffi::c_double; 30];
-    }
-    unsafe extern "C" {
-        pub(super) static mut TempScale: [::core::ffi::c_double; 30];
-    }
-    unsafe extern "C" {
-        pub(super) static mut IntScale: [::core::ffi::c_int; 30];
-    }
-    unsafe extern "C" {
-        pub(super) static mut NumScale: [::core::ffi::c_int; 30];
-    }
-    unsafe extern "C" {
-        pub(super) static mut NH_Ham: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NH_nzeta: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NH_czeta: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NH_R: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut TempQ: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GivenTemp: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut PresW: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut TempTol: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NPT_WV_F0: [[::core::ffi::c_double; 4]; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut LatticeRestriction: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut num_AtGr: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut AtomGr: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut atnum_AtGr: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Temp_AtGr: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut FricFac: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut RandomF: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GB_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut q1_GB: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut q2_GB: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut q3_GB: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NUMPROCS_MPI_COMM_WORLD: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MYID_MPI_COMM_WORLD: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut alloc_first: [::core::ffi::c_int; 50];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Last_TNumGrid: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Scf_RestartFromFile: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Scf_RestartToFile: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Band_disp_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Use_of_Collinear_Restart: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GeoOpt_RestartFromFile: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OutData_bin_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNO_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNOs_Num_predefined_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut coordinates_unit: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut unitvector_unit: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EKC_core_size_max: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Size_Total_Matrix: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SP_PEV: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut specified_system: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MO_fileout: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut num_HOMOs: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut num_LUMOs: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MO_Nkpoint: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ForceConsistency_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Cluster_HOMO: [::core::ffi::c_int; 2];
-    }
-    unsafe extern "C" {
-        pub(super) static mut ML_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut force_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut stress_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut scf_stress_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MD_cellopt_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut cellopt_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut StressConsistency_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut rediagonalize_flag_overlap_matrix: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut rediagonalize_flag_overlap_matrix_ELPA1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CntOrb_fileout: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_CntOrb_Atoms: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut num_non_eq_kpt: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut way_of_kpoint: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut pop_anal_aow_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut scf_dclno_threading: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut remake_headfile: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OneD_Grid: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Ngrid1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Ngrid2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Ngrid3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Ngrid1_FE: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Ngrid3_FE: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Ngrid2_FE: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut TNumGrid: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Kspace_grid3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Kspace_grid1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Kspace_grid2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DFTSCF_loop: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Ngrid_NormK: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SCF_RENZOKU: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MD_Current_Iter: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Av_num: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut IS_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Mixing_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MD_IterNumber: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut T_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Correct_Position_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MD_Init_Velocity: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SpinP_switch_RestartFiles: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut real_SpeciesNum: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut XC_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut PCC_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SpinP_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut rlmax_IS: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SpeciesNum: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Hub_U_Enhance_OrbPol: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Hub_U_occupation: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Hub_U_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SO_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MPI_tunedgrid_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Voronoi_OrbM_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Voronoi_Charge_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut openmp_threads_num: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut openmp_threads_eq_procs: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Constraint_NCS_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Zeeman_NCS_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Zeeman_NCO_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Polarization_ABC_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Calc_ABC_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut global_T_knum: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut atomnum: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut POLES: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut rlmax: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Solver: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut dste_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Ngrid_fixed_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut scf_eigen_lib_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut KrylovH_order: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EKC_invS_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut recalc_EM: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut KrylovS_order: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EC_Sub_Dim: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Energy_Decomposition_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EKC_expand_core_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut orderN_FNAN_SNAN_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EKC_Exact_invS_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Exc0_correction_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MD_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut PeriodicGamma_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_GridN_Atom: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_NumOLG: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_OneD_Grids: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_FNAN: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_FSNAN: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Nd: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_TGN_EH0: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CellNN_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NN_B_AB2CA_S: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NN_B_AB2CA_R: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NN_B_CA2CB_S: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NN_B_CA2CB_R: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NN_A2B_S: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NN_A2B_R: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NN_B2C_S: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NN_B2C_R: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NN_B2D_S: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NN_B2D_R: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut List_YOUSO: [::core::ffi::c_int; 60];
-    }
-    unsafe extern "C" {
-        pub(super) static mut PreNum: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CpyCell: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut TempNum: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut TCpyCell: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Runtest_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut HS_fileout: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Mixing_pDM: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut level_fileout: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut level_stdout: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut monitoring_memory_usage: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut memoryusage_fileout: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SCF_Control_Temp: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EveryPulay_SCF: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Pulay_SCF: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Pulay_SCF_original: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Cnt_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut RCnt_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SICnt_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ACnt_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SCnt_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut E_Field_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Simple_InitCnt: [::core::ffi::c_int; 10];
-    }
-    unsafe extern "C" {
-        pub(super) static mut MD_Opt_OK: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut orbitalOpt_SCF: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut orbitalOpt_MD: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut orbitalOpt_per_MDIter: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut orbitalOpt_History: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OrbOpt_OptMethod: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut orbitalOpt_StartPulay: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Initial_Hessian_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut orbitalOpt_Force_Skip: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ProExpn_VNA: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NOHS_L: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut BufferL_ProVNA: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NOHS_C: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OptStartDIIS: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OptEveryDIIS: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut M_GDIIS_HISTORY: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Extrapolated_Charge_History: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut FT_files_save: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut FT_files_read: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut orderN_Kgrid: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NEB_Num_Images: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut neb_type_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NEB_Spring_Const: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Min_Grid_Index: [::core::ffi::c_int; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Grid_Index: [::core::ffi::c_int; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Min_Grid_Index_D: [::core::ffi::c_int; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Grid_Index_D: [::core::ffi::c_int; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut SO_factor_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Leb_Grid: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Cell_Fixed_XYZ: [[::core::ffi::c_int; 4]; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut empty_occupation_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut empty_occupation_num: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut empty_states_atom: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut empty_states_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut empty_states_orbitals_num: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut empty_states_orbitals_sidx: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CompTime: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut filepath: [::core::ffi::c_char; 500];
-    }
-    unsafe extern "C" {
-        pub(super) static mut command: [::core::ffi::c_char; 500];
-    }
-    unsafe extern "C" {
-        pub(super) static mut filename: [::core::ffi::c_char; 500];
-    }
-    unsafe extern "C" {
-        pub(super) static mut ref_diff_charge_filename: [::core::ffi::c_char; 500];
-    }
-    unsafe extern "C" {
-        pub(super) static mut restart_filename: [::core::ffi::c_char; 500];
-    }
-    unsafe extern "C" {
-        pub(super) static mut DFT_DATA_PATH: [::core::ffi::c_char; 500];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Oopt_NormD: [::core::ffi::c_double; 10];
-    }
-    unsafe extern "C" {
-        pub(super) static mut bias_weight: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Past_Utot: [::core::ffi::c_double; 10];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Past_Norm: [::core::ffi::c_double; 10];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Force: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GridVol: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut W_OrthoNorm: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SD_scaling: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SD_scaling_user: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Constraint_NCS_V: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Mag_Field_Orbital: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Mag_Field_Spin: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut scf_fixed_origin: [::core::ffi::c_double; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_VNA_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_dVHart_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_Vxc_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_NL_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_Kin_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_CH_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_U_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_VEF_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_dftD_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_fileout_Num: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_Dis_vs_H: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_fileout_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut TNum_CWFs: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_Kgrid1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_Kgrid2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_Kgrid3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_Plot_SuperCells: [::core::ffi::c_int; 3];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_KS_states_CWF: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut TNum_PAOs: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut TNum_PAOs2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_Calc: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_CWF_Grouped_Atoms: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_Guiding_Orbital: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_WindowF_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_Energy_Decomposition: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_Grouped_Atoms: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut cwf2w90_output_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_Grouped_Atoms_EachNum: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_disentangling_Erange: [::core::ffi::c_double; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut COHP_num_pairs: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut COHP_calc_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut COHP_AtomA: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut COHP_AtomB: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut COHP_CellB3: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut COHP_CellB1: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut COHP_CellB2: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNAO_num: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNAO_Atoms: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNAO_calc_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNAO_pops: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNAO_coes: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNAO_H: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNBO_Atoms: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNBO_num: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNBO_calc_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNBO_coes: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNBO_pops: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut LNBO_H: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut core_hole_state_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Core_Hole_Atom: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Core_Hole_J: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut scf_coulomb_cutoff: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut scf_coulomb_cutoff_CoreHole: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Core_Hole_Orbital: [::core::ffi::c_char; 40];
-    }
-    unsafe extern "C" {
-        pub(super) static mut base_core_hole_penalty_value: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut core_hole_state_ev: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Shortest_CellVec: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut xanes_gs_file: [::core::ffi::c_char; 500];
-    }
-    unsafe extern "C" {
-        pub(super) static mut xanes_gs_fileout: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut xanes_calc: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut HOMO_XANES: [::core::ffi::c_int; 2];
-    }
-    unsafe extern "C" {
-        pub(super) static mut ChemP_XANES: [::core::ffi::c_double; 2];
-    }
-    unsafe extern "C" {
-        pub(super) static mut xanes_energy_range: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut xmcd_calc: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut cal_partial_charge: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ene_win_partial_charge: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Band_kPathUnit: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Band_Nkpath: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Band_UnitCell: [[::core::ffi::c_double; 4]; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Band_N_perpath: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Band_kpath: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Band_kname: *mut *mut *mut ::core::ffi::c_char;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DosGauss_fileout: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Dos_fileout: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DosGauss_Num_Mesh: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DosGauss_Width: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Dos_Erange: [::core::ffi::c_double; 2];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Dos_Kgrid: [::core::ffi::c_int; 3];
-    }
-    unsafe extern "C" {
-        pub(super) static mut fermisurfer_output: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut E_Field: [::core::ffi::c_double; 3];
-    }
-    unsafe extern "C" {
-        pub(super) static mut ON2_Npoles: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ON2_Npoles_f: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ON2_Rp_f: *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ON2_zp_f: *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ON2_Rp: *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ON2_zp: *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ON2_method_f: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ON2_method: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Matomnum_EGAC: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EGAC_Rp: *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EGAC_Rp_f: *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EGAC_zp: *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EGAC_zp_f: *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EGAC_method_f: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EGAC_method: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EGAC_Num: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EGAC_Npoles: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EGAC_Npoles_f: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EGAC_Npoles_CF: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EGAC_Npoles_new: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EGAC_Npoles_near: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EGAC_Top: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EGAC_End: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Rcv_HS_EGAC: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Snd_HS_EGAC: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Top_Index_HS_EGAC: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut M2G_EGAC: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Indx_Rcv_HS_EGAC: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Indx_Snd_HS_EGAC: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Snd_GA_EGAC: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Rcv_GA_EGAC: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Indx_Snd_GA_EGAC: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Indx_Rcv_GA_EGAC: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Top_Index_GA_EGAC: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut M2G_JOB_EGAC: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut L2L_ONAN: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut G2M_EGAC: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut RMI1_EGAC: *mut *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut RMI2_EGAC: *mut *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Snd_GA_EGAC_Size: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Rcv_GA_EGAC_Size: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Snd_OLP_EGAC_Size: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Rcv_OLP_EGAC_Size: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Indx_Snd_DM_EGAC: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Indx_Rcv_DM_EGAC: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Rcv_DM_EGAC: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Snd_DM_EGAC: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut G2M_DM_Snd_EGAC: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut M2G_DM_Snd_EGAC: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Rcv_DM_EGAC_Size: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Snd_DM_EGAC_Size: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_GA_EGAC: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Matomnum_DM_Snd_EGAC: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Snd_OLP_EGAC_Size: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Rcv_OLP_EGAC_Size: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Snd_GA_EGAC_Size: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Rcv_GA_EGAC_Size: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut dim_IA_EGAC: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut dim_GD_EGAC: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_dim_GD_EGAC: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_ONAN: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_dim_GA_EGAC: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DIIS_History_EGAC: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut AC_flag_EGAC: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut scf_GF_EGAC: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DM_Snd_EGAC: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OLP_EGAC: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut H_EGAC: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GD_EGAC: *mut *mut *mut *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GA_EGAC: *mut *mut *mut *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Sigma_EGAC: *mut *mut *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut fGD_EGAC: *mut *mut dcomplex;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MPI_spawn_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MPI_spawn_stream: *mut FILE;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Func_Calc: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Func_Num: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Outer_Window_Bottom: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Outer_Window_Top: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Inner_Window_Bottom: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Inner_Window_Top: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Initial_Guess: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_unit: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Num_Kinds_Projectors: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Wannier_Template_Projectors: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_grid1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_grid3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_grid2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_MaxShells: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Minimizing_Max_Steps: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_ProSpeName: *mut *mut ::core::ffi::c_char;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_ProName: *mut *mut ::core::ffi::c_char;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Pos: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Guide: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_X_Direction: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Z_Direction: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Num_Pro: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_ProName2Num: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_NumL_Pro: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut WannierPro2SpeciesNum: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Draw_Int_Bands: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Draw_MLWF: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Plot_SuperCells: [::core::ffi::c_int; 3];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Dis_Mixing_Para: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Dis_Conv_Criterion: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Dis_SCF_Max_Steps: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Min_Scheme: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Min_Secant_Steps: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Min_StepLength: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Min_Secant_StepLength: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Min_Conv_Criterion: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Output_Overlap_Matrix: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Output_Projection_Matrix: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Output_kmesh: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Readin_Overlap_Matrix: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Readin_Projection_Matrix: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Euler_Rotation_Angle: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_RotMat_for_Real_Func:
-            *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Select_Matrix: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier_Projector_Hybridize_Matrix:
-            *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_disentangling_Erange_Bottom: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_disentangling_Erange_Top: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_disentangling_smearing_kBT0: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_disentangling_smearing_kBT1: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CWF_disentangling_smearing_bound: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier90_fileout: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Wannier90_CWF_fileout: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Nrank_Rec_Coulomb: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Ng1_Rec_Coulomb: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut xmin_Rec_Coulomb: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut xmax_Rec_Coulomb: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SVecs_V_Coulomb: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut qgrid_Rec_Coulomb: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SVecs_U_Coulomb: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut SVals_Coulomb: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut slater_ratio: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Hub_Type: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Yukawa_on: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut dc_Type: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Nmul: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut U: [::core::ffi::c_double; 30];
-    }
-    unsafe extern "C" {
-        pub(super) static mut J: [::core::ffi::c_double; 30];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Slater_F0: [::core::ffi::c_double; 30];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Slater_F2: [::core::ffi::c_double; 30];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Slater_F4: [::core::ffi::c_double; 30];
-    }
-    unsafe extern "C" {
-        pub(super) static mut Slater_F6: [::core::ffi::c_double; 30];
-    }
-    unsafe extern "C" {
-        pub(super) static mut B_spe: [::core::ffi::c_int; 30];
-    }
-    unsafe extern "C" {
-        pub(super) static mut B_l: [::core::ffi::c_int; 30];
-    }
-    unsafe extern "C" {
-        pub(super) static mut B_mul: [::core::ffi::c_int; 30];
-    }
-    unsafe extern "C" {
-        pub(super) static mut B_cut: [::core::ffi::c_double; 30];
-    }
-    unsafe extern "C" {
-        pub(super) static mut lambda: [::core::ffi::c_double; 30];
-    }
-    unsafe extern "C" {
-        pub(super) static mut NPROCS_ID1_DCLNO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Comm_World1_DCLNO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NPROCS_WD1_DCLNO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Comm_World_StartID1_DCLNO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MPI_CommWD1_DCLNO: *mut MPI_Comm;
-    }
-    unsafe extern "C" {
-        pub(super) static mut myworld1_DCLNO: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Comm_World1_DCLNO: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NPROCS_ID2_DCLNO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Comm_World2_DCLNO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NPROCS_WD2_DCLNO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Comm_World_StartID2_DCLNO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MPI_CommWD2_DCLNO: *mut MPI_Comm;
-    }
-    unsafe extern "C" {
-        pub(super) static mut myworld2_DCLNO: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Comm_World2_DCLNO: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NBO_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NAO_only: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_NBO_FCenter: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NBO_FCenter: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_NHOs: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Total_Num_NHO: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Total_Num_NBO: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NBO_fileout: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NHO_fileout: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NBO_SmallCell_Switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NAO_Occ_or_Ryd: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NBO_CDMn_tmp: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NBO_Fock_tmp: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NAO_vec_tmp: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NBO_OLPn_tmp: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NAO_ene_level: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NAO_partial_pop: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NAO_coefficient: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NBOs_Coef_b: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NBOs_Coef_a: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NHOs_Coef: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NBO_SmallCellFrac: [[::core::ffi::c_double; 3]; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut NAO_Nkpoint: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut NAO_kpoint: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut EKC_core_size_NAO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut rlmax_EC_NAO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut rlmax_EC2_NAO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_Snd_Num_NAO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut S_Snd_Num_NAO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_Rcv_Num_NAO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut S_Rcv_Num_NAO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Snd_MAN_NAO: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Snd_GAN_NAO: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Rcv_GAN_NAO: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_TopMAN_NAO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut S_TopMAN_NAO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_G2M_NAO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut S_G2M_NAO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_M2G_NAO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut S_M2G_NAO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MatomnumS_NAO: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MatomnumF_NAO: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Snd_HFS_Size_NAO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Rcv_HFS_Size_NAO: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut G2ID: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Species_End: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Species_Top: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_Snd_Num: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_Snd_Num_WK: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut S_Snd_Num: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_Rcv_Num: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_Rcv_Num_WK: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut S_Rcv_Num: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Snd_DS_NL_Size: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Rcv_DS_NL_Size: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Snd_HFS_Size: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Rcv_HFS_Size: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_TopMAN: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut S_TopMAN: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut F_G2M: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut S_G2M: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Snd_MAN: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Snd_GAN: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Rcv_GAN: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Pro_Snd_GAtom: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Pro_Snd_MAtom: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Pro_Snd_LAtom: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Pro_Snd_LAtom2: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Snd_Grid_A2B: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Rcv_Grid_A2B: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Index_Snd_Grid_A2B: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Index_Rcv_Grid_A2B: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Snd_Grid_B2C: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Rcv_Grid_B2C: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Index_Snd_Grid_B2C: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Index_Rcv_Grid_B2C: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Snd_Grid_B2D: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Rcv_Grid_B2D: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Index_Snd_Grid_B2D: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Index_Rcv_Grid_B2D: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Snd_Grid_B_AB2CA: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Rcv_Grid_B_AB2CA: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Snd_Grid_B_AB2C: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Snd_Grid_B_CA2CB: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Rcv_Grid_B_AB2C: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Rcv_Grid_B_CA2CB: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Index_Snd_Grid_B_AB2CA: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Index_Snd_Grid_B_AB2C: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Index_Rcv_Grid_B_AB2CA: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Index_Rcv_Grid_B_AB2C: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Index_Snd_Grid_B_CA2CB: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Index_Rcv_Grid_B_CA2CB: *mut *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ID_NN_B_AB2CA_S: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ID_NN_B_AB2CA_R: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GP_B_AB2CA_S: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GP_B_AB2CA_R: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ID_NN_B_CA2CB_S: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ID_NN_B_CA2CB_R: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GP_B_CA2CB_S: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GP_B_CA2CB_R: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ID_NN_B2C_S: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ID_NN_B2C_R: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GP_B2C_S: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GP_B2C_R: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ID_NN_B2D_S: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ID_NN_B2D_R: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GP_B2D_S: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut GP_B2D_R: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut time_per_atom: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut orderN_FNAN: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut orderN_SNAN: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MatomnumF: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MatomnumS: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Matomnum: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Matomnum: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MSpeciesNum: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Procs: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Procs2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut My_NumGrid1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut FNAN2_Grid: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Num_Cells0: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Num_Rcv_FNAN2_Grid: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Num_Snd_FNAN2_Grid: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut My_NGrid1_Poisson: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut My_NGrid2_Poisson: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut My_NumGridB_AB: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut My_NumGridB_CB: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut My_NumGridB_CA: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut My_Max_NumGridB: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut My_NumGridC: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut My_NumGridD: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Num_Snd_Grid_B2C: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Num_Rcv_Grid_B2C: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Num_Snd_Grid_B2D: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Num_Rcv_Grid_B2D: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Num_Snd_Grid_B_AB2CA: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Num_Rcv_Grid_B_AB2CA: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Num_Snd_Grid_B_AB2C: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Num_Rcv_Grid_B_AB2C: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Num_Snd_Grid_B_CA2CB: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Max_Num_Rcv_Grid_B_CA2CB: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ESM_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ESM_wall_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ESM_direction: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut iESM: [::core::ffi::c_int; 4];
-    }
-    unsafe extern "C" {
-        pub(super) static mut V_ESM: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ESM_wall_position: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ESM_wall_height: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ESM_buffer_range: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Arti_Force: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Arti_Grad: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut dftD_switch: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut unit_dftD: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut maxn_dftD: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut rcut_dftD: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut beta_dftD: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut scal6_dftD: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut C6_dftD: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut RvdW_dftD: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut C6ij_dftD: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Rsum_dftD: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut n1_DFT_D: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut n2_DFT_D: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut n3_DFT_D: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DFTD_IntDir1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DFTD_IntDir2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DFTD_IntDir3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut version_dftD: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut DFTD3_damp_dftD: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut k1_dftD: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut k2_dftD: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut k3_dftD: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut s6_dftD: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut s8_dftD: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut sr6_dftD: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut sr8_dftD: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut alp6_dftD: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut alp8_dftD: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut r0ab_dftD: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut a1_dftD: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut a2_dftD: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut r2r4_dftD: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut r2r4ab_dftD: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut cncut_dftD: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut n1_CN_DFT_D: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut n2_CN_DFT_D: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut n3_CN_DFT_D: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut maxcn_dftD: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut C6ab_dftD: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut rcov_dftD: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut rcovab_dftD: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut unfold_abc: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut unfold_origin: *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut unfold_mapN2n: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut unfold_lbound: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut unfold_ubound: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut unfold_electronic_band: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut unfold_Nkpoint: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut unfold_nkpts: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut unfold_kpoint: *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut unfold_kpoint_name: *mut *mut ::core::ffi::c_char;
-    }
-    unsafe extern "C" {
-        pub(super) static mut UnfoldBand_path_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut UnfoldBand_Nkpath: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut UnfoldBand_N_perpath: *mut ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut UnfoldBand_kpath: *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut UnfoldBand_kname: *mut *mut *mut ::core::ffi::c_char;
-    }
-    unsafe extern "C" {
-        pub(super) static mut flag_unfold_origin: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_cols_max: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut np_cols: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_rows: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_cols: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_rows_max: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut np_rows: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut nblk: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut my_prow: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut my_pcol: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut bhandle1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut bhandle2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ictxt1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ictxt2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut descS: [::core::ffi::c_int; 9];
-    }
-    unsafe extern "C" {
-        pub(super) static mut descH: [::core::ffi::c_int; 9];
-    }
-    unsafe extern "C" {
-        pub(super) static mut descC: [::core::ffi::c_int; 9];
-    }
-    unsafe extern "C" {
-        pub(super) static mut nblk2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut np_rows2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut np_cols2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_rows2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_cols2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_rows_max2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_cols_max2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut my_prow2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut my_pcol2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut bhandle2_2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ictxt1_2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ictxt2_2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut bhandle1_2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut descS2: [::core::ffi::c_int; 9];
-    }
-    unsafe extern "C" {
-        pub(super) static mut descH2: [::core::ffi::c_int; 9];
-    }
-    unsafe extern "C" {
-        pub(super) static mut descC2: [::core::ffi::c_int; 9];
-    }
-    unsafe extern "C" {
-        pub(super) static mut nblk_CWF1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut np_rows_CWF1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut np_cols_CWF1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_rows_CWF1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_cols_CWF1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_rows_max_CWF1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_cols_max_CWF1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut my_prow_CWF1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut my_pcol_CWF1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut bhandle1_CWF1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut bhandle2_CWF1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ictxt1_CWF1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ictxt2_CWF1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut desc_CWF1: [::core::ffi::c_int; 9];
-    }
-    unsafe extern "C" {
-        pub(super) static mut nblk_CWF2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut np_rows_CWF2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut np_cols_CWF2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_rows_CWF2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_cols_CWF2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_rows_max_CWF2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_cols_max_CWF2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut my_prow_CWF2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut my_pcol_CWF2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut bhandle2_CWF2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut bhandle1_CWF2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ictxt1_CWF2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ictxt2_CWF2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut desc_CWF2: [::core::ffi::c_int; 9];
-    }
-    unsafe extern "C" {
-        pub(super) static mut nblk_CWF3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut np_rows_CWF3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut np_cols_CWF3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_rows_CWF3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_cols_CWF3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_rows_max_CWF3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_cols_max_CWF3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut my_prow_CWF3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut my_pcol_CWF3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut bhandle1_CWF3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut bhandle2_CWF3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ictxt1_CWF3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ictxt2_CWF3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut desc_CWF3: [::core::ffi::c_int; 9];
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_rows_max_CWF4: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_cols_CWF4: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut np_rows_CWF4: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut np_cols_CWF4: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_rows_CWF4: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_cols_max_CWF4: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut nblk_CWF4: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut my_pcol_CWF4: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut my_prow_CWF4: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ictxt2_CWF4: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut bhandle1_CWF4: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut bhandle2_CWF4: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ictxt1_CWF4: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut desc_CWF4: [::core::ffi::c_int; 9];
-    }
-    unsafe extern "C" {
-        pub(super) static mut nblk_CWF5: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut np_rows_CWF5: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut np_cols_CWF5: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_rows_CWF5: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_cols_CWF5: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_rows_max_CWF5: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut na_cols_max_CWF5: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut my_prow_CWF5: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut my_pcol_CWF5: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut bhandle1_CWF5: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut bhandle2_CWF5: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ictxt1_CWF5: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut ictxt2_CWF5: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut desc_CWF5: [::core::ffi::c_int; 9];
-    }
-    unsafe extern "C" {
-        pub(super) static mut scf_convergence_flag: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut Global_Cnt_kind: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CDDF_on: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CDDF_freq_grid_number: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CDDF_max_unoccupied_state: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CDDF_Kspace_grid2: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CDDF_Kspace_grid3: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CDDF_Kspace_grid1: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CDDF_FWHM: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CDDF_AddMaxE: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CDDF_min_eV: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CDDF_max_eV: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CDDF_analysis: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CDDF_analysis_energy: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CDDF_analysis_cutoff: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CDDF_Shift_ChemP: ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CDDF_approach: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut CDDF_printk: ::core::ffi::c_int;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OLPpox: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OLPpoy: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OLPpoz: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut H_all: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut iH_all: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OLP_all: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OLPpox_all: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OLPpoy_all: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut OLPpoz_all: *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut MME_allorb: *mut *mut *mut *mut *mut ::core::ffi::c_double;
-    }
-    unsafe extern "C" {
-        pub(super) static mut g_exx: *mut EXX_t;
     }
 }
 
-#[repr(C)]
-pub struct _IO_wide_data {
-    _private: [u8; 0],
-}
-#[repr(C)]
-pub struct _IO_codecvt {
-    _private: [u8; 0],
-}
-#[repr(C)]
-pub struct _IO_marker {
-    _private: [u8; 0],
-}
-#[repr(C)]
-pub struct ompi_communicator_t {
-    _private: [u8; 0],
-}
-#[repr(C)]
-pub struct ompi_datatype_t {
-    _private: [u8; 0],
-}
-#[repr(C)]
-pub struct ompi_op_t {
-    _private: [u8; 0],
-}
 #[repr(C)]
 pub struct ompi_request_t {
     _private: [u8; 0],
 }
-#[repr(C)]
-pub struct ompi_predefined_op_t {
-    _private: [u8; 0],
-}
-#[repr(C)]
-pub struct ompi_predefined_datatype_t {
-    _private: [u8; 0],
-}
-#[repr(C)]
-pub struct EXX_Struct {
-    _private: [u8; 0],
-}
 
 pub const YOUSO10: ::core::ffi::c_int = 500;
+
+mod Port_products {
+    include!("../port_krylov.rs");
+}
