@@ -448,6 +448,22 @@ static int Port_case_lattice(const char *Port_system)
   return 1;
 }
 
+/* Each lattice with the eight meshes of one or two points in each direction.
+ * The parities decide the shift of the mesh, which the routine keeps or drops
+ * by conditions of its own for each type of lattice. */
+static void Port_case_parities(void)
+{
+  Port_run Port_r = {.criterion_geo = 1e-5};
+  int Port_p;
+  for (Port_r.Port_crystal=PORT_SC; Port_r.Port_crystal<PORT_LATTICES; Port_r.Port_crystal++)
+    for (Port_p=0; Port_p<8; Port_p++) {
+      Port_r.Port_knum[0] = 1 + (Port_p & 1);
+      Port_r.Port_knum[1] = 1 + (Port_p>>1 & 1);
+      Port_r.Port_knum[2] = 1 + (Port_p>>2 & 1);
+      Port_generate(&Port_r, 1);
+    }
+}
+
 static const Port_run Port_crystal_runs[] = {
   {PORT_DIAMOND, 0, 0, {4, 4, 4}, 1e-5}, {PORT_DIAMOND, 3, 0, {3, 3, 3}, 1e-5},
   {PORT_ZINCBLENDE, 0, 0, {4, 4, 4}, 1e-5}, {PORT_ZINCBLENDE, 2, 0, {2, 3, 2}, 1e-5},
@@ -969,6 +985,7 @@ int Port_kpoints_case(const char *Port_name, int argc, char **argv)
   else if (!strcmp(Port_name, "kpt-atoms")) Port_case_atoms();
   else if (!strcmp(Port_name, "kpt-mesh")) Port_case_mesh();
   else if (!strcmp(Port_name, "kpt-special")) Port_case_special();
+  else if (!strcmp(Port_name, "kpt-parities")) Port_case_parities();
   else return 0;
   return 1;
 }

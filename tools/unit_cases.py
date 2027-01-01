@@ -70,6 +70,7 @@ CASES = (
     *(('kpt-lattice', name) for name in ('cubic', 'tetragonal', 'orthorhombic', 'hexagonal', 'monoclinic', 'triclinic')),
     ('kpt-crystals',), ('kpt-spins',), ('kpt-cells',), ('kpt-criteria',), ('kpt-steps', 'lattices'),
     ('kpt-steps', 'crystals'), ('kpt-bravais',), ('kpt-operators',), ('kpt-atoms',), ('kpt-mesh',), ('kpt-special',),
+    ('kpt-parities',),
 )
 # The last line of a complete stream: the end of the driver, the printed call of a routine that ends the
 # process, or the results that the driver prints when zero_cfrac2 itself ends the process.
