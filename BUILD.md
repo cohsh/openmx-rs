@@ -161,7 +161,7 @@ A line counts as reached as soon as one of its statements ran. gcov marks 15 rea
 | `cohp.c` | 1 | An input name that ends in a slash. The program cannot read such an input |
 | `TRAN_Calc_SurfGreen_Sanvito.c` | 1 | Unequal numbers of modes in the two directions. After its message the original leaves a part of its arrays unset or writes behind their end |
 
-The last of the 15 lines belongs to a condition of `Generating_MP_Special_Kpt.c` that tests the shift of the mesh for the body-centered orthorhombic lattice. One of its comparisons was never evaluated, and no case covers it yet. `Cutoff.c` prints the widened cell only in the first process, so the other way of this test needs several processes.
+The last of the 15 lines tests the mesh shift for the body-centered orthorhombic lattice in `Generating_MP_Special_Kpt.c`. At `582aeeb`, the new `kpt-parities` case tried all eight combinations of even and odd mesh dimensions for each lattice. The matched runs reached every branch outcome on line 1299. Only lines 3909 and 3910 of this unit still ran in part. All 153 function-level cases and 163 program cases agreed on the system with GCC 11.4.1. `Cutoff.c` prints the widened cell only in the first process, so the other way of this test needs several processes.
 
 The cases leave out arguments for which the original reads storage that it never set or that lies outside an array. Examples are mesh points outside a radial table, fewer than two iterations of the surface Green's function and special k-points for a species without atoms. `DosMain` adds one such element to several projected sums. Its driver clears the stack before each projection, so both programs start from zero. The comparison does not cover several MPI processes, several threads or optimized builds.
 
@@ -201,6 +201,29 @@ The [line counts](skills/openmx-rs-verify/SKILL.md#measure-the-original-lines-re
 On 11 of these lines the statement behind a condition never ran. The two drivers in `solve_evp_*.f90` print their run times on six lines only if `elpa_print_times` is set, and nothing in the release sets it. `real_template.F90` stops at a leading dimension that is not a multiple of four, but its caller rounds this dimension up. Two lines of `redist_band.F90` go on to the next receiving process, and two of `pack_unpack_cpu.F90` leave a loop for a thread without eigenvectors. These four need several processes or threads.
 
 The four including modules contain only the declaration of the module and the lines that select and include a template. All these functions have the names of the original and the same parameters in the same order. The CPU makefile does not select the branches for other precisions, GPUs or a build without MPI or OpenMP. With one process these routines exchange data only with themselves. Several processes, several threads and optimized builds require separate comparisons.
+
+### One and two MPI processes
+
+On 2027-01-01 the [whole-file comparison](skills/openmx-rs-verify/SKILL.md#compare-every-written-file) used the two x86-64 configurations above with one thread per process. The original counted its lines during the comparison. Each MPI process wrote separate streams. The table counts inputs within each batch, including shortened examples. The same input can occur in both two-process batches.
+
+| GCC | Processes | Normal ends matched | Stops matched | Started without agreement | Unstarted |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 11.4.1 | 1 | 1,594 | 678 | 230 | 3,796 |
+| 11.2.0 | 2 | 484 | 236 | 262 | 919 |
+| 11.4.1 | 2 | 607 | 213 | 343 | 738 |
+
+None of the three batches passed as a whole. The counts below use only cases for which the exit status, streams and files agreed byte for byte. A matching diagnostic stop does not establish SCF convergence. The other cases include incomplete runs, missing observations and differences in output. The one-process batch also encountered memory exhaustion. The two-process batches had 675 matching inputs in common.
+
+Each of the following units reached every function, executable line and branch outcome reported by GCC. The one-process batch covered `neb_run.c`. Each two-process batch independently covered the other six units. The declaration check matched all eight function names and the names and positions of their 35 arguments.
+
+| Unit | Processes | Executable lines | Branch outcomes |
+| --- | ---: | ---: | ---: |
+| `neb_run.c` | 1 | 65 | 28 |
+| `Matrix_Band_LNO.c` | 2 | 105 | 58 |
+| `Overlap_Cluster.c` | 2 | 97 | 42 |
+| `Allocate_DM_for_LPQ.c` | 2 | 82 | 48 |
+| `Hamiltonian_Cluster.c` | 2 | 93 | 42 |
+| `Hamiltonian_Band.c`, `Overlap_Band.c` | 2 | 80 each | 38 each |
 
 ### Declarations
 
