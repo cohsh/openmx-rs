@@ -474,6 +474,21 @@ The declaration check matched all seven functions. GCC 11.2.0 recorded all seven
 
 On 2027-01-02 the declaration-only header `mimic_read_scfout.h` matched the Rust declarations with all four settings of `HWF` and `SOField`. The checks covered the active function prototypes, the grid type, the Open MPI datatype handle and 55 distinct global names. The four views contained 43, 43, 39 and 39 globals. Their sizes, alignments and initial values matched. The default reader also matched for the 31 shared global declarations and both shared functions. These checks cover the header only.
 
+### Potential and reciprocal density DIIS
+
+On 2027-01-02 the CPU comparisons of `Mixing_V.c` and `DIIS_Mixing_Rhok.c` combined the [SCF grid checks](tests/Port_SCF_Mixing.c) at one and two ranks with direct single-rank calls. The grid checks used one, two and four OpenMP workers. Additional calls exercised the first private potential step, the three spin settings, both transport dispatches, history shifts, clipping and both weight limits. The paired observations included the mixing matrices, coefficients, residuals, updated grids and inverse routines. The streams and rank files matched byte for byte.
+
+Twelve separate binary64 boundary cases started from finite inputs. They compared the native coefficient classifications, lowercase diagnostic text, floating-point flags and recovery in the potential, density and transport paths. The inverse returned status zero. Both implementations raised overflow and invalid operation without division by zero and restored the same finite state using weights 0.1 and 0.9. These checks exercise exceptional control flow. No nonfinite value passed a tolerance comparison. Tests with substituted text were excluded.
+
+The declaration checks matched five functions and 15 parameter positions for potential mixing and six functions and 41 positions for density mixing. GCC 11.2.0 recorded all functions including the parallel regions, with no partial lines.
+
+| Original unit | Executable lines | Branch outcomes |
+| --- | ---: | ---: |
+| `Mixing_V.c` | 551 of 621 | 366 of 442 |
+| `DIIS_Mixing_Rhok.c` | 680 of 750 | 481 of 564 |
+
+Both original inverse routines fix the method to 1. The other methods account for 70 unexecuted lines and 64 outcomes per file. The remaining outcomes are excluded by the solver and spin selections, the preceding ordered norm comparisons and the lowercase searches that precede the mixed-case alternatives in the C locale. All remain in the totals.
+
 ### Reciprocal density mixing
 
 On 2027-01-02 direct calls to `Kerker_Mixing_Rhok.c` compared ordinary and transport grids, including the second transport Poisson setting. The one-rank checks covered spins 0, 1 and 3, equal and unequal residual norms, both energy trends and both weight limits. They recorded the residuals, complete real and imaginary histories, grid values, work arrays, weights and counters. The streams matched byte for byte.
