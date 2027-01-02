@@ -204,6 +204,12 @@ In `Set_ProExpn_VNA.c`, `Set_VNA3` initializes its private `firsttime` to zero a
 
 The [Hubbard fixture](tests/Port_hubbard_units.h) supplies explicit storage for the unused-occupation and extra-spin boundary cases in the potential builder. The [orbital fixture](tests/Port_orbital_units.h) checks both moment routines with and without file output. The separate LNAO diagnostic changes the solver status after a successful solve. Its result is a control. The [SCF file fixture](tests/Port_scf_file_units.h) calls the writer with initialized arguments on every rank. These controls and the occupation tests do not establish full verification of their respective callers.
 
+### Atomic density grid
+
+The [atomic density observer](tests/Port_Set_Aden_Grid.c) ran the same 12 profiles with one, two and four OpenMP workers at each of one and two MPI ranks. Two more profiles per rank count began with partial core correction disabled and then used zero core charge and zero initial populations. Separate single-worker calls exercised the fall-through cases for the open-core and spin selectors outside the input grammar. The two links used the same initialized arrays. Rank files, worker records, message counts, diagnostics and exits matched. Only the original CPU routine supplied coverage.
+
+The combined checks reached 373 of 373 executable lines and 194 of 204 branch outcomes of `Set_Aden_Grid.c`. Nine other outcomes would require a spin greater than one other than three, which leaves the allocation multiplier undefined. At line 375 the second solver comparison must succeed if the first comparison fails. All ten outcomes remain in the denominator. The separate electronic density grid has its own review.
+
 ### Functions and stand-alone programs
 
 At `75d181e`, two comparisons on 2027-01-01 covered 102 source units without a self-consistent calculation. The [function-level cases](skills/openmx-rs-verify/SKILL.md#compare-function-level-cases) called the original objects and the Rust library from one C driver. The [program cases](skills/openmx-rs-verify/SKILL.md#compare-stand-alone-programs) ran whole executables on prepared files. The x86-64 build used GCC and GNU Fortran 11.2.0 with `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0, Open MPI 4.1.8, FFTW 3.3.10 and sequential oneMKL 2024.1 with `MKL_CBWR=COMPATIBLE`. Every case ran as one MPI process with one thread. On another system with GCC 11.4.1 and oneMKL 2023.2, the 140 function-level cases and the program cases of `3452067` had agreed in the same way for 98 of these units.
