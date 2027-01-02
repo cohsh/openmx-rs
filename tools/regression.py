@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import argparse
+import errno
 import fcntl
 import json
 import math
@@ -218,8 +219,15 @@ def real_vector(line, label, size):
             and all(re.fullmatch(rb'-?0x[0-9a-f]+(?:\.[0-9a-f]+)?p[+-]\d+', x) for x in values))
 
 
-def elpa_complete(data):
-    """Check the ELPA observer's grid, kernel selections and array extents independently of the values."""
+# The first buffer holds the precision records. The allocator wrapper refuses
+# the final request before libc sees the pointer-width size.
+ELPA_ALLOCATIONS = ((64, 1024, '0'), (128, 257, '0'), (64, 0, '0'),
+                    (4, 64, 'EINVAL'), (24, 64, 'EINVAL'), (64, sys.maxsize, 'ENOMEM'))
+ELPA_CONSTANTS = 60
+
+
+def elpa_complete(data, *, require_bindings=False):
+    """Check the ELPA records. Older grid and kernel streams lack the binding probes."""
     from port2rust_pin import core
 
     maps = {(block, rows, cols, i, j) for block in (1, 2, 3, 16) for rows in (1, 2, 3) for cols in (1, 2)
@@ -227,6 +235,20 @@ def elpa_complete(data):
     kernels = {(parts, vectors, nb, nq) for parts, vectors in ((1, 2), (2, 1), (2, 2), (2, 3))
                for nb in (2, 3, 5, 8) for nq in ((12, 8, 4) if vectors == 3 else range(25))}
     lines = iter(data.splitlines())
+    if require_bindings or data.startswith(b'precision '):
+        # Thirteen kinds and sixty ELPA constants precede each profile's own words.
+        for profile, specific in enumerate((6, 6, 10, 10)):
+            size = 13 + ELPA_CONSTANTS + specific
+            header = f'precision profile={profile}[{size}]'.encode()
+            line = next(lines, b'')
+            if not line.startswith(header) or not re.fullmatch(rb'(?: [0-9A-F]{16}){%d}' % size, line[len(header):]):
+                return False
+        for alignment, size, error in ELPA_ALLOCATIONS:
+            code = 0 if error == '0' else getattr(errno, error)
+            header = f'aligned_mem alignment={alignment} bytes={size} error={code} allocated='.encode()
+            allocated = rb'0' if code else rb'1' if size else rb'[01]'
+            if not re.fullmatch(header + allocated, next(lines, b'')):
+                return False
     grids, cases = [], []
     for line in lines:
         if line == b'END Port_elpa_local':
@@ -393,15 +415,24 @@ def source_local(output, cc, libs, units, target_dir=None):
 
 
 def elpa_local(output, cc, fc, target_dir=None):
-    """Compare the bundled ELPA index mapping and local Householder kernels in one pair of links."""
+    """Compare ELPA bindings, index mapping and Householder kernels in one pair of links."""
     folder, env, _, elpa, compiler, compile_object = local_setup(output, cc)
-    driver = compile_object(PACKAGE / 'tests/Port_elpa_units.c', folder / 'driver.o', '-DPORT_ELPA_LOCAL')
-    units = ('mod_precision', 'elpa_utilities', 'real', 'complex')
-    execute([*shlex.split(fc), f'-I{elpa}', '-c', *(elpa / f'{unit}.F90' for unit in units)], cwd=folder, env=env)
+    requests = ','.join(f'{{{alignment},{size},{error}}}' for alignment, size, error in ELPA_ALLOCATIONS)
+    driver = compile_object(PACKAGE / 'tests/Port_elpa_units.c', folder / 'driver.o',
+                            '-DPORT_ELPA_LOCAL', f'-DPORT_ELPA_ALLOCATIONS={requests}')
+    units = [elpa / f'{unit}.F90' for unit in ('aligned_mem', 'mod_precision', 'elpa_utilities', 'real', 'complex')]
+    units.append(PACKAGE / 'tests/elpa_local/Port_elpa_local.F90')
+    # Ask the original Fortran compiler for every constant in declaration order.
+    constants = re.findall(r'\bparameter\s*::\s*(ELPA_\w+)\s*=', (elpa / 'fortran_constants.F90').read_text())
+    if len(constants) != ELPA_CONSTANTS or len(set(constants)) != ELPA_CONSTANTS:
+        raise ValueError('Unexpected ELPA constant declarations')
+    (folder / 'Port_elpa_constants.inc').write_text('    ' + ', &\n    '.join(constants) + ' ]\n')
+    execute([*shlex.split(fc), f'-I{elpa}', f'-I{folder}', '-c', *units], cwd=folder, env=env)
     with source_library(folder, target_dir, env) as library:
-        objects = [folder / f'{unit}.o' for unit in units]
-        compare_probes('ELPA', compiler, driver, {'upstream': [*objects, '-lgfortran'], 'rust': [library, '-lgfortran']},
-                       folder, env, elpa_complete)
+        objects = [folder / f'{unit.stem}.o' for unit in units]
+        flags = ['-Wl,--wrap=posix_memalign', '-Wl,--wrap=free', '-lgfortran']
+        compare_probes('ELPA', compiler, driver, {'upstream': [*objects, *flags], 'rust': [library, *flags]},
+                       folder, env, lambda data: elpa_complete(data, require_bindings=True))
 
 
 def compile_observers(cc, source, folder, env, observers=OBSERVERS):
@@ -1055,7 +1086,7 @@ def main(argv=None):
     reader.add_argument('--cc', default='gcc')
     reader.add_argument('--kspin', action='store_true', help='also test both kSpin library configurations')
     reader.add_argument('--program', action='store_true', help='also test the program library and its file wrappers')
-    local = commands.add_parser('elpa-local', help='compare ELPA index mapping and local Householder kernels')
+    local = commands.add_parser('elpa-local', help='compare ELPA bindings, index mapping and local Householder kernels')
     local.set_defaults(action=elpa_local)
     local.add_argument('output', type=Path)
     units = commands.add_parser('source-local', help='compare common functions and DFT-D3 initialization')

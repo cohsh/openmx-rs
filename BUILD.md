@@ -113,6 +113,10 @@ At `da15f2b`, the [local ELPA check](skills/openmx-rs-verify/SKILL.md#check-loca
 
 The full streams matched byte for byte on both a clean build and a repeat using the same Cargo target. These three units account for 210 upstream lines. The included templates retain their partial status. This check does not cover other precision settings or distributed execution.
 
+On 2027-01-02 the extended observer compared four additional ELPA units using GCC and GNU Fortran 11.2.0 and Rust 1.98.1 on Linux x86-64. Both 743-line streams matched byte for byte. The test of `aligned_mem.F90` checked the allocation arguments and release pointer, including a zero-byte request, two invalid alignments and an injected allocation failure. The failure path stops before attempting the large allocation.
+
+The check compiled the original declarations of `mod_precision.F90`, `fortran_constants.F90` and `precision_kinds.F90`. Each of the four real and complex precision profiles compared all 13 common kinds and 60 constants in declaration order, the selected kinds, storage size and the bit patterns of zero, one and minus one. Single-precision arithmetic kernels and MPI communication are outside this declaration check.
+
 ### BoltzTraP converters
 
 At `7a07931`, the [converter comparison](skills/openmx-rs-verify/SKILL.md#compare-the-boltztrap-converters) on 2026-12-31 ran `work/MX_TRAP.sh` and `work/MX_TRAP2.sh` of the patched CPU release against the two Rust executables. The scripts ran with GNU Bash 4.4.20 and the GNU utilities of one x86-64 Linux distribution in the C locale. The executables were built with Rust 1.98.1 at optimization level 0 and Port2Rust 0.3.3. The copies of both scripts under `work/work4.0` have the same digests.

@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <inttypes.h>
 #include <errno.h>
 #include "openmx_common.h"
 #include "Port_observer.h"
@@ -83,8 +84,32 @@ void *__wrap_calloc(size_t Port_count, size_t Port_size)
   return Port_refused() ? NULL : __real_calloc(Port_count, Port_size);
 }
 
+#ifdef PORT_ELPA_LOCAL
+static size_t Port_seen_alignment, Port_seen_size;
+static void **Port_pending_free;
+void __real_free(void *);
+
+void __wrap_free(void *Port_block)
+{
+  if (Port_pending_free) {
+    if (Port_block!=*Port_pending_free) {
+      fprintf(stderr, "aligned_mem passed a different pointer to free\n");
+      exit(2);
+    }
+    Port_pending_free = NULL;
+  }
+  __real_free(Port_block);
+}
+#endif
+
 int __wrap_posix_memalign(void **Port_block, size_t Port_alignment, size_t Port_size)
 {
+#ifdef PORT_ELPA_LOCAL
+  if (Port_armed) {
+    Port_seen_alignment = Port_alignment;
+    Port_seen_size = Port_size;
+  }
+#endif
   return Port_refused() ? ENOMEM : __real_posix_memalign(Port_block, Port_alignment, Port_size);
 }
 
@@ -951,9 +976,69 @@ static void Port_case_workload(void)
 }
 
 #ifdef PORT_ELPA_LOCAL
-/* These calls need neither a running MPI communicator nor fault injection. */
+/* The same driver calls through the Fortran and Rust module declarations. */
+int Port_elpa_allocate(void **, intptr_t, intptr_t);
+void Port_elpa_release(void *);
+int Port_elpa_precision(int, int64_t *, int);
+
+static void Port_case_precision(int64_t *words, int capacity)
+{
+  if (Port_elpa_precision(-1, words, capacity) || Port_elpa_precision(4, words, capacity)) {
+    fprintf(stderr, "Unexpected precision profile accepted\n");
+    exit(2);
+  }
+  for (int profile=0; profile<4; profile++) {
+    int n = Port_elpa_precision(profile, words, capacity);
+    if (n<=0 || n>capacity) {
+      fprintf(stderr, "Invalid ELPA precision profile %d length %d\n", profile, n);
+      exit(2);
+    }
+    printf("precision profile=%d[%d]", profile, n);
+    for (int i=0; i<n; i++) printf(" %0*" PRIX64, 2*(int)sizeof(words[i]), (uint64_t)words[i]);
+    putchar('\n');
+  }
+}
+
+static void Port_case_bindings(void)
+{
+  /* elpa-local supplies the same case table to the driver and the record check. */
+  static const struct { intptr_t alignment, bytes; int error; } cases[] = {PORT_ELPA_ALLOCATIONS};
+  for (int i=0; i<PORT_RUNS(cases); i++) {
+    int sentinel;
+    void *block = &sentinel;
+    Port_call_start();
+    Port_refuse = cases[i].error==ENOMEM;
+    int error = Port_elpa_allocate(&block, cases[i].alignment, cases[i].bytes);
+    Port_call_stop();
+    if (Port_allocations!=1 || Port_seen_alignment!=(size_t)cases[i].alignment ||
+        Port_seen_size!=(size_t)cases[i].bytes || error!=cases[i].error) {
+      fprintf(stderr, "aligned_mem case %d got %d calls, alignment=%zu bytes=%zu error=%d\n",
+              i, Port_allocations, Port_seen_alignment, Port_seen_size, error);
+      exit(2);
+    }
+    if (error ? block!=&sentinel : block==&sentinel || (!block && cases[i].bytes) ||
+                                   (uintptr_t)block%Port_seen_alignment) {
+      fprintf(stderr, "Invalid aligned_mem pointer in case %d\n", i);
+      exit(2);
+    }
+    if (i==0) Port_case_precision(block, cases[i].bytes/sizeof(int64_t));
+    printf("aligned_mem alignment=%zu bytes=%zu error=%d allocated=%d\n",
+           Port_seen_alignment, Port_seen_size, error, !error && block!=NULL);
+    if (!error) {
+      Port_pending_free = &block;
+      Port_elpa_release(block);
+      if (Port_pending_free) {
+        fprintf(stderr, "aligned_mem did not call free in case %d\n", i);
+        exit(2);
+      }
+    }
+  }
+}
+
+/* These calls need no running MPI communicator. */
 int main(void)
 {
+  Port_case_bindings();
   Port_case_map_global();
   Port_parts = 1;
   Port_kernels(2);

@@ -269,6 +269,12 @@ python3 -IB tools/regression.py elpa-local "$OUTPUT_PARENT/elpa" --cc "$CC" --fc
 This builds the bundled Fortran modules and one Rust library with
 `port-test-probes`. Both links use the same observer object. For repeated
 checks, pass `--target-dir` with a dedicated Cargo target as described above.
+The observer first checks the aligned allocation and release interfaces.
+It exercises two alignments, a zero-byte request, two invalid alignments
+and an injected allocation failure. It checks the pointer passed to
+`free` after each successful allocation. Four precision records include
+the compiled kind parameters, the ELPA constants and the bit patterns of
+zero, one and minus one for real and complex single and double precision.
 Port2Rust checks the coverage of 108 grid cases and 312 real and complex
 Householder cases. The runner checks array lengths, the final marker and
 byte agreement of both complete streams. Inspect the first difference in

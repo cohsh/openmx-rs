@@ -48,3 +48,7 @@ unsafe extern "C" {
     pub(crate) fn posix_memalign(memptr: *mut *mut c_void, alignment: isize, size: isize) -> c_int;
     pub(crate) fn free(ptr: *mut c_void);
 }
+
+#[cfg(feature = "port-test-probes")]
+#[path = "../../../tests/elpa_local/probe.rs"]
+mod Port_elpa_local;

@@ -479,6 +479,15 @@ class Regression(unittest.TestCase):
 
         with patch.object(core, 'case_coverage', side_effect=one_case):
             self.assertTrue(regression.elpa_complete(stream))
+            precision = b''.join(f'precision profile={i}[{n}]'.encode() + b' 0000000000000000' * n + b'\n'
+                                 for i, n in enumerate((79, 79, 83, 83)))
+            allocations = b''.join(f'aligned_mem alignment={a} bytes={n} error={err} allocated={int(err == 0)}\n'.encode()
+                                   for (a, n, _), err in zip(regression.ELPA_ALLOCATIONS, (0, 0, 0, 22, 22, 12), strict=True))
+            full = precision + allocations + stream
+            self.assertTrue(regression.elpa_complete(full, require_bindings=True))
+            for broken in (stream, precision + stream, allocations + stream, full.replace(b'profile=1', b'profile=0'),
+                           full.replace(b'error=12', b'error=0'), full.replace(b'allocated=0', b'allocated=1')):
+                self.assertFalse(regression.elpa_complete(broken, require_bindings=True))
             for bad in (end, grid + stream, kernel + stream, grid + kernel, stream + end,
                         stream.replace(b' -0x0p+0', b'', 1), stream.replace(b'-0x0p+0', b'nan')):
                 with self.subTest(length=len(bad)):
@@ -486,6 +495,10 @@ class Regression(unittest.TestCase):
 
     def test_elpa_links_one_driver_to_separate_implementations(self):
         commands = []
+        elpa = self.reference / 'source/elpa-2018.05.001'
+        elpa.mkdir(parents=True)
+        names = [f'ELPA_TEST_{i}' for i in range(regression.ELPA_CONSTANTS)]
+        (elpa / 'fortran_constants.F90').write_text(''.join(f'integer, parameter :: {name} = 1\n' for name in names))
 
         def simulate(args, **options):
             commands.append(args)
@@ -506,6 +519,8 @@ class Regression(unittest.TestCase):
         for link in (link_a, link_b):
             self.assertIn(driver[-1], link)
         self.assertIn(self.output / 'elpa_utilities.o', link_a)
+        constants = (self.output / 'Port_elpa_constants.inc').read_text()
+        self.assertEqual([word.strip(' ,&]') for word in constants.splitlines()], names)
         self.assertNotIn(self.output / 'elpa_utilities.o', link_b)
         self.assertIn(self.output / 'target/platform/debug/libopenmx_source.a', link_b)
         self.assertNotEqual(run_a, run_b)
