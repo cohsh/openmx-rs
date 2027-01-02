@@ -16,11 +16,12 @@
 /* A group runs the case of this name and returns 1, or returns 0 for a name
  * that it does not have. argc and argv are those of the process: the arguments
  * of a case start at argv[3]. */
-void Port_voronoi(int me, int size);
-int Port_numeric_case(const char *Port_name, int argc, char **argv);
-int Port_kpoints_case(const char *Port_name, int argc, char **argv);
-int Port_eigen_case(const char *Port_name, int argc, char **argv);
-int Port_tran_case(const char *Port_name, int argc, char **argv);
+typedef int Port_case_group(const char *Port_name, int argc, char **argv);
+Port_case_group Port_numeric_case, Port_kpoints_case, Port_eigen_case, Port_tran_case;
+
+/* Called on each rank in the chosen communicator order. */
+typedef void Port_ordered_case(int me, int size);
+Port_ordered_case Port_transport_order, Port_voronoi;
 
 /* The cases of routines that end the process arm Port_ends before the last
  * call. The call that ends the process is then printed with its status, and

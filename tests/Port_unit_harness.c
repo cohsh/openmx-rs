@@ -2361,6 +2361,7 @@ int main(int argc, char *argv[])
 #include "Port_orbital_units.h"
 #include "Port_scf_file_units.h"
 #include "Port_nonlocal_units.h"
+#include "Port_corehole_units.h"
 
 /* Observe both early exits before entering SCF. The normal cases also
  * observe the flag when it starts with a value other than zero. */
@@ -2478,6 +2479,9 @@ int main(int argc, char *argv[])
   else if (!strcmp(c, "matrix-dense")) Port_matrix_units();
   else if (!strcmp(c, "cluster-lno")) Port_in_both_orders(Port_cluster_lno);
   else if (!strcmp(c, "broadcast")) Port_broadcast_units();
+  else if (!strcmp(c, "corehole")) Port_corehole_units();
+  else if (!strcmp(c, "corehole-controls")) Port_corehole_controls();
+  else if (!strcmp(c, "tran-transport")) Port_in_both_orders(Port_transport_order);
   else if (!strcmp(c, "hubbard")) Port_hubbard_units();
   else if (!strcmp(c, "orbital-moment")) Port_orbital_units();
   else if (!strcmp(c, "lnao")) Port_lnao_units(0);

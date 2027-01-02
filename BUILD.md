@@ -210,6 +210,19 @@ The [atomic density observer](tests/Port_Set_Aden_Grid.c) ran the same 12 profil
 
 The combined checks reached 373 of 373 executable lines and 194 of 204 branch outcomes of `Set_Aden_Grid.c`. Nine other outcomes would require a spin greater than one other than three, which leaves the allocation multiplier undefined. At line 375 the second solver comparison must succeed if the first comparison fails. All ten outcomes remain in the denominator. The separate electronic density grid has its own review.
 
+### Core holes and transport
+
+The single-worker driver matched the original CPU routines in all three additional cases on each of one, three and six MPI ranks. The [core-hole cases](tests/Port_corehole_units.h) compare each channel for s, p, d and f holes, matrix margins, communicated rows and the sum over projections. A separate direct-call control exercises selector fall-through with initialized output. In `Set_CoreHoleMatrix.c`, the two remaining switch-chain outcomes at lines 909 and 1310 require a selected angular momentum outside the four alternatives that can set the application flag.
+
+The [transport cases](tests/Port_transport_units.h) check grid limits and region flags on all ranks. The one-rank cases also compare additive current densities, the overlap inverse and the central overlap matrices. Three false outcomes in `TRAN_Set_CentOverlap.c` would leave the transport axis unset before its first use at lines 136, 241 and 310. They cannot be used for numerical agreement. The separate noncollinear central-overlap unit still has untested paths.
+
+| Original source | Executable lines reached | Branch outcomes |
+| --- | ---: | ---: |
+| `Set_CoreHoleMatrix.c` | 627 of 627 | 320 of 322 |
+| `TRAN_Calc_GridBound.c` | 116 of 116 | 56 of 56 |
+| `TRAN_Calc_CurrentDensity.c` | 155 of 155 | 78 of 78 |
+| `TRAN_Set_CentOverlap.c` | 157 of 157 | 97 of 100 |
+
 ### Functions and stand-alone programs
 
 At `75d181e`, two comparisons on 2027-01-01 covered 102 source units without a self-consistent calculation. The [function-level cases](skills/openmx-rs-verify/SKILL.md#compare-function-level-cases) called the original objects and the Rust library from one C driver. The [program cases](skills/openmx-rs-verify/SKILL.md#compare-stand-alone-programs) ran whole executables on prepared files. The x86-64 build used GCC and GNU Fortran 11.2.0 with `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0, Open MPI 4.1.8, FFTW 3.3.10 and sequential oneMKL 2024.1 with `MKL_CBWR=COMPATIBLE`. Every case ran as one MPI process with one thread. On another system with GCC 11.4.1 and oneMKL 2023.2, the 140 function-level cases and the program cases of `3452067` had agreed in the same way for 98 of these units.
