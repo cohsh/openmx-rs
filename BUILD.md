@@ -316,6 +316,14 @@ The [atomic density observer](tests/Port_Set_Aden_Grid.c) ran the same 12 profil
 
 The combined checks reached 373 of 373 executable lines and 194 of 204 branch outcomes of `Set_Aden_Grid.c`. Nine other outcomes would require a spin greater than one other than three, which leaves the allocation multiplier undefined. At line 375 the second solver comparison must succeed if the first comparison fails. All ten outcomes remain in the denominator.
 
+### Array release and communicator ownership
+
+On 2027-01-02, 31 paired CPU cases covered the three functions of `Free_Arrays.c` with one or three MPI ranks and one worker per rank. The checks compared the returned state, files, diagnostics and release order of selected live allocations through the end of teardown. They covered density and Hamiltonian histories, contraction, grid and core-hole storage, molecular orbital coefficients, communicator ownership and nonempty remote blocks. The three-rank case compared message counts and atom maps in both communicator orders before release. Both implementations returned normally on all included cases.
+
+The comparisons used the original release routines with initialized inputs. Separate controls supplied the transport layout, orbital tables and remote ownership maps. The partition setup used a typed sort adapter and initialized the unused border of the inertia matrix. The Krylov case constructed the grid before teardown. A failed gridless case and an incomplete observer record were excluded. These checks do not establish solver convergence, validate the original sort callback or rule out memory leaks.
+
+The declarations matched three functions and one parameter. GCC 11.2.0 recorded all 2,120 executable lines without partial lines and 1,522 of 1,538 branch outcomes. The 16 remaining outcomes stay in the totals. The accepted spin, field and orbital selectors exclude seven of them. The input reader rejects recursion and GDC, and the inner overlap test repeats the outer solver condition. The cluster eigenvalue arrays require the cluster solver, the atom map is installed before teardown and the header preparation flag has been cleared. The first DC-LNO communicator count equals the atom count under the enclosing rank bound.
+
 ### Array allocation and electronic density grid
 
 The [allocation driver](tests/Port_allocate_units.h) compared all sixteen selectors of `Allocate_Arrays` and the default return on one rank. It checks allocation sizes, release order, replacement of previously allocated rows and fields initialized by the routine. The original reached all 582 executable lines and all 365 branch outcomes. Direct calls to selectors for disabled solvers test their storage only.
