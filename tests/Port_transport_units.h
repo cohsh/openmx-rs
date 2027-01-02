@@ -35,9 +35,8 @@ static void Port_transport_cell(int axis, int sign)
 /* Two left and three right atoms surround the centre. The short cutoffs
  * connect only atoms 2 and 4 to the outer leads. The longer ones also
  * overlap each atom's own image. Atom 1000 ends the three print ranges. */
-static void Port_transport_grid(int me, int n)
+static void Port_transport_grid(int me, int n, int large)
 {
-  const int large = n==1000;
   const double ends[][5] = {{5.5, 0.5, 23.5, 18.5, 21.0}, {0.5, 5.5, 18.5, 21.0, 23.5}};
   double cut[] = {large ? 3.25 : 1.25};
   int *species = Port_new_i(n+1);
@@ -134,11 +133,11 @@ static void Port_transport_outputs(int spin)
   }
 }
 
-static void Port_transport_overlap(int spin)
+static void Port_transport_overlap(int spin, int me, int size)
 {
   enum { atoms=6 };
   const int nc = spin==3;
-  const double mix[] = {-1.0, 0.0, 0.375};
+  const double mix[] = {-1.0, 0.0, 0.375, 0.375, 1.0};
   int order[] = {0,2,1,3,6,4,5}, species[atoms+1], last[atoms+1];
   int neighbors[atoms+1][atoms], *rows[atoms+1], *images[atoms+1];
   int shifts[] = {0,3,1,2,0,0};
@@ -155,9 +154,9 @@ static void Port_transport_overlap(int spin)
     images[ga] = shifts;
     for (int h=0; h<atoms; h++) rows[ga][h] = 1+(ga-1+h)%atoms;
   }
-  if (nc) TRAN_Allocate_Lead_Region_NC(MPI_COMM_WORLD);
+  if (nc) TRAN_Allocate_Lead_Region_NC(mpi_comm_level1);
   else TRAN_Allocate_Lead_Region(MPI_COMM_WORLD);
-  if (nc) TRAN_Allocate_Cregion_NC(MPI_COMM_WORLD, spin, atoms, species, widths);
+  if (nc) TRAN_Allocate_Cregion_NC(mpi_comm_level1, spin, atoms, species, widths);
   else TRAN_Allocate_Cregion(MPI_COMM_WORLD, spin, atoms, species, widths);
   PORT_REQUIRE(NUM_c==(nc ? 18 : 9) && NUM_e[0]==(nc ? 6 : 3) && NUM_e[1]==(nc ? 10 : 5));
 
@@ -166,43 +165,54 @@ static void Port_transport_overlap(int spin)
   double *s = nc ? NULL : Port_new_d(NUM_c*NUM_c, 937);
   tran_biasvoltage_e[0] = -0.125;
   tran_biasvoltage_e[1] = 0.25;
-  for (int axis=1; axis<=3; axis++) {
+  for (int trial=0; trial<(nc ? PORT_RUNS(mix) : 3); trial++) {
+    /* Full boundary blocks include pairs of distinct atoms with unequal
+     * orbital counts. Keep the phase and axis fixed across the transition. */
+    if (trial==3) Port_transport_grid(me, atoms, 1);
+    int axis = trial<3 ? trial+1 : 3;
     double k2 = axis==1 ? 0 : 0.125, k3 = axis==1 ? 0 : -0.25;
     Port_transport_cell(axis, 1);
     for (int ga=1; ga<=atoms; ga++) Gxyz[ga][axis] = Gxyz[ga][1];
-    TRAN_mixweight_H_at_boundary = mix[axis-1];
+    TRAN_mixweight_H_at_boundary = mix[trial];
     tran_NonSCF_bias = axis!=1;
     for (int side=0; side<2; side++) {
-      if (nc) TRAN_Set_SurfOverlap_NC(MPI_COMM_WORLD, Port_sides[side], k2, k3);
+      if (nc) TRAN_Set_SurfOverlap_NC(mpi_comm_level1, Port_sides[side], k2, k3);
       else TRAN_Set_SurfOverlap(MPI_COMM_WORLD, Port_sides[side], k2, k3);
     }
     dcomplex *saved[PORT_RUNS(Port_held)];
-    for (int job=1; job<=(nc ? 2 : 3); job++) {
-      /* Start both the split and combined assembly from the same state. */
-      if (job&1) Port_transport_outputs(spin);
-      printf("overlap spin=%d axis=%d job=%d mix=%a\n", spin, axis, job, TRAN_mixweight_H_at_boundary);
-      /* NC line 203 reads xa before assignment, even with bias disabled.
-       * Only the empty central range can run job 1 here. Job 2 uses the
-       * fully initialized matrices. Every axis test selects a valid ip. */
+    /* At unit weight a second NC boundary update must be idempotent.
+     * In the collinear case compare split and combined assembly as before. */
+    int first = nc && (size>1 || trial>=3) ? 2 : 1;
+    int final = nc && mix[trial]!=1.0 ? 2 : 3;
+    for (int pass=first; pass<=final; pass++) {
+      int job = nc && pass==3 ? 2 : pass;
+      if (pass==first || job==3) Port_transport_outputs(spin);
+      if (me==Host_ID)
+        printf("overlap spin=%d trial=%d axis=%d job=%d mix=%a\n", spin, trial, axis, job, mix[trial]);
+      /* NC C203 reads xa before either assignment (311,401), even with
+       * bias disabled. FNAN=0 still includes the self pair at C194.
+       * Keep job 1 empty and never run job 3 with nonempty NC input. */
       if (nc)
-        TRAN_Set_CentOverlap_NC(MPI_COMM_WORLD, job, spin, k2, k3, order, NULL, NULL, NULL, NULL, NULL,
+        TRAN_Set_CentOverlap_NC(mpi_comm_level1, job, spin, k2, k3, order, NULL, NULL, NULL, NULL, NULL,
                                 job==1 ? 0 : atoms, 0, NULL, NULL, species, widths, last, rows, images, atv_ijk_e[0]);
       else
         TRAN_Set_CentOverlap(MPI_COMM_WORLD, job, spin, k2, k3, order, h, s, NULL, NULL,
                              atoms, atoms, order, NULL, species, widths, last, rows, images, atv_ijk_e[0]);
-      if (job<3) Port_show();
-      if (!nc && job>=2) {
+      if (pass<3 && me==Host_ID) Port_show();
+      if (pass>=2) {
         for (int k=0; k<Port_holds; k++) {
           size_t bytes = sizeof(dcomplex)*Port_held[k].Port_n;
-          if (job==2) {
+          if (pass==2) {
             saved[k] = malloc(bytes);
             PORT_REQUIRE(saved[k]!=NULL);
             memcpy(saved[k], Port_held[k].Port_v, bytes);
+            /* Only the host dumps the matrices. Every rank observes its
+             * own assembly, including rows outside the updated blocks. */
+            if (size>1)
+              PORT_REQUIRE(MPI_Bcast(saved[k], (int)bytes, MPI_BYTE, Host_ID, mpi_comm_level1)==MPI_SUCCESS);
           }
-          else {
-            PORT_REQUIRE(!memcmp(saved[k], Port_held[k].Port_v, bytes));
-            free(saved[k]);
-          }
+          PORT_REQUIRE(!memcmp(saved[k], Port_held[k].Port_v, bytes));
+          if (pass==final) free(saved[k]);
         }
       }
     }
@@ -219,19 +229,18 @@ static void Port_transport_overlap(int spin)
 
 void Port_transport_order(int me, int size)
 {
-  /* The grid routine alone distinguishes the host. Reuse its smaller
-   * region map and coordinates for both central overlap interfaces. */
+  /* Reuse the smaller region map and coordinates for both interfaces. */
   int capacity = size==1 ? 1000 : 6;
   TRAN_region = Port_new_i(capacity+1);
   Gxyz = Port_new_rows(capacity+1, 4, 1);
-  if (size==1) Port_transport_grid(me, capacity);
-  Port_transport_grid(me, 6);
+  if (size==1) Port_transport_grid(me, capacity, 1);
+  Port_transport_grid(me, 6, 0);
   if (size==1) {
     Port_transport_current();
-    Port_transport_overlap(0);
-    Port_transport_overlap(1);
-    Port_transport_overlap(3);
+    Port_transport_overlap(0, me, size);
+    Port_transport_overlap(1, me, size);
   }
+  Port_transport_overlap(3, me, size);
   for (int ga=0; ga<=capacity; ga++) free(Gxyz[ga]);
   free(Gxyz);
   Gxyz = NULL;
