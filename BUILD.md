@@ -450,6 +450,10 @@ On 2027-01-02 a direct comparison of `init.c` used two MPI ranks in both communi
 
 The declaration check matched all seven functions. GCC 11.2.0 recorded all seven, 251 of 293 executable lines and 101 of 120 branch outcomes. The original assigns the near and replacement pole counts together at lines 246–254. Only the pair (1, 6) can enter the replacement block at 261. The other tables account for all 42 missing lines, both partial lines and the unreachable outcomes, which remain in the totals.
 
+### Declarations for the auxiliary SCF output reader
+
+On 2027-01-02 the declaration-only header `mimic_read_scfout.h` matched the Rust declarations with all four settings of `HWF` and `SOField`. The checks covered the active function prototypes, the grid type, the Open MPI datatype handle and 55 distinct global names. The four views contained 43, 43, 39 and 39 globals. Their sizes, alignments and initial values matched. The default reader also matched for the 31 shared global declarations and both shared functions. These checks cover the header only.
+
 ### Density mixing and restart inversions
 
 At `9606538` the GCC 11.4.1 configuration matched all 156 function-level cases and 163 program cases. The inversion driver covered the ten private `Inverse` functions and the external one in `Set_XC_Grid.c`. The [whole-file comparison](skills/openmx-rs-verify/SKILL.md#compare-every-written-file) tested charge histories of two and three steps for structure optimization and molecular dynamics. Sixteen runs ended normally. The other eight matched the diagnostic that rejects a stress calculation with noncollinear spin. The runs used one process and one thread. They reached all seven functions of `RestartFileDFT.c` and 344 of its 461 executable lines.
