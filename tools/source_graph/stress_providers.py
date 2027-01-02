@@ -31,6 +31,8 @@ def providers(name):
         return (OWNER,)
     if name == 'Mixing_V':
         return ('Set_XC_Grid',)
+    if name == 'TRAN_Main_Analysis_NC':
+        return ('TRAN_Main_Analysis',)
     return tuple(dict.fromkeys(PROVIDERS.values())) if name == CONSUMER else ()
 
 

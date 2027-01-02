@@ -4529,6 +4529,46 @@ unsafe extern "C" fn MTRAN_Transmission(
     mut tran_transmission_energydiv: ::core::ffi::c_int,
     mut tran_transmission: *mut *mut dcomplex,
 ) {
+    Port_transmission(
+        comm1,
+        numprocs,
+        myid,
+        SpinP_switch,
+        SpinP_switch == 0,
+        ChemP_e,
+        NUM_c,
+        NUM_e,
+        [H00_e, H01_e],
+        [S00_e, S01_e],
+        [HCC, HCL, HCR],
+        [SCC, SCL, SCR],
+        tran_surfgreen_iteration_max,
+        tran_surfgreen_eps,
+        tran_transmission_energyrange,
+        tran_transmission_energydiv,
+        tran_transmission,
+    );
+}
+
+pub(super) unsafe fn Port_transmission(
+    comm1: MPI_Comm,
+    numprocs: i32,
+    myid: i32,
+    last_channel: i32,
+    mirror: bool,
+    ChemP_e: *mut f64,
+    NUM_c: i32,
+    NUM_e: *mut i32,
+    [H00_e, H01_e]: [*mut *mut *mut dcomplex; 2],
+    [S00_e, S01_e]: [*mut *mut dcomplex; 2],
+    [HCC, HCL, HCR]: [*mut *mut dcomplex; 3],
+    [SCC, SCL, SCR]: [*mut dcomplex; 3],
+    tran_surfgreen_iteration_max: f64,
+    tran_surfgreen_eps: f64,
+    tran_transmission_energyrange: *mut f64,
+    tran_transmission_energydiv: i32,
+    tran_transmission: *mut *mut dcomplex,
+) {
     let mut w: dcomplex = dcomplex { r: 0., i: 0. };
     let mut GRL: *mut dcomplex = ::core::ptr::null_mut::<dcomplex>();
     let mut GRR: *mut dcomplex = ::core::ptr::null_mut::<dcomplex>();
@@ -4544,7 +4584,6 @@ unsafe extern "C" fn MTRAN_Transmission(
     let mut iw: ::core::ffi::c_int = 0;
     let mut k: ::core::ffi::c_int = 0;
     let mut iside: ::core::ffi::c_int = 0;
-    let mut ID: ::core::ffi::c_int = 0;
     let mut tag: ::core::ffi::c_int = 99 as ::core::ffi::c_int;
     let mut iwIdx: *mut *mut ::core::ffi::c_int =
         ::core::ptr::null_mut::<*mut ::core::ffi::c_int>();
@@ -4675,7 +4714,7 @@ unsafe extern "C" fn MTRAN_Transmission(
                             *tran_transmission_energyrange.offset(2 as ::core::ffi::c_int as isize);
                         'port_c_scope_23731: {
                             k = 0 as ::core::ffi::c_int;
-                            while k <= SpinP_switch {
+                            while k <= last_channel {
                                 'port_c_scope_23735: {
                                     iside = 0 as ::core::ffi::c_int;
                                     TRAN_Calc_SurfGreen_direct(
@@ -4799,7 +4838,7 @@ unsafe extern "C" fn MTRAN_Transmission(
                                     (*(*tran_transmission.offset(k as isize))
                                         .offset(iw as isize))
                                     .i = value.i;
-                                    if SpinP_switch == 0 as ::core::ffi::c_int {
+                                    if mirror {
                                         'port_c_scope_23758: {
                                             (*(*tran_transmission
                                                 .offset(1 as ::core::ffi::c_int as isize))
@@ -4821,65 +4860,13 @@ unsafe extern "C" fn MTRAN_Transmission(
             Miw += 1;
         }
     }
-    'port_c_scope_23441: {
-        k = 0 as ::core::ffi::c_int;
-        while k <= 1 as ::core::ffi::c_int {
-            'port_c_scope_23558: {
-                'port_c_scope_23559: {
-                    ID = 0 as ::core::ffi::c_int;
-                    while ID < numprocs {
-                        'port_c_scope_23563: {
-                            'port_c_scope_23564: {
-                                Miw = 0 as ::core::ffi::c_int;
-                                while Miw < Miwmax {
-                                    'port_c_scope_23568: {
-                                        let mut v: [::core::ffi::c_double; 2] = [0.; 2];
-                                        iw = *(*iwIdx.offset(ID as isize)).offset(Miw as isize);
-                                        if 2 as ::core::ffi::c_int <= numprocs {
-                                            MPI_Barrier(comm1);
-                                        }
-                                        v[0 as ::core::ffi::c_int as usize] =
-                                            (*(*tran_transmission.offset(k as isize))
-                                                .offset(iw as isize))
-                                            .r;
-                                        v[1 as ::core::ffi::c_int as usize] =
-                                            (*(*tran_transmission.offset(k as isize))
-                                                .offset(iw as isize))
-                                            .i;
-                                        if iw > 0 as ::core::ffi::c_int
-                                            && 2 as ::core::ffi::c_int <= numprocs
-                                        {
-                                            'port_c_scope_23613: {
-                                                MPI_Bcast(
-                                                    &raw mut v as *mut ::core::ffi::c_double
-                                                        as *mut ::core::ffi::c_void,
-                                                    2 as ::core::ffi::c_int,
-                                                    &raw mut CGlobals::ompi_mpi_double
-                                                        as *mut ::core::ffi::c_void
-                                                        as MPI_Datatype,
-                                                    ID,
-                                                    comm1,
-                                                );
-                                            }
-                                        }
-                                        (*(*tran_transmission.offset(k as isize))
-                                            .offset(iw as isize))
-                                        .r = v[0 as ::core::ffi::c_int as usize];
-                                        (*(*tran_transmission.offset(k as isize))
-                                            .offset(iw as isize))
-                                        .i = v[1 as ::core::ffi::c_int as usize];
-                                    }
-                                    Miw += 1;
-                                }
-                            }
-                        }
-                        ID += 1;
-                    }
-                }
-            }
-            k += 1;
-        }
-    }
+    crate::native::port_gather_transmission(
+        comm1.cast(),
+        numprocs,
+        Miwmax,
+        iwIdx,
+        tran_transmission.cast(),
+    );
     free(GC_R as *mut ::core::ffi::c_void);
     free(GC_A as *mut ::core::ffi::c_void);
     free(SigmaL_R as *mut ::core::ffi::c_void);

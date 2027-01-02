@@ -26,6 +26,7 @@ unsafe extern "C" {
     fn MPI_Abort(comm: MPI_Comm, Port_errorcode: c_int) -> c_int;
     #[link_name = "ompi_mpi_comm_world"]
     static mut PORT_MPI_COMM_WORLD: c_void;
+    static mut ompi_mpi_double: c_void;
     fn MPI_Barrier(comm: MPI_Comm) -> c_int;
     fn MPI_Comm_rank(comm: MPI_Comm, rank: *mut c_int) -> c_int;
     fn MPI_Comm_size(comm: MPI_Comm, size: *mut c_int) -> c_int;
@@ -132,7 +133,6 @@ pub(crate) unsafe fn port_transfer_doubles(
     use crate::port_elpa::{MPI_Isend, MPI_Recv, MPI_Wait};
     unsafe extern "C" {
         static mut ompi_mpi_int: c_void;
-        static mut ompi_mpi_double: c_void;
     }
     unsafe {
         let mut status = core::mem::zeroed();
@@ -335,6 +335,38 @@ pub unsafe extern "C" fn port_MPI_Bcast(
     comm: MPI_Comm,
 ) -> c_int {
     unsafe { MPI_Bcast(pointer, count, datatype, root, comm) }
+}
+
+/// Collect the two transmission rows in the original channel, owner and slot order.
+///
+/// # Safety
+/// All ranks in comm have the same ranks-by-width distribution. Each nonnegative
+/// index addresses an initialized real/imaginary pair in both writable rows.
+pub(crate) unsafe fn port_gather_transmission(
+    comm: MPI_Comm,
+    ranks: c_int,
+    width: c_int,
+    indices: *mut *mut c_int,
+    rows: *mut *mut [c_double; 2],
+) {
+    if ranks < 2 {
+        return;
+    }
+    unsafe {
+        for channel in 0..2 {
+            for owner in 0..ranks {
+                for slot in 0..width {
+                    let iw = *(*indices.add(owner as usize)).add(slot as usize);
+                    port_MPI_Barrier(comm);
+                    // Unused slots contain -1. Index zero stays local in OpenMX.
+                    if iw > 0 {
+                        let pair = (*rows.add(channel)).add(iw as usize);
+                        port_MPI_Bcast(pair.cast(), 2, (&raw mut ompi_mpi_double).cast(), owner, comm);
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// Native connection to the original Rust clock implementation.

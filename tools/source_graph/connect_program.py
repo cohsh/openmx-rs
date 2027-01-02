@@ -294,6 +294,74 @@ def share_lno_density(text):
     return text[:start] + replacements(body, edits) + text[end:]
 
 
+def transmission_gather(text, noncollinear):
+    """Check both CPU bodies and share the energy loop and padded distribution."""
+    layout = '''#[repr(C)] pub struct dcomplex {
+        pub r: ::core::ffi::c_double, pub i: ::core::ffi::c_double,
+    }'''
+    matches(tokens_pattern(layout), text)
+    begin, end = function_span(text, 'MTRAN_Transmission')
+    body = text[begin:end]
+    loop = r"'port_c_scope_\d+:\s*\{\s*" + tokens_pattern(
+        'k = 0 as ::core::ffi::c_int; while k <= 1 as ::core::ffi::c_int')
+    _, gather = matches(loop, body, 2)
+    stop = block_end(body, body.index('{', gather.start()))
+    operations = operation_text(body[gather.start():stop])
+    assert sha(operations.encode()) == '22772da85decac75ea052e0cfbc05dd42ec618cdc928761237bf17ceb0135420', (
+        'Review changed transmission transfers')
+    call = 'crate::native::port_gather_transmission(comm1.cast(), numprocs, Miwmax, iwIdx, tran_transmission.cast());'
+    body = body[:gather.start()] + call + body[stop:]
+    body = substituted(r'(?m)^[ \t]*let mut ID: ::core::ffi::c_int = 0;\n', '', body)
+    assert not re.search(r'\bID\b', body)
+    return text[:begin] + transmission_provider(body, noncollinear) + text[end:]
+
+
+def transmission_provider(body, noncollinear):
+    """Expose the spinor matrices as one channel per side without copying the matrices."""
+    from stress_providers import two_center_parameters
+    hashes = ('a15eb157d4921672f5c27dd84b89ce6da156a7a6e70cad15de0a9f93fefc8a29',
+              '94ac410f345d1c51920b19fd41395f3e2b96aa8b7dc487380acc4b6b5817a56b')
+    assert sha(operation_text(body).encode()) == hashes[noncollinear], 'Review transport channel operations'
+    signature, _, code = body.partition('{')
+    params = re.findall(r'\bmut (\w+):', signature)
+    assert len(params) == 22
+    args = dict.fromkeys(params)
+    adapter = ''
+    owner = ''
+    if noncollinear:
+        owner = 'super::TRAN_Main_Analysis::'
+        for name in ('H00_e', 'H01_e'):
+            adapter += f'let mut {name} = [{name}, {name}.add(1)];\n'
+            args[name] = f'{name}.as_mut_ptr().cast()'
+        for name in ('HCC', 'HCL', 'HCR'):
+            args[name] = f'(&raw mut {name}).cast()'
+        for name in ('comm1', 'S00_e', 'S01_e', 'SCC', 'SCL', 'SCR', 'tran_transmission'):
+            args[name] = name + '.cast()'
+    args['SpinP_switch'] = '0, SpinP_switch == 3' if noncollinear else 'SpinP_switch, SpinP_switch == 0'
+    def value(name):
+        return args[name] or name
+
+    groups = (('H00_e', 'H01_e'), ('S00_e', 'S01_e'), ('HCC', 'HCL', 'HCR'), ('SCC', 'SCL', 'SCR'))
+    assert set(params[7:17]) == {name for group in groups for name in group}
+    matrices = [f"[{', '.join(map(value, group))}]" for group in groups]
+    actual = ', '.join([*map(value, params[:7]), *matrices, *map(value, params[17:])])
+    entry = signature + '{\n' + adapter + owner + 'Port_transmission(' + actual + ');\n}'
+    if noncollinear:
+        return entry
+    shared = replaced(two_center_parameters(signature), 'unsafe extern "C" fn MTRAN_Transmission',
+                      'pub(super) unsafe fn Port_transmission')
+    shared = replaced(shared, 'SpinP_switch: i32', 'last_channel: i32, mirror: bool')
+    grouped = []
+    for group in groups:
+        types = [matches(rf'\b{name}:\s*([^,]+),', shared)[0][1] for name in group]
+        assert len(set(types)) == 1
+        grouped.append(f"[{', '.join(group)}]: [{types[0]}; {len(group)}],")
+    shared = shared[:shared.index('H00_e:')] + '\n'.join(grouped) + '\n' + shared[shared.index('tran_surfgreen_iteration_max:'):]
+    code = replaced(code, 'while k <= SpinP_switch', 'while k <= last_channel')
+    code = replaced(code, 'if SpinP_switch == 0 as ::core::ffi::c_int', 'if mirror')
+    return entry + '\n\n' + shared + '{' + code
+
+
 def main():
     args = arguments(__doc__, ('--existing-program', dict(
         action='store_true', help='the units that are not given are the committed ones, and stay as they are')))
@@ -310,6 +378,8 @@ def main():
         original_text = source.read_text()
         text, held, record = crate.join(row, original_text, first_owner(owners, 'program/' + path.name))
         text = connect_native(text, name)
+        if name in ('TRAN_Main_Analysis', 'TRAN_Main_Analysis_NC'):
+            text = transmission_gather(text, name.endswith('_NC'))
         if name == 'Eigen_lapack':
             text = eigen_active_block(text)
             record.update(helper_source=HOUSEHOLDER_HELPER, helper_sha256=sha((PACKAGE / HOUSEHOLDER_HELPER).read_bytes()))

@@ -2,6 +2,8 @@
 
 ## 2027-01-02
 
+The collinear and noncollinear transport solvers now share the transmission calculation and the MPI gather. The noncollinear entry supplies its spinor matrices as a single channel. An unused slot in the energy distribution carries index -1. Both solvers keep its MPI barrier and skip the array access. The original broadcast order and the local value at energy index zero are unchanged.
+
 The collinear and noncollinear occupation writers share file setup and orbital labels. A failed open on the host now skips formatting and closing the missing stream. All ranks still complete the occupation transfers and release their storage. Each writer keeps its output buffer alive through the close.
 
 The symmetric eigensolver backs up and restores the active one-based square on each retry. It leaves the unused row and column zero untouched. This also covers callers that do not initialize padding and replaces the earlier initialization specific to restart files.
