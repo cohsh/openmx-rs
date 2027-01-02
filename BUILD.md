@@ -137,6 +137,12 @@ For `elpa_utilities.F90`, the local index test compared 264 combinations with th
 
 The other ELPA comparisons exercised the one- and two-stage drivers, tridiagonal solves, merging, band reductions, back transformations and allocation diagnostics. Their incomplete coverage remains outside the verified count. The linker reported differing common-symbol alignments between the C driver and Rust.
 
+### Density mixing
+
+Four paired one-rank tests made 34 dispatcher calls with one OpenMP worker. The original objects and the Rust static library were unchanged across the two batches. The checks covered the first iteration, restart and later steps, real and imaginary density histories, reciprocal-space mixing, the transitions to Pulay iterations and an unsupported selector. The inputs included prepared internal states outside the SCF input grammar. The original and Rust agreed on the complete streams, including updated weights, residuals, saved densities, the 18-point reciprocal grid and the terminal diagnostic.
+
+With GCC 11.2.0 and Open MPI 4.1.8, the matched cases reached all 62 executable lines and 70 branch outcomes of `Mixing_DM.c` and all 110 executable lines and 98 outcomes of `Simple_Mixing_DM.c`. The dispatcher checks do not establish whole-unit agreement for the solvers it calls.
+
 ### Distributed grid and energy files
 
 The transport grid writer ran with three and six MPI ranks and one worker per rank. A five-column grid with three values per column gave uneven ownership, including a rank with no columns in the six-rank run. The original and Rust wrote identical 15-double files in both modes, in forward and reversed communicator order. An additional selector outside the normal modes was used only on the empty rank, where it sent zero elements. These checks reached all 25 executable lines and 18 branch outcomes of `TRAN_Output_HKS_Write_Grid.c`.
