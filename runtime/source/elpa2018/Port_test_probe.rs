@@ -273,6 +273,9 @@ macro_rules! Port_entries {
     )+};
 }
 Port_entries! {
+    "__elpa1_compute_real_MOD_distribute_global_column_double" Port_distribute_global_column_double =
+        elpa1_tools_template::distribute_global_column_double:
+        [integer obj] [real8_array g_col l_col] [integer noff nlen my_prow np_rows nblk];
     "__elpa2_compute_real_MOD_band_band_real_double" Port_band_band_real_double =
         elpa2_compute_real::band_band_real_double:
         [integer obj na nb nbCol nb2 nb2Col] [real8_array Port_ab ab2 d e] [integer communicator];
@@ -364,6 +367,23 @@ pub unsafe extern "C" fn Port_local_index(
     iflag: &i32,
 ) -> i32 {
     crate::elpa1::local_index(*idx, *my_proc, *Port_num_procs, *nblk, *iflag)
+}
+
+// ELPA1 re-exports the same local_index implementation as the 2018 module.
+#[unsafe(export_name = "__elpa_utilities_MOD_local_index")]
+pub unsafe extern "C" fn Port_utilities_local_index(
+    idx: &i32,
+    my_proc: &i32,
+    num_procs: &i32,
+    nblk: &i32,
+    iflag: &i32,
+) -> i32 {
+    Port_local_index(idx, my_proc, num_procs, nblk, iflag)
+}
+
+#[unsafe(export_name = "__elpa_utilities_MOD_least_common_multiple")]
+pub unsafe extern "C" fn Port_least_common_multiple(a: &i32, b: &i32) -> i32 {
+    elpa_utilities::least_common_multiple(*a, *b)
 }
 
 /// The two procedures of elpa2_workload, whose last argument has one element more than processes.
