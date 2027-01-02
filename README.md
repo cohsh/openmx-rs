@@ -50,11 +50,13 @@ For a numerical comparison, use the same input and atomic data in two separate d
 
 ## Port2Rust development dependency
 
-Use Python 3.12 or later in a dedicated tool environment for SCF comparisons, progress summaries and scheduling generated targets. Follow the [offline setup](https://github.com/cohsh/port2rust/blob/873f6f825f000aafffaa07ecefc39e42a19e3531/docs/dependency.md) using [Port2Rust 0.3.6](https://github.com/cohsh/port2rust/tree/873f6f825f000aafffaa07ecefc39e42a19e3531) and the archive SHA-256 in [the pin](tools/port2rust_pin.py). Activate the prepared environment before running the Python tools. A missing or mismatched archive stops the affected check. Ordinary Cargo builds and program execution do not need this dependency.
+Use Python 3.12 or later in a dedicated tool environment for SCF comparisons, progress summaries and scheduling generated targets. Follow the [offline setup](https://github.com/cohsh/port2rust/blob/316d8a96e5660cfdcdd318785407ed4bfa09ec71/docs/dependency.md) using [Port2Rust 0.3.7](https://github.com/cohsh/port2rust/tree/316d8a96e5660cfdcdd318785407ed4bfa09ec71) and the archive SHA-256 in [the pin](tools/port2rust_pin.py). Activate the prepared environment before running the Python tools. A missing or mismatched archive stops the affected check. Ordinary Cargo builds and program execution do not need this dependency.
 
 Use the [shared porting guide](https://github.com/cohsh/port2rust/blob/main/skills/port2rust/SKILL.md) with the project guides below. Follow the [feedback and release procedure](https://github.com/cohsh/port2rust/blob/main/docs/feedback.md) for reusable improvements. Check for updates at release checkpoints. Keep active runs on their verified pins.
 
 ## Porting workflow
+
+Use [Port2Rust investigation priorities](https://github.com/cohsh/port2rust/blob/main/docs/planning.md#prioritize-investigations) with confirmed dependencies. Check shared state and callers before deferring a local discrepancy. Keep the failed comparison and its dependent groups open while independent checks proceed.
 
 Run the tools from the repository root with Python 3.12 or later. The guides work independently of any agent.
 
