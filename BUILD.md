@@ -444,6 +444,12 @@ The GCC 11.2.0 comparisons combined one- and two-process calculations with the `
 
 The remaining outcome is the false arm of `ESM_switch == 3` at line 696. The input reader assigns values 0 through 4. All calls from `DFT.c` exclude 0, and the preceding arms handle 1, 2 and 4. Only 3 reaches this test.
 
+### Initialization of velocities and poles
+
+On 2027-01-02 a direct comparison of `init.c` used two MPI ranks in both communicator orders with one OpenMP worker per rank. Twelve initializations per order checked explicit and tabulated masses, generated and supplied velocities, a fixed coordinate, the kinetic energy, temperature and initialization flags. The tests also compared continued-fraction, quadratic cluster and EGAC poles and residues, moment terms, method arrays and the output of the three private summation routines. The streams matched byte for byte.
+
+The declaration check matched all seven functions. GCC 11.2.0 recorded all seven, 251 of 293 executable lines and 101 of 120 branch outcomes. The original assigns the near and replacement pole counts together at lines 246–254. Only the pair (1, 6) can enter the replacement block at 261. The other tables account for all 42 missing lines, both partial lines and the unreachable outcomes, which remain in the totals.
+
 ### Density mixing and restart inversions
 
 At `9606538` the GCC 11.4.1 configuration matched all 156 function-level cases and 163 program cases. The inversion driver covered the ten private `Inverse` functions and the external one in `Set_XC_Grid.c`. The [whole-file comparison](skills/openmx-rs-verify/SKILL.md#compare-every-written-file) tested charge histories of two and three steps for structure optimization and molecular dynamics. Sixteen runs ended normally. The other eight matched the diagnostic that rejects a stress calculation with noncollinear spin. The runs used one process and one thread. They reached all seven functions of `RestartFileDFT.c` and 344 of its 461 executable lines.
