@@ -2,7 +2,7 @@
 
 ## 2027-01-02
 
-The default Hubbard occupation path and the two optional versions share the projection, spin rotation, mixing, effective potential and MPI transfer code. The default path clears the potential before dispatch. The older versions retain their own initialization and selection rules, including the two diagnostic exits of the second variant. The generator checks the three original sets of operations before connecting them to the shared routines.
+The default Hubbard occupation path and the two optional versions share the projection, spin rotation, mixing, effective potential and MPI transfer code. The default path clears the potential before dispatch. The older versions retain their own initialization and selection rules, including the two diagnostic exits of the second variant. The generator checks the three original sets of operations before connecting them to the shared routines. In the optional noncollinear diagnostic path, ranks with no atoms now join MPI finalization without printing an extra diagnostic. Previously these ranks could enter a reduction after the other ranks had already begun finalizing.
 
 The CPU force and stress paths share density buffers, orbital derivatives and the potential on each atom's grid. The generator checks the inlined derivative in `Force.c` against `Get_dOrbitals_work` before using that entry. The two paths keep their own constraint tests, accumulations and OpenMP synchronization. The stress code calls the existing spin-orbit, overlap and two-center routines. Potential mixing uses the same inverse as the exchange-correlation grid.
 

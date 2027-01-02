@@ -43,6 +43,13 @@ class OccupationProviders(unittest.TestCase):
         self.assertNotIn('MPI_Finalize', legacy)
         self.assertLess(diagnostic.index('MPI_Finalize()'), diagnostic.index('exit(0)'))
 
+    def test_diagnostic_only_prints_for_an_owned_atom(self):
+        entry = rules.profile(rules.VARIANTS[1])
+        start, end = function_span(entry, 'Port_stop')
+        stop = operation_text(entry[start:end])
+        self.assertIn('ifCGlobals::Matomnum>0{printf(', stop)
+        self.assertTrue(stop.endswith('}MPI_Finalize();exit(0)}'))
+
     def test_unrelated_modules_are_unchanged(self):
         record = {}
         self.assertEqual(rules.connect('Other', None, 'untouched', record), 'untouched')

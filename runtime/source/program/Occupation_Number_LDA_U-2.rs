@@ -96,7 +96,9 @@ extern "C" {
 const PORT_PROFILE: Profile = Profile::Diagnostic(Port_stop);
 
 unsafe fn Port_stop(kind: i32) -> ! {
-    printf(if kind == 1 { c"ABC1\n" } else { c"ABC2\n" }.as_ptr());
+    if CGlobals::Matomnum > 0 {
+        printf(if kind == 1 { c"ABC1\n" } else { c"ABC2\n" }.as_ptr());
+    }
     MPI_Finalize();
     exit(0)
 }

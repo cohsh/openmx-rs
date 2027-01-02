@@ -248,7 +248,9 @@ def profile(name):
         return head + 'Dudarev;\n' + INCLUDE
     return head + 'Diagnostic(Port_stop);\n' + r'''
 unsafe fn Port_stop(kind: i32) -> ! {
-    printf(if kind == 1 { c"ABC1\n" } else { c"ABC2\n" }.as_ptr());
+    if CGlobals::Matomnum > 0 {
+        printf(if kind == 1 { c"ABC1\n" } else { c"ABC2\n" }.as_ptr());
+    }
     MPI_Finalize();
     exit(0)
 }
