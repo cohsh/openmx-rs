@@ -137,6 +137,10 @@ For `elpa_utilities.F90`, the local index test compared 264 combinations with th
 
 The other ELPA comparisons exercised the one- and two-stage drivers, tridiagonal solves, merging, band reductions, back transformations and allocation diagnostics. Their incomplete coverage remains outside the verified count. The linker reported differing common-symbol alignments between the C driver and Rust.
 
+### Contraction coefficient files
+
+The comparison at `48d26aa` exercised all three functions in `File_CntCoes.c` with one MPI rank and one worker. The two local atoms were numbered in reverse order. Each file held four rows of two double-precision coefficients. The complete round trip and the case with one blocked file agreed on every coefficient, untouched row, guard value, return code, diagnostic and output byte. The failed read returned zero after the product reduction. An unrecognized mode left the allocation count unchanged. The matched calls reached all 49 executable lines and all 22 branch outcomes in the GCC 11.2.0 build. Short reads were outside these cases.
+
 ### Source preparation scripts
 
 At `893dadd`, the Rust drivers for `source/sep_mpi` and `source/w2u` matched all four commands of each original script on x86-64 Linux. The comparisons used Bash, the original Perl helpers, the C locale, Rust 1.98.1 in the debug profile and Port2Rust 0.3.7. Each driver ran in a fresh directory, with pre-existing command and list files, and with the header file missing. All six comparisons matched the exit status, both streams, the complete file contents and the file modes, including the generated command file. The checks covered empty files, repeated MPI finalization tokens, carriage returns and files outside each script's selection. They used ordinary file names without shell metacharacters.
@@ -418,7 +422,15 @@ A second review covered 36 units, 101,217 original lines and 241 function defini
 
 The review of `Force.c`, `Stress.c`, `Total_Energy.c`, `Set_XC_Grid.c`, `Set_Vpot.c` and `OutData.c` covered 32,515 original lines. The parameter comparison accounted for 80 original definitions and 267 arguments, including private functions now shared between modules. The selected CPU makefile leaves the alternative `f3omp` and `xt3` branches disabled. See [changes from upstream](CHANGES.md) for the adaptations to grid storage, threaded work and orbital output.
 
-The [direct XC comparison](tests/Port_xc_grid_units.h) uses four initialized planes in the original and omits unused pointers on the Rust side. On one MPI rank with one worker, the 16 base cases, four additional collinear calls and 74 additional LSDA-PW cases matched byte for byte. The latter varied the energy and potential modes, spin, partial core correction, SCF iteration and double-counting selector, including aliased outputs. These checks reached four of six functions, 378 of 590 executable lines and 218 of 339 branch outcomes in the instrumented original. They provide no comparison of out-of-bounds caller reads. All six units still require further numerical checks.
+The [direct XC comparison](tests/Port_xc_grid_units.h) uses four initialized planes in the original and omits unused pointers on the Rust side. On one MPI rank with one worker, the 16 base cases, four additional collinear calls and 74 additional LSDA-PW cases matched byte for byte. The latter varied the energy and potential modes, spin, partial core correction, SCF iteration and double-counting selector, including aliased outputs. These checks reached four of six functions, 378 of 590 executable lines and 218 of 339 branch outcomes in the instrumented original. They provide no comparison of out-of-bounds caller reads. The five units other than `Total_Energy.c` still require further numerical checks.
+
+### Total energy
+
+On 2027-01-02, 52 direct comparisons of `Total_Energy.c` used the same Rust static library and the same 287 original objects on x86-64 Linux. The builds used GCC 11.2.0 with `-O0 -ffp-contract=off`, Rust 1.98.1, Open MPI 4.1.8 and one OpenMP worker per rank. The drivers compared finite energy components, updated arrays, diagnostics, dipole files and Wannier energy files byte for byte. They checked the first and subsequent calls, contracted projectors, spin and double-counting choices, dispersion terms and energy decomposition. Independent density and potential buffers supplied all four planes read by the original.
+
+The 30 ordinary single-rank cases and four distributed cases were supplemented by 18 direct boundary checks. These included prepared internal states outside the input grammar and two private Hubbard calls that reset a nonzero contribution to positive zero. The distributed cases used three and six ranks in both communicator orders. They included a rank with no local atoms and distinct guard values on the six faces of the density grid.
+
+The original reached all 37 functions including outlined regions, all 2,010 executable lines with no partial lines, and 907 of 914 branch outcomes. Five remaining outcomes at lines 1507, 1665, 2133, 4120 and 4451 would leave a spin limit uninitialized before use. The radius floor at 2350 forces the second comparison at 2358 for finite inputs. The collinear dispatch at 4349 and the preceding spin-zero case force the test at 4430. All seven outcomes remain in the denominator. The comparisons cover the defined calls above and do not establish agreement for other thread counts or a complete SCF run.
 
 ### CPU library entry points
 
