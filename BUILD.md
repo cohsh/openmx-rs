@@ -137,6 +137,12 @@ For `elpa_utilities.F90`, the local index test compared 264 combinations with th
 
 The other ELPA comparisons exercised the one- and two-stage drivers, tridiagonal solves, merging, band reductions, back transformations and allocation diagnostics. Their incomplete coverage remains outside the verified count. The linker reported differing common-symbol alignments between the C driver and Rust.
 
+### Distributed grid and energy files
+
+The transport grid writer ran with three and six MPI ranks and one worker per rank. A five-column grid with three values per column gave uneven ownership, including a rank with no columns in the six-rank run. The original and Rust wrote identical 15-double files in both modes, in forward and reversed communicator order. An additional selector outside the normal modes was used only on the empty rank, where it sent zero elements. These checks reached all 25 executable lines and 18 branch outcomes of `TRAN_Output_HKS_Write_Grid.c`.
+
+The energy decomposition writer ran on one, two and three ranks with one worker per rank. The inputs supplied five energy terms per orbital and both spin channels. The checks compared the complete files for spin codes 0, 1 and 3, repeated the writes with reversed rank order, and compared the failed-open diagnostic on one rank. The original reached all 237 executable lines and 140 of 152 branch outcomes of `Output_Energy_Decomposition.c`. The 12 remaining outcomes would each require a spin code other than 0, 1 and 3. All remain in the denominator.
+
 ### Orbital derivatives, potential grids and D2 initialization
 
 The following CPU comparisons used GCC 11.2.0, Rust 1.98.1, Open MPI 4.1.8 and one OpenMP worker per rank. The tests compared the complete streams and products of each selected call. Measurements refer to the instrumented original with the 4.0.1 patch.
