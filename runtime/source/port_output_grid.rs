@@ -46,9 +46,7 @@ enum Destination {
     Padded(i32, i32),
 }
 
-unsafe fn open(file: *const c_char, dest: Destination, mode: *const c_char, buf: Name) -> *mut FILE {
-    let mut fname = [0; YOUSO10 as usize];
-    let fname = fname.as_mut_ptr();
+unsafe fn filename(fname: Name, file: *const c_char, dest: Destination) {
     let path = (&raw mut CGlobals::filepath).cast::<c_char>();
     let name = (&raw mut CGlobals::filename).cast::<c_char>();
     match dest {
@@ -58,6 +56,47 @@ unsafe fn open(file: *const c_char, dest: Destination, mode: *const c_char, buf:
             sprintf(fname, c"%s%s%s_%0*i".as_ptr(), path, name, file, digit, rank)
         }
     };
+}
+
+// Both binary writers merge the rank files in order after closing their
+// own part. The scalar writer waits for the parts before calling this.
+pub(crate) unsafe fn merge_parts(
+    file: Name, ranks: i32, digit: i32, host: &mut [c_char; 300], part: &mut [c_char; 300],
+) -> bool {
+    let path = host.as_mut_ptr();
+    filename(path, file, Destination::Host);
+    let old = fopen(path, c"rb".as_ptr());
+    if !old.is_null() {
+        fclose(old);
+        super::remove(path);
+    }
+    for rank in 0..ranks {
+        let output = fopen(path, c"ab".as_ptr());
+        if output.is_null() {
+            return false;
+        }
+        super::fseek(output, 0, super::SEEK_END);
+        filename(part.as_mut_ptr(), file, Destination::Padded(rank, digit));
+        let input = fopen(part.as_ptr(), c"rb".as_ptr());
+        if !input.is_null() {
+            loop {
+                let byte = super::getc(input);
+                if byte == super::EOF {
+                    break;
+                }
+                super::putc(byte, output);
+            }
+            fclose(input);
+        }
+        fclose(output);
+    }
+    true
+}
+
+unsafe fn open(file: *const c_char, dest: Destination, mode: *const c_char, buf: Name) -> *mut FILE {
+    let mut fname = [0; YOUSO10 as usize];
+    let fname = fname.as_mut_ptr();
+    filename(fname, file, dest);
     let fp = fopen(fname, mode);
     if !fp.is_null() && !buf.is_null() {
         setvbuf(fp, buf, _IOFBF, fp_bsize as usize);
@@ -306,6 +345,102 @@ impl<F> Writer<F> {
                 potential(Plane::Xc);
             }
             Grid::Effective(_) => potential(Plane::Effective),
+        }
+    }
+}
+
+// The caller owns the stream, including its buffer. A field can follow a
+// title or another field, and the caller may flush after this function exits.
+pub(crate) unsafe fn dimensions() -> [i32; 3] {
+    [CGlobals::Ngrid1, CGlobals::Ngrid2, CGlobals::Ngrid3]
+}
+
+unsafe fn text_field(fp: *mut FILE, [nx, ny, nz]: [i32; 3], value: impl Fn(usize) -> f64) {
+    let mut index = 0;
+    for _ in 0..nx {
+        for _ in 0..ny {
+            for z in 1..=nz {
+                fprintf(fp, c"%*.3E".as_ptr(), 13_i32, value(index));
+                index += 1;
+                if z % 6 == 0 || z == nz {
+                    fprintf(fp, c"\n".as_ptr());
+                }
+            }
+        }
+    }
+}
+
+pub(super) unsafe fn wannier(fp: *mut FILE, data: *const f64) {
+    let mut shape = dimensions();
+    for (axis, length) in shape.iter_mut().enumerate() {
+        *length *= 2 * CGlobals::CWF_Plot_SuperCells[axis] + 1;
+    }
+    text_field(fp, shape, |i| *data.add(i));
+}
+
+pub(super) unsafe fn complex_part(fp: *mut FILE, data: *const super::dcomplex, op: Name) {
+    let real = match CStr::from_ptr(op).to_bytes() {
+        b"r" => true,
+        b"i" => false,
+        _ => {
+            printf(c"Print_CubeCData: op=%s not supported\n".as_ptr(), op);
+            return;
+        }
+    };
+    text_field(fp, dimensions(), |i| {
+        let entry = data.add(i);
+        if real {
+            (*entry).r
+        } else {
+            (*entry).i
+        }
+    });
+}
+
+pub(crate) unsafe fn orbital(
+    fp: *mut FILE,
+    data: *mut f64,
+    other: *const f64,
+    op: Name,
+    shape: [i32; 3],
+    binary: i32,
+) {
+    let add = if op.is_null() {
+        None
+    } else {
+        match CStr::from_ptr(op).to_bytes() {
+            b"add" => Some(true),
+            b"diff" => Some(false),
+            _ => {
+                printf(c"Print_CubeData: op=%s not supported\n".as_ptr(), op);
+                return;
+            }
+        }
+    };
+    let sample = |i, operation| {
+        let x = *data.add(i);
+        match operation {
+            None => x,
+            Some(true) => x + *other.add(i),
+            Some(false) => x - *other.add(i),
+        }
+    };
+    if binary == 0 {
+        text_field(fp, shape, |i| sample(i, add));
+    } else if binary == 1 {
+        let n = shape.into_iter().product::<i32>() as usize;
+        // Preserve both in-place operations, including their rounding.
+        let update = |plus| {
+            for i in 0..n {
+                *data.add(i) = sample(i, Some(plus));
+            }
+        };
+        if let Some(plus) = add {
+            update(plus);
+        }
+        super::fwrite(data.cast(), size_of::<f64>(), n, fp);
+        if let Some(plus) = add {
+            update(!plus);
         }
     }
 }

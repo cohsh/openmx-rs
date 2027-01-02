@@ -3,7 +3,7 @@ import re
 
 from command_archive import file_sha, require_assertions, sha
 from source_text import (block_end, finish_declaration, forwarding_parameters, function_span, matches,
-                         operation_text, replacements, scope_ids)
+                         operation_text, replacements, scope_ids, substituted, tokens_pattern)
 from identifier_audit import rust_tokens
 from unit_connection import PACKAGE
 from xc_grid_arguments import energy_channels
@@ -77,6 +77,12 @@ def paired_channels(body):
     return replacements(body, edits)
 
 
+def verify_storage(text, shared, digest):
+    declarations = re.findall(r'unsafe extern "C" \{\s*pub\(super\) static mut (\w+): ([^\n]+);\s*\}', text)
+    storage = sorted(k + ':' + operation_text(v) for k, v in declarations if k in shared)
+    assert len(storage) == len(shared) and sha(' '.join(storage).encode()) == digest
+
+
 def partial_grid(text, body, binary):
     """Both C units have the same CDM calculation, worker join, exchange and cleanup."""
     assert operations(body, 8) == PARTIAL_OPERATIONS, 'Review the partial density calculation'
@@ -84,9 +90,7 @@ def partial_grid(text, body, binary):
     shared = set(re.findall(r'CGlobals::(\w+)', body + density))
     shared.update(('dVHart_Grid_B', 'VNA_Grid_B', 'Vxc_Grid_B', 'Vpot_Grid_B'))
     shared.difference_update(('CUBE_EXTENSION', 'write_mode', 'OutData_bin_flag'))
-    declarations = re.findall(r'unsafe extern "C" \{\s*pub\(super\) static mut (\w+): ([^\n]+);\s*\}', text)
-    storage = sorted(k + ':' + operation_text(v) for k, v in declarations if k in shared)
-    assert len(storage) == len(shared) and sha(' '.join(storage).encode()) == SHARED_STORAGE
+    verify_storage(text, shared, SHARED_STORAGE)
     checked = paired_channels(diagonal(body, 2))
     if not binary:
         return 'pub(super) ' + checked
@@ -147,6 +151,95 @@ def scalar_output(body, function, binary):
             f'\n    Port_cube_writer.write(Port_output_grid::Grid::{grid}({args}), {mode}, {buffer});\n}}')
 
 
+ORBITALS = {
+    'Print_CubeData_MO': 'db1b3e031b299636b3c38eb787154bb82918c7b6c00b8a105e8c2f2394f533f0',
+    'Print_CubeData_MO2': 'b359e2127650c759da349b7c63352ee58769a4a30d543825b6685f00c49e1c6f',
+    'Print_CubeCData_MO': 'ea73cbe5a14c57ca8311b92e561726f4c317bfe3a25d6fedd17d8dea45051a41',
+    'Print_CubeData_CWF': '1f00ed33c6eed0316a53774b60c131489f2cf0226bf5e5be18582474aae22d40',
+}
+BINARY_ORBITALS = {'Print_CubeData_MO': '897749b19f0c398e46ef873f280273c47116778ca42909ba3930c74e5ba90afa'}
+
+
+OPT_OPERATIONS = 'f76c74b1d06dba6360c2b55f08368ef27ebb5d148ddee712114edbc3caf1452a'
+OPT_STORAGE = 'da021c4ecc4d4517f40d6063db1a1169921ca5a7e00e87c9b1e01b2ad53c8764'
+
+
+def optimized_orbitals(text, binary):
+    """The two optimized-orbital exporters differ only at three file synchronization points."""
+    start, end = function_span(text, 'out_OrbOpt')
+    body = text[start:end]
+    verify_storage(text, set(re.findall(r'CGlobals::(\w+)', body)), OPT_STORAGE)
+    common = body
+    if not binary:
+        common = substituted(tokens_pattern('let mut fd: ::core::ffi::c_int = 0;'), '', common)
+        for file, count in (('fp', 2), ('fp2', 1)):
+            pattern = tokens_pattern(f'fd = fileno({file}); fsync(fd);')
+            common = substituted(pattern, '', common, count)
+            body = substituted(pattern, r'if synchronize { \g<0> }', body, count)
+    assert operations(common, 4) == OPT_OPERATIONS
+    head = forwarding_parameters(body[:body.index('{')])
+    result = head + '{ super::OutData::Port_optimized_orbitals(inputfile, ' + str(not binary).lower() + '); }'
+    if not binary:
+        result += '\npub(super) unsafe fn Port_optimized_orbitals(inputfile: *mut ::core::ffi::c_char, synchronize: bool) '
+        result += body[body.index('{'):]
+    return start, end, text[start:end], result
+
+
+BINARY_MERGE = '73e60adca07975de6e61b9e4917a4e9e35fcbf9c979d984e4f389cd858dbb276'
+
+
+def binary_parts(text):
+    """Extract the identical host-side merge after the scalar wait or vector barrier."""
+    edits = []
+    for name in ('Print_CubeData', 'Print_VectorData'):
+        begin, end = function_span(text, name)
+        start = text.index('            sprintf(\n                &raw mut operate1', begin, end)
+        stop = finish_declaration(text, text.index('system(&raw mut operate as', start, end))
+        part = text[start:stop]
+        assert sha(operation_text(part).encode()) == BINARY_MERGE
+        call = 'Port_finish_parts(fext, numprocs, digit, &mut operate, &mut operate1, &mut operate2);'
+        edits.append((start, stop, part, call))
+        if name == 'Print_CubeData':
+            command = text.rindex('sprintf(', start, stop)
+            cleanup = text[command:stop].replace('&raw mut operate as *mut ::core::ffi::c_char', 'operate.as_mut_ptr()')
+            head = """unsafe fn Port_finish_parts(fext: *mut ::core::ffi::c_char, numprocs: i32, digit: i32,
+    operate: &mut [::core::ffi::c_char; 300], operate1: &mut [::core::ffi::c_char; 300],
+    operate2: &mut [::core::ffi::c_char; 300]) {
+    if Port_output_grid::merge_parts(fext, numprocs, digit, operate1, operate2) {
+"""
+            edits.append((begin, begin, '', head + cleanup + '\n}\n}\n'))
+    return replacements(text, edits)
+
+
+def orbital_fields(text, binary):
+    """Check complete generated methods before sharing text rows and borrowing the open stream."""
+    from stress_providers import two_center_parameters
+
+    assert "Port_finish_parts(" not in text and "Port_optimized_orbitals(" not in text
+
+    if binary:
+        text = binary_parts(text)
+    edits = [optimized_orbitals(text, binary)]
+    for name, digest in (BINARY_ORBITALS if binary else ORBITALS).items():
+        start, end = function_span(text, name)
+        body = text[start:end]
+        assert sha(operation_text(body).encode()) == digest, name
+        if name == 'Print_CubeData_CWF':
+            call = 'wannier(fp, data)'
+        elif name == 'Print_CubeCData_MO':
+            call = 'complex_part(fp, data, op)'
+        else:
+            # The optional binary source has a text-only MO helper.
+            shape = '[N1, N2, N3]' if name.endswith('MO2') else 'Port_output_grid::dimensions()'
+            flag = 'CGlobals::OutData_bin_flag' if not binary and name.endswith('_MO') else '0'
+            stream = 'fp.cast()' if binary else 'fp'
+            call = f'orbital({stream}, data, data1, op, {shape}, {flag})'
+        signature = two_center_parameters(body[:body.index('{')])
+        result = signature + '{ Port_output_grid::' + call + '; }'
+        edits.append((start, end, body, result))
+    return replacements(text, edits)
+
+
 def connect(name, text, record):
     if name not in UNITS:
         return text
@@ -175,7 +268,10 @@ def connect(name, text, record):
     # charge entry originally placed between orbital output and the CDM code.
     edits.append((insertion, insertion, '', writer(binary) + '\n'.join(entries)))
     result = replacements(text, edits)
+    result = orbital_fields(result, binary)
     record['output_grid'] = dict(provider=OWNER, helper_source=HELPER, helper_sha256=file_sha(PACKAGE / HELPER),
+                                 orbital_fields=BINARY_ORBITALS if binary else ORBITALS,
+                                 optimized_operations=OPT_OPERATIONS, optimized_storage=OPT_STORAGE,
                                  writers=list(OUTPUTS), diagonal_bounds=(*orbitals, PARTIAL),
                                  partial_operations=PARTIAL_OPERATIONS)
     return result

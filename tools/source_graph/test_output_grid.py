@@ -100,6 +100,23 @@ class OutputGrid(unittest.TestCase):
         with self.assertRaises(AssertionError):
             grid.diagonal(replaced(bound, '== 3', '== 2'), 1)
 
+    def test_orbital_fields_keep_the_callers_stream(self):
+        for unit in grid.UNITS:
+            text = (PACKAGE / PROGRAM / f'{unit}.rs').read_text(encoding='utf-8')
+            binary = unit == grid.VARIANT
+            wrapper = operation_text(function(text, 'out_OrbOpt'))
+            self.assertIn(f'Port_optimized_orbitals(inputfile,{str(not binary).lower()})', wrapper)
+            if not binary:
+                body = function(text, 'Port_optimized_orbitals')
+                self.assertEqual(body.count('if synchronize {'), 3)
+            for name in grid.BINARY_ORBITALS if binary else grid.ORBITALS:
+                body = function(text, name)
+                self.assertIn('Port_output_grid::', body)
+                self.assertNotRegex(body, r'\b(setvbuf|fclose)\b')
+                self.assertEqual('OutData_bin_flag' in body, not binary and name == 'Print_CubeData_MO')
+            with self.assertRaises(AssertionError):
+                grid.orbital_fields(text, binary)
+
     def test_only_expected_inputs_are_accepted(self):
         record = {}
         self.assertEqual(grid.connect('Other', 'unchanged', record), 'unchanged')

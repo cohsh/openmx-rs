@@ -6,7 +6,11 @@ The CPU force and stress paths share density buffers, orbital derivatives and th
 
 The XC callers fetch the transverse density and potential pointers only for the noncollinear modes that use them. This avoids reading beyond a two-plane table. The two interpolation passes share the 27-point stencil and keep separate first-use flags. The CWF energy decomposition bounds the two unused sums by the allocated row length and retains the original output loops.
 
-The cube writers share the grid selection, filename construction and partial density calculation. The bulk-orbital writer assembles the complex grid only on the root that receives the reduced data. An error opening a LUMO file still reports the original diagnostic and skips the invalid close of a null stream.
+The cube writers share the grid selection, filename construction and partial density calculation. Text orbital writers keep the buffering of the caller's stream across fields. The original installs a local buffer after the title and leaves it attached beyond its lifetime. This could overwrite earlier fields in noncollinear CWF files.
+
+The two optimized-orbital exporters share one implementation that preserves the three file synchronization calls of the default path. Both binary grid writers share a rank-ordered merge and retain the parts if the destination cannot be opened. The bulk-orbital writer assembles the complex grid only on the root that receives the reduced data. An error opening a LUMO file still reports the original diagnostic and skips the invalid close of a null stream.
+
+The six noncollinear CWF comparisons that previously differed now match the original files byte for byte. A separate comparison found that leaving the stream buffer in place reproduced the same reference bytes for all four fields of a two-site example. The original buffer lifetime remains undefined. NBO and NHO cube discrepancies for CH and H2 remain open.
 
 The CPU eigensolvers share their reflector kernels, block-cyclic index calculations, tridiagonal partitioning and column transfers. The two-stage drivers now share the forward and reverse transformations and keep their real and complex interfaces. The port checks the output bounds of packed eigenvector sections, reserves both reduction entries for narrow bands and stops before an order-one complex ELPA1 call could use a second reflector slot outside its array.
 

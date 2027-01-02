@@ -7006,7 +7006,13 @@ unsafe extern "C" fn Print_VectorData_bin(
         }
     }
 }
-unsafe extern "C" fn out_OrbOpt(mut inputfile: *mut ::core::ffi::c_char) {
+unsafe extern "C" fn out_OrbOpt(inputfile: *mut ::core::ffi::c_char) {
+    super::OutData::Port_optimized_orbitals(inputfile, true);
+}
+pub(super) unsafe fn Port_optimized_orbitals(
+    inputfile: *mut ::core::ffi::c_char,
+    synchronize: bool,
+) {
     let mut i: ::core::ffi::c_int = 0;
     let mut j: ::core::ffi::c_int = 0;
     let mut natom: ::core::ffi::c_int = 0;
@@ -7704,8 +7710,10 @@ unsafe extern "C" fn out_OrbOpt(mut inputfile: *mut ::core::ffi::c_char) {
                     Gc_AN += 1;
                 }
             }
-            fd = fileno(fp);
-            fsync(fd);
+            if synchronize {
+                fd = fileno(fp);
+                fsync(fd);
+            }
             fclose(fp);
         }
     } else {
@@ -8224,8 +8232,10 @@ unsafe extern "C" fn out_OrbOpt(mut inputfile: *mut ::core::ffi::c_char) {
                                                         break;
                                                     }
                                                 }
-                                                fd = fileno(fp);
-                                                fsync(fd);
+                                                if synchronize {
+                                                    fd = fileno(fp);
+                                                    fsync(fd);
+                                                }
                                                 fclose(fp);
                                             }
                                         } else {
@@ -8379,8 +8389,10 @@ unsafe extern "C" fn out_OrbOpt(mut inputfile: *mut ::core::ffi::c_char) {
                                                 L0 += 1;
                                             }
                                         }
-                                        fd = fileno(fp2);
-                                        fsync(fd);
+                                        if synchronize {
+                                            fd = fileno(fp2);
+                                            fsync(fd);
+                                        }
                                         fclose(fp2);
                                     }
                                 } else {
@@ -8427,511 +8439,40 @@ unsafe extern "C" fn out_OrbOpt(mut inputfile: *mut ::core::ffi::c_char) {
     free(buf as *mut ::core::ffi::c_void);
 }
 unsafe extern "C" fn Print_CubeData_MO(
-    mut fp: *mut FILE,
-    mut data: *mut ::core::ffi::c_double,
-    mut data1: *mut ::core::ffi::c_double,
-    mut op: *mut ::core::ffi::c_char,
+    fp: *mut FILE,
+    data: *mut f64,
+    data1: *mut f64,
+    op: *mut ::core::ffi::c_char,
 ) {
-    let mut i: ::core::ffi::c_int = 0;
-    let mut i1: ::core::ffi::c_int = 0;
-    let mut i2: ::core::ffi::c_int = 0;
-    let mut i3: ::core::ffi::c_int = 0;
-    let mut GN: ::core::ffi::c_int = 0;
-    let mut cmd: ::core::ffi::c_int = 0;
-    let mut buf: [::core::ffi::c_char; fp_bsize as usize] = [0; fp_bsize as usize];
-    setvbuf(
+    Port_output_grid::orbital(
         fp,
-        &raw mut buf as *mut ::core::ffi::c_char,
-        _IOFBF,
-        fp_bsize as size_t,
+        data,
+        data1,
+        op,
+        Port_output_grid::dimensions(),
+        CGlobals::OutData_bin_flag,
     );
-    if op == NULL.cast() {
-        'port_c_scope_19395: {
-            cmd = 0 as ::core::ffi::c_int;
-        }
-    } else if strcmp(op, b"add\0" as *const u8 as *const ::core::ffi::c_char)
-        == 0 as ::core::ffi::c_int
-    {
-        'port_c_scope_19398: {
-            cmd = 1 as ::core::ffi::c_int;
-        }
-    } else if strcmp(op, b"diff\0" as *const u8 as *const ::core::ffi::c_char)
-        == 0 as ::core::ffi::c_int
-    {
-        'port_c_scope_19401: {
-            cmd = 2 as ::core::ffi::c_int;
-        }
-    } else {
-        'port_c_scope_19402: {
-            printf(
-                b"Print_CubeData: op=%s not supported\n\0" as *const u8
-                    as *const ::core::ffi::c_char,
-                op,
-            );
-            return;
-        }
-    }
-    if CGlobals::OutData_bin_flag == 0 as ::core::ffi::c_int {
-        'port_c_scope_18989: {
-            'port_c_scope_19221: {
-                i1 = 0 as ::core::ffi::c_int;
-                while i1 < CGlobals::Ngrid1 {
-                    'port_c_scope_19225: {
-                        'port_c_scope_19226: {
-                            i2 = 0 as ::core::ffi::c_int;
-                            while i2 < CGlobals::Ngrid2 {
-                                'port_c_scope_19230: {
-                                    'port_c_scope_19231: {
-                                        i3 = 0 as ::core::ffi::c_int;
-                                        while i3 < CGlobals::Ngrid3 {
-                                            'port_c_scope_19250: {
-                                                GN = i1 * CGlobals::Ngrid2 * CGlobals::Ngrid3
-                                                    + i2 * CGlobals::Ngrid3
-                                                    + i3;
-                                                match cmd {
-                                                    0 => {
-                                                        fprintf(
-                                                            fp,
-                                                            b"%13.3E\0" as *const u8
-                                                                as *const ::core::ffi::c_char,
-                                                            *data.offset(GN as isize),
-                                                        );
-                                                    }
-                                                    1 => {
-                                                        fprintf(
-                                                            fp,
-                                                            b"%13.3E\0" as *const u8
-                                                                as *const ::core::ffi::c_char,
-                                                            *data.offset(GN as isize)
-                                                                + *data1.offset(GN as isize),
-                                                        );
-                                                    }
-                                                    2 => {
-                                                        fprintf(
-                                                            fp,
-                                                            b"%13.3E\0" as *const u8
-                                                                as *const ::core::ffi::c_char,
-                                                            *data.offset(GN as isize)
-                                                                - *data1.offset(GN as isize),
-                                                        );
-                                                    }
-                                                    _ => {}
-                                                }
-                                                if (i3 + 1 as ::core::ffi::c_int)
-                                                    % 6 as ::core::ffi::c_int
-                                                    == 0 as ::core::ffi::c_int
-                                                {
-                                                    'port_c_scope_19255: {
-                                                        fprintf(
-                                                            fp,
-                                                            b"\n\0" as *const u8
-                                                                as *const ::core::ffi::c_char,
-                                                        );
-                                                    }
-                                                }
-                                            }
-                                            i3 += 1;
-                                        }
-                                    }
-                                    if CGlobals::Ngrid3 % 6 as ::core::ffi::c_int
-                                        != 0 as ::core::ffi::c_int
-                                    {
-                                        fprintf(
-                                            fp,
-                                            b"\n\0" as *const u8 as *const ::core::ffi::c_char,
-                                        );
-                                    }
-                                }
-                                i2 += 1;
-                            }
-                        }
-                    }
-                    i1 += 1;
-                }
-            }
-        }
-    } else if CGlobals::OutData_bin_flag == 1 as ::core::ffi::c_int {
-        'port_c_scope_18992: {
-            if op == NULL.cast() {
-                'port_c_scope_18995: {
-                    fwrite(
-                        data as *const ::core::ffi::c_void,
-                        ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
-                        (CGlobals::Ngrid1 * CGlobals::Ngrid2 * CGlobals::Ngrid3) as size_t,
-                        fp,
-                    );
-                }
-            } else if strcmp(op, b"add\0" as *const u8 as *const ::core::ffi::c_char)
-                == 0 as ::core::ffi::c_int
-            {
-                'port_c_scope_18998: {
-                    'port_c_scope_19103: {
-                        i = 0 as ::core::ffi::c_int;
-                        while i < CGlobals::Ngrid1 * CGlobals::Ngrid2 * CGlobals::Ngrid3 {
-                            *data.offset(i as isize) += *data1.offset(i as isize);
-                            i += 1;
-                        }
-                    }
-                    fwrite(
-                        data as *const ::core::ffi::c_void,
-                        ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
-                        (CGlobals::Ngrid1 * CGlobals::Ngrid2 * CGlobals::Ngrid3) as size_t,
-                        fp,
-                    );
-                    'port_c_scope_19105: {
-                        i = 0 as ::core::ffi::c_int;
-                        while i < CGlobals::Ngrid1 * CGlobals::Ngrid2 * CGlobals::Ngrid3 {
-                            *data.offset(i as isize) -= *data1.offset(i as isize);
-                            i += 1;
-                        }
-                    }
-                }
-            } else if strcmp(op, b"diff\0" as *const u8 as *const ::core::ffi::c_char)
-                == 0 as ::core::ffi::c_int
-            {
-                'port_c_scope_19001: {
-                    'port_c_scope_19012: {
-                        i = 0 as ::core::ffi::c_int;
-                        while i < CGlobals::Ngrid1 * CGlobals::Ngrid2 * CGlobals::Ngrid3 {
-                            *data.offset(i as isize) -= *data1.offset(i as isize);
-                            i += 1;
-                        }
-                    }
-                    fwrite(
-                        data as *const ::core::ffi::c_void,
-                        ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
-                        (CGlobals::Ngrid1 * CGlobals::Ngrid2 * CGlobals::Ngrid3) as size_t,
-                        fp,
-                    );
-                    'port_c_scope_19014: {
-                        i = 0 as ::core::ffi::c_int;
-                        while i < CGlobals::Ngrid1 * CGlobals::Ngrid2 * CGlobals::Ngrid3 {
-                            *data.offset(i as isize) += *data1.offset(i as isize);
-                            i += 1;
-                        }
-                    }
-                }
-            } else {
-                'port_c_scope_19002: {
-                    printf(
-                        b"Print_CubeData_MO: op=%s not supported\n\0" as *const u8
-                            as *const ::core::ffi::c_char,
-                        op,
-                    );
-                    return;
-                }
-            }
-        }
-    }
 }
 unsafe extern "C" fn Print_CubeData_MO2(
-    mut fp: *mut FILE,
-    mut data: *mut ::core::ffi::c_double,
-    mut data1: *mut ::core::ffi::c_double,
-    mut op: *mut ::core::ffi::c_char,
-    mut N1: ::core::ffi::c_int,
-    mut N2: ::core::ffi::c_int,
-    mut N3: ::core::ffi::c_int,
+    fp: *mut FILE,
+    data: *mut f64,
+    data1: *mut f64,
+    op: *mut ::core::ffi::c_char,
+    N1: i32,
+    N2: i32,
+    N3: i32,
 ) {
-    let mut i1: ::core::ffi::c_int = 0;
-    let mut i2: ::core::ffi::c_int = 0;
-    let mut i3: ::core::ffi::c_int = 0;
-    let mut GN: ::core::ffi::c_int = 0;
-    let mut cmd: ::core::ffi::c_int = 0;
-    if op == NULL.cast() {
-        'port_c_scope_18633: {
-            cmd = 0 as ::core::ffi::c_int;
-        }
-    } else if strcmp(op, b"add\0" as *const u8 as *const ::core::ffi::c_char)
-        == 0 as ::core::ffi::c_int
-    {
-        'port_c_scope_18636: {
-            cmd = 1 as ::core::ffi::c_int;
-        }
-    } else if strcmp(op, b"diff\0" as *const u8 as *const ::core::ffi::c_char)
-        == 0 as ::core::ffi::c_int
-    {
-        'port_c_scope_18639: {
-            cmd = 2 as ::core::ffi::c_int;
-        }
-    } else {
-        'port_c_scope_18640: {
-            printf(
-                b"Print_CubeData: op=%s not supported\n\0" as *const u8
-                    as *const ::core::ffi::c_char,
-                op,
-            );
-            return;
-        }
-    }
-    'port_c_scope_18462: {
-        i1 = 0 as ::core::ffi::c_int;
-        while i1 < N1 {
-            'port_c_scope_18466: {
-                'port_c_scope_18467: {
-                    i2 = 0 as ::core::ffi::c_int;
-                    while i2 < N2 {
-                        'port_c_scope_18471: {
-                            'port_c_scope_18472: {
-                                i3 = 0 as ::core::ffi::c_int;
-                                while i3 < N3 {
-                                    'port_c_scope_18491: {
-                                        GN = i1 * N2 * N3 + i2 * N3 + i3;
-                                        match cmd {
-                                            0 => {
-                                                fprintf(
-                                                    fp,
-                                                    b"%13.3E\0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                    *data.offset(GN as isize),
-                                                );
-                                            }
-                                            1 => {
-                                                fprintf(
-                                                    fp,
-                                                    b"%13.3E\0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                    *data.offset(GN as isize)
-                                                        + *data1.offset(GN as isize),
-                                                );
-                                            }
-                                            2 => {
-                                                fprintf(
-                                                    fp,
-                                                    b"%13.3E\0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                    *data.offset(GN as isize)
-                                                        - *data1.offset(GN as isize),
-                                                );
-                                            }
-                                            _ => {}
-                                        }
-                                        if (i3 + 1 as ::core::ffi::c_int) % 6 as ::core::ffi::c_int
-                                            == 0 as ::core::ffi::c_int
-                                        {
-                                            'port_c_scope_18496: {
-                                                fprintf(
-                                                    fp,
-                                                    b"\n\0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                );
-                                            }
-                                        }
-                                    }
-                                    i3 += 1;
-                                }
-                            }
-                            if N3 % 6 as ::core::ffi::c_int != 0 as ::core::ffi::c_int {
-                                fprintf(fp, b"\n\0" as *const u8 as *const ::core::ffi::c_char);
-                            }
-                        }
-                        i2 += 1;
-                    }
-                }
-            }
-            i1 += 1;
-        }
-    };
+    Port_output_grid::orbital(fp, data, data1, op, [N1, N2, N3], 0);
 }
-unsafe extern "C" fn Print_CubeData_CWF(mut fp: *mut FILE, mut data: *mut ::core::ffi::c_double) {
-    let mut i: ::core::ffi::c_int = 0;
-    let mut i1: ::core::ffi::c_int = 0;
-    let mut i2: ::core::ffi::c_int = 0;
-    let mut i3: ::core::ffi::c_int = 0;
-    let mut l1: ::core::ffi::c_int = 0;
-    let mut l2: ::core::ffi::c_int = 0;
-    let mut l3: ::core::ffi::c_int = 0;
-    let mut m: ::core::ffi::c_int = 0;
-    let mut GN: ::core::ffi::c_int = 0;
-    let mut cmd: ::core::ffi::c_int = 0;
-    let mut buf: [::core::ffi::c_char; fp_bsize as usize] = [0; fp_bsize as usize];
-    setvbuf(
-        fp,
-        &raw mut buf as *mut ::core::ffi::c_char,
-        _IOFBF,
-        fp_bsize as size_t,
-    );
-    'port_c_scope_29983: {
-        i1 = 0 as ::core::ffi::c_int;
-        while i1
-            < (2 as ::core::ffi::c_int
-                * CGlobals::CWF_Plot_SuperCells[0 as ::core::ffi::c_int as usize]
-                + 1 as ::core::ffi::c_int)
-                * CGlobals::Ngrid1
-        {
-            'port_c_scope_29987: {
-                'port_c_scope_29988: {
-                    i2 = 0 as ::core::ffi::c_int;
-                    while i2
-                        < (2 as ::core::ffi::c_int
-                            * CGlobals::CWF_Plot_SuperCells[1 as ::core::ffi::c_int as usize]
-                            + 1 as ::core::ffi::c_int)
-                            * CGlobals::Ngrid2
-                    {
-                        'port_c_scope_29992: {
-                            'port_c_scope_29993: {
-                                i3 = 0 as ::core::ffi::c_int;
-                                while i3
-                                    < (2 as ::core::ffi::c_int
-                                        * CGlobals::CWF_Plot_SuperCells
-                                            [2 as ::core::ffi::c_int as usize]
-                                        + 1 as ::core::ffi::c_int)
-                                        * CGlobals::Ngrid3
-                                {
-                                    'port_c_scope_30024: {
-                                        GN = i1
-                                            * CGlobals::Ngrid2
-                                            * (2 as ::core::ffi::c_int
-                                                * CGlobals::CWF_Plot_SuperCells
-                                                    [1 as ::core::ffi::c_int as usize]
-                                                + 1 as ::core::ffi::c_int)
-                                            * CGlobals::Ngrid3
-                                            * (2 as ::core::ffi::c_int
-                                                * CGlobals::CWF_Plot_SuperCells
-                                                    [2 as ::core::ffi::c_int as usize]
-                                                + 1 as ::core::ffi::c_int)
-                                            + i2 * CGlobals::Ngrid3
-                                                * (2 as ::core::ffi::c_int
-                                                    * CGlobals::CWF_Plot_SuperCells
-                                                        [2 as ::core::ffi::c_int as usize]
-                                                    + 1 as ::core::ffi::c_int)
-                                            + i3;
-                                        fprintf(
-                                            fp,
-                                            b"%13.3E\0" as *const u8 as *const ::core::ffi::c_char,
-                                            *data.offset(GN as isize),
-                                        );
-                                        if (i3 + 1 as ::core::ffi::c_int) % 6 as ::core::ffi::c_int
-                                            == 0 as ::core::ffi::c_int
-                                        {
-                                            'port_c_scope_30029: {
-                                                fprintf(
-                                                    fp,
-                                                    b"\n\0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                );
-                                            }
-                                        }
-                                    }
-                                    i3 += 1;
-                                }
-                            }
-                            if (2 as ::core::ffi::c_int
-                                * CGlobals::CWF_Plot_SuperCells[2 as ::core::ffi::c_int as usize]
-                                + 1 as ::core::ffi::c_int)
-                                * CGlobals::Ngrid3
-                                % 6 as ::core::ffi::c_int
-                                != 0 as ::core::ffi::c_int
-                            {
-                                fprintf(fp, b"\n\0" as *const u8 as *const ::core::ffi::c_char);
-                            }
-                        }
-                        i2 += 1;
-                    }
-                }
-            }
-            i1 += 1;
-        }
-    };
+unsafe extern "C" fn Print_CubeData_CWF(fp: *mut FILE, data: *mut f64) {
+    Port_output_grid::wannier(fp, data);
 }
 unsafe extern "C" fn Print_CubeCData_MO(
-    mut fp: *mut FILE,
-    mut data: *mut dcomplex,
-    mut op: *mut ::core::ffi::c_char,
+    fp: *mut FILE,
+    data: *mut dcomplex,
+    op: *mut ::core::ffi::c_char,
 ) {
-    let mut i1: ::core::ffi::c_int = 0;
-    let mut i2: ::core::ffi::c_int = 0;
-    let mut i3: ::core::ffi::c_int = 0;
-    let mut GN: ::core::ffi::c_int = 0;
-    let mut cmd: ::core::ffi::c_int = 0;
-    let mut buf: [::core::ffi::c_char; fp_bsize as usize] = [0; fp_bsize as usize];
-    setvbuf(
-        fp,
-        &raw mut buf as *mut ::core::ffi::c_char,
-        _IOFBF,
-        fp_bsize as size_t,
-    );
-    if strcmp(op, b"r\0" as *const u8 as *const ::core::ffi::c_char) == 0 as ::core::ffi::c_int {
-        'port_c_scope_25538: {
-            cmd = 1 as ::core::ffi::c_int;
-        }
-    } else if strcmp(op, b"i\0" as *const u8 as *const ::core::ffi::c_char)
-        == 0 as ::core::ffi::c_int
-    {
-        'port_c_scope_25541: {
-            cmd = 2 as ::core::ffi::c_int;
-        }
-    } else {
-        'port_c_scope_25542: {
-            printf(
-                b"Print_CubeCData: op=%s not supported\n\0" as *const u8
-                    as *const ::core::ffi::c_char,
-                op,
-            );
-            return;
-        }
-    }
-    'port_c_scope_25397: {
-        i1 = 0 as ::core::ffi::c_int;
-        while i1 < CGlobals::Ngrid1 {
-            'port_c_scope_25401: {
-                'port_c_scope_25402: {
-                    i2 = 0 as ::core::ffi::c_int;
-                    while i2 < CGlobals::Ngrid2 {
-                        'port_c_scope_25406: {
-                            'port_c_scope_25407: {
-                                i3 = 0 as ::core::ffi::c_int;
-                                while i3 < CGlobals::Ngrid3 {
-                                    'port_c_scope_25426: {
-                                        GN = i1 * CGlobals::Ngrid2 * CGlobals::Ngrid3
-                                            + i2 * CGlobals::Ngrid3
-                                            + i3;
-                                        match cmd {
-                                            1 => {
-                                                fprintf(
-                                                    fp,
-                                                    b"%13.3E\0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                    (*data.offset(GN as isize)).r,
-                                                );
-                                            }
-                                            2 => {
-                                                fprintf(
-                                                    fp,
-                                                    b"%13.3E\0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                    (*data.offset(GN as isize)).i,
-                                                );
-                                            }
-                                            _ => {}
-                                        }
-                                        if (i3 + 1 as ::core::ffi::c_int) % 6 as ::core::ffi::c_int
-                                            == 0 as ::core::ffi::c_int
-                                        {
-                                            'port_c_scope_25431: {
-                                                fprintf(
-                                                    fp,
-                                                    b"\n\0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                );
-                                            }
-                                        }
-                                    }
-                                    i3 += 1;
-                                }
-                            }
-                            if CGlobals::Ngrid3 % 6 as ::core::ffi::c_int != 0 as ::core::ffi::c_int
-                            {
-                                fprintf(fp, b"\n\0" as *const u8 as *const ::core::ffi::c_char);
-                            }
-                        }
-                        i2 += 1;
-                    }
-                }
-            }
-            i1 += 1;
-        }
-    };
+    Port_output_grid::complex_part(fp, data, op);
 }
 
 pub(super) unsafe extern "C" fn Set_Partial_Density_Grid(
