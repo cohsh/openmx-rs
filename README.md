@@ -8,14 +8,14 @@ An unofficial Rust port of the [OpenMX](https://www.openmx-square.org/) 4.0 CPU 
 
 <!-- porting-progress:start -->
 
-**499 of 499 units implemented (100.00%).** Of these, 339 have passed whole-unit comparisons with OpenMX. 0 units are partially ported.
+**499 of 499 units implemented (100.00%).** Of these, 340 have passed whole-unit comparisons with OpenMX. 0 units are partially ported.
 
-**40.00%** of upstream lines (222,237 of 555,529) belong to source units recorded as fully checked against OpenMX.
+**40.01%** of upstream lines (222,291 of 555,529) belong to source units recorded as fully checked against OpenMX.
 
 | Source status | Units | Upstream lines | Share of lines |
 | --- | ---: | ---: | ---: |
-| Verified against OpenMX | 339 | 222,237 | 40.00% |
-| Ported, awaiting checks | 160 | 333,292 | 60.00% |
+| Verified against OpenMX | 340 | 222,291 | 40.01% |
+| Ported, awaiting checks | 159 | 333,238 | 59.99% |
 | Partially ported | 0 | 0 | 0.00% |
 | Not started | 0 | 0 | 0.00% |
 

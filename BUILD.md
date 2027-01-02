@@ -420,7 +420,7 @@ The [direct XC comparison](tests/Port_xc_grid_units.h) uses four initialized pla
 
 The Rust build driver maps object requests to Cargo products. On 2027-01-02 its six recipe tests passed, and both API archives exported `openmx_api` and `openmx_api_f` without a Python initializer. The Python 3.12 extension built separately, loaded and exposed its `run` method. The review also traced the CPython argument parsing and return status and the Fortran example's communicator selection and cleanup.
 
-The [Fortran adapter test](tests/Port_openmx_api_f08.c) used four communicator values and nine filename inputs, including blanks, embedded NULs and non-ASCII bytes. Both direct calls and calls through the [Fortran caller](tests/Port_openmx_api_f08_caller.f90) produced identical original and Rust streams for all 36 inputs per route. This check used a recording callee. Full calculations through the API, allocation failures and other compiler ABIs remain separate checks.
+The [Fortran adapter test](tests/Port_openmx_api_f08.c) used four communicator values and nine filename inputs, including blanks, embedded NULs and non-ASCII bytes. Both direct calls and calls through the [Fortran caller](tests/Port_openmx_api_f08_caller.f90) produced identical original and Rust streams for all 36 inputs per route. This check used a recording callee. A separate run refused the first allocation for an empty input name. The GNU Fortran reference and Rust wrapper both exited with status 1 and the same diagnostic for the one-byte allocation. The comparison covers the wrapper on this ABI. It does not verify the C API calculation or any other compiler ABI.
 
 ## Regenerating the translated sources
 
