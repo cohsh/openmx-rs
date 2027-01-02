@@ -13,6 +13,7 @@ from textwrap import dedent, indent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import openmp_regions
 import xc_grid_arguments
+import occupation_providers
 import statement_numbers
 from source_text import (block_end, function_span, matches, operation_text, replaced, replacements, substituted, tokens,
                          tokens_pattern)
@@ -193,6 +194,7 @@ def main():
             connected_scopes = dict(adaptation=adaptation,
                 proof=scopes.verify(path, row['generated_path'], source, crate.binding_parser))
         text = xc_grid_arguments.formatted(name, path, text, record)
+        text = occupation_providers.connect(name, path, text, record)
         files[name] = bind_scalar_fermi(text)
         if files[name] != text:
             record['scalar_arguments'] = dict(original='FermiFunc', entry='port_FermiFunc_scalar',

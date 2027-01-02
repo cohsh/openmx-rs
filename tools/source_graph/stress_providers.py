@@ -26,18 +26,21 @@ EXTERNAL = ['unsafe', 'extern', '"C"', '{', 'pub', '(', 'super', ')']
 
 def providers(name):
     """Additional program units needed when selecting the consumer."""
+    from occupation_providers import OWNER, VARIANTS
+    if name in VARIANTS:
+        return (OWNER,)
     if name == 'Mixing_V':
         return ('Set_XC_Grid',)
     return tuple(dict.fromkeys(PROVIDERS.values())) if name == CONSUMER else ()
 
 
-def declarations(text):
+def declarations(text, entry='#[no_mangle]'):
     """Index the generated imports, ABI declarations and storage outside the numerical bodies."""
     from header_cases import item_end
 
     head, marker, storage = text.partition(STORAGE_MODULE)
     assert marker and marker not in storage, 'expected one CGlobals module'
-    header, marker, _ = head.partition('#[no_mangle]')
+    header, marker, _ = head.partition(entry)
     assert marker, 'expected the public program entry'
     matches(r'^extern "C" \{', header)
     words = rust_tokens(header + STORAGE_MODULE + storage, literals=True)

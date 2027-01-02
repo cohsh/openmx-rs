@@ -2,6 +2,8 @@
 
 ## 2027-01-02
 
+The default Hubbard occupation path and the two optional versions share the projection, spin rotation, mixing, effective potential and MPI transfer code. The default path clears the potential before dispatch. The older versions retain their own initialization and selection rules, including the two diagnostic exits of the second variant. The generator checks the three original sets of operations before connecting them to the shared routines.
+
 The CPU force and stress paths share density buffers, orbital derivatives and the potential on each atom's grid. The generator checks the inlined derivative in `Force.c` against `Get_dOrbitals_work` before using that entry. The two paths keep their own constraint tests, accumulations and OpenMP synchronization. The stress code calls the existing spin-orbit, overlap and two-center routines. Potential mixing uses the same inverse as the exchange-correlation grid.
 
 The XC callers fetch the transverse density and potential pointers only for the noncollinear modes that use them. This avoids reading beyond a two-plane table. The two interpolation passes share the 27-point stencil and keep separate first-use flags. The CWF energy decomposition bounds the two unused sums by the allocated row length and retains the original output loops.
