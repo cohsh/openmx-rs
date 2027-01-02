@@ -41,6 +41,10 @@ The default operation compares files byte for byte. An unsuccessful connector or
 
 When a change is intentional, update the conversion rule first. Use `--write` only with a clean source tree and an independent recovery copy. A group can produce multiple files. The writer checks all requested connectors and destinations before replacing individual files. A disk error or interruption can still leave a partially updated group. Repeat the comparison without `--write` in a fresh output directory, inspect the changed sources, and repeat the build and independent numerical checks in [BUILD.md](../../BUILD.md). Keep local build details and the complete output directory out of any distribution.
 
+## Statement numbering
+
+System headers can change the frontend's numeric statement IDs. For units with fixed scope references, [statement_numbers.py](statement_numbers.py) uses the construct governed by a specific parallel directive or a compound at a checked source line. The connector shifts the statement keys, child references and Rust labels by the same amount. The region and lexical checks still require the specified operations and nesting. The output uses the frontend's own IDs. The connection record stores the offset when the two numberings differ.
+
 ## Distributed matrix builders
 
 Use `port_plan.py` to include the provider of a shared operation when selecting a consumer. The [matrix connector](cluster_matrices.py) checks the translated operations before sharing them. `Hamiltonian_Cluster_Hs` also assembles the real overlap matrix. The two equal world arguments select the unconditional store of `Overlap_Cluster_Ss`.

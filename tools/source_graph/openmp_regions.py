@@ -11,6 +11,7 @@ the C tree of the translator (typed_tree) tells which block a pragma governs.
 """
 from importlib import import_module
 from typing import NamedTuple
+import statement_numbers
 import re
 
 from source_text import (block_end, finish_declaration, function_names, function_span, line_offsets, matches,
@@ -50,6 +51,7 @@ def restore(name, text, original_text, header, typed, parts=None):
     record of what was put back.
     """
     unit = Unit(name, text, original_text, header, typed)
+    offset = statement_numbers.parallel(unit)
     notes = (parts or import_module(name + '_openmp').restore)(unit)
     regions = sorted(unit.regions, key=lambda row: row['original_pragma_line'])
     assert [row['original_pragma_line'] for row in regions] == unit.parallel(), name
@@ -62,7 +64,9 @@ def restore(name, text, original_text, header, typed, parts=None):
                   explicit_flushes=kinds.count('flush'))
     if unit.timing:
         record['restored_timing'] = unit.timing
-    return unit.text, dict(record, **notes)
+    if offset:
+        record["statement_offset"] = offset
+    return statement_numbers.labels(unit.text, -offset), dict(record, **notes)
 
 
 # The blocks of the generated text.

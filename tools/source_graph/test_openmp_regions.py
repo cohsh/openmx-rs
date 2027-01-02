@@ -106,7 +106,7 @@ TREE = dict(nodes=[*(
                        semantic=dict(body=1))]])
 
 
-def restored(original=ORIGINAL, text=GENERATED, **table):
+def restored(original=ORIGINAL, text=GENERATED, tree=TREE, **table):
     """Restore the small unit; table changes one entry of what its own module would say."""
     row = dict(line=8, scope=10, private='i,OMPID,Nthrds', writes=['sum'], sums=1, barrier=16, text='barrier', timing=7,
                kept=[26], loop=LOOP, wrapper=20, divided=True, handles=1, memory=1, tests={'fp': 1}, own=['Small'])
@@ -131,10 +131,32 @@ def restored(original=ORIGINAL, text=GENERATED, **table):
         unit.measure_time()
         return dict(functions=unit.functions(*row['own']))
 
-    return restore('Small', text, original, '', TREE, parts)
+    return restore('Small', text, original, '', tree, parts)
 
 
 class SmallUnit(unittest.TestCase):
+    def test_shifted_statements_retain_directives_edges_and_scope_references(self):
+        from unittest.mock import patch
+        import statement_numbers as numbering
+        from unit_connection import typed_nodes
+        offset = 71
+        moved = numbering.statements(typed_nodes(TREE), offset)
+        self.assertIn('CStmtId(83)', moved['stmt', 82]['kind_debug'])
+        self.assertEqual(moved['stmt', 82]['children'][0]['id'], 83)
+        self.assertEqual(numbering.statements(moved, -offset), typed_nodes(TREE))
+        shifted = dict(nodes=list(moved.items()))
+        with patch.dict(numbering.PARALLEL, Small=(8, 10)):
+            expected, original = restored()
+            text, record = restored(text=numbering.labels(GENERATED, offset), tree=shifted)
+            self.assertEqual(record.pop('statement_offset'), -offset)
+            self.assertEqual(record, original)
+            self.assertEqual(numbering.labels(text, -offset), expected)
+            with self.assertRaises(AssertionError):
+                restored(text=numbering.labels(GENERATED, offset + 1), tree=shifted)
+        source = """'port_c_scope_1: { print!("'port_c_scope_1"); break 'port_c_scope_1; }"""
+        self.assertEqual(numbering.labels(source, offset),
+                         """'port_c_scope_72: { print!("'port_c_scope_1"); break 'port_c_scope_72; }""")
+
     def test_dosout_scopes_follow_unique_typed_blocks_in_source_order(self):
         def scopes(text, nodes):
             unit = Unit('Small', text, ORIGINAL, '', dict(nodes=nodes))

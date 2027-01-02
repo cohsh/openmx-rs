@@ -12,6 +12,7 @@ from textwrap import dedent, indent
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import openmp_regions
+import statement_numbers
 from source_text import (block_end, function_span, matches, operation_text, replaced, replacements, substituted, tokens,
                          tokens_pattern)
 from unit_connection import (ARRAY_MACROS, FOREIGN_FUNCTION, HELPER, PACKAGE, PROGRAM, Crate, arguments, connect_native,
@@ -184,7 +185,8 @@ def main():
             text, connected_openmp = openmp_regions.restore(name, text, original_text, common, typed_tree(row))
         if name in ('TRAN_Check_Region', 'CWF2W90', 'MD_pac', 'Calc_optical'):
             scopes = import_module(name + '_scopes')
-            text, adaptation = scopes.restore(text, source.read_bytes(), typed_tree(row))
+            text, adaptation = statement_numbers.compounds(name, text, source.read_bytes(), typed_tree(row),
+                                                          scopes.restore)
             path.write_text(text)
             connected_scopes = dict(adaptation=adaptation,
                 proof=scopes.verify(path, row['generated_path'], source, crate.binding_parser))
