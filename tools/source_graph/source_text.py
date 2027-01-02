@@ -104,6 +104,11 @@ def tokens(text, start=0):
             at = match.end()
 
 
+def forwarding_parameters(signature):
+    """Leave pointer targets mutable without assigning to the parameter itself."""
+    return re.sub(r'\bmut (?=\w+\s*:)', '', signature)
+
+
 def operation_text(body):
     """Ignore scope numbers, formatting and trailing argument commas in a generated operation check."""
     return re.sub(r"'port_c_scope_\d+:|\s+|,(?=\s*\))", '', body)

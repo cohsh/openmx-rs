@@ -27,7 +27,7 @@
  * The noomp variants link dtime.c compiled with -Dnoomp (C, C0) and the
  * staticlib built with --cfg noomp (R).
  * Every link adds -Wl,--wrap= for malloc, calloc, free, gettimeofday,
- * omp_get_wtime, dggevx_, MPI_Group_free, MPI_Comm_free, MPI_Barrier, MPI_Allreduce,
+ * omp_get_wtime, dggevx_, MPI_Group_free, MPI_Comm_free, MPI_Barrier, MPI_Allreduce, MPI_Isend, MPI_Recv,
  * Cfree_blacs_system_handle, exit, MPI_Abort, mpi_abort_, PrintMemory and
  * port_PrintMemory, the name by which the Rust units call PrintMemory. The
  * wrappers pass every call through unless a case arms them: fixed addresses
@@ -87,6 +87,8 @@ int __real_MPI_Group_free(MPI_Group *Port_group);
 int __real_MPI_Comm_free(MPI_Comm *Port_comm);
 int __real_MPI_Barrier(MPI_Comm Port_comm);
 int __real_MPI_Allreduce(const void *, void *, int, MPI_Datatype, MPI_Op, MPI_Comm);
+__typeof__(MPI_Isend) __real_MPI_Isend;
+__typeof__(MPI_Recv) __real_MPI_Recv;
 void __real_Cfree_blacs_system_handle(int ISysCtxt);
 void __real_PrintMemory(char *name, long int size0, char *mode);
 void __real_exit(int Port_status) __attribute__((noreturn));
@@ -248,8 +250,40 @@ double __wrap_omp_get_wtime(void)
 static MPI_Comm Port_dm_comm;
 static int Port_dm_active, Port_dm_barriers, Port_dm_reductions;
 
+/* Each spinor exchange announces its size to every other rank, even when
+ * there will be no payload. The subsequent index messages contain pairs. */
+static const MPI_Comm *Port_spinor_comm;
+static int Port_sizes_sent, Port_sizes_received;
+
+int __wrap_MPI_Isend(const void *buf, int count, MPI_Datatype type, int dest, int tag, MPI_Comm comm,
+                     MPI_Request *request)
+{
+  if (Port_spinor_comm) {
+    PORT_REQUIRE(comm==*Port_spinor_comm);
+    if (type==MPI_INT && count==1) {
+      printf("send to %d size=%d\n", dest, *(const int *)buf);
+      Port_sizes_sent++;
+    }
+  }
+  return __real_MPI_Isend(buf, count, type, dest, tag, comm, request);
+}
+
+int __wrap_MPI_Recv(void *buf, int count, MPI_Datatype type, int source, int tag, MPI_Comm comm,
+                    MPI_Status *status)
+{
+  int rc;
+  if (Port_spinor_comm) PORT_REQUIRE(comm==*Port_spinor_comm);
+  rc = __real_MPI_Recv(buf, count, type, source, tag, comm, status);
+  if (Port_spinor_comm && rc==MPI_SUCCESS && type==MPI_INT && count==1) {
+    printf("receive from %d size=%d\n", source, *(const int *)buf);
+    Port_sizes_received++;
+  }
+  return rc;
+}
+
 int __wrap_MPI_Barrier(MPI_Comm Port_comm)
 {
+  if (Port_spinor_comm) PORT_REQUIRE(Port_comm==*Port_spinor_comm);
   if (Port_dm_active) {
     PORT_REQUIRE(Port_comm==Port_dm_comm && Port_dm_barriers<2);
     PORT_REQUIRE(Port_wtime_pos + Port_tv_pos == Port_dm_barriers);
@@ -1343,16 +1377,25 @@ static void Port_check_scattered(const double *Port_local, const int *Port_first
     }
 }
 
-/* One cluster calculation's allocation, its two distributed matrices and the
- * release, with everything recorded in between. */
-static void Port_distributed(int Port_me, int Port_size)
+/* Both matrix cases use the orbital count of the same distributed atoms.
+ * The collinear case also checks the first orbital of each atom. */
+static int Port_distributed(int Port_kind, int Port_me, int Port_size, int *Port_first)
 {
-  double ****Port_channels[4];
-  int Port_first[PORT_ATOMS] = {0}, Port_orbitals = 0, Port_k, ga, spin, Port_local;
+  int ga, Port_orbitals = 0;
+  Port_set_cluster(Port_kind, Port_me, Port_size);
   for (ga=1; ga<=atomnum; ga++) {
-    Port_first[ga] = Port_orbitals + 1;
+    if (Port_first) Port_first[ga] = Port_orbitals + 1;
     Port_orbitals += Port_sys.widths[ga];
   }
+  return Port_orbitals;
+}
+
+/* One cluster calculation's allocation, its two distributed matrices and the
+ * release, with everything recorded in between. */
+static void Port_distributed_col(const int *Port_first, int Port_orbitals)
+{
+  double ****Port_channels[4];
+  int Port_k, spin, Port_local;
   for (Port_k=0; Port_k<4; Port_k++) Port_channels[Port_k] = Port_sys.atoms;
   H = Port_channels;
   List_YOUSO[1] = atomnum + 3;
@@ -1411,7 +1454,8 @@ static void Port_cluster_distributed(int Port_me, int Port_size)
   static const int Port_spins[] = {0, 1, 3};
   int Port_kind, Port_s, Port_p;
   for (Port_kind=0; Port_kind<5; Port_kind++) {
-    Port_set_cluster(Port_kind, Port_me, Port_size);
+    int Port_first[PORT_ATOMS] = {0};
+    int Port_orbitals = Port_distributed(Port_kind, Port_me, Port_size, Port_first);
     if (atomnum==0) {
       Port_distributed_empty(Port_me, Port_size);
       continue;
@@ -1421,7 +1465,7 @@ static void Port_cluster_distributed(int Port_me, int Port_size)
         SpinP_switch = Port_spins[Port_s];
         cal_partial_charge = Port_partial_first ? 1-Port_p : Port_p;
         printf("kind=%d SpinP_switch=%d cal_partial_charge=%d\n", Port_kind, SpinP_switch, cal_partial_charge);
-        Port_distributed(Port_me, Port_size);
+        Port_distributed_col(Port_first, Port_orbitals);
       }
   }
 }
@@ -1436,6 +1480,151 @@ static void Port_case_distributed(const char *Port_variant)
   PrintMemory(Port_memory, 0, "init");
   Port_in_both_orders(Port_cluster_distributed);
   PrintMemory(Port_memory, 0, "sum");
+}
+
+/* ---- spin blocks on the doubled grid -------------------------------------- */
+
+/* The same external test entry as in Port_source_variants_observer.c. */
+__typeof__(Hamiltonian_Cluster_NC_Hs2) Port_Hamiltonian_NC_Hs2_Hamiltonian_NC_Hs2;
+
+/* Reassemble only the received matrix with the observer's grid iterator.
+ * Check its block symmetries independently of the sender's index conversion. */
+static void Port_check_spinor(MPI_Comm Port_comm, const dcomplex *Port_out, int Port_overlap)
+{
+  int ig, jg, il, jl;
+  if (n2==0) return;
+  double Port_whole[n2][n2][2];
+  memset(Port_whole, 0, sizeof(Port_whole));
+  PORT_FOR_LOCAL(jg, jl, n2, nblk2, my_pcol2, np_cols2)
+    PORT_FOR_LOCAL(ig, il, n2, nblk2, my_prow2, np_rows2) {
+      dcomplex z = Port_out[jl*na_rows2+il];
+      Port_whole[ig][jg][0] = z.r;
+      Port_whole[ig][jg][1] = z.i;
+    }
+  MPI_Allreduce(MPI_IN_PLACE, Port_whole, 2*n2*n2, MPI_DOUBLE, MPI_SUM, Port_comm);
+  for (ig=0; ig<n; ig++)
+    for (jg=0; jg<n; jg++) {
+      const double *a = Port_whole[ig][jg], *b = Port_whole[ig+n][jg+n];
+      const double *u = Port_whole[ig][jg+n], *v = Port_whole[jg+n][ig];
+      PORT_REQUIRE(a[0]>0 && b[0]>0);
+      if (Port_overlap) {
+        PORT_REQUIRE(a[0]==b[0] && a[1]==b[1]);
+        PORT_REQUIRE(u[0]==0 && u[1]==0 && v[0]==0 && v[1]==0);
+      }
+      else {
+        PORT_REQUIRE(u[0]>0 && u[1]!=0 && u[0]==v[0] && u[1]==-v[1]);
+      }
+    }
+}
+
+static void Port_spinor_matrices(MPI_Comm Port_comm, int Port_size, int Port_band_only, int Port_pad)
+{
+  enum { Port_cluster_h, Port_variant_h, Port_cluster_s, Port_band_h, Port_band_s };
+  static const char *const Port_names[] = {
+    "Hamiltonian_Cluster_NC_Hs2", "Hamiltonian_NC_Hs2", "Overlap_Cluster_NC_Ss2",
+    "Hamiltonian_Band_NC_Hs2", "Overlap_Band_NC_Ss2"
+  };
+  const dcomplex Port_guard = {PORT_UNSET_VALUE, -PORT_UNSET_VALUE};
+  int Port_in = na_rows*na_cols, Port_count = na_rows2*na_cols2;
+  int k, b, op;
+  double real[4][Port_in+2], imag[4][Port_in+2];
+  dcomplex z[4][Port_in+2], out[Port_count+2];
+
+  /* 11, 22, 12 and S. Every rank and local slot has its own exact values.
+   * The planar and complex inputs also serve as checks on each other. */
+  for (b=0; b<4; b++) {
+    for (k=0; k<Port_in+2; k++) {
+      double tag = 1 + k + 1024*(b + 4*Port_rank);
+      z[b][k] = k==0 || k==Port_in+1 ? Port_guard : (dcomplex){tag, (k%2 ? 1 : -1)*(tag+0.25)};
+      real[b][k] = z[b][k].r;
+      imag[b][k] = z[b][k].i;
+    }
+    Port_z(" input", z[b], Port_in+2);
+  }
+
+  for (op=Port_band_only ? Port_band_h : Port_cluster_h; op<=Port_band_s; op++) {
+    for (k=0; k<Port_count+2; k++) out[k] = Port_guard;
+    Port_sizes_sent = Port_sizes_received = 0;
+    Port_spinor_comm = &Port_comm;
+    Port_record_start();
+    switch (op) {
+      case Port_cluster_h:
+      case Port_variant_h:
+        (op==Port_cluster_h ? Hamiltonian_Cluster_NC_Hs2 : Port_Hamiltonian_NC_Hs2_Hamiltonian_NC_Hs2)(
+            real[0]+1, real[1]+1, real[2]+1, imag[0]+1, imag[1]+1, imag[2]+1, out+1);
+        break;
+      case Port_cluster_s:
+        Overlap_Cluster_NC_Ss2(real[3]+1, out+1);
+        break;
+      case Port_band_h:
+        Hamiltonian_Band_NC_Hs2(z[0]+1, z[1]+1, z[2]+1, out+1, Port_comm);
+        break;
+      case Port_band_s:
+        Overlap_Band_NC_Ss2(z[3]+1, out+1, Port_comm);
+        break;
+    }
+    Port_record_stop();
+    Port_spinor_comm = NULL;
+    PORT_REQUIRE(Port_sizes_sent==Port_size-1 && Port_sizes_received==Port_size-1);
+    Port_z(Port_names[op], out, Port_count+2);
+    for (b=0; b<4; b++)
+      for (k=0; k<Port_in+2; k++)
+        PORT_REQUIRE(real[b][k]==z[b][k].r && imag[b][k]==z[b][k].i);
+    for (k=0; k<Port_count+2; k++) {
+      if (k==0 || k==Port_count+1 || (Port_pad && k>Port_count-na_rows2 && op==Port_variant_h))
+        PORT_REQUIRE(out[k].r==Port_guard.r && out[k].i==Port_guard.i);
+      else if (Port_pad && k>Port_count-na_rows2)
+        PORT_REQUIRE(out[k].r==0 && out[k].i==0);
+      else
+        PORT_REQUIRE(out[k].r!=Port_guard.r && out[k].i!=Port_guard.i);
+    }
+    Port_check_spinor(Port_comm, out+1, op==Port_cluster_s || op==Port_band_s);
+  }
+}
+
+static void Port_spinor_grids(MPI_Comm Port_comm, int Port_band_only)
+{
+  /* The empty system sends no data. For kind 2 only rank zero has input,
+   * while several ranks receive. Kind 4 has a spare local output column:
+   * only the alternative Hamiltonian leaves its initial values in place. */
+  static const int Port_blocksizes[][2] = {{1,3}, {1,1}, {8,2}, {2,4}, {3,5}};
+  int Port_me, Port_size, kind;
+  MPI_Comm_rank(Port_comm, &Port_me);
+  MPI_Comm_size(Port_comm, &Port_size);
+  SpinP_switch = 3;
+  for (kind=0; kind<PORT_RUNS(Port_blocksizes); kind++) {
+    n = Port_distributed(kind, Port_me, Port_size, NULL);
+    n2 = 2*n;
+    nblk = Port_blocksizes[kind][0];
+    nblk2 = Port_blocksizes[kind][1];
+    np_cols = kind==0 ? Port_size : 1;
+    if (kind==3 && Port_size%2==0) np_cols = Port_size/2;
+    np_rows = Port_size/np_cols;
+    np_rows2 = np_cols;
+    np_cols2 = np_rows;
+    my_prow = Port_me/np_cols;
+    my_pcol = Port_me%np_cols;
+    my_prow2 = Port_me/np_cols2;
+    my_pcol2 = Port_me%np_cols2;
+    na_rows = Port_owned(n, nblk, my_prow, np_rows);
+    na_cols = Port_owned(n, nblk, my_pcol, np_cols);
+    na_rows2 = Port_owned(n2, nblk2, my_prow2, np_rows2);
+    na_cols2 = Port_owned(n2, nblk2, my_pcol2, np_cols2) + (kind==4);
+    printf("spinor kind=%d band_only=%d rank=%d/%d n=%d blocks=%d,%d grid=%dx%d -> %dx%d local=%dx%d -> %dx%d\n",
+           kind, Port_band_only, Port_me, Port_size, n, nblk, nblk2, np_rows, np_cols, np_rows2, np_cols2,
+           na_rows, na_cols, na_rows2, na_cols2);
+    Port_spinor_matrices(Port_comm, Port_size, Port_band_only, kind==4);
+  }
+}
+
+static void Port_cluster_spinor(int Port_me, int Port_size)
+{
+  MPI_Comm Port_band;
+  Port_spinor_grids(mpi_comm_level1, 0);
+  /* Keep mpi_comm_level1 intact while the band calls use reversed subgroups. */
+  MPI_Comm_split(mpi_comm_level1, Port_me%2, Port_size-1-Port_me, &Port_band);
+  Port_spinor_grids(Port_band, 1);
+  MPI_Comm_free(&Port_band);
 }
 
 /* ---- openmx_common.c ----------------------------------------------------------- */
@@ -2217,6 +2406,7 @@ int main(int argc, char *argv[])
   else if (!strcmp(c, "cluster-worlds2-invalid")) Port_case_worlds_invalid(2);
   else if (!strcmp(c, "cluster-worlds3-invalid")) Port_case_worlds_invalid(3);
   else if (!strcmp(c, "cluster-distributed")) Port_case_distributed(argc > 3 ? argv[3] : "");
+  else if (!strcmp(c, "cluster-spinor")) Port_in_both_orders(Port_cluster_spinor);
   else if (!strcmp(c, "common")) Port_case_common();
   else if (!strcmp(c, "common-singular")) Port_case_common_singular();
   else if (!strcmp(c, "asbessel-unsupported")) {

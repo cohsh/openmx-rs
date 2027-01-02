@@ -19,6 +19,7 @@ TOOLS = Path(__file__).resolve().parent
 sys.path[:0] = [str(TOOLS), str(TOOLS / 'source_graph')]
 from command_archive import file_sha, require_assertions, sha
 from compare_scf import check_tolerances, compare, finite_double, rank_files, tolerance_options
+from unit_connection import export_name
 from site_environment import (PACKAGE, cargo, fresh_directory, input_index, private_directory, reference,
                               require_step, setting, single_worker_environment, source_digest, upstream_bytes,
                               verify_sources)
@@ -530,13 +531,6 @@ def original_compiler(cc):
     of one argument into sincos(), whose last bit can differ. The options keep the two calls of the source.
     """
     return f'{cc} -fno-builtin-sin -fno-builtin-cos -I./elpa-2018.05.001'
-
-
-def export_name(unit, function):
-    """The name under which the tests call a function that other units also define or that its unit keeps private."""
-    from unit_connection import module_name
-
-    return f'Port_{module_name(unit)}_{function}'
 
 
 def rename_functions(source, unit, names, env, *options):

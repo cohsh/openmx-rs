@@ -21,12 +21,13 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import openmp_regions
 import source_variants_openmp
+from cluster_matrices import VARIANT
 from kSpin_identifiers import restore as restore_kSpin
-from source_text import block_end, finish_declaration, matches, substituted, tokens_pattern
+from source_text import block_end, finish_declaration, forwarding_parameters, matches, substituted, tokens_pattern
 from source_variants_identifiers import (BOUNDARIES, HIDDEN, UNDECLARED, UNITS, guard_mapr, lost_loop_bodies, restore_hidden,
                                          restore_loop_bodies, verified_scopes)
 from unit_connection import (FOREIGN_FUNCTION, PACKAGE, PRIVATE, PROGRAM, Crate, arguments, connect_functions,
-                             connect_native, generated_units, generation_record, module_name, original_source,
+                             connect_native, export_name, generated_units, generation_record, module_name, original_source,
                              owners_in, program_files, program_functions, provided_functions, reused_unit, split_top,
                              typed_tree, write_connection)
 
@@ -136,18 +137,30 @@ unsafe extern "C" {signature.replace(marker, marker + '_boundary')} {{
 '''
 
 
-def test_probe(text, module, functions):
-    """The module with a C symbol for each of these functions."""
+def test_probe(text, name, functions):
+    """Export one optional test symbol for each original entry."""
+    if name == VARIANT:
+        # This entry already forwards to the common exchange. Give it the test
+        # symbol directly and keep the Rust probe path as a re-export.
+        assert functions == [name]
+        symbol = export_name(name, name)
+        entry = f'pub unsafe extern "C" fn {name}'
+        text = substituted(re.escape(entry) + r'\b',
+                           f'#[cfg_attr(feature = "port-test-probes", export_name = "{symbol}")]\n{entry}', text)
+        text += ('\n#[cfg(feature = "port-test-probes")]\n'
+                 f'pub mod Port_test_probe {{ pub use super::{name} as {symbol}; }}\n')
+        return text
+    module = module_name(name)
     items = []
     for name in functions:
         found, = matches(rf'^pub unsafe extern "C" fn {name}\s*\(', text)
         opening = found.end() - 1
         closing = block_end(text, opening)
-        parameters = re.sub(r'\bmut (?=\w+\s*:)', '', text[opening:closing])
+        parameters = forwarding_parameters(text[opening:closing])
         values = ', '.join(parameter.split(':')[0].strip() for parameter in split_top(parameters[1:-1]))
-        items.append(f'    #[no_mangle]\n    pub unsafe extern "C" fn Port_{module}_{name}{parameters}'
+        items.append(f'    #[no_mangle]\n    pub unsafe extern "C" fn {export_name(module, name)}{parameters}'
                      f'{text[closing:text.index("{", closing)]}{{\n        super::{name}({values})\n    }}')
-    return ('\n// Rust-only optional test access (feature port-test-probes): a C symbol\n'
+    return text + ('\n// Rust-only optional test access (feature port-test-probes): a C symbol\n'
             '// Port_<module>_<function> for each original external function, which keeps\n'
             '// Rust module linkage above.\n'
             '#[cfg(feature = "port-test-probes")]\npub mod Port_test_probe {\n    use super::*;\n'
@@ -212,7 +225,7 @@ def main():
                 if unit == name:
                     text = failing_boundary(text, marker, lines, reason)
                     specific.setdefault('failing_boundaries', []).append(marker)
-            text += test_probe(text, module_name(name), functions)
+            text = test_probe(text, name, functions)
             records[name] = dict(
                 generation_record(row), **record, **crate.finish(name, text), rust_path=f'{folder}/{name}.rs',
                 module=module_name(name), shared_globals=held['shared'],

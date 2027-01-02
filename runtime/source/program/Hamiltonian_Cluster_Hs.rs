@@ -217,18 +217,18 @@ pub unsafe extern "C" fn Hamiltonian_Cluster_Hs(
             .wrapping_mul((CGlobals::atomnum + 2 as ::core::ffi::c_int) as size_t),
     ) as *mut ::core::ffi::c_int;
     *My_NZeros.offset(myid as isize) = 0 as ::core::ffi::c_int;
-    'port_c_scope_9698: {
+    'port_c_scope_9618: {
         MA_AN = 1 as ::core::ffi::c_int;
         while MA_AN <= CGlobals::Matomnum {
-            'port_c_scope_10759: {
+            'port_c_scope_10679: {
                 GA_AN = *CGlobals::M2G.offset(MA_AN as isize);
                 wanA = *CGlobals::WhatSpecies.offset(GA_AN as isize);
                 tnoA = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
                 num = 0 as ::core::ffi::c_int;
-                'port_c_scope_10764: {
+                'port_c_scope_10684: {
                     LB_AN = 0 as ::core::ffi::c_int;
                     while LB_AN <= *CGlobals::FNAN.offset(GA_AN as isize) {
-                        'port_c_scope_10781: {
+                        'port_c_scope_10701: {
                             GB_AN =
                                 *(*CGlobals::natn.offset(GA_AN as isize)).offset(LB_AN as isize);
                             wanB = *CGlobals::WhatSpecies.offset(GB_AN as isize);
@@ -243,10 +243,10 @@ pub unsafe extern "C" fn Hamiltonian_Cluster_Hs(
             MA_AN += 1;
         }
     }
-    'port_c_scope_9699: {
+    'port_c_scope_9619: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_10724: {
+            'port_c_scope_10644: {
                 MPI_Bcast(
                     My_NZeros.offset(ID as isize) as *mut ::core::ffi::c_int
                         as *mut ::core::ffi::c_void,
@@ -260,10 +260,10 @@ pub unsafe extern "C" fn Hamiltonian_Cluster_Hs(
         }
     }
     tnum = 0 as ::core::ffi::c_int;
-    'port_c_scope_9701: {
+    'port_c_scope_9621: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_10700: {
+            'port_c_scope_10620: {
                 tnum += *My_NZeros.offset(ID as isize);
             }
             ID += 1;
@@ -272,10 +272,10 @@ pub unsafe extern "C" fn Hamiltonian_Cluster_Hs(
     *is1.offset(0 as ::core::ffi::c_int as isize) = 0 as ::core::ffi::c_int;
     *ie1.offset(0 as ::core::ffi::c_int as isize) =
         *My_NZeros.offset(0 as ::core::ffi::c_int as isize) - 1 as ::core::ffi::c_int;
-    'port_c_scope_9704: {
+    'port_c_scope_9624: {
         ID = 1 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_10631: {
+            'port_c_scope_10551: {
                 *is1.offset(ID as isize) =
                     *ie1.offset((ID - 1 as ::core::ffi::c_int) as isize) + 1 as ::core::ffi::c_int;
                 *ie1.offset(ID as isize) = *is1.offset(ID as isize)
@@ -286,10 +286,10 @@ pub unsafe extern "C" fn Hamiltonian_Cluster_Hs(
         }
     }
     *My_Matomnum.offset(myid as isize) = CGlobals::Matomnum;
-    'port_c_scope_9706: {
+    'port_c_scope_9626: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_10588: {
+            'port_c_scope_10508: {
                 MPI_Bcast(
                     My_Matomnum.offset(ID as isize) as *mut ::core::ffi::c_int
                         as *mut ::core::ffi::c_void,
@@ -303,20 +303,20 @@ pub unsafe extern "C" fn Hamiltonian_Cluster_Hs(
         }
     }
     *is2.offset(0 as ::core::ffi::c_int as isize) = 1 as ::core::ffi::c_int;
-    'port_c_scope_9708: {
+    'port_c_scope_9628: {
         ID = 1 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_10546: {
+            'port_c_scope_10466: {
                 *is2.offset(ID as isize) = *is2.offset((ID - 1 as ::core::ffi::c_int) as isize)
                     + *My_Matomnum.offset((ID - 1 as ::core::ffi::c_int) as isize);
             }
             ID += 1;
         }
     }
-    'port_c_scope_9709: {
+    'port_c_scope_9629: {
         MA_AN = 1 as ::core::ffi::c_int;
         while MA_AN <= CGlobals::Matomnum {
-            'port_c_scope_10512: {
+            'port_c_scope_10432: {
                 *order_GA.offset(
                     (*is2.offset(myid as isize) + MA_AN - 1 as ::core::ffi::c_int) as isize,
                 ) = *CGlobals::M2G.offset(MA_AN as isize);
@@ -324,10 +324,10 @@ pub unsafe extern "C" fn Hamiltonian_Cluster_Hs(
             MA_AN += 1;
         }
     }
-    'port_c_scope_9710: {
+    'port_c_scope_9630: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_10467: {
+            'port_c_scope_10387: {
                 MPI_Bcast(
                     order_GA.offset(*is2.offset(ID as isize) as isize) as *mut ::core::ffi::c_int
                         as *mut ::core::ffi::c_void,
@@ -341,10 +341,10 @@ pub unsafe extern "C" fn Hamiltonian_Cluster_Hs(
         }
     }
     Anum = 1 as ::core::ffi::c_int;
-    'port_c_scope_9712: {
+    'port_c_scope_9632: {
         i = 1 as ::core::ffi::c_int;
         while i <= CGlobals::atomnum {
-            'port_c_scope_10425: {
+            'port_c_scope_10345: {
                 *MP.offset(i as isize) = Anum;
                 wanA = *CGlobals::WhatSpecies.offset(i as isize);
                 Anum += *CGlobals::Spe_Total_CNO.offset(wanA as isize);
@@ -358,29 +358,29 @@ pub unsafe extern "C" fn Hamiltonian_Cluster_Hs(
             .wrapping_mul((tnum + 1 as ::core::ffi::c_int) as size_t),
     ) as *mut ::core::ffi::c_double;
     k = *is1.offset(myid as isize);
-    'port_c_scope_9716: {
+    'port_c_scope_9636: {
         MA_AN = 1 as ::core::ffi::c_int;
         while MA_AN <= CGlobals::Matomnum {
-            'port_c_scope_10250: {
+            'port_c_scope_10170: {
                 GA_AN = *CGlobals::M2G.offset(MA_AN as isize);
                 wanA = *CGlobals::WhatSpecies.offset(GA_AN as isize);
                 tnoA = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
-                'port_c_scope_10254: {
+                'port_c_scope_10174: {
                     i = 0 as ::core::ffi::c_int;
                     while i < tnoA {
-                        'port_c_scope_10258: {
-                            'port_c_scope_10259: {
+                        'port_c_scope_10178: {
+                            'port_c_scope_10179: {
                                 LB_AN = 0 as ::core::ffi::c_int;
                                 while LB_AN <= *CGlobals::FNAN.offset(GA_AN as isize) {
-                                    'port_c_scope_10263: {
+                                    'port_c_scope_10183: {
                                         GB_AN = *(*CGlobals::natn.offset(GA_AN as isize))
                                             .offset(LB_AN as isize);
                                         wanB = *CGlobals::WhatSpecies.offset(GB_AN as isize);
                                         tnoB = *CGlobals::Spe_Total_CNO.offset(wanB as isize);
-                                        'port_c_scope_10267: {
+                                        'port_c_scope_10187: {
                                             j = 0 as ::core::ffi::c_int;
                                             while j < tnoB {
-                                                'port_c_scope_10271: {
+                                                'port_c_scope_10191: {
                                                     *H1.offset(k as isize) = *(*(*(*RH
                                                         .offset(MA_AN as isize))
                                                     .offset(LB_AN as isize))
@@ -403,10 +403,10 @@ pub unsafe extern "C" fn Hamiltonian_Cluster_Hs(
             MA_AN += 1;
         }
     }
-    'port_c_scope_9717: {
+    'port_c_scope_9637: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_10195: {
+            'port_c_scope_10115: {
                 k = *is1.offset(ID as isize);
                 MPI_Bcast(
                     H1.offset(k as isize) as *mut ::core::ffi::c_double as *mut ::core::ffi::c_void,
@@ -420,33 +420,33 @@ pub unsafe extern "C" fn Hamiltonian_Cluster_Hs(
         }
     }
     if spin == myworld1 {
-        'port_c_scope_9777: {
-            'port_c_scope_9778: {
+        'port_c_scope_9697: {
+            'port_c_scope_9698: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::na_rows * CGlobals::na_cols {
-                    'port_c_scope_10167: {
+                    'port_c_scope_10087: {
                         *Hs.offset(i as isize) = 0.0f64;
                     }
                     i += 1;
                 }
             }
             k = 0 as ::core::ffi::c_int;
-            'port_c_scope_9780: {
+            'port_c_scope_9700: {
                 AN = 1 as ::core::ffi::c_int;
                 while AN <= CGlobals::atomnum {
-                    'port_c_scope_9784: {
+                    'port_c_scope_9704: {
                         GA_AN = *order_GA.offset(AN as isize);
                         wanA = *CGlobals::WhatSpecies.offset(GA_AN as isize);
                         tnoA = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
                         Anum = *MP.offset(GA_AN as isize);
-                        'port_c_scope_9789: {
+                        'port_c_scope_9709: {
                             i = 0 as ::core::ffi::c_int;
                             while i < tnoA {
-                                'port_c_scope_9793: {
-                                    'port_c_scope_9794: {
+                                'port_c_scope_9713: {
+                                    'port_c_scope_9714: {
                                         LB_AN = 0 as ::core::ffi::c_int;
                                         while LB_AN <= *CGlobals::FNAN.offset(GA_AN as isize) {
-                                            'port_c_scope_9798: {
+                                            'port_c_scope_9718: {
                                                 GB_AN = *(*CGlobals::natn.offset(GA_AN as isize))
                                                     .offset(LB_AN as isize);
                                                 wanB =
@@ -454,10 +454,10 @@ pub unsafe extern "C" fn Hamiltonian_Cluster_Hs(
                                                 tnoB =
                                                     *CGlobals::Spe_Total_CNO.offset(wanB as isize);
                                                 Bnum = *MP.offset(GB_AN as isize);
-                                                'port_c_scope_9803: {
+                                                'port_c_scope_9723: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < tnoB {
-                                                        'port_c_scope_9807: {
+                                                        'port_c_scope_9727: {
                                                             ig = Anum + i;
                                                             jg = Bnum + j;
                                                             brow = (ig - 1 as ::core::ffi::c_int)
@@ -469,7 +469,7 @@ pub unsafe extern "C" fn Hamiltonian_Cluster_Hs(
                                                             if CGlobals::my_prow == prow
                                                                 && CGlobals::my_pcol == pcol
                                                             {
-                                                                'port_c_scope_9820: {
+                                                                'port_c_scope_9740: {
                                                                     il = (brow / CGlobals::np_rows
                                                                         + 1 as ::core::ffi::c_int)
                                                                         * CGlobals::nblk
@@ -483,11 +483,11 @@ pub unsafe extern "C" fn Hamiltonian_Cluster_Hs(
                                                                         % CGlobals::np_rows
                                                                         >= brow % CGlobals::np_rows
                                                                     {
-                                                                        'port_c_scope_9906: {
+                                                                        'port_c_scope_9826: {
                                                                             if CGlobals::my_prow
                                                                                 == prow
                                                                             {
-                                                                                'port_c_scope_9917: {
+                                                                                'port_c_scope_9837: {
                                                                                     il = il + (ig - 1 as ::core::ffi::c_int) % CGlobals::nblk;
                                                                                 }
                                                                             }
@@ -500,11 +500,11 @@ pub unsafe extern "C" fn Hamiltonian_Cluster_Hs(
                                                                         % CGlobals::np_cols
                                                                         >= bcol % CGlobals::np_cols
                                                                     {
-                                                                        'port_c_scope_9853: {
+                                                                        'port_c_scope_9773: {
                                                                             if CGlobals::my_pcol
                                                                                 == pcol
                                                                             {
-                                                                                'port_c_scope_9865: {
+                                                                                'port_c_scope_9785: {
                                                                                     jl = jl + (jg - 1 as ::core::ffi::c_int) % CGlobals::nblk;
                                                                                 }
                                                                             }

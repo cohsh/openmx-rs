@@ -41,6 +41,12 @@ The default operation compares files byte for byte. An unsuccessful connector or
 
 When a change is intentional, update the conversion rule first. Use `--write` only with a clean source tree and an independent recovery copy. A group can produce multiple files. The writer checks all requested connectors and destinations before replacing individual files. A disk error or interruption can still leave a partially updated group. Repeat the comparison without `--write` in a fresh output directory, inspect the changed sources, and repeat the build and independent numerical checks in [BUILD.md](../../BUILD.md). Keep local build details and the complete output directory out of any distribution.
 
+## Distributed matrix builders
+
+Use `port_plan.py` to include the provider of a shared operation when selecting a consumer. The [matrix connector](cluster_matrices.py) checks the translated operations before sharing them. `Hamiltonian_Cluster_Hs` also assembles the real overlap matrix. The two equal world arguments select the unconditional store of `Overlap_Cluster_Ss`.
+
+The four built noncollinear units and the optional `Hamiltonian_NC_Hs2` use the index map in `Hamiltonian_Cluster_NC_Hs2`. The declaration comparison checks the parameters of that definition against each original. The optional unit delegates its entire exchange and skips the destination clear. The [variant observer](../../tests/Port_source_variants_observer.c) fills the destination with distinct real and imaginary sentinels before calling it.
+
 ## Krylov products
 
 Select `Krylov` and `mimic_sse` together. For the x86-64 CPU target, the frontend reads the seven prototypes from the pinned `mimic_sse.h` with a two-double vector type. This keeps unrelated MMX declarations out of the translation. The separate prototype unit still selects `nosse`.

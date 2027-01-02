@@ -11,7 +11,7 @@ import input_cases
 import regression
 from source_variants_connect import PROGRAM_UNITS
 from source_variants_identifiers import prepare_frontend
-from unit_connection import PROGRAM, module_name
+from unit_connection import PROGRAM
 
 
 # The function-level cases call the twelfth unit.
@@ -44,8 +44,9 @@ KEYWORD = 'Port.Source.Variant'
 def exported(unit):
     """Every external function of a unit with the name under which the Rust library exports it to the tests."""
     text = (regression.PACKAGE / PROGRAM / f'{unit}.rs').read_text()
+    prefix = re.escape(regression.export_name(unit, ''))
     return {name: regression.export_name(unit, name)
-            for name in re.findall(rf'\bfn Port_{re.escape(module_name(unit))}_(\w+)\(', text)}
+            for name in re.findall(rf'(?:\bfn |export_name\s*=\s*"){prefix}(\w+)(?=\(|")', text)}
 
 
 def compile_originals(source, compiler, env):

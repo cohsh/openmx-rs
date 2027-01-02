@@ -133,6 +133,25 @@ The [routine comparison](skills/openmx-rs-verify/SKILL.md#compare-openmp-routine
 
 An instrumented build of the original repeated ten full calculations whose SCF observations had matched with zero difference, and reproduced them. Together they reached all seven functions, 452 executable lines and 148 branch outcomes that GCC reports. More processes or threads and optimized builds require separate comparisons.
 
+### Cluster and band matrix distribution
+
+On 2027-01-02 the function driver compared the C and Rust builders directly on Linux x86-64 with GCC 11.2.0, Rust 1.98.1, Open MPI 4.1.8 and one thread per process. The [unit cases](skills/openmx-rs-verify/SKILL.md#compare-function-level-cases) passed all 157 single-process comparisons. The three `cluster-distributed` cases and `cluster-spinor` also matched at 3 and 6 ranks, including the exit status, each rank's streams in rank order and all output files.
+
+The driver initializes the matrix elements and padding independently of SCF. It checks rank order in both directions, empty transfers, the two diagonal overlap blocks, Hermitian off-diagonal spin blocks and an extra column that only the alternate Hamiltonian preserves. The band calls also run in subcommunicators. The declaration comparison checked 12 functions and 108 parameters across these seven original files, counting the shared index function once per original definition.
+
+| C source | Executable lines reached | Branch outcomes |
+| --- | ---: | ---: |
+| `Hamiltonian_Cluster_Hs.c` | 109 of 109 | 50 of 54 |
+| `Overlap_Cluster_Ss.c` | 108 of 108 | 48 of 52 |
+| `Hamiltonian_Cluster_NC_Hs2.c`, `Hamiltonian_Band_NC_Hs2.c` | 144 of 144 each | 82 of 86 each |
+| `Hamiltonian_NC_Hs2.c` | 141 of 141 | 80 of 84 |
+| `Overlap_Cluster_NC_Ss2.c` | 130 of 130 | 82 of 86 |
+| `Overlap_Band_NC_Ss2.c` | 132 of 132 | 82 of 86 |
+
+Each file has four unreachable outcomes for valid process grids. In the scalar builders the enclosing owner test establishes both inner equalities and the two remainder comparisons. In the spinor index map the fourth alternative is forced in both chains by the loop range 1 through 4. The row and column remainders equal the destination process coordinates by construction.
+
+The whole-program comparison of 80 inputs at each of 3 and 6 ranks separately recorded 153 matching normal completions, four matching stops and three discrepancies in runs with localized Wannier functions. Those runs do not establish agreement for the SCF or energy routines. The inventory credit above comes from the direct comparisons.
+
 ### Functions and stand-alone programs
 
 At `75d181e`, two comparisons on 2027-01-01 covered 102 source units without a self-consistent calculation. The [function-level cases](skills/openmx-rs-verify/SKILL.md#compare-function-level-cases) called the original objects and the Rust library from one C driver. The [program cases](skills/openmx-rs-verify/SKILL.md#compare-stand-alone-programs) ran whole executables on prepared files. The x86-64 build used GCC and GNU Fortran 11.2.0 with `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0, Open MPI 4.1.8, FFTW 3.3.10 and sequential oneMKL 2024.1 with `MKL_CBWR=COMPATIBLE`. Every case ran as one MPI process with one thread. On another system with GCC 11.4.1 and oneMKL 2023.2, the 140 function-level cases and the program cases of `3452067` had agreed in the same way for 98 of these units.

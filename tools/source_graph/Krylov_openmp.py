@@ -9,7 +9,7 @@ from source_text import block_end, function_span, operation_text, replaced, repl
 from unit_connection import EXPORTED_STATIC, PACKAGE, STORAGE_MODULE, adapted_frontend, sha
 
 PRODUCTS = 'runtime/source/port_krylov.rs'
-PRODUCTS_SHA256 = '3f1a0d1e7381838a8111e443b1bfed79ba269b90842c7c46cbd5da31f277ecc8'
+PRODUCTS_SHA256 = '7e4eb9dadb19505e6e08c8d7cf2a8dbcc906876ede5d19386e9c4eea03f1948f'
 CLOCKS = [f'time{number}' for number in range(2, 12)]
 NEVER = ('Original measure_time==1 && OMPID==0 branch (Krylov.c:886-1244); measure_time is 0. Even if enabled, worker 0 is '
          'the only writer of the shared accumulators.')

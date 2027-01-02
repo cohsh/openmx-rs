@@ -29,6 +29,23 @@ class UnitCases(unittest.TestCase):
         self.assertEqual(len(set(cases.CASES)), len(cases.CASES))
         self.assertTrue(all(case and all(type(word) is str for word in case) for case in cases.CASES))
 
+    def test_spinor_case_links_the_same_alternative_as_the_whole_program_probe(self):
+        import variant_probes
+
+        self.assertIn(('cluster-spinor',), cases.CASES)
+        self.assertTrue({'MPI_Barrier', 'MPI_Isend', 'MPI_Recv'} <= set(cases.WRAPPED))
+        unit = 'Hamiltonian_NC_Hs2'
+        self.assertIn(unit, variant_probes.NAMES)
+        exports = variant_probes.exported(unit)
+        self.assertEqual(set(exports), {unit})
+        with patch.object(regression, 'make_upstream'), patch.object(regression, 'execute') as compile_unit, \
+                patch.object(regression, 'rename_functions') as rename, patch.object(regression, 'expose_entries'):
+            cases.build_original(self.root, self.root / 'program', 'cc', 'fc', '-lm', {})
+        commands = [call.args[0] for call in compile_unit.call_args_list if call.args[0][-1] == unit + '.c']
+        self.assertEqual(len(commands), 1)
+        self.assertIn('-c', commands[0])
+        rename.assert_any_call(self.root, unit, exports, {})
+
     def test_both_links_wrap_the_same_calls(self):
         with patch.object(regression, 'execute') as run:
             cases.link(['cc'], ['driver.o', 'group.o'], ['original.o'], ['-lm'], self.root / 'upstream', {})
@@ -146,6 +163,8 @@ class UnitCases(unittest.TestCase):
             self.assertEqual(call.args[2], {name: regression.export_name(call.args[1], name)
                                             for name in cases.PRIVATE[call.args[1]]})
         self.assertIn(regression.ALL_FUNCTIONS, library.call_args.args)
+        self.assertIn('source-variants', library.call_args.args[3].split(','))
+        self.assertIn('port-test-probes', library.call_args.args[3].split(','))
         rows = [json.loads(line) for line in (output / 'results.jsonl').read_text().splitlines()]
         return output, rows, static, units
 

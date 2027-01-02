@@ -396,7 +396,8 @@ def definitions(path, files, foreign):
     active = cpp_active(strip_c(path.read_text(encoding='latin-1')), macros)[0]
     if not c_parse(active).functions:
         return dict(functions=0, arguments=0)
-    return check_c_entries(active, '\n'.join(file.read_text(encoding='utf-8') for file in files))
+    from cluster_matrices import definitions as module_definitions
+    return check_c_entries(active, '\n'.join(map(module_definitions, files)))
 
 
 def compare_unit(folder, source, compiler, task):

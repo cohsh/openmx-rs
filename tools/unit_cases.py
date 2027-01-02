@@ -30,11 +30,12 @@ PRIVATE = {
 }
 # Original units that the driver calls and that the makefile target of the program leaves out, each with the functions
 # that take the names under which the Rust library exports them.
-UNBUILT = {'Set_Initial_DM': (), 'TRAN_Calc_SurfGreen_Sanvito': ('TRAN_Calc_SurfGreen_Sanvito',)}
+UNBUILT = {'Set_Initial_DM': (), 'TRAN_Calc_SurfGreen_Sanvito': ('TRAN_Calc_SurfGreen_Sanvito',),
+           'Hamiltonian_NC_Hs2': ('Hamiltonian_NC_Hs2',)}
 # The calls that the driver observes or replaces at link time. Its header describes each of them.
 WRAPPED = ('malloc', 'calloc', 'free', 'gettimeofday', 'omp_get_wtime', 'dggevx_', 'MPI_Group_free', 'MPI_Comm_free',
-           'MPI_Barrier', 'MPI_Allreduce', 'Cfree_blacs_system_handle', 'exit', 'MPI_Abort', 'mpi_abort_',
-           'PrintMemory', 'port_PrintMemory')
+           'MPI_Barrier', 'MPI_Allreduce', 'MPI_Isend', 'MPI_Recv', 'Cfree_blacs_system_handle', 'exit', 'MPI_Abort',
+           'mpi_abort_', 'PrintMemory', 'port_PrintMemory')
 # The Rust library exports its clock reader under this name in the probe configuration.
 RUST_ONLY = ('-Wl,--defsym=dtime=reference_dtime',)
 # One process with one rank per case: the name and the arguments after the directory.
@@ -46,7 +47,7 @@ CASES = (
     ('tran-print',), ('tran-print-grid',), ('leak',), ('leak-uninit',), ('leak-calloc-fail',), ('leak-malloc-fail',),
     ('leak-ranks',), ('dtime',), ('map-global',), ('cluster-onedhs',), ('cluster-worlds',),
     ('cluster-worlds2-invalid',), ('cluster-worlds3-invalid',), ('cluster-distributed',),
-    ('cluster-distributed', 'partial-first'), ('cluster-distributed', 'no-memory-file'), ('common',),
+    ('cluster-distributed', 'partial-first'), ('cluster-distributed', 'no-memory-file'), ('cluster-spinor',), ('common',),
     ('common-singular',), ('asbessel-unsupported',), ('tridiagonal',),
     *(('tridiagonal-invalid', str(k)) for k in range(3)), ('input-stringv',), ('multidimarray',),
     ('multidimarray-unsupported',), ('neutral-atom',), ('small',), ('elpa1-squares',), ('elpa1-products',),

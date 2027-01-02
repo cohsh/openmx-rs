@@ -195,564 +195,25 @@ unsafe extern "C" fn __uint64_identity(mut __x: __uint64_t) -> __uint64_t {
 
 #[no_mangle]
 pub unsafe extern "C" fn Hamiltonian_Cluster_NC_Hs2(
-    mut rHs11: *mut ::core::ffi::c_double,
-    mut rHs22: *mut ::core::ffi::c_double,
-    mut rHs12: *mut ::core::ffi::c_double,
-    mut iHs11: *mut ::core::ffi::c_double,
-    mut iHs22: *mut ::core::ffi::c_double,
-    mut iHs12: *mut ::core::ffi::c_double,
-    mut Hs2: *mut dcomplex,
+    rHs11: *mut f64,
+    rHs22: *mut f64,
+    rHs12: *mut f64,
+    iHs11: *mut f64,
+    iHs22: *mut f64,
+    iHs12: *mut f64,
+    Hs2: *mut dcomplex,
 ) {
-    let mut k: ::core::ffi::c_int = 0;
-    let mut i1: ::core::ffi::c_int = 0;
-    let mut j1: ::core::ffi::c_int = 0;
-    let mut i2: ::core::ffi::c_int = 0;
-    let mut j2: ::core::ffi::c_int = 0;
-    let mut id11: ::core::ffi::c_int = 0;
-    let mut id22: ::core::ffi::c_int = 0;
-    let mut id12: ::core::ffi::c_int = 0;
-    let mut id21: ::core::ffi::c_int = 0;
-    let mut i11: ::core::ffi::c_int = 0;
-    let mut i22: ::core::ffi::c_int = 0;
-    let mut i12: ::core::ffi::c_int = 0;
-    let mut i21: ::core::ffi::c_int = 0;
-    let mut j11: ::core::ffi::c_int = 0;
-    let mut j22: ::core::ffi::c_int = 0;
-    let mut j12: ::core::ffi::c_int = 0;
-    let mut j21: ::core::ffi::c_int = 0;
-    let mut IDS: ::core::ffi::c_int = 0;
-    let mut IDR: ::core::ffi::c_int = 0;
-    let mut size1: ::core::ffi::c_int = 0;
-    let mut size2: ::core::ffi::c_int = 0;
-    let mut ID: ::core::ffi::c_int = 0;
-    let mut myid: ::core::ffi::c_int = 0;
-    let mut numprocs: ::core::ffi::c_int = 0;
-    let mut tag: ::core::ffi::c_int = 999 as ::core::ffi::c_int;
-    let mut Num_Snd: *mut ::core::ffi::c_int = ::core::ptr::null_mut::<::core::ffi::c_int>();
-    let mut Num_Rcv: *mut ::core::ffi::c_int = ::core::ptr::null_mut::<::core::ffi::c_int>();
-    let mut Snd_i2j2: *mut *mut ::core::ffi::c_int =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_int>();
-    let mut Rcv_i2j2: *mut *mut ::core::ffi::c_int =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_int>();
-    let mut Snd_Hs: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut Rcv_Hs: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut stat: MPI_Status = ompi_status_public_t {
-        MPI_SOURCE: 0,
-        MPI_TAG: 0,
-        MPI_ERROR: 0,
-        _cancelled: 0,
-        _ucount: 0,
-    };
-    let mut request: MPI_Request = ::core::ptr::null_mut::<ompi_request_t>();
-    MPI_Comm_size(CGlobals::mpi_comm_level1, &raw mut numprocs);
-    MPI_Comm_rank(CGlobals::mpi_comm_level1, &raw mut myid);
-    MPI_Barrier(CGlobals::mpi_comm_level1);
-    Num_Snd = malloc(
-        (::core::mem::size_of::<::core::ffi::c_int>() as size_t).wrapping_mul(numprocs as size_t),
-    ) as *mut ::core::ffi::c_int;
-    Num_Rcv = malloc(
-        (::core::mem::size_of::<::core::ffi::c_int>() as size_t).wrapping_mul(numprocs as size_t),
-    ) as *mut ::core::ffi::c_int;
-    'port_c_scope_9700: {
-        ID = 0 as ::core::ffi::c_int;
-        while ID < numprocs {
-            'port_c_scope_11958: {
-                *Num_Snd.offset(ID as isize) = 0 as ::core::ffi::c_int;
-                *Num_Rcv.offset(ID as isize) = 0 as ::core::ffi::c_int;
-            }
-            ID += 1;
-        }
-    }
-    'port_c_scope_9701: {
-        i1 = 0 as ::core::ffi::c_int;
-        while i1 < CGlobals::na_rows {
-            'port_c_scope_11871: {
-                'port_c_scope_11872: {
-                    j1 = 0 as ::core::ffi::c_int;
-                    while j1 < CGlobals::na_cols {
-                        'port_c_scope_11876: {
-                            trans_indices_n_to_n2(
-                                myid,
-                                i1,
-                                j1,
-                                &raw mut id11,
-                                &raw mut i11,
-                                &raw mut j11,
-                                &raw mut id22,
-                                &raw mut i22,
-                                &raw mut j22,
-                                &raw mut id12,
-                                &raw mut i12,
-                                &raw mut j12,
-                                &raw mut id21,
-                                &raw mut i21,
-                                &raw mut j21,
-                            );
-                            let fresh0 = &raw mut *Num_Snd.offset(id11 as isize);
-                            *fresh0 += 1;
-                            let fresh1 = &raw mut *Num_Snd.offset(id22 as isize);
-                            *fresh1 += 1;
-                            let fresh2 = &raw mut *Num_Snd.offset(id12 as isize);
-                            *fresh2 += 1;
-                            let fresh3 = &raw mut *Num_Snd.offset(id21 as isize);
-                            *fresh3 += 1;
-                        }
-                        j1 += 1;
-                    }
-                }
-            }
-            i1 += 1;
-        }
-    }
-    'port_c_scope_9702: {
-        ID = 0 as ::core::ffi::c_int;
-        while ID < numprocs {
-            'port_c_scope_11738: {
-                IDS = (myid + ID) % numprocs;
-                IDR = (myid - ID + numprocs) % numprocs;
-                if ID != 0 as ::core::ffi::c_int {
-                    'port_c_scope_11743: {
-                        size1 = *Num_Snd.offset(IDS as isize);
-                        MPI_Isend(
-                            &raw mut size1 as *const ::core::ffi::c_void,
-                            1 as ::core::ffi::c_int,
-                            &raw mut CGlobals::ompi_mpi_int as *mut ::core::ffi::c_void
-                                as MPI_Datatype,
-                            IDS,
-                            tag,
-                            CGlobals::mpi_comm_level1,
-                            &raw mut request,
-                        );
-                        MPI_Recv(
-                            &raw mut size2 as *mut ::core::ffi::c_void,
-                            1 as ::core::ffi::c_int,
-                            &raw mut CGlobals::ompi_mpi_int as *mut ::core::ffi::c_void
-                                as MPI_Datatype,
-                            IDR,
-                            tag,
-                            CGlobals::mpi_comm_level1,
-                            &raw mut stat,
-                        );
-                        *Num_Rcv.offset(IDR as isize) = size2;
-                        MPI_Wait(&raw mut request, &raw mut stat);
-                    }
-                } else {
-                    'port_c_scope_11744: {
-                        *Num_Rcv.offset(IDR as isize) = *Num_Snd.offset(IDS as isize);
-                    }
-                }
-            }
-            ID += 1;
-        }
-    }
-    Snd_i2j2 = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_int>() as size_t)
-            .wrapping_mul(numprocs as size_t),
-    ) as *mut *mut ::core::ffi::c_int;
-    'port_c_scope_9704: {
-        ID = 0 as ::core::ffi::c_int;
-        while ID < numprocs {
-            'port_c_scope_11689: {
-                let fresh4 = &raw mut *Snd_i2j2.offset(ID as isize);
-                *fresh4 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
-                        .wrapping_mul(
-                            (*Num_Snd.offset(ID as isize) + 1 as ::core::ffi::c_int) as size_t,
-                        )
-                        .wrapping_mul(2 as size_t),
-                ) as *mut ::core::ffi::c_int;
-            }
-            ID += 1;
-        }
-    }
-    Rcv_i2j2 = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_int>() as size_t)
-            .wrapping_mul(numprocs as size_t),
-    ) as *mut *mut ::core::ffi::c_int;
-    'port_c_scope_9706: {
-        ID = 0 as ::core::ffi::c_int;
-        while ID < numprocs {
-            'port_c_scope_11640: {
-                let fresh5 = &raw mut *Rcv_i2j2.offset(ID as isize);
-                *fresh5 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
-                        .wrapping_mul(
-                            (*Num_Rcv.offset(ID as isize) + 1 as ::core::ffi::c_int) as size_t,
-                        )
-                        .wrapping_mul(2 as size_t),
-                ) as *mut ::core::ffi::c_int;
-            }
-            ID += 1;
-        }
-    }
-    Snd_Hs = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(numprocs as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_9708: {
-        ID = 0 as ::core::ffi::c_int;
-        while ID < numprocs {
-            'port_c_scope_11591: {
-                let fresh6 = &raw mut *Snd_Hs.offset(ID as isize);
-                *fresh6 = malloc(
-                    (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(
-                            (*Num_Snd.offset(ID as isize) + 1 as ::core::ffi::c_int) as size_t,
-                        )
-                        .wrapping_mul(2 as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            ID += 1;
-        }
-    }
-    Rcv_Hs = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(numprocs as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_9710: {
-        ID = 0 as ::core::ffi::c_int;
-        while ID < numprocs {
-            'port_c_scope_11541: {
-                let fresh7 = &raw mut *Rcv_Hs.offset(ID as isize);
-                *fresh7 = malloc(
-                    (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(
-                            (*Num_Rcv.offset(ID as isize) + 1 as ::core::ffi::c_int) as size_t,
-                        )
-                        .wrapping_mul(2 as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            ID += 1;
-        }
-    }
-    'port_c_scope_9711: {
-        ID = 0 as ::core::ffi::c_int;
-        while ID < numprocs {
-            'port_c_scope_11521: {
-                *Num_Snd.offset(ID as isize) = 0 as ::core::ffi::c_int;
-            }
-            ID += 1;
-        }
-    }
-    'port_c_scope_9712: {
-        i1 = 0 as ::core::ffi::c_int;
-        while i1 < CGlobals::na_rows {
-            'port_c_scope_10402: {
-                'port_c_scope_10403: {
-                    j1 = 0 as ::core::ffi::c_int;
-                    while j1 < CGlobals::na_cols {
-                        'port_c_scope_10407: {
-                            trans_indices_n_to_n2(
-                                myid,
-                                i1,
-                                j1,
-                                &raw mut id11,
-                                &raw mut i11,
-                                &raw mut j11,
-                                &raw mut id22,
-                                &raw mut i22,
-                                &raw mut j22,
-                                &raw mut id12,
-                                &raw mut i12,
-                                &raw mut j12,
-                                &raw mut id21,
-                                &raw mut i21,
-                                &raw mut j21,
-                            );
-                            *(*Snd_i2j2.offset(id11 as isize)).offset(
-                                (2 as ::core::ffi::c_int * *Num_Snd.offset(id11 as isize)) as isize,
-                            ) = i11;
-                            *(*Snd_i2j2.offset(id11 as isize)).offset(
-                                (2 as ::core::ffi::c_int * *Num_Snd.offset(id11 as isize)
-                                    + 1 as ::core::ffi::c_int)
-                                    as isize,
-                            ) = j11;
-                            *(*Snd_Hs.offset(id11 as isize)).offset(
-                                (2 as ::core::ffi::c_int * *Num_Snd.offset(id11 as isize)) as isize,
-                            ) = *rHs11.offset((j1 * CGlobals::na_rows + i1) as isize);
-                            *(*Snd_Hs.offset(id11 as isize)).offset(
-                                (2 as ::core::ffi::c_int * *Num_Snd.offset(id11 as isize)
-                                    + 1 as ::core::ffi::c_int)
-                                    as isize,
-                            ) = *iHs11.offset((j1 * CGlobals::na_rows + i1) as isize);
-                            let fresh8 = &raw mut *Num_Snd.offset(id11 as isize);
-                            *fresh8 += 1;
-                            *(*Snd_i2j2.offset(id22 as isize)).offset(
-                                (2 as ::core::ffi::c_int * *Num_Snd.offset(id22 as isize)) as isize,
-                            ) = i22;
-                            *(*Snd_i2j2.offset(id22 as isize)).offset(
-                                (2 as ::core::ffi::c_int * *Num_Snd.offset(id22 as isize)
-                                    + 1 as ::core::ffi::c_int)
-                                    as isize,
-                            ) = j22;
-                            *(*Snd_Hs.offset(id22 as isize)).offset(
-                                (2 as ::core::ffi::c_int * *Num_Snd.offset(id22 as isize)) as isize,
-                            ) = *rHs22.offset((j1 * CGlobals::na_rows + i1) as isize);
-                            *(*Snd_Hs.offset(id22 as isize)).offset(
-                                (2 as ::core::ffi::c_int * *Num_Snd.offset(id22 as isize)
-                                    + 1 as ::core::ffi::c_int)
-                                    as isize,
-                            ) = *iHs22.offset((j1 * CGlobals::na_rows + i1) as isize);
-                            let fresh9 = &raw mut *Num_Snd.offset(id22 as isize);
-                            *fresh9 += 1;
-                            *(*Snd_i2j2.offset(id12 as isize)).offset(
-                                (2 as ::core::ffi::c_int * *Num_Snd.offset(id12 as isize)) as isize,
-                            ) = i12;
-                            *(*Snd_i2j2.offset(id12 as isize)).offset(
-                                (2 as ::core::ffi::c_int * *Num_Snd.offset(id12 as isize)
-                                    + 1 as ::core::ffi::c_int)
-                                    as isize,
-                            ) = j12;
-                            *(*Snd_Hs.offset(id12 as isize)).offset(
-                                (2 as ::core::ffi::c_int * *Num_Snd.offset(id12 as isize)) as isize,
-                            ) = *rHs12.offset((j1 * CGlobals::na_rows + i1) as isize);
-                            *(*Snd_Hs.offset(id12 as isize)).offset(
-                                (2 as ::core::ffi::c_int * *Num_Snd.offset(id12 as isize)
-                                    + 1 as ::core::ffi::c_int)
-                                    as isize,
-                            ) = *iHs12.offset((j1 * CGlobals::na_rows + i1) as isize);
-                            let fresh10 = &raw mut *Num_Snd.offset(id12 as isize);
-                            *fresh10 += 1;
-                            *(*Snd_i2j2.offset(id21 as isize)).offset(
-                                (2 as ::core::ffi::c_int * *Num_Snd.offset(id21 as isize)) as isize,
-                            ) = i21;
-                            *(*Snd_i2j2.offset(id21 as isize)).offset(
-                                (2 as ::core::ffi::c_int * *Num_Snd.offset(id21 as isize)
-                                    + 1 as ::core::ffi::c_int)
-                                    as isize,
-                            ) = j21;
-                            *(*Snd_Hs.offset(id21 as isize)).offset(
-                                (2 as ::core::ffi::c_int * *Num_Snd.offset(id21 as isize)) as isize,
-                            ) = *rHs12.offset((j1 * CGlobals::na_rows + i1) as isize);
-                            *(*Snd_Hs.offset(id21 as isize)).offset(
-                                (2 as ::core::ffi::c_int * *Num_Snd.offset(id21 as isize)
-                                    + 1 as ::core::ffi::c_int)
-                                    as isize,
-                            ) = -*iHs12.offset((j1 * CGlobals::na_rows + i1) as isize);
-                            let fresh11 = &raw mut *Num_Snd.offset(id21 as isize);
-                            *fresh11 += 1;
-                        }
-                        j1 += 1;
-                    }
-                }
-            }
-            i1 += 1;
-        }
-    }
-    'port_c_scope_9713: {
-        ID = 0 as ::core::ffi::c_int;
-        while ID < numprocs {
-            'port_c_scope_10031: {
-                IDS = (myid + ID) % numprocs;
-                IDR = (myid - ID + numprocs) % numprocs;
-                if ID != 0 as ::core::ffi::c_int {
-                    'port_c_scope_10207: {
-                        if *Num_Snd.offset(IDS as isize) != 0 as ::core::ffi::c_int {
-                            'port_c_scope_10317: {
-                                MPI_Isend(
-                                    (*Snd_i2j2.offset(IDS as isize))
-                                        .offset(0 as ::core::ffi::c_int as isize)
-                                        as *mut ::core::ffi::c_int
-                                        as *const ::core::ffi::c_void,
-                                    *Num_Snd.offset(IDS as isize) * 2 as ::core::ffi::c_int,
-                                    &raw mut CGlobals::ompi_mpi_int as *mut ::core::ffi::c_void
-                                        as MPI_Datatype,
-                                    IDS,
-                                    tag,
-                                    CGlobals::mpi_comm_level1,
-                                    &raw mut request,
-                                );
-                            }
-                        }
-                        if *Num_Rcv.offset(IDR as isize) != 0 as ::core::ffi::c_int {
-                            'port_c_scope_10270: {
-                                MPI_Recv(
-                                    (*Rcv_i2j2.offset(IDR as isize))
-                                        .offset(0 as ::core::ffi::c_int as isize)
-                                        as *mut ::core::ffi::c_int
-                                        as *mut ::core::ffi::c_void,
-                                    *Num_Rcv.offset(IDR as isize) * 2 as ::core::ffi::c_int,
-                                    &raw mut CGlobals::ompi_mpi_int as *mut ::core::ffi::c_void
-                                        as MPI_Datatype,
-                                    IDR,
-                                    tag,
-                                    CGlobals::mpi_comm_level1,
-                                    &raw mut stat,
-                                );
-                            }
-                        }
-                        if *Num_Snd.offset(IDS as isize) != 0 as ::core::ffi::c_int {
-                            'port_c_scope_10253: {
-                                MPI_Wait(&raw mut request, &raw mut stat);
-                            }
-                        }
-                    }
-                } else {
-                    'port_c_scope_10208: {
-                        'port_c_scope_10209: {
-                            k = 0 as ::core::ffi::c_int;
-                            while k < *Num_Snd.offset(IDS as isize) * 2 as ::core::ffi::c_int {
-                                'port_c_scope_10213: {
-                                    *(*Rcv_i2j2.offset(IDR as isize)).offset(k as isize) =
-                                        *(*Snd_i2j2.offset(IDS as isize)).offset(k as isize);
-                                }
-                                k += 1;
-                            }
-                        }
-                    }
-                }
-                if ID != 0 as ::core::ffi::c_int {
-                    'port_c_scope_10037: {
-                        if *Num_Snd.offset(IDS as isize) != 0 as ::core::ffi::c_int {
-                            'port_c_scope_10157: {
-                                MPI_Isend(
-                                    (*Snd_Hs.offset(IDS as isize))
-                                        .offset(0 as ::core::ffi::c_int as isize)
-                                        as *mut ::core::ffi::c_double
-                                        as *const ::core::ffi::c_void,
-                                    *Num_Snd.offset(IDS as isize) * 2 as ::core::ffi::c_int,
-                                    &raw mut CGlobals::ompi_mpi_double as *mut ::core::ffi::c_void
-                                        as MPI_Datatype,
-                                    IDS,
-                                    tag,
-                                    CGlobals::mpi_comm_level1,
-                                    &raw mut request,
-                                );
-                            }
-                        }
-                        if *Num_Rcv.offset(IDR as isize) != 0 as ::core::ffi::c_int {
-                            'port_c_scope_10105: {
-                                MPI_Recv(
-                                    (*Rcv_Hs.offset(IDR as isize))
-                                        .offset(0 as ::core::ffi::c_int as isize)
-                                        as *mut ::core::ffi::c_double
-                                        as *mut ::core::ffi::c_void,
-                                    *Num_Rcv.offset(IDR as isize) * 2 as ::core::ffi::c_int,
-                                    &raw mut CGlobals::ompi_mpi_double as *mut ::core::ffi::c_void
-                                        as MPI_Datatype,
-                                    IDR,
-                                    tag,
-                                    CGlobals::mpi_comm_level1,
-                                    &raw mut stat,
-                                );
-                            }
-                        }
-                        if *Num_Snd.offset(IDS as isize) != 0 as ::core::ffi::c_int {
-                            'port_c_scope_10085: {
-                                MPI_Wait(&raw mut request, &raw mut stat);
-                            }
-                        }
-                    }
-                } else {
-                    'port_c_scope_10038: {
-                        'port_c_scope_10039: {
-                            k = 0 as ::core::ffi::c_int;
-                            while k < *Num_Snd.offset(IDS as isize) * 2 as ::core::ffi::c_int {
-                                'port_c_scope_10043: {
-                                    *(*Rcv_Hs.offset(IDR as isize)).offset(k as isize) =
-                                        *(*Snd_Hs.offset(IDS as isize)).offset(k as isize);
-                                }
-                                k += 1;
-                            }
-                        }
-                    }
-                }
-            }
-            ID += 1;
-        }
-    }
-    'port_c_scope_9714: {
-        k = 0 as ::core::ffi::c_int;
-        while k < CGlobals::na_rows2 * CGlobals::na_cols2 {
-            'port_c_scope_9997: {
-                (*Hs2.offset(k as isize)).r = 0.0f64;
-                (*Hs2.offset(k as isize)).i = 0.0f64;
-            }
-            k += 1;
-        }
-    }
-    'port_c_scope_9715: {
-        ID = 0 as ::core::ffi::c_int;
-        while ID < numprocs {
-            'port_c_scope_9866: {
-                'port_c_scope_9867: {
-                    k = 0 as ::core::ffi::c_int;
-                    while k < *Num_Rcv.offset(ID as isize) {
-                        'port_c_scope_9871: {
-                            i2 = *(*Rcv_i2j2.offset(ID as isize))
-                                .offset((2 as ::core::ffi::c_int * k) as isize);
-                            j2 = *(*Rcv_i2j2.offset(ID as isize)).offset(
-                                (2 as ::core::ffi::c_int * k + 1 as ::core::ffi::c_int) as isize,
-                            );
-                            (*Hs2.offset(
-                                ((j2 - 1 as ::core::ffi::c_int) * CGlobals::na_rows2
-                                    + (i2 - 1 as ::core::ffi::c_int))
-                                    as isize,
-                            ))
-                            .r = *(*Rcv_Hs.offset(ID as isize))
-                                .offset((2 as ::core::ffi::c_int * k) as isize);
-                            (*Hs2.offset(
-                                ((j2 - 1 as ::core::ffi::c_int) * CGlobals::na_rows2
-                                    + (i2 - 1 as ::core::ffi::c_int))
-                                    as isize,
-                            ))
-                            .i = *(*Rcv_Hs.offset(ID as isize)).offset(
-                                (2 as ::core::ffi::c_int * k + 1 as ::core::ffi::c_int) as isize,
-                            );
-                        }
-                        k += 1;
-                    }
-                }
-            }
-            ID += 1;
-        }
-    }
-    free(Num_Snd as *mut ::core::ffi::c_void);
-    free(Num_Rcv as *mut ::core::ffi::c_void);
-    'port_c_scope_9718: {
-        ID = 0 as ::core::ffi::c_int;
-        while ID < numprocs {
-            'port_c_scope_9829: {
-                free(*Snd_i2j2.offset(ID as isize) as *mut ::core::ffi::c_void);
-            }
-            ID += 1;
-        }
-    }
-    free(Snd_i2j2 as *mut ::core::ffi::c_void);
-    'port_c_scope_9720: {
-        ID = 0 as ::core::ffi::c_int;
-        while ID < numprocs {
-            'port_c_scope_9799: {
-                free(*Rcv_i2j2.offset(ID as isize) as *mut ::core::ffi::c_void);
-            }
-            ID += 1;
-        }
-    }
-    free(Rcv_i2j2 as *mut ::core::ffi::c_void);
-    'port_c_scope_9722: {
-        ID = 0 as ::core::ffi::c_int;
-        while ID < numprocs {
-            'port_c_scope_9769: {
-                free(*Snd_Hs.offset(ID as isize) as *mut ::core::ffi::c_void);
-            }
-            ID += 1;
-        }
-    }
-    free(Snd_Hs as *mut ::core::ffi::c_void);
-    'port_c_scope_9724: {
-        ID = 0 as ::core::ffi::c_int;
-        while ID < numprocs {
-            'port_c_scope_9737: {
-                free(*Rcv_Hs.offset(ID as isize) as *mut ::core::ffi::c_void);
-            }
-            ID += 1;
-        }
-    }
-    free(Rcv_Hs as *mut ::core::ffi::c_void);
+    Port_matrix::exchange(
+        Port_matrix::Blocks::Cluster {
+            real: [rHs11, rHs22, rHs12],
+            imag: [iHs11, iHs22, iHs12],
+        },
+        Hs2,
+        None,
+        true,
+    )
 }
-unsafe extern "C" fn trans_indices_n_to_n2(
+pub(super) unsafe extern "C" fn trans_indices_n_to_n2(
     mut id1: ::core::ffi::c_int,
     mut i1: ::core::ffi::c_int,
     mut j1: ::core::ffi::c_int,
@@ -787,10 +248,10 @@ unsafe extern "C" fn trans_indices_n_to_n2(
     let mut prow2: ::core::ffi::c_int = 0;
     let mut pcol2: ::core::ffi::c_int = 0;
     n = 0 as ::core::ffi::c_int;
-    'port_c_scope_10910: {
+    'port_c_scope_10830: {
         i = 1 as ::core::ffi::c_int;
         while i <= CGlobals::atomnum {
-            'port_c_scope_11469: {
+            'port_c_scope_11389: {
                 wanA = *CGlobals::WhatSpecies.offset(i as isize);
                 n += *CGlobals::Spe_Total_CNO.offset(wanA as isize);
             }
@@ -799,33 +260,33 @@ unsafe extern "C" fn trans_indices_n_to_n2(
     }
     my_prow1 = id1 / CGlobals::np_cols;
     my_pcol1 = id1 % CGlobals::np_cols;
-    'port_c_scope_10913: {
+    'port_c_scope_10833: {
         r#loop = 1 as ::core::ffi::c_int;
         while r#loop <= 4 as ::core::ffi::c_int {
-            'port_c_scope_10917: {
+            'port_c_scope_10837: {
                 if r#loop == 1 as ::core::ffi::c_int {
-                    'port_c_scope_11386: {
+                    'port_c_scope_11306: {
                         si = 0 as ::core::ffi::c_int;
                         sj = 0 as ::core::ffi::c_int;
                     }
                 } else if r#loop == 2 as ::core::ffi::c_int {
-                    'port_c_scope_11389: {
+                    'port_c_scope_11309: {
                         si = n;
                         sj = n;
                     }
                 } else if r#loop == 3 as ::core::ffi::c_int {
-                    'port_c_scope_11392: {
+                    'port_c_scope_11312: {
                         si = 0 as ::core::ffi::c_int;
                         sj = n;
                     }
                 } else if r#loop == 4 as ::core::ffi::c_int {
-                    'port_c_scope_11395: {
+                    'port_c_scope_11315: {
                         si = 0 as ::core::ffi::c_int;
                         sj = n;
                     }
                 }
                 if r#loop != 4 as ::core::ffi::c_int {
-                    'port_c_scope_11205: {
+                    'port_c_scope_11125: {
                         ig = CGlobals::np_rows * CGlobals::nblk * (i1 / CGlobals::nblk)
                             + i1 % CGlobals::nblk
                             + (CGlobals::np_rows + my_prow1) % CGlobals::np_rows * CGlobals::nblk
@@ -838,7 +299,7 @@ unsafe extern "C" fn trans_indices_n_to_n2(
                             + sj;
                     }
                 } else {
-                    'port_c_scope_11206: {
+                    'port_c_scope_11126: {
                         jg = CGlobals::np_rows * CGlobals::nblk * (i1 / CGlobals::nblk)
                             + i1 % CGlobals::nblk
                             + (CGlobals::np_rows + my_prow1) % CGlobals::np_rows * CGlobals::nblk
@@ -861,37 +322,37 @@ unsafe extern "C" fn trans_indices_n_to_n2(
                 jl = (bcol2 / CGlobals::np_cols2 + 1 as ::core::ffi::c_int) * CGlobals::nblk2
                     + 1 as ::core::ffi::c_int;
                 if (prow2 + CGlobals::np_rows2) % CGlobals::np_rows2 >= brow2 % CGlobals::np_rows2 {
-                    'port_c_scope_11087: {
+                    'port_c_scope_11007: {
                         il = il + (ig - 1 as ::core::ffi::c_int) % CGlobals::nblk2;
                         il = il - CGlobals::nblk2;
                     }
                 }
                 if (pcol2 + CGlobals::np_cols2) % CGlobals::np_cols2 >= bcol2 % CGlobals::np_cols2 {
-                    'port_c_scope_11042: {
+                    'port_c_scope_10962: {
                         jl = jl + (jg - 1 as ::core::ffi::c_int) % CGlobals::nblk2;
                         jl = jl - CGlobals::nblk2;
                     }
                 }
                 if r#loop == 1 as ::core::ffi::c_int {
-                    'port_c_scope_10931: {
+                    'port_c_scope_10851: {
                         *id11 = id2;
                         *i11 = il;
                         *j11 = jl;
                     }
                 } else if r#loop == 2 as ::core::ffi::c_int {
-                    'port_c_scope_10934: {
+                    'port_c_scope_10854: {
                         *id22 = id2;
                         *i22 = il;
                         *j22 = jl;
                     }
                 } else if r#loop == 3 as ::core::ffi::c_int {
-                    'port_c_scope_10937: {
+                    'port_c_scope_10857: {
                         *id12 = id2;
                         *i12 = il;
                         *j12 = jl;
                     }
                 } else if r#loop == 4 as ::core::ffi::c_int {
-                    'port_c_scope_10940: {
+                    'port_c_scope_10860: {
                         *id21 = id2;
                         *i21 = il;
                         *j21 = jl;
@@ -4506,4 +3967,8 @@ pub struct ompi_predefined_datatype_t {
 #[repr(C)]
 pub struct EXX_Struct {
     _private: [u8; 0],
+}
+
+pub(super) mod Port_matrix {
+    include!("../port_matrix.rs");
 }

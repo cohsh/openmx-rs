@@ -1,6 +1,7 @@
 // Shared products of source/Krylov.c, including the SSE2 and scalar remainder loops.
 // The caller supplies the original dimensions and row pointers for each block.
 use super::{_mm_add_pd, _mm_loadu_pd, _mm_mul_pd, _mm_setzero_pd, _mm_storeu_pd, CGlobals};
+pub(super) use crate::native::port_free_matrix as free_matrix;
 
 pub(super) type Matrix = *mut *mut f64;
 
@@ -283,25 +284,11 @@ pub(super) unsafe fn rotate(Mc_AN: i32, i: i32, Utmp: Matrix, FS: Matrix, U0: *m
 
 // Each worker rotates independent columns, with its own array of saved inputs.
 unsafe fn matrix(rows: i32, cols: i32) -> Matrix {
-    let data = super::malloc((rows as usize * core::mem::size_of::<*mut f64>()) as super::size_t)
-        as Matrix;
-    for i in 0..rows {
-        *data.offset(i as isize) =
-            super::malloc((cols as usize * core::mem::size_of::<f64>()) as super::size_t)
-                as *mut f64;
-    }
-    data
+    crate::native::port_matrix(rows, |_| cols as usize)
 }
 
 pub(super) unsafe fn square(n: i32) -> Matrix {
     matrix(n, n)
-}
-
-pub(super) unsafe fn free_matrix(data: Matrix, rows: i32) {
-    for i in 0..rows {
-        super::free(row(data, i).cast());
-    }
-    super::free(data.cast());
 }
 
 unsafe fn depth(Mc_AN: i32) -> i32 {

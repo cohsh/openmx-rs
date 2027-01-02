@@ -27,6 +27,7 @@ HERE = Path(__file__).resolve().parent
 HELPER = 'tools/source_graph/unit_connection.py'  # this file, as the records name it
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 import porting_line_progress as lexical
+import cluster_matrices
 from command_archive import sha
 from identifier_audit import C_TOKEN, KEYWORDS, bracket_pairs, c_macros, rust_tokens, strip_c
 from site_environment import PACKAGE, binary, check_arguments
@@ -163,6 +164,11 @@ def generated_units(files, names=None, gaps=(), failed=()):
 def module_name(name):
     """The Rust module of an original file stem. C2Rust gives its output for the file this name as well."""
     return re.sub(r'\W', '_', name)
+
+
+def export_name(unit, function):
+    """The name under which the tests call a function that other units also define or that its unit keeps private."""
+    return f'Port_{module_name(unit)}_{function}'
 
 
 def original_path(row):
@@ -474,6 +480,11 @@ class Crate:
         text, parameters = restore_prototype_parameters(text, self.prototypes)
         text, keywords = restore_keyword_names(text, original)
         text = connect_mpi_start(text)
+        if row['name'] in cluster_matrices.UNITS:
+            path = self.path(row['name'])
+            path.write_text(text)
+            rustfmt(path)
+            text = cluster_matrices.connect(row['name'], path.read_text())
         return text, held, dict(opaque_pointer_markers=opaque, raw_reference_temporary_count=places,
                                 restored_prototype_parameters=parameters, restored_keyword_names=keywords)
 

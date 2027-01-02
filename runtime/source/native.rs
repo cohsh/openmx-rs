@@ -6,6 +6,7 @@
 use crate::port_boundary::{Port_unported, Port_unported_after};
 use crate::src::FT_VNA::{MPI_Comm, MPI_Datatype, FILE};
 use core::ffi::{c_char, c_double, c_int, c_long, c_ulong, c_void};
+use core::mem::size_of;
 
 unsafe extern "C" {
     fn malloc(size: usize) -> *mut c_void;
@@ -87,6 +88,55 @@ pub unsafe extern "C" fn port_malloc(size: usize) -> *mut c_void {
 pub unsafe extern "C" fn port_free(pointer: *mut c_void) {
     unsafe { free(pointer) }
 }
+
+/// Allocate a table of separately allocated rows using the C allocator.
+/// # Safety
+/// All extents are nonnegative and fit the allocator. The caller initializes
+/// each element before reading it and releases the table with port_free_matrix.
+pub(crate) unsafe fn port_matrix<T>(rows: c_int, cols: impl Fn(c_int) -> usize) -> *mut *mut T {
+    unsafe {
+        let data = port_malloc(rows as usize * size_of::<*mut T>()).cast::<*mut T>();
+        for i in 0..rows {
+            *data.offset(i as isize) = port_malloc(cols(i) * size_of::<T>()).cast();
+        }
+        data
+    }
+}
+
+/// Release the separately allocated rows in order, followed by their table.
+/// # Safety
+/// The table owns `rows` distinct row allocations. All pointers are freeable by C.
+pub(crate) unsafe fn port_free_matrix<T>(data: *mut *mut T, rows: c_int) {
+    unsafe {
+        for i in 0..rows {
+            port_free((*data.offset(i as isize)).cast());
+        }
+        port_free(data.cast());
+    }
+}
+
+/// # Safety
+/// The send and receive tables own one row per rank. The two counts and
+/// all four tables have separate allocations and no pending MPI requests.
+pub(crate) unsafe fn port_free_exchange(
+    numprocs: c_int,
+    counts: [*mut c_int; 2],
+    indices: [*mut *mut c_int; 2],
+    values: [*mut *mut c_double; 2],
+) {
+    unsafe {
+        for count in counts {
+            port_free(count.cast());
+        }
+        for table in indices {
+            port_free_matrix(table, numprocs);
+        }
+        for table in values {
+            port_free_matrix(table, numprocs);
+        }
+    }
+}
+
 /// # Safety
 /// No external code concurrently changes the process C random generator state.
 #[no_mangle]

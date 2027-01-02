@@ -8,6 +8,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 import regenerate
+import cluster_matrices
 from command_archive import require_assertions
 from site_environment import SOURCES
 from source_text import place, tokens
@@ -17,6 +18,8 @@ from update_progress import STATES, read_inventory
 
 def regeneration(upstreams, paths):
     """Report the full scope of the generator's selectors, including other files with the same stem."""
+    paths = paths | {str(Path(path).with_name(owner + '.rs')) for path in paths
+                     if (owner := cluster_matrices.provider(Path(path).stem))}
     selectors = sorted({Path(path).stem for _, _, _, path in regenerate.product_plan(regenerate.targets())
                         if path in paths})
     requests = []

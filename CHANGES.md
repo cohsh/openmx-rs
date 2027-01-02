@@ -1,5 +1,9 @@
 # Changes from upstream
 
+## 2027-01-02
+
+The cluster overlap and Hamiltonian builders now share their real matrix distribution. The overlap uses the path that always fills the local block. The noncollinear cluster and band builders share `trans_indices_n_to_n2`. The alternate cluster Hamiltonian keeps the incoming elements that its exchange does not overwrite. The built version still clears the destination first. Each builder releases its send and receive tables in the original order.
+
 ## 2027-01-01
 
 In `Calc_DM_Cluster_collinear_LNO`, the port uses the same atom ownership check when storing the density matrices of either spin. In the multi-rank spin exchange, the original advances the packed index on every rank and then transforms and stores rows even on ranks without a local destination. The [connector](tools/source_graph/connect_program.py) reuses the first spin's guarded loop. Every rank still advances through the complete buffer in the original order.

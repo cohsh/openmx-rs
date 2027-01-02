@@ -119,6 +119,47 @@ class SharedProgramUnits(unittest.TestCase):
 
 
 class Steps(unittest.TestCase):
+    def test_distributed_matrix_builders_share_the_index_map_and_stores(self):
+        from cluster_matrices import (ASSEMBLY, CLUSTER, EXCHANGE, EXCHANGE_SHA256, INDICES, NONCOLLINEAR, UNITS,
+                                      VARIANT, checked, definitions)
+        from command_archive import file_sha
+        from source_text import block_end, function_span, operation_text
+
+        units = {name: (PACKAGE / PROGRAM / f'{name}.rs').read_text() for name in UNITS}
+        for name, text in units.items():
+            self.assertEqual(text.count(f'fn {INDICES}('), int(name == CLUSTER))
+        for name in NONCOLLINEAR:
+            body = units[name][slice(*function_span(units[name], name))]
+            clear = 'false' if name == VARIANT else 'true'
+            self.assertIn('Port_matrix::exchange(', body)
+            self.assertIn(f',{clear})', operation_text(body))
+            self.assertIn('Some(mpi_commWD)' if '_Band_' in name else 'None', body)
+            module = definitions(PACKAGE / PROGRAM / f'{name}.rs')
+            self.assertEqual(module.count(f'fn {INDICES}('), 1)
+        self.assertEqual(file_sha(PACKAGE / EXCHANGE), EXCHANGE_SHA256)
+        cluster = (PACKAGE / EXCHANGE).read_text()
+        clear = cluster.index('{', cluster.index('if clear'))
+        end = block_end(cluster, clear)
+        self.assertIn('dcomplex { r: 0.0, i: 0.0 }', cluster[clear:end])
+        self.assertNotIn('Rcv_Hs', cluster[clear:end])
+        self.assertIn('Rcv_Hs.offset(', cluster[end:])
+        overlap = units['Overlap_Cluster_Ss']
+        self.assertIn('Hamiltonian_Cluster_Hs(OLP0,Ss,MP,myworld1,myworld1)', operation_text(overlap))
+        name = 'Hamiltonian_Cluster_Hs'
+        with self.assertRaisesRegex(AssertionError, 'Review changed operations'):
+            checked(units[name].replace('spin == myworld1', 'spin != myworld1'), name, ASSEMBLY[name])
+
+    def test_changed_matrix_provider_is_a_unit_declaration_failure(self):
+        from cluster_matrices import CLUSTER, INDICES, definitions
+
+        with tempfile.TemporaryDirectory(dir=Path.home()) as folder:
+            consumer = Path(folder) / 'Overlap_Band_NC_Ss2.rs'
+            consumer.write_text(f'fn overlap() {{ super::{CLUSTER}::Port_matrix::exchange(); }}')
+            owner = consumer.with_name(CLUSTER + '.rs')
+            owner.write_text(f'unsafe extern "C" fn {INDICES}() {{}}')
+            with self.assertRaisesRegex(ValueError, INDICES):
+                definitions(consumer)
+
     def test_notice_keeps_the_original_text(self):
         self.assertEqual(notice('source/a.c', '/***\n  A.c\n***/\nint a;'),
                          '// Original source: source/a.c.\n// /***\n//   A.c\n// ***/\n#![allow(clippy::missing_safety_doc)]\n')
