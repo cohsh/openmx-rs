@@ -175,11 +175,11 @@ pub unsafe extern "C" fn Mixing_H(
     MPI_Barrier(CGlobals::mpi_comm_level1);
     dtime(&raw mut TStime);
     if SCF_iter <= CGlobals::Pulay_SCF - 1 as ::core::ffi::c_int {
-        'port_c_scope_10132: {
+        'port_c_scope_10018: {
             Simple_Mixing_H(MD_iter, SCF_iter, SCF_iter0);
         }
     } else {
-        'port_c_scope_10133: {
+        'port_c_scope_10019: {
             Pulay_Mixing_H(MD_iter, SCF_iter, SCF_iter0);
         }
     }
@@ -269,10 +269,10 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
         (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul(CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] as size_t),
     ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_26256: {
+    'port_c_scope_26142: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-            'port_c_scope_37975: {
+            'port_c_scope_37861: {
                 let fresh4 = &raw mut *A.offset(i as isize);
                 *fresh4 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
@@ -287,10 +287,10 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
         (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul(CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] as size_t),
     ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_26258: {
+    'port_c_scope_26144: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-            'port_c_scope_37927: {
+            'port_c_scope_37813: {
                 let fresh5 = &raw mut *IA.offset(i as isize);
                 *fresh5 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
@@ -302,37 +302,37 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
         }
     }
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_36454: {
-            'port_c_scope_36832: {
+        'port_c_scope_36340: {
+            'port_c_scope_36718: {
                 m = dim;
                 while (0 as ::core::ffi::c_int) < m {
-                    'port_c_scope_37437: {
-                        'port_c_scope_37438: {
+                    'port_c_scope_37323: {
+                        'port_c_scope_37324: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_37442: {
+                                'port_c_scope_37328: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_37445: {
+                                    'port_c_scope_37331: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_37449: {
+                                            'port_c_scope_37335: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_37452: {
+                                                'port_c_scope_37338: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_37456: {
-                                                            'port_c_scope_37457: {
+                                                        'port_c_scope_37342: {
+                                                            'port_c_scope_37343: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_37461: {
+                                                                    'port_c_scope_37347: {
                                                                         *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                             .offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(Mc_AN as isize))
@@ -437,29 +437,29 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
                     m -= 1;
                 }
             }
-            'port_c_scope_36833: {
+            'port_c_scope_36719: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_36837: {
+                    'port_c_scope_36723: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                        'port_c_scope_36840: {
+                        'port_c_scope_36726: {
                             h_AN = 0 as ::core::ffi::c_int;
                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_36844: {
+                                'port_c_scope_36730: {
                                     Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(h_AN as isize);
                                     Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                    'port_c_scope_36847: {
+                                    'port_c_scope_36733: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                                            'port_c_scope_36851: {
-                                                'port_c_scope_36852: {
+                                            'port_c_scope_36737: {
+                                                'port_c_scope_36738: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::Spe_Total_NO
                                                         .offset(Hwan as isize)
                                                     {
-                                                        'port_c_scope_36856: {
+                                                        'port_c_scope_36742: {
                                                             *(*(*(*(*(*CGlobals::ResidualH1.offset(
                                                                 0 as ::core::ffi::c_int as isize,
                                                             ))
@@ -688,47 +688,47 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
             }
         }
     } else {
-        'port_c_scope_36455: {
-            'port_c_scope_36456: {
+        'port_c_scope_36341: {
+            'port_c_scope_36342: {
                 m = dim;
                 while (0 as ::core::ffi::c_int) < m {
-                    'port_c_scope_36651: {
-                        'port_c_scope_36652: {
+                    'port_c_scope_36537: {
+                        'port_c_scope_36538: {
                             spin = 0 as ::core::ffi::c_int;
                             while spin <= CGlobals::SpinP_switch {
-                                'port_c_scope_36656: {
-                                    'port_c_scope_36657: {
+                                'port_c_scope_36542: {
+                                    'port_c_scope_36543: {
                                         Mc_AN = 1 as ::core::ffi::c_int;
                                         while Mc_AN <= CGlobals::Matomnum {
-                                            'port_c_scope_36661: {
+                                            'port_c_scope_36547: {
                                                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                                 Cwan =
                                                     *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                                'port_c_scope_36664: {
+                                                'port_c_scope_36550: {
                                                     h_AN = 0 as ::core::ffi::c_int;
                                                     while h_AN
                                                         <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                     {
-                                                        'port_c_scope_36668: {
+                                                        'port_c_scope_36554: {
                                                             Gh_AN = *(*CGlobals::natn
                                                                 .offset(Gc_AN as isize))
                                                             .offset(h_AN as isize);
                                                             Hwan = *CGlobals::WhatSpecies
                                                                 .offset(Gh_AN as isize);
-                                                            'port_c_scope_36671: {
+                                                            'port_c_scope_36557: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < *CGlobals::Spe_Total_NO
                                                                     .offset(Cwan as isize)
                                                                 {
-                                                                    'port_c_scope_36675: {
-                                                                        'port_c_scope_36676: {
+                                                                    'port_c_scope_36561: {
+                                                                        'port_c_scope_36562: {
                                                                             j = 0 as ::core::ffi::c_int;
                                                                             while j < *CGlobals::Spe_Total_NO
                                                                                 .offset(
                                                                                     Hwan as isize,
                                                                                 )
                                                                             {
-                                                                                'port_c_scope_36680: {
+                                                                                'port_c_scope_36566: {
                                                                                     *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                         .offset(spin as isize))
                                                                                         .offset(Mc_AN as isize))
@@ -765,36 +765,36 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
                     m -= 1;
                 }
             }
-            'port_c_scope_36457: {
+            'port_c_scope_36343: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_36461: {
-                        'port_c_scope_36462: {
+                    'port_c_scope_36347: {
+                        'port_c_scope_36348: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_36466: {
+                                'port_c_scope_36352: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_36469: {
+                                    'port_c_scope_36355: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_36473: {
+                                            'port_c_scope_36359: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_36476: {
+                                                'port_c_scope_36362: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_36480: {
-                                                            'port_c_scope_36481: {
+                                                        'port_c_scope_36366: {
+                                                            'port_c_scope_36367: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_36485: {
+                                                                    'port_c_scope_36371: {
                                                                         *(*(*(*(*(*CGlobals::ResidualH1
                                                                             .offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(spin as isize))
@@ -834,49 +834,49 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
             }
         }
     }
-    'port_c_scope_26260: {
+    'port_c_scope_26146: {
         m = 0 as ::core::ffi::c_int;
         while m < dim {
-            'port_c_scope_35629: {
-                'port_c_scope_35630: {
+            'port_c_scope_35515: {
+                'port_c_scope_35516: {
                     n = 0 as ::core::ffi::c_int;
                     while n < dim {
-                        'port_c_scope_35634: {
+                        'port_c_scope_35520: {
                             my_sum = 0.0f64;
                             if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-                                'port_c_scope_35694: {
-                                    'port_c_scope_35879: {
+                                'port_c_scope_35580: {
+                                    'port_c_scope_35765: {
                                         Mc_AN = 1 as ::core::ffi::c_int;
                                         while Mc_AN <= CGlobals::Matomnum {
-                                            'port_c_scope_35883: {
+                                            'port_c_scope_35769: {
                                                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                                 Cwan =
                                                     *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                                'port_c_scope_35886: {
+                                                'port_c_scope_35772: {
                                                     h_AN = 0 as ::core::ffi::c_int;
                                                     while h_AN
                                                         <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                     {
-                                                        'port_c_scope_35890: {
+                                                        'port_c_scope_35776: {
                                                             Gh_AN = *(*CGlobals::natn
                                                                 .offset(Gc_AN as isize))
                                                             .offset(h_AN as isize);
                                                             Hwan = *CGlobals::WhatSpecies
                                                                 .offset(Gh_AN as isize);
-                                                            'port_c_scope_35893: {
+                                                            'port_c_scope_35779: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < *CGlobals::Spe_Total_NO
                                                                     .offset(Cwan as isize)
                                                                 {
-                                                                    'port_c_scope_35897: {
-                                                                        'port_c_scope_35898: {
+                                                                    'port_c_scope_35783: {
+                                                                        'port_c_scope_35784: {
                                                                             j = 0 as ::core::ffi::c_int;
                                                                             while j < *CGlobals::Spe_Total_NO
                                                                                 .offset(
                                                                                     Hwan as isize,
                                                                                 )
                                                                             {
-                                                                                'port_c_scope_35902: {
+                                                                                'port_c_scope_35788: {
                                                                                     tmp1 = *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                         .offset(0 as ::core::ffi::c_int as isize))
                                                                                         .offset(Mc_AN as isize))
@@ -993,26 +993,26 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
                                     }
                                 }
                             } else {
-                                'port_c_scope_35695: {
-                                    'port_c_scope_35696: {
+                                'port_c_scope_35581: {
+                                    'port_c_scope_35582: {
                                         spin = 0 as ::core::ffi::c_int;
                                         while spin <= CGlobals::SpinP_switch {
-                                            'port_c_scope_35700: {
-                                                'port_c_scope_35701: {
+                                            'port_c_scope_35586: {
+                                                'port_c_scope_35587: {
                                                     Mc_AN = 1 as ::core::ffi::c_int;
                                                     while Mc_AN <= CGlobals::Matomnum {
-                                                        'port_c_scope_35705: {
+                                                        'port_c_scope_35591: {
                                                             Gc_AN = *CGlobals::M2G
                                                                 .offset(Mc_AN as isize);
                                                             Cwan = *CGlobals::WhatSpecies
                                                                 .offset(Gc_AN as isize);
-                                                            'port_c_scope_35708: {
+                                                            'port_c_scope_35594: {
                                                                 h_AN = 0 as ::core::ffi::c_int;
                                                                 while h_AN
                                                                     <= *CGlobals::FNAN
                                                                         .offset(Gc_AN as isize)
                                                                 {
-                                                                    'port_c_scope_35712: {
+                                                                    'port_c_scope_35598: {
                                                                         Gh_AN = *(*CGlobals::natn
                                                                             .offset(
                                                                                 Gc_AN as isize,
@@ -1023,18 +1023,18 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
                                                                                 .offset(
                                                                                     Gh_AN as isize,
                                                                                 );
-                                                                        'port_c_scope_35715: {
+                                                                        'port_c_scope_35601: {
                                                                             i = 0 as ::core::ffi::c_int;
                                                                             while i < *CGlobals::Spe_Total_NO
                                                                                 .offset(
                                                                                     Cwan as isize,
                                                                                 )
                                                                             {
-                                                                                'port_c_scope_35719: {
-                                                                                    'port_c_scope_35720: {
+                                                                                'port_c_scope_35605: {
+                                                                                    'port_c_scope_35606: {
                                                                                         j = 0 as ::core::ffi::c_int;
                                                                                         while j < *CGlobals::Spe_Total_NO.offset(Hwan as isize) {
-                                                                                            'port_c_scope_35724: {
+                                                                                            'port_c_scope_35610: {
                                                                                                 tmp1 = *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                                     .offset(spin as isize))
                                                                                                     .offset(Mc_AN as isize))
@@ -1095,10 +1095,10 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
     CGlobals::NormRD[0 as ::core::ffi::c_int as usize] =
         *(*A.offset(0 as ::core::ffi::c_int as isize)).offset(0 as ::core::ffi::c_int as isize)
             / CGlobals::atomnum as ::core::ffi::c_double;
-    'port_c_scope_26262: {
+    'port_c_scope_26148: {
         m = 1 as ::core::ffi::c_int;
         while m <= dim {
-            'port_c_scope_35570: {
+            'port_c_scope_35456: {
                 *(*A.offset((m - 1 as ::core::ffi::c_int) as isize)).offset(dim as isize) = -1.0f64;
                 *(*A.offset(dim as isize)).offset((m - 1 as ::core::ffi::c_int) as isize) = -1.0f64;
             }
@@ -1107,10 +1107,10 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
     }
     *(*A.offset(dim as isize)).offset(dim as isize) = 0.0f64;
     Inverse(dim, A, IA);
-    'port_c_scope_26265: {
+    'port_c_scope_26151: {
         m = 1 as ::core::ffi::c_int;
         while m <= dim {
-            'port_c_scope_35518: {
+            'port_c_scope_35404: {
                 *coes.offset(m as isize) =
                     -*(*IA.offset((m - 1 as ::core::ffi::c_int) as isize)).offset(dim as isize);
             }
@@ -1118,10 +1118,10 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
         }
     }
     flag_nan = 0 as ::core::ffi::c_int;
-    'port_c_scope_26267: {
+    'port_c_scope_26153: {
         m = 1 as ::core::ffi::c_int;
         while m <= dim {
-            'port_c_scope_35427: {
+            'port_c_scope_35313: {
                 sprintf(
                     &raw mut nanchar as *mut ::core::ffi::c_char,
                     b"%8.4f\0" as *const u8 as *const ::core::ffi::c_char,
@@ -1148,7 +1148,7 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
                     )
                     .is_null()
                 {
-                    'port_c_scope_35431: {
+                    'port_c_scope_35317: {
                         flag_nan = 1 as ::core::ffi::c_int;
                     }
                 }
@@ -1157,11 +1157,11 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
         }
     }
     if flag_nan == 1 as ::core::ffi::c_int {
-        'port_c_scope_35384: {
-            'port_c_scope_35385: {
+        'port_c_scope_35270: {
+            'port_c_scope_35271: {
                 m = 1 as ::core::ffi::c_int;
                 while m <= dim {
-                    'port_c_scope_35403: {
+                    'port_c_scope_35289: {
                         *coes.offset(m as isize) = 0.0f64;
                     }
                     m += 1;
@@ -1172,30 +1172,30 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
         }
     }
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_34554: {
-            'port_c_scope_34759: {
+        'port_c_scope_34440: {
+            'port_c_scope_34645: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_34763: {
+                    'port_c_scope_34649: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                        'port_c_scope_34766: {
+                        'port_c_scope_34652: {
                             h_AN = 0 as ::core::ffi::c_int;
                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_34770: {
+                                'port_c_scope_34656: {
                                     Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(h_AN as isize);
                                     Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                    'port_c_scope_34773: {
+                                    'port_c_scope_34659: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                                            'port_c_scope_34777: {
-                                                'port_c_scope_34778: {
+                                            'port_c_scope_34663: {
+                                                'port_c_scope_34664: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::Spe_Total_NO
                                                         .offset(Hwan as isize)
                                                     {
-                                                        'port_c_scope_34782: {
+                                                        'port_c_scope_34668: {
                                                             r10 = 0.0f64;
                                                             r11 = 0.0f64;
                                                             r12 = 0.0f64;
@@ -1203,10 +1203,10 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
                                                             r20 = 0.0f64;
                                                             r21 = 0.0f64;
                                                             r22 = 0.0f64;
-                                                            'port_c_scope_34790: {
+                                                            'port_c_scope_34676: {
                                                                 m = 0 as ::core::ffi::c_int;
                                                                 while m < dim {
-                                                                    'port_c_scope_35011: {
+                                                                    'port_c_scope_34897: {
                                                                         r10
                                                                             += *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                 .offset(0 as ::core::ffi::c_int as isize))
@@ -1369,42 +1369,42 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
             }
         }
     } else {
-        'port_c_scope_34555: {
-            'port_c_scope_34556: {
+        'port_c_scope_34441: {
+            'port_c_scope_34442: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_34560: {
-                        'port_c_scope_34561: {
+                    'port_c_scope_34446: {
+                        'port_c_scope_34447: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_34565: {
+                                'port_c_scope_34451: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_34568: {
+                                    'port_c_scope_34454: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_34572: {
+                                            'port_c_scope_34458: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_34575: {
+                                                'port_c_scope_34461: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_34579: {
-                                                            'port_c_scope_34580: {
+                                                        'port_c_scope_34465: {
+                                                            'port_c_scope_34466: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_34584: {
+                                                                    'port_c_scope_34470: {
                                                                         r = 0.0f64;
-                                                                        'port_c_scope_34586: {
+                                                                        'port_c_scope_34472: {
                                                                             m = 0 as ::core::ffi::c_int;
                                                                             while m < dim {
-                                                                                'port_c_scope_34621: {
+                                                                                'port_c_scope_34507: {
                                                                                     r
                                                                                         += *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                             .offset(spin as isize))
@@ -1449,30 +1449,30 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
     my_sy = 0.0f64;
     my_yy = 0.0f64;
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_33355: {
-            'port_c_scope_33600: {
+        'port_c_scope_33241: {
+            'port_c_scope_33486: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_33604: {
+                    'port_c_scope_33490: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                        'port_c_scope_33607: {
+                        'port_c_scope_33493: {
                             h_AN = 0 as ::core::ffi::c_int;
                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_33611: {
+                                'port_c_scope_33497: {
                                     Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(h_AN as isize);
                                     Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                    'port_c_scope_33614: {
+                                    'port_c_scope_33500: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                                            'port_c_scope_33618: {
-                                                'port_c_scope_33619: {
+                                            'port_c_scope_33504: {
+                                                'port_c_scope_33505: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::Spe_Total_NO
                                                         .offset(Hwan as isize)
                                                     {
-                                                        'port_c_scope_33623: {
+                                                        'port_c_scope_33509: {
                                                             tmp1 = *(*(*(*(*(*CGlobals::HisH1
                                                                 .offset(
                                                                     0 as ::core::ffi::c_int
@@ -1855,37 +1855,37 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
             }
         }
     } else {
-        'port_c_scope_33356: {
-            'port_c_scope_33357: {
+        'port_c_scope_33242: {
+            'port_c_scope_33243: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_33361: {
-                        'port_c_scope_33362: {
+                    'port_c_scope_33247: {
+                        'port_c_scope_33248: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_33366: {
+                                'port_c_scope_33252: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_33369: {
+                                    'port_c_scope_33255: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_33373: {
+                                            'port_c_scope_33259: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_33376: {
+                                                'port_c_scope_33262: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_33380: {
-                                                            'port_c_scope_33381: {
+                                                        'port_c_scope_33266: {
+                                                            'port_c_scope_33267: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_33385: {
+                                                                    'port_c_scope_33271: {
                                                                         tmp1 = *(*(*(*(*(*CGlobals::HisH1
                                                                             .offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(spin as isize))
@@ -1954,49 +1954,49 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
         CGlobals::mpi_comm_level1,
     );
     al = sy / yy - 0.2f64;
-    'port_c_scope_26276: {
+    'port_c_scope_26162: {
         m = 0 as ::core::ffi::c_int;
         while m < dim {
-            'port_c_scope_31498: {
-                'port_c_scope_31499: {
+            'port_c_scope_31384: {
+                'port_c_scope_31385: {
                     n = 0 as ::core::ffi::c_int;
                     while n < dim {
-                        'port_c_scope_31503: {
+                        'port_c_scope_31389: {
                             my_sum = 0.0f64;
                             if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-                                'port_c_scope_31542: {
-                                    'port_c_scope_31854: {
+                                'port_c_scope_31428: {
+                                    'port_c_scope_31740: {
                                         Mc_AN = 1 as ::core::ffi::c_int;
                                         while Mc_AN <= CGlobals::Matomnum {
-                                            'port_c_scope_31858: {
+                                            'port_c_scope_31744: {
                                                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                                 Cwan =
                                                     *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                                'port_c_scope_31861: {
+                                                'port_c_scope_31747: {
                                                     h_AN = 0 as ::core::ffi::c_int;
                                                     while h_AN
                                                         <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                     {
-                                                        'port_c_scope_31865: {
+                                                        'port_c_scope_31751: {
                                                             Gh_AN = *(*CGlobals::natn
                                                                 .offset(Gc_AN as isize))
                                                             .offset(h_AN as isize);
                                                             Hwan = *CGlobals::WhatSpecies
                                                                 .offset(Gh_AN as isize);
-                                                            'port_c_scope_31868: {
+                                                            'port_c_scope_31754: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < *CGlobals::Spe_Total_NO
                                                                     .offset(Cwan as isize)
                                                                 {
-                                                                    'port_c_scope_31872: {
-                                                                        'port_c_scope_31873: {
+                                                                    'port_c_scope_31758: {
+                                                                        'port_c_scope_31759: {
                                                                             j = 0 as ::core::ffi::c_int;
                                                                             while j < *CGlobals::Spe_Total_NO
                                                                                 .offset(
                                                                                     Hwan as isize,
                                                                                 )
                                                                             {
-                                                                                'port_c_scope_31877: {
+                                                                                'port_c_scope_31763: {
                                                                                     s = *(*(*(*(*(*CGlobals::HisH1.offset(m as isize))
                                                                                         .offset(0 as ::core::ffi::c_int as isize))
                                                                                         .offset(Mc_AN as isize))
@@ -2302,26 +2302,26 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
                                     }
                                 }
                             } else {
-                                'port_c_scope_31543: {
-                                    'port_c_scope_31544: {
+                                'port_c_scope_31429: {
+                                    'port_c_scope_31430: {
                                         spin = 0 as ::core::ffi::c_int;
                                         while spin <= CGlobals::SpinP_switch {
-                                            'port_c_scope_31548: {
-                                                'port_c_scope_31549: {
+                                            'port_c_scope_31434: {
+                                                'port_c_scope_31435: {
                                                     Mc_AN = 1 as ::core::ffi::c_int;
                                                     while Mc_AN <= CGlobals::Matomnum {
-                                                        'port_c_scope_31553: {
+                                                        'port_c_scope_31439: {
                                                             Gc_AN = *CGlobals::M2G
                                                                 .offset(Mc_AN as isize);
                                                             Cwan = *CGlobals::WhatSpecies
                                                                 .offset(Gc_AN as isize);
-                                                            'port_c_scope_31556: {
+                                                            'port_c_scope_31442: {
                                                                 h_AN = 0 as ::core::ffi::c_int;
                                                                 while h_AN
                                                                     <= *CGlobals::FNAN
                                                                         .offset(Gc_AN as isize)
                                                                 {
-                                                                    'port_c_scope_31560: {
+                                                                    'port_c_scope_31446: {
                                                                         Gh_AN = *(*CGlobals::natn
                                                                             .offset(
                                                                                 Gc_AN as isize,
@@ -2332,18 +2332,18 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
                                                                                 .offset(
                                                                                     Gh_AN as isize,
                                                                                 );
-                                                                        'port_c_scope_31563: {
+                                                                        'port_c_scope_31449: {
                                                                             i = 0 as ::core::ffi::c_int;
                                                                             while i < *CGlobals::Spe_Total_NO
                                                                                 .offset(
                                                                                     Cwan as isize,
                                                                                 )
                                                                             {
-                                                                                'port_c_scope_31567: {
-                                                                                    'port_c_scope_31568: {
+                                                                                'port_c_scope_31453: {
+                                                                                    'port_c_scope_31454: {
                                                                                         j = 0 as ::core::ffi::c_int;
                                                                                         while j < *CGlobals::Spe_Total_NO.offset(Hwan as isize) {
-                                                                                            'port_c_scope_31572: {
+                                                                                            'port_c_scope_31458: {
                                                                                                 s = *(*(*(*(*(*CGlobals::HisH1.offset(m as isize))
                                                                                                     .offset(spin as isize))
                                                                                                     .offset(Mc_AN as isize))
@@ -2428,39 +2428,39 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
         }
     }
     Inverse(dim - 1 as ::core::ffi::c_int, A, IA);
-    'port_c_scope_26278: {
+    'port_c_scope_26164: {
         m = 0 as ::core::ffi::c_int;
         while m < dim {
-            'port_c_scope_29917: {
+            'port_c_scope_29803: {
                 my_sum = 0.0f64;
                 if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-                    'port_c_scope_29953: {
-                        'port_c_scope_30239: {
+                    'port_c_scope_29839: {
+                        'port_c_scope_30125: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_30243: {
+                                'port_c_scope_30129: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_30246: {
+                                    'port_c_scope_30132: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_30250: {
+                                            'port_c_scope_30136: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_30253: {
+                                                'port_c_scope_30139: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_30257: {
-                                                            'port_c_scope_30258: {
+                                                        'port_c_scope_30143: {
+                                                            'port_c_scope_30144: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_30262: {
+                                                                    'port_c_scope_30148: {
                                                                         s = *(*(*(*(*(*CGlobals::HisH1.offset(m as isize))
                                                                             .offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(Mc_AN as isize))
@@ -2724,43 +2724,43 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
                         }
                     }
                 } else {
-                    'port_c_scope_29954: {
-                        'port_c_scope_29955: {
+                    'port_c_scope_29840: {
+                        'port_c_scope_29841: {
                             spin = 0 as ::core::ffi::c_int;
                             while spin <= CGlobals::SpinP_switch {
-                                'port_c_scope_29959: {
-                                    'port_c_scope_29960: {
+                                'port_c_scope_29845: {
+                                    'port_c_scope_29846: {
                                         Mc_AN = 1 as ::core::ffi::c_int;
                                         while Mc_AN <= CGlobals::Matomnum {
-                                            'port_c_scope_29964: {
+                                            'port_c_scope_29850: {
                                                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                                 Cwan =
                                                     *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                                'port_c_scope_29967: {
+                                                'port_c_scope_29853: {
                                                     h_AN = 0 as ::core::ffi::c_int;
                                                     while h_AN
                                                         <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                     {
-                                                        'port_c_scope_29971: {
+                                                        'port_c_scope_29857: {
                                                             Gh_AN = *(*CGlobals::natn
                                                                 .offset(Gc_AN as isize))
                                                             .offset(h_AN as isize);
                                                             Hwan = *CGlobals::WhatSpecies
                                                                 .offset(Gh_AN as isize);
-                                                            'port_c_scope_29974: {
+                                                            'port_c_scope_29860: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < *CGlobals::Spe_Total_NO
                                                                     .offset(Cwan as isize)
                                                                 {
-                                                                    'port_c_scope_29978: {
-                                                                        'port_c_scope_29979: {
+                                                                    'port_c_scope_29864: {
+                                                                        'port_c_scope_29865: {
                                                                             j = 0 as ::core::ffi::c_int;
                                                                             while j < *CGlobals::Spe_Total_NO
                                                                                 .offset(
                                                                                     Hwan as isize,
                                                                                 )
                                                                             {
-                                                                                'port_c_scope_29983: {
+                                                                                'port_c_scope_29869: {
                                                                                     s = *(*(*(*(*(*CGlobals::HisH1.offset(m as isize))
                                                                                         .offset(spin as isize))
                                                                                         .offset(Mc_AN as isize))
@@ -2832,15 +2832,15 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
             m += 1;
         }
     }
-    'port_c_scope_26279: {
+    'port_c_scope_26165: {
         m = 0 as ::core::ffi::c_int;
         while m < dim {
-            'port_c_scope_29857: {
+            'port_c_scope_29743: {
                 sum = 0.0f64;
-                'port_c_scope_29859: {
+                'port_c_scope_29745: {
                     n = 0 as ::core::ffi::c_int;
                     while n < dim {
-                        'port_c_scope_29873: {
+                        'port_c_scope_29759: {
                             sum += *(*IA.offset(m as isize)).offset(n as isize)
                                 * *ror.offset(n as isize);
                         }
@@ -2870,30 +2870,30 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
         alpha = 1.0f64;
     }
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_27659: {
-            'port_c_scope_28034: {
+        'port_c_scope_27545: {
+            'port_c_scope_27920: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_28038: {
+                    'port_c_scope_27924: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                        'port_c_scope_28041: {
+                        'port_c_scope_27927: {
                             h_AN = 0 as ::core::ffi::c_int;
                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_28045: {
+                                'port_c_scope_27931: {
                                     Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(h_AN as isize);
                                     Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                    'port_c_scope_28048: {
+                                    'port_c_scope_27934: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                                            'port_c_scope_28052: {
-                                                'port_c_scope_28053: {
+                                            'port_c_scope_27938: {
+                                                'port_c_scope_27939: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::Spe_Total_NO
                                                         .offset(Hwan as isize)
                                                     {
-                                                        'port_c_scope_28057: {
+                                                        'port_c_scope_27943: {
                                                             h10 = 0.0f64;
                                                             h11 = 0.0f64;
                                                             h12 = 0.0f64;
@@ -2901,10 +2901,10 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
                                                             h20 = 0.0f64;
                                                             h21 = 0.0f64;
                                                             h22 = 0.0f64;
-                                                            'port_c_scope_28065: {
+                                                            'port_c_scope_27951: {
                                                                 m = 0 as ::core::ffi::c_int;
                                                                 while m < dim {
-                                                                    'port_c_scope_28461: {
+                                                                    'port_c_scope_28347: {
                                                                         h10
                                                                             += *(*(*(*(*(*CGlobals::HisH1.offset(m as isize))
                                                                                 .offset(0 as ::core::ffi::c_int as isize))
@@ -3333,42 +3333,42 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
             }
         }
     } else {
-        'port_c_scope_27660: {
-            'port_c_scope_27661: {
+        'port_c_scope_27546: {
+            'port_c_scope_27547: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_27665: {
-                        'port_c_scope_27666: {
+                    'port_c_scope_27551: {
+                        'port_c_scope_27552: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_27670: {
+                                'port_c_scope_27556: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_27673: {
+                                    'port_c_scope_27559: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_27677: {
+                                            'port_c_scope_27563: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_27680: {
+                                                'port_c_scope_27566: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_27684: {
-                                                            'port_c_scope_27685: {
+                                                        'port_c_scope_27570: {
+                                                            'port_c_scope_27571: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_27689: {
+                                                                    'port_c_scope_27575: {
                                                                         h = 0.0f64;
-                                                                        'port_c_scope_27691: {
+                                                                        'port_c_scope_27577: {
                                                                             m = 0 as ::core::ffi::c_int;
                                                                             while m < dim {
-                                                                                'port_c_scope_27754: {
+                                                                                'port_c_scope_27640: {
                                                                                     h
                                                                                         += *(*(*(*(*(*CGlobals::HisH1.offset(m as isize))
                                                                                             .offset(spin as isize))
@@ -3444,37 +3444,37 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
         }
     }
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_26379: {
-            'port_c_scope_26741: {
+        'port_c_scope_26265: {
+            'port_c_scope_26627: {
                 m = dim;
                 while (0 as ::core::ffi::c_int) < m {
-                    'port_c_scope_27171: {
-                        'port_c_scope_27172: {
+                    'port_c_scope_27057: {
+                        'port_c_scope_27058: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_27176: {
+                                'port_c_scope_27062: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_27179: {
+                                    'port_c_scope_27065: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_27183: {
+                                            'port_c_scope_27069: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_27186: {
+                                                'port_c_scope_27072: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_27190: {
-                                                            'port_c_scope_27191: {
+                                                        'port_c_scope_27076: {
+                                                            'port_c_scope_27077: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_27195: {
+                                                                    'port_c_scope_27081: {
                                                                         *(*(*(*(*(*CGlobals::HisH1.offset(m as isize))
                                                                             .offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(Mc_AN as isize))
@@ -3579,29 +3579,29 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
                     m -= 1;
                 }
             }
-            'port_c_scope_26742: {
+            'port_c_scope_26628: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_26746: {
+                    'port_c_scope_26632: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                        'port_c_scope_26749: {
+                        'port_c_scope_26635: {
                             h_AN = 0 as ::core::ffi::c_int;
                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_26753: {
+                                'port_c_scope_26639: {
                                     Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(h_AN as isize);
                                     Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                    'port_c_scope_26756: {
+                                    'port_c_scope_26642: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                                            'port_c_scope_26760: {
-                                                'port_c_scope_26761: {
+                                            'port_c_scope_26646: {
+                                                'port_c_scope_26647: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::Spe_Total_NO
                                                         .offset(Hwan as isize)
                                                     {
-                                                        'port_c_scope_26765: {
+                                                        'port_c_scope_26651: {
                                                             *(*(*(*(*(*CGlobals::HisH1
                                                                 .offset(
                                                                     0 as ::core::ffi::c_int
@@ -3760,47 +3760,47 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
             }
         }
     } else {
-        'port_c_scope_26380: {
-            'port_c_scope_26381: {
+        'port_c_scope_26266: {
+            'port_c_scope_26267: {
                 m = dim;
                 while (0 as ::core::ffi::c_int) < m {
-                    'port_c_scope_26558: {
-                        'port_c_scope_26559: {
+                    'port_c_scope_26444: {
+                        'port_c_scope_26445: {
                             spin = 0 as ::core::ffi::c_int;
                             while spin <= CGlobals::SpinP_switch {
-                                'port_c_scope_26563: {
-                                    'port_c_scope_26564: {
+                                'port_c_scope_26449: {
+                                    'port_c_scope_26450: {
                                         Mc_AN = 1 as ::core::ffi::c_int;
                                         while Mc_AN <= CGlobals::Matomnum {
-                                            'port_c_scope_26568: {
+                                            'port_c_scope_26454: {
                                                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                                 Cwan =
                                                     *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                                'port_c_scope_26571: {
+                                                'port_c_scope_26457: {
                                                     h_AN = 0 as ::core::ffi::c_int;
                                                     while h_AN
                                                         <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                     {
-                                                        'port_c_scope_26575: {
+                                                        'port_c_scope_26461: {
                                                             Gh_AN = *(*CGlobals::natn
                                                                 .offset(Gc_AN as isize))
                                                             .offset(h_AN as isize);
                                                             Hwan = *CGlobals::WhatSpecies
                                                                 .offset(Gh_AN as isize);
-                                                            'port_c_scope_26578: {
+                                                            'port_c_scope_26464: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < *CGlobals::Spe_Total_NO
                                                                     .offset(Cwan as isize)
                                                                 {
-                                                                    'port_c_scope_26582: {
-                                                                        'port_c_scope_26583: {
+                                                                    'port_c_scope_26468: {
+                                                                        'port_c_scope_26469: {
                                                                             j = 0 as ::core::ffi::c_int;
                                                                             while j < *CGlobals::Spe_Total_NO
                                                                                 .offset(
                                                                                     Hwan as isize,
                                                                                 )
                                                                             {
-                                                                                'port_c_scope_26587: {
+                                                                                'port_c_scope_26473: {
                                                                                     *(*(*(*(*(*CGlobals::HisH1.offset(m as isize)).offset(spin as isize))
                                                                                         .offset(Mc_AN as isize))
                                                                                         .offset(h_AN as isize))
@@ -3836,36 +3836,36 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
                     m -= 1;
                 }
             }
-            'port_c_scope_26382: {
+            'port_c_scope_26268: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_26386: {
-                        'port_c_scope_26387: {
+                    'port_c_scope_26272: {
+                        'port_c_scope_26273: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_26391: {
+                                'port_c_scope_26277: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_26394: {
+                                    'port_c_scope_26280: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_26398: {
+                                            'port_c_scope_26284: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_26401: {
+                                                'port_c_scope_26287: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_26405: {
-                                                            'port_c_scope_26406: {
+                                                        'port_c_scope_26291: {
+                                                            'port_c_scope_26292: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_26410: {
+                                                                    'port_c_scope_26296: {
                                                                         *(*(*(*(*(*CGlobals::HisH1.offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(spin as isize))
                                                                             .offset(Mc_AN as isize))
@@ -3901,20 +3901,20 @@ unsafe extern "C" fn Pulay_Mixing_H_MultiSecant(
     free(coes as *mut ::core::ffi::c_void);
     free(coes2 as *mut ::core::ffi::c_void);
     free(ror as *mut ::core::ffi::c_void);
-    'port_c_scope_26286: {
+    'port_c_scope_26172: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-            'port_c_scope_26334: {
+            'port_c_scope_26220: {
                 free(*A.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
         }
     }
     free(A as *mut ::core::ffi::c_void);
-    'port_c_scope_26288: {
+    'port_c_scope_26174: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-            'port_c_scope_26300: {
+            'port_c_scope_26186: {
                 free(*IA.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
@@ -3989,10 +3989,10 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
         (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul(CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] as size_t),
     ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_38097: {
+    'port_c_scope_37983: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-            'port_c_scope_47724: {
+            'port_c_scope_47610: {
                 let fresh6 = &raw mut *A.offset(i as isize);
                 *fresh6 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
@@ -4007,10 +4007,10 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
         (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul(CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] as size_t),
     ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_38099: {
+    'port_c_scope_37985: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-            'port_c_scope_47676: {
+            'port_c_scope_47562: {
                 let fresh7 = &raw mut *IA.offset(i as isize);
                 *fresh7 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
@@ -4022,37 +4022,37 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
         }
     }
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_46203: {
-            'port_c_scope_46581: {
+        'port_c_scope_46089: {
+            'port_c_scope_46467: {
                 m = dim;
                 while (0 as ::core::ffi::c_int) < m {
-                    'port_c_scope_47186: {
-                        'port_c_scope_47187: {
+                    'port_c_scope_47072: {
+                        'port_c_scope_47073: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_47191: {
+                                'port_c_scope_47077: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_47194: {
+                                    'port_c_scope_47080: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_47198: {
+                                            'port_c_scope_47084: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_47201: {
+                                                'port_c_scope_47087: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_47205: {
-                                                            'port_c_scope_47206: {
+                                                        'port_c_scope_47091: {
+                                                            'port_c_scope_47092: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_47210: {
+                                                                    'port_c_scope_47096: {
                                                                         *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                             .offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(Mc_AN as isize))
@@ -4157,29 +4157,29 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
                     m -= 1;
                 }
             }
-            'port_c_scope_46582: {
+            'port_c_scope_46468: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_46586: {
+                    'port_c_scope_46472: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                        'port_c_scope_46589: {
+                        'port_c_scope_46475: {
                             h_AN = 0 as ::core::ffi::c_int;
                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_46593: {
+                                'port_c_scope_46479: {
                                     Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(h_AN as isize);
                                     Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                    'port_c_scope_46596: {
+                                    'port_c_scope_46482: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                                            'port_c_scope_46600: {
-                                                'port_c_scope_46601: {
+                                            'port_c_scope_46486: {
+                                                'port_c_scope_46487: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::Spe_Total_NO
                                                         .offset(Hwan as isize)
                                                     {
-                                                        'port_c_scope_46605: {
+                                                        'port_c_scope_46491: {
                                                             *(*(*(*(*(*CGlobals::ResidualH1.offset(
                                                                 0 as ::core::ffi::c_int as isize,
                                                             ))
@@ -4408,47 +4408,47 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
             }
         }
     } else {
-        'port_c_scope_46204: {
-            'port_c_scope_46205: {
+        'port_c_scope_46090: {
+            'port_c_scope_46091: {
                 m = dim;
                 while (0 as ::core::ffi::c_int) < m {
-                    'port_c_scope_46400: {
-                        'port_c_scope_46401: {
+                    'port_c_scope_46286: {
+                        'port_c_scope_46287: {
                             spin = 0 as ::core::ffi::c_int;
                             while spin <= CGlobals::SpinP_switch {
-                                'port_c_scope_46405: {
-                                    'port_c_scope_46406: {
+                                'port_c_scope_46291: {
+                                    'port_c_scope_46292: {
                                         Mc_AN = 1 as ::core::ffi::c_int;
                                         while Mc_AN <= CGlobals::Matomnum {
-                                            'port_c_scope_46410: {
+                                            'port_c_scope_46296: {
                                                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                                 Cwan =
                                                     *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                                'port_c_scope_46413: {
+                                                'port_c_scope_46299: {
                                                     h_AN = 0 as ::core::ffi::c_int;
                                                     while h_AN
                                                         <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                     {
-                                                        'port_c_scope_46417: {
+                                                        'port_c_scope_46303: {
                                                             Gh_AN = *(*CGlobals::natn
                                                                 .offset(Gc_AN as isize))
                                                             .offset(h_AN as isize);
                                                             Hwan = *CGlobals::WhatSpecies
                                                                 .offset(Gh_AN as isize);
-                                                            'port_c_scope_46420: {
+                                                            'port_c_scope_46306: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < *CGlobals::Spe_Total_NO
                                                                     .offset(Cwan as isize)
                                                                 {
-                                                                    'port_c_scope_46424: {
-                                                                        'port_c_scope_46425: {
+                                                                    'port_c_scope_46310: {
+                                                                        'port_c_scope_46311: {
                                                                             j = 0 as ::core::ffi::c_int;
                                                                             while j < *CGlobals::Spe_Total_NO
                                                                                 .offset(
                                                                                     Hwan as isize,
                                                                                 )
                                                                             {
-                                                                                'port_c_scope_46429: {
+                                                                                'port_c_scope_46315: {
                                                                                     *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                         .offset(spin as isize))
                                                                                         .offset(Mc_AN as isize))
@@ -4485,36 +4485,36 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
                     m -= 1;
                 }
             }
-            'port_c_scope_46206: {
+            'port_c_scope_46092: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_46210: {
-                        'port_c_scope_46211: {
+                    'port_c_scope_46096: {
+                        'port_c_scope_46097: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_46215: {
+                                'port_c_scope_46101: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_46218: {
+                                    'port_c_scope_46104: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_46222: {
+                                            'port_c_scope_46108: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_46225: {
+                                                'port_c_scope_46111: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_46229: {
-                                                            'port_c_scope_46230: {
+                                                        'port_c_scope_46115: {
+                                                            'port_c_scope_46116: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_46234: {
+                                                                    'port_c_scope_46120: {
                                                                         *(*(*(*(*(*CGlobals::ResidualH1
                                                                             .offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(spin as isize))
@@ -4554,49 +4554,49 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
             }
         }
     }
-    'port_c_scope_38101: {
+    'port_c_scope_37987: {
         m = 0 as ::core::ffi::c_int;
         while m < dim {
-            'port_c_scope_45377: {
-                'port_c_scope_45378: {
+            'port_c_scope_45263: {
+                'port_c_scope_45264: {
                     n = 0 as ::core::ffi::c_int;
                     while n < dim {
-                        'port_c_scope_45382: {
+                        'port_c_scope_45268: {
                             my_sum = 0.0f64;
                             if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-                                'port_c_scope_45443: {
-                                    'port_c_scope_45628: {
+                                'port_c_scope_45329: {
+                                    'port_c_scope_45514: {
                                         Mc_AN = 1 as ::core::ffi::c_int;
                                         while Mc_AN <= CGlobals::Matomnum {
-                                            'port_c_scope_45632: {
+                                            'port_c_scope_45518: {
                                                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                                 Cwan =
                                                     *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                                'port_c_scope_45635: {
+                                                'port_c_scope_45521: {
                                                     h_AN = 0 as ::core::ffi::c_int;
                                                     while h_AN
                                                         <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                     {
-                                                        'port_c_scope_45639: {
+                                                        'port_c_scope_45525: {
                                                             Gh_AN = *(*CGlobals::natn
                                                                 .offset(Gc_AN as isize))
                                                             .offset(h_AN as isize);
                                                             Hwan = *CGlobals::WhatSpecies
                                                                 .offset(Gh_AN as isize);
-                                                            'port_c_scope_45642: {
+                                                            'port_c_scope_45528: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < *CGlobals::Spe_Total_NO
                                                                     .offset(Cwan as isize)
                                                                 {
-                                                                    'port_c_scope_45646: {
-                                                                        'port_c_scope_45647: {
+                                                                    'port_c_scope_45532: {
+                                                                        'port_c_scope_45533: {
                                                                             j = 0 as ::core::ffi::c_int;
                                                                             while j < *CGlobals::Spe_Total_NO
                                                                                 .offset(
                                                                                     Hwan as isize,
                                                                                 )
                                                                             {
-                                                                                'port_c_scope_45651: {
+                                                                                'port_c_scope_45537: {
                                                                                     tmp1 = *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                         .offset(0 as ::core::ffi::c_int as isize))
                                                                                         .offset(Mc_AN as isize))
@@ -4713,26 +4713,26 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
                                     }
                                 }
                             } else {
-                                'port_c_scope_45444: {
-                                    'port_c_scope_45445: {
+                                'port_c_scope_45330: {
+                                    'port_c_scope_45331: {
                                         spin = 0 as ::core::ffi::c_int;
                                         while spin <= CGlobals::SpinP_switch {
-                                            'port_c_scope_45449: {
-                                                'port_c_scope_45450: {
+                                            'port_c_scope_45335: {
+                                                'port_c_scope_45336: {
                                                     Mc_AN = 1 as ::core::ffi::c_int;
                                                     while Mc_AN <= CGlobals::Matomnum {
-                                                        'port_c_scope_45454: {
+                                                        'port_c_scope_45340: {
                                                             Gc_AN = *CGlobals::M2G
                                                                 .offset(Mc_AN as isize);
                                                             Cwan = *CGlobals::WhatSpecies
                                                                 .offset(Gc_AN as isize);
-                                                            'port_c_scope_45457: {
+                                                            'port_c_scope_45343: {
                                                                 h_AN = 0 as ::core::ffi::c_int;
                                                                 while h_AN
                                                                     <= *CGlobals::FNAN
                                                                         .offset(Gc_AN as isize)
                                                                 {
-                                                                    'port_c_scope_45461: {
+                                                                    'port_c_scope_45347: {
                                                                         Gh_AN = *(*CGlobals::natn
                                                                             .offset(
                                                                                 Gc_AN as isize,
@@ -4743,18 +4743,18 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
                                                                                 .offset(
                                                                                     Gh_AN as isize,
                                                                                 );
-                                                                        'port_c_scope_45464: {
+                                                                        'port_c_scope_45350: {
                                                                             i = 0 as ::core::ffi::c_int;
                                                                             while i < *CGlobals::Spe_Total_NO
                                                                                 .offset(
                                                                                     Cwan as isize,
                                                                                 )
                                                                             {
-                                                                                'port_c_scope_45468: {
-                                                                                    'port_c_scope_45469: {
+                                                                                'port_c_scope_45354: {
+                                                                                    'port_c_scope_45355: {
                                                                                         j = 0 as ::core::ffi::c_int;
                                                                                         while j < *CGlobals::Spe_Total_NO.offset(Hwan as isize) {
-                                                                                            'port_c_scope_45473: {
+                                                                                            'port_c_scope_45359: {
                                                                                                 tmp1 = *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                                     .offset(spin as isize))
                                                                                                     .offset(Mc_AN as isize))
@@ -4815,10 +4815,10 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
     CGlobals::NormRD[0 as ::core::ffi::c_int as usize] =
         *(*A.offset(0 as ::core::ffi::c_int as isize)).offset(0 as ::core::ffi::c_int as isize)
             / CGlobals::atomnum as ::core::ffi::c_double;
-    'port_c_scope_38103: {
+    'port_c_scope_37989: {
         m = 1 as ::core::ffi::c_int;
         while m <= dim {
-            'port_c_scope_45318: {
+            'port_c_scope_45204: {
                 *(*A.offset((m - 1 as ::core::ffi::c_int) as isize)).offset(dim as isize) = -1.0f64;
                 *(*A.offset(dim as isize)).offset((m - 1 as ::core::ffi::c_int) as isize) = -1.0f64;
             }
@@ -4827,10 +4827,10 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
     }
     *(*A.offset(dim as isize)).offset(dim as isize) = 0.0f64;
     Inverse(dim, A, IA);
-    'port_c_scope_38106: {
+    'port_c_scope_37992: {
         m = 1 as ::core::ffi::c_int;
         while m <= dim {
-            'port_c_scope_45266: {
+            'port_c_scope_45152: {
                 *coes.offset(m as isize) =
                     -*(*IA.offset((m - 1 as ::core::ffi::c_int) as isize)).offset(dim as isize);
             }
@@ -4838,10 +4838,10 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
         }
     }
     flag_nan = 0 as ::core::ffi::c_int;
-    'port_c_scope_38108: {
+    'port_c_scope_37994: {
         m = 1 as ::core::ffi::c_int;
         while m <= dim {
-            'port_c_scope_45175: {
+            'port_c_scope_45061: {
                 sprintf(
                     &raw mut nanchar as *mut ::core::ffi::c_char,
                     b"%8.4f\0" as *const u8 as *const ::core::ffi::c_char,
@@ -4868,7 +4868,7 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
                     )
                     .is_null()
                 {
-                    'port_c_scope_45179: {
+                    'port_c_scope_45065: {
                         flag_nan = 1 as ::core::ffi::c_int;
                     }
                 }
@@ -4877,11 +4877,11 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
         }
     }
     if flag_nan == 1 as ::core::ffi::c_int {
-        'port_c_scope_45132: {
-            'port_c_scope_45133: {
+        'port_c_scope_45018: {
+            'port_c_scope_45019: {
                 m = 1 as ::core::ffi::c_int;
                 while m <= dim {
-                    'port_c_scope_45151: {
+                    'port_c_scope_45037: {
                         *coes.offset(m as isize) = 0.0f64;
                     }
                     m += 1;
@@ -4892,30 +4892,30 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
         }
     }
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_44317: {
-            'port_c_scope_44521: {
+        'port_c_scope_44203: {
+            'port_c_scope_44407: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_44525: {
+                    'port_c_scope_44411: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                        'port_c_scope_44528: {
+                        'port_c_scope_44414: {
                             h_AN = 0 as ::core::ffi::c_int;
                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_44532: {
+                                'port_c_scope_44418: {
                                     Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(h_AN as isize);
                                     Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                    'port_c_scope_44535: {
+                                    'port_c_scope_44421: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                                            'port_c_scope_44539: {
-                                                'port_c_scope_44540: {
+                                            'port_c_scope_44425: {
+                                                'port_c_scope_44426: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::Spe_Total_NO
                                                         .offset(Hwan as isize)
                                                     {
-                                                        'port_c_scope_44544: {
+                                                        'port_c_scope_44430: {
                                                             r10 = 0.0f64;
                                                             r11 = 0.0f64;
                                                             r12 = 0.0f64;
@@ -4923,10 +4923,10 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
                                                             r20 = 0.0f64;
                                                             r21 = 0.0f64;
                                                             r22 = 0.0f64;
-                                                            'port_c_scope_44552: {
+                                                            'port_c_scope_44438: {
                                                                 m = 0 as ::core::ffi::c_int;
                                                                 while m < dim {
-                                                                    'port_c_scope_44759: {
+                                                                    'port_c_scope_44645: {
                                                                         r10
                                                                             += *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                 .offset(0 as ::core::ffi::c_int as isize))
@@ -5068,42 +5068,42 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
             }
         }
     } else {
-        'port_c_scope_44318: {
-            'port_c_scope_44319: {
+        'port_c_scope_44204: {
+            'port_c_scope_44205: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_44323: {
-                        'port_c_scope_44324: {
+                    'port_c_scope_44209: {
+                        'port_c_scope_44210: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_44328: {
+                                'port_c_scope_44214: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_44331: {
+                                    'port_c_scope_44217: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_44335: {
+                                            'port_c_scope_44221: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_44338: {
+                                                'port_c_scope_44224: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_44342: {
-                                                            'port_c_scope_44343: {
+                                                        'port_c_scope_44228: {
+                                                            'port_c_scope_44229: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_44347: {
+                                                                    'port_c_scope_44233: {
                                                                         r = 0.0f64;
-                                                                        'port_c_scope_44349: {
+                                                                        'port_c_scope_44235: {
                                                                             m = 0 as ::core::ffi::c_int;
                                                                             while m < dim {
-                                                                                'port_c_scope_44383: {
+                                                                                'port_c_scope_44269: {
                                                                                     r
                                                                                         += *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                             .offset(spin as isize))
@@ -5147,30 +5147,30 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
     my_sy = 0.0f64;
     my_yy = 0.0f64;
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_43118: {
-            'port_c_scope_43363: {
+        'port_c_scope_43004: {
+            'port_c_scope_43249: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_43367: {
+                    'port_c_scope_43253: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                        'port_c_scope_43370: {
+                        'port_c_scope_43256: {
                             h_AN = 0 as ::core::ffi::c_int;
                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_43374: {
+                                'port_c_scope_43260: {
                                     Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(h_AN as isize);
                                     Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                    'port_c_scope_43377: {
+                                    'port_c_scope_43263: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                                            'port_c_scope_43381: {
-                                                'port_c_scope_43382: {
+                                            'port_c_scope_43267: {
+                                                'port_c_scope_43268: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::Spe_Total_NO
                                                         .offset(Hwan as isize)
                                                     {
-                                                        'port_c_scope_43386: {
+                                                        'port_c_scope_43272: {
                                                             tmp1 = *(*(*(*(*(*CGlobals::HisH1
                                                                 .offset(
                                                                     0 as ::core::ffi::c_int
@@ -5553,37 +5553,37 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
             }
         }
     } else {
-        'port_c_scope_43119: {
-            'port_c_scope_43120: {
+        'port_c_scope_43005: {
+            'port_c_scope_43006: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_43124: {
-                        'port_c_scope_43125: {
+                    'port_c_scope_43010: {
+                        'port_c_scope_43011: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_43129: {
+                                'port_c_scope_43015: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_43132: {
+                                    'port_c_scope_43018: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_43136: {
+                                            'port_c_scope_43022: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_43139: {
+                                                'port_c_scope_43025: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_43143: {
-                                                            'port_c_scope_43144: {
+                                                        'port_c_scope_43029: {
+                                                            'port_c_scope_43030: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_43148: {
+                                                                    'port_c_scope_43034: {
                                                                         tmp1 = *(*(*(*(*(*CGlobals::HisH1
                                                                             .offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(spin as isize))
@@ -5655,30 +5655,30 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
     be = 1.0f64 / (sy - al * yy);
     my_sum = 0.0f64;
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_41629: {
-            'port_c_scope_41900: {
+        'port_c_scope_41515: {
+            'port_c_scope_41786: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_41904: {
+                    'port_c_scope_41790: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                        'port_c_scope_41907: {
+                        'port_c_scope_41793: {
                             h_AN = 0 as ::core::ffi::c_int;
                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_41911: {
+                                'port_c_scope_41797: {
                                     Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(h_AN as isize);
                                     Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                    'port_c_scope_41914: {
+                                    'port_c_scope_41800: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                                            'port_c_scope_41918: {
-                                                'port_c_scope_41919: {
+                                            'port_c_scope_41804: {
+                                                'port_c_scope_41805: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::Spe_Total_NO
                                                         .offset(Hwan as isize)
                                                     {
-                                                        'port_c_scope_41923: {
+                                                        'port_c_scope_41809: {
                                                             s = *(*(*(*(*(*CGlobals::HisH1
                                                                 .offset(
                                                                     0 as ::core::ffi::c_int
@@ -6103,37 +6103,37 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
             }
         }
     } else {
-        'port_c_scope_41630: {
-            'port_c_scope_41631: {
+        'port_c_scope_41516: {
+            'port_c_scope_41517: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_41635: {
-                        'port_c_scope_41636: {
+                    'port_c_scope_41521: {
+                        'port_c_scope_41522: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_41640: {
+                                'port_c_scope_41526: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_41643: {
+                                    'port_c_scope_41529: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_41647: {
+                                            'port_c_scope_41533: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_41650: {
+                                                'port_c_scope_41536: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_41654: {
-                                                            'port_c_scope_41655: {
+                                                        'port_c_scope_41540: {
+                                                            'port_c_scope_41541: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_41659: {
+                                                                    'port_c_scope_41545: {
                                                                         s = *(*(*(*(*(*CGlobals::HisH1
                                                                             .offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(spin as isize))
@@ -6217,30 +6217,30 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
         alpha = 1.0f64;
     }
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_39485: {
-            'port_c_scope_39851: {
+        'port_c_scope_39371: {
+            'port_c_scope_39737: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_39855: {
+                    'port_c_scope_39741: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                        'port_c_scope_39858: {
+                        'port_c_scope_39744: {
                             h_AN = 0 as ::core::ffi::c_int;
                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_39862: {
+                                'port_c_scope_39748: {
                                     Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(h_AN as isize);
                                     Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                    'port_c_scope_39865: {
+                                    'port_c_scope_39751: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                                            'port_c_scope_39869: {
-                                                'port_c_scope_39870: {
+                                            'port_c_scope_39755: {
+                                                'port_c_scope_39756: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::Spe_Total_NO
                                                         .offset(Hwan as isize)
                                                     {
-                                                        'port_c_scope_39874: {
+                                                        'port_c_scope_39760: {
                                                             h10 = 0.0f64;
                                                             h11 = 0.0f64;
                                                             h12 = 0.0f64;
@@ -6248,10 +6248,10 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
                                                             h20 = 0.0f64;
                                                             h21 = 0.0f64;
                                                             h22 = 0.0f64;
-                                                            'port_c_scope_39882: {
+                                                            'port_c_scope_39768: {
                                                                 m = 0 as ::core::ffi::c_int;
                                                                 while m < dim {
-                                                                    'port_c_scope_41146: {
+                                                                    'port_c_scope_41032: {
                                                                         h10
                                                                             += *(*(*(*(*(*CGlobals::HisH1.offset(m as isize))
                                                                                 .offset(0 as ::core::ffi::c_int as isize))
@@ -6792,42 +6792,42 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
             }
         }
     } else {
-        'port_c_scope_39486: {
-            'port_c_scope_39487: {
+        'port_c_scope_39372: {
+            'port_c_scope_39373: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_39491: {
-                        'port_c_scope_39492: {
+                    'port_c_scope_39377: {
+                        'port_c_scope_39378: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_39496: {
+                                'port_c_scope_39382: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_39499: {
+                                    'port_c_scope_39385: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_39503: {
+                                            'port_c_scope_39389: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_39506: {
+                                                'port_c_scope_39392: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_39510: {
-                                                            'port_c_scope_39511: {
+                                                        'port_c_scope_39396: {
+                                                            'port_c_scope_39397: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_39515: {
+                                                                    'port_c_scope_39401: {
                                                                         h = 0.0f64;
-                                                                        'port_c_scope_39517: {
+                                                                        'port_c_scope_39403: {
                                                                             m = 0 as ::core::ffi::c_int;
                                                                             while m < dim {
-                                                                                'port_c_scope_39713: {
+                                                                                'port_c_scope_39599: {
                                                                                     h
                                                                                         += *(*(*(*(*(*CGlobals::HisH1.offset(m as isize))
                                                                                             .offset(spin as isize))
@@ -6901,37 +6901,37 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
         }
     }
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_38205: {
-            'port_c_scope_38567: {
+        'port_c_scope_38091: {
+            'port_c_scope_38453: {
                 m = dim;
                 while (0 as ::core::ffi::c_int) < m {
-                    'port_c_scope_38997: {
-                        'port_c_scope_38998: {
+                    'port_c_scope_38883: {
+                        'port_c_scope_38884: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_39002: {
+                                'port_c_scope_38888: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_39005: {
+                                    'port_c_scope_38891: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_39009: {
+                                            'port_c_scope_38895: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_39012: {
+                                                'port_c_scope_38898: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_39016: {
-                                                            'port_c_scope_39017: {
+                                                        'port_c_scope_38902: {
+                                                            'port_c_scope_38903: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_39021: {
+                                                                    'port_c_scope_38907: {
                                                                         *(*(*(*(*(*CGlobals::HisH1.offset(m as isize))
                                                                             .offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(Mc_AN as isize))
@@ -7036,29 +7036,29 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
                     m -= 1;
                 }
             }
-            'port_c_scope_38568: {
+            'port_c_scope_38454: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_38572: {
+                    'port_c_scope_38458: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                        'port_c_scope_38575: {
+                        'port_c_scope_38461: {
                             h_AN = 0 as ::core::ffi::c_int;
                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_38579: {
+                                'port_c_scope_38465: {
                                     Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(h_AN as isize);
                                     Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                    'port_c_scope_38582: {
+                                    'port_c_scope_38468: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                                            'port_c_scope_38586: {
-                                                'port_c_scope_38587: {
+                                            'port_c_scope_38472: {
+                                                'port_c_scope_38473: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::Spe_Total_NO
                                                         .offset(Hwan as isize)
                                                     {
-                                                        'port_c_scope_38591: {
+                                                        'port_c_scope_38477: {
                                                             *(*(*(*(*(*CGlobals::HisH1
                                                                 .offset(
                                                                     0 as ::core::ffi::c_int
@@ -7217,47 +7217,47 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
             }
         }
     } else {
-        'port_c_scope_38206: {
-            'port_c_scope_38207: {
+        'port_c_scope_38092: {
+            'port_c_scope_38093: {
                 m = dim;
                 while (0 as ::core::ffi::c_int) < m {
-                    'port_c_scope_38384: {
-                        'port_c_scope_38385: {
+                    'port_c_scope_38270: {
+                        'port_c_scope_38271: {
                             spin = 0 as ::core::ffi::c_int;
                             while spin <= CGlobals::SpinP_switch {
-                                'port_c_scope_38389: {
-                                    'port_c_scope_38390: {
+                                'port_c_scope_38275: {
+                                    'port_c_scope_38276: {
                                         Mc_AN = 1 as ::core::ffi::c_int;
                                         while Mc_AN <= CGlobals::Matomnum {
-                                            'port_c_scope_38394: {
+                                            'port_c_scope_38280: {
                                                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                                 Cwan =
                                                     *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                                'port_c_scope_38397: {
+                                                'port_c_scope_38283: {
                                                     h_AN = 0 as ::core::ffi::c_int;
                                                     while h_AN
                                                         <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                     {
-                                                        'port_c_scope_38401: {
+                                                        'port_c_scope_38287: {
                                                             Gh_AN = *(*CGlobals::natn
                                                                 .offset(Gc_AN as isize))
                                                             .offset(h_AN as isize);
                                                             Hwan = *CGlobals::WhatSpecies
                                                                 .offset(Gh_AN as isize);
-                                                            'port_c_scope_38404: {
+                                                            'port_c_scope_38290: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < *CGlobals::Spe_Total_NO
                                                                     .offset(Cwan as isize)
                                                                 {
-                                                                    'port_c_scope_38408: {
-                                                                        'port_c_scope_38409: {
+                                                                    'port_c_scope_38294: {
+                                                                        'port_c_scope_38295: {
                                                                             j = 0 as ::core::ffi::c_int;
                                                                             while j < *CGlobals::Spe_Total_NO
                                                                                 .offset(
                                                                                     Hwan as isize,
                                                                                 )
                                                                             {
-                                                                                'port_c_scope_38413: {
+                                                                                'port_c_scope_38299: {
                                                                                     *(*(*(*(*(*CGlobals::HisH1.offset(m as isize)).offset(spin as isize))
                                                                                         .offset(Mc_AN as isize))
                                                                                         .offset(h_AN as isize))
@@ -7293,36 +7293,36 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
                     m -= 1;
                 }
             }
-            'port_c_scope_38208: {
+            'port_c_scope_38094: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_38212: {
-                        'port_c_scope_38213: {
+                    'port_c_scope_38098: {
+                        'port_c_scope_38099: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_38217: {
+                                'port_c_scope_38103: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_38220: {
+                                    'port_c_scope_38106: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_38224: {
+                                            'port_c_scope_38110: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_38227: {
+                                                'port_c_scope_38113: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_38231: {
-                                                            'port_c_scope_38232: {
+                                                        'port_c_scope_38117: {
+                                                            'port_c_scope_38118: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_38236: {
+                                                                    'port_c_scope_38122: {
                                                                         *(*(*(*(*(*CGlobals::HisH1.offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(spin as isize))
                                                                             .offset(Mc_AN as isize))
@@ -7356,20 +7356,20 @@ unsafe extern "C" fn Pulay_Mixing_H_with_One_Shot_Hessian(
         }
     }
     free(coes as *mut ::core::ffi::c_void);
-    'port_c_scope_38126: {
+    'port_c_scope_38012: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-            'port_c_scope_38174: {
+            'port_c_scope_38060: {
                 free(*A.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
         }
     }
     free(A as *mut ::core::ffi::c_void);
-    'port_c_scope_38128: {
+    'port_c_scope_38014: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-            'port_c_scope_38140: {
+            'port_c_scope_38026: {
                 free(*IA.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
@@ -7439,10 +7439,10 @@ unsafe extern "C" fn Pulay_Mixing_H(
         (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul(CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] as size_t),
     ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_10162: {
+    'port_c_scope_10048: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-            'port_c_scope_17778: {
+            'port_c_scope_17664: {
                 let fresh0 = &raw mut *A.offset(i as isize);
                 *fresh0 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
@@ -7457,10 +7457,10 @@ unsafe extern "C" fn Pulay_Mixing_H(
         (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul(CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] as size_t),
     ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_10164: {
+    'port_c_scope_10050: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-            'port_c_scope_17730: {
+            'port_c_scope_17616: {
                 let fresh1 = &raw mut *IA.offset(i as isize);
                 *fresh1 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
@@ -7475,16 +7475,16 @@ unsafe extern "C" fn Pulay_Mixing_H(
         (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul((CGlobals::Matomnum + 1 as ::core::ffi::c_int) as size_t),
     ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_10166: {
+    'port_c_scope_10052: {
         Mc_AN = 0 as ::core::ffi::c_int;
         while Mc_AN <= CGlobals::Matomnum {
-            'port_c_scope_17650: {
+            'port_c_scope_17536: {
                 if Mc_AN == 0 as ::core::ffi::c_int {
-                    'port_c_scope_17669: {
+                    'port_c_scope_17555: {
                         tno = 1 as ::core::ffi::c_int;
                     }
                 } else {
-                    'port_c_scope_17670: {
+                    'port_c_scope_17556: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                         tno = *CGlobals::Spe_Total_NO.offset(Cwan as isize);
@@ -7499,16 +7499,16 @@ unsafe extern "C" fn Pulay_Mixing_H(
             Mc_AN += 1;
         }
     }
-    'port_c_scope_10167: {
+    'port_c_scope_10053: {
         Mc_AN = 1 as ::core::ffi::c_int;
         while Mc_AN <= CGlobals::Matomnum {
-            'port_c_scope_17548: {
+            'port_c_scope_17434: {
                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                 Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                'port_c_scope_17551: {
+                'port_c_scope_17437: {
                     i = 0 as ::core::ffi::c_int;
                     while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                        'port_c_scope_17555: {
+                        'port_c_scope_17441: {
                             d = fabs(
                                 *(*(*(*(*(*CGlobals::HisH1
                                     .offset(0 as ::core::ffi::c_int as isize))
@@ -7530,37 +7530,37 @@ unsafe extern "C" fn Pulay_Mixing_H(
         }
     }
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_16075: {
-            'port_c_scope_16453: {
+        'port_c_scope_15961: {
+            'port_c_scope_16339: {
                 m = dim;
                 while (0 as ::core::ffi::c_int) < m {
-                    'port_c_scope_17058: {
-                        'port_c_scope_17059: {
+                    'port_c_scope_16944: {
+                        'port_c_scope_16945: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_17063: {
+                                'port_c_scope_16949: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_17066: {
+                                    'port_c_scope_16952: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_17070: {
+                                            'port_c_scope_16956: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_17073: {
+                                                'port_c_scope_16959: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_17077: {
-                                                            'port_c_scope_17078: {
+                                                        'port_c_scope_16963: {
+                                                            'port_c_scope_16964: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_17082: {
+                                                                    'port_c_scope_16968: {
                                                                         *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                             .offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(Mc_AN as isize))
@@ -7665,29 +7665,29 @@ unsafe extern "C" fn Pulay_Mixing_H(
                     m -= 1;
                 }
             }
-            'port_c_scope_16454: {
+            'port_c_scope_16340: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_16458: {
+                    'port_c_scope_16344: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                        'port_c_scope_16461: {
+                        'port_c_scope_16347: {
                             h_AN = 0 as ::core::ffi::c_int;
                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_16465: {
+                                'port_c_scope_16351: {
                                     Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(h_AN as isize);
                                     Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                    'port_c_scope_16468: {
+                                    'port_c_scope_16354: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                                            'port_c_scope_16472: {
-                                                'port_c_scope_16473: {
+                                            'port_c_scope_16358: {
+                                                'port_c_scope_16359: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::Spe_Total_NO
                                                         .offset(Hwan as isize)
                                                     {
-                                                        'port_c_scope_16477: {
+                                                        'port_c_scope_16363: {
                                                             *(*(*(*(*(*CGlobals::ResidualH1.offset(
                                                                 0 as ::core::ffi::c_int as isize,
                                                             ))
@@ -7916,47 +7916,47 @@ unsafe extern "C" fn Pulay_Mixing_H(
             }
         }
     } else {
-        'port_c_scope_16076: {
-            'port_c_scope_16077: {
+        'port_c_scope_15962: {
+            'port_c_scope_15963: {
                 m = dim;
                 while (0 as ::core::ffi::c_int) < m {
-                    'port_c_scope_16272: {
-                        'port_c_scope_16273: {
+                    'port_c_scope_16158: {
+                        'port_c_scope_16159: {
                             spin = 0 as ::core::ffi::c_int;
                             while spin <= CGlobals::SpinP_switch {
-                                'port_c_scope_16277: {
-                                    'port_c_scope_16278: {
+                                'port_c_scope_16163: {
+                                    'port_c_scope_16164: {
                                         Mc_AN = 1 as ::core::ffi::c_int;
                                         while Mc_AN <= CGlobals::Matomnum {
-                                            'port_c_scope_16282: {
+                                            'port_c_scope_16168: {
                                                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                                 Cwan =
                                                     *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                                'port_c_scope_16285: {
+                                                'port_c_scope_16171: {
                                                     h_AN = 0 as ::core::ffi::c_int;
                                                     while h_AN
                                                         <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                     {
-                                                        'port_c_scope_16289: {
+                                                        'port_c_scope_16175: {
                                                             Gh_AN = *(*CGlobals::natn
                                                                 .offset(Gc_AN as isize))
                                                             .offset(h_AN as isize);
                                                             Hwan = *CGlobals::WhatSpecies
                                                                 .offset(Gh_AN as isize);
-                                                            'port_c_scope_16292: {
+                                                            'port_c_scope_16178: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < *CGlobals::Spe_Total_NO
                                                                     .offset(Cwan as isize)
                                                                 {
-                                                                    'port_c_scope_16296: {
-                                                                        'port_c_scope_16297: {
+                                                                    'port_c_scope_16182: {
+                                                                        'port_c_scope_16183: {
                                                                             j = 0 as ::core::ffi::c_int;
                                                                             while j < *CGlobals::Spe_Total_NO
                                                                                 .offset(
                                                                                     Hwan as isize,
                                                                                 )
                                                                             {
-                                                                                'port_c_scope_16301: {
+                                                                                'port_c_scope_16187: {
                                                                                     *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                         .offset(spin as isize))
                                                                                         .offset(Mc_AN as isize))
@@ -7993,36 +7993,36 @@ unsafe extern "C" fn Pulay_Mixing_H(
                     m -= 1;
                 }
             }
-            'port_c_scope_16078: {
+            'port_c_scope_15964: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_16082: {
-                        'port_c_scope_16083: {
+                    'port_c_scope_15968: {
+                        'port_c_scope_15969: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_16087: {
+                                'port_c_scope_15973: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_16090: {
+                                    'port_c_scope_15976: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_16094: {
+                                            'port_c_scope_15980: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_16097: {
+                                                'port_c_scope_15983: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_16101: {
-                                                            'port_c_scope_16102: {
+                                                        'port_c_scope_15987: {
+                                                            'port_c_scope_15988: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_16106: {
+                                                                    'port_c_scope_15992: {
                                                                         *(*(*(*(*(*CGlobals::ResidualH1
                                                                             .offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(spin as isize))
@@ -8062,49 +8062,49 @@ unsafe extern "C" fn Pulay_Mixing_H(
             }
         }
     }
-    'port_c_scope_10169: {
+    'port_c_scope_10055: {
         m = 0 as ::core::ffi::c_int;
         while m < dim {
-            'port_c_scope_15152: {
-                'port_c_scope_15153: {
+            'port_c_scope_15038: {
+                'port_c_scope_15039: {
                     n = 0 as ::core::ffi::c_int;
                     while n < dim {
-                        'port_c_scope_15157: {
+                        'port_c_scope_15043: {
                             my_sum = 0.0f64;
                             if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-                                'port_c_scope_15225: {
-                                    'port_c_scope_15423: {
+                                'port_c_scope_15111: {
+                                    'port_c_scope_15309: {
                                         Mc_AN = 1 as ::core::ffi::c_int;
                                         while Mc_AN <= CGlobals::Matomnum {
-                                            'port_c_scope_15427: {
+                                            'port_c_scope_15313: {
                                                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                                 Cwan =
                                                     *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                                'port_c_scope_15430: {
+                                                'port_c_scope_15316: {
                                                     h_AN = 0 as ::core::ffi::c_int;
                                                     while h_AN
                                                         <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                     {
-                                                        'port_c_scope_15434: {
+                                                        'port_c_scope_15320: {
                                                             Gh_AN = *(*CGlobals::natn
                                                                 .offset(Gc_AN as isize))
                                                             .offset(h_AN as isize);
                                                             Hwan = *CGlobals::WhatSpecies
                                                                 .offset(Gh_AN as isize);
-                                                            'port_c_scope_15437: {
+                                                            'port_c_scope_15323: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < *CGlobals::Spe_Total_NO
                                                                     .offset(Cwan as isize)
                                                                 {
-                                                                    'port_c_scope_15441: {
-                                                                        'port_c_scope_15442: {
+                                                                    'port_c_scope_15327: {
+                                                                        'port_c_scope_15328: {
                                                                             j = 0 as ::core::ffi::c_int;
                                                                             while j < *CGlobals::Spe_Total_NO
                                                                                 .offset(
                                                                                     Hwan as isize,
                                                                                 )
                                                                             {
-                                                                                'port_c_scope_15446: {
+                                                                                'port_c_scope_15332: {
                                                                                     tmp1 = *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                         .offset(0 as ::core::ffi::c_int as isize))
                                                                                         .offset(Mc_AN as isize))
@@ -8228,26 +8228,26 @@ unsafe extern "C" fn Pulay_Mixing_H(
                                     }
                                 }
                             } else {
-                                'port_c_scope_15226: {
-                                    'port_c_scope_15227: {
+                                'port_c_scope_15112: {
+                                    'port_c_scope_15113: {
                                         spin = 0 as ::core::ffi::c_int;
                                         while spin <= CGlobals::SpinP_switch {
-                                            'port_c_scope_15231: {
-                                                'port_c_scope_15232: {
+                                            'port_c_scope_15117: {
+                                                'port_c_scope_15118: {
                                                     Mc_AN = 1 as ::core::ffi::c_int;
                                                     while Mc_AN <= CGlobals::Matomnum {
-                                                        'port_c_scope_15236: {
+                                                        'port_c_scope_15122: {
                                                             Gc_AN = *CGlobals::M2G
                                                                 .offset(Mc_AN as isize);
                                                             Cwan = *CGlobals::WhatSpecies
                                                                 .offset(Gc_AN as isize);
-                                                            'port_c_scope_15239: {
+                                                            'port_c_scope_15125: {
                                                                 h_AN = 0 as ::core::ffi::c_int;
                                                                 while h_AN
                                                                     <= *CGlobals::FNAN
                                                                         .offset(Gc_AN as isize)
                                                                 {
-                                                                    'port_c_scope_15243: {
+                                                                    'port_c_scope_15129: {
                                                                         Gh_AN = *(*CGlobals::natn
                                                                             .offset(
                                                                                 Gc_AN as isize,
@@ -8258,18 +8258,18 @@ unsafe extern "C" fn Pulay_Mixing_H(
                                                                                 .offset(
                                                                                     Gh_AN as isize,
                                                                                 );
-                                                                        'port_c_scope_15246: {
+                                                                        'port_c_scope_15132: {
                                                                             i = 0 as ::core::ffi::c_int;
                                                                             while i < *CGlobals::Spe_Total_NO
                                                                                 .offset(
                                                                                     Cwan as isize,
                                                                                 )
                                                                             {
-                                                                                'port_c_scope_15250: {
-                                                                                    'port_c_scope_15251: {
+                                                                                'port_c_scope_15136: {
+                                                                                    'port_c_scope_15137: {
                                                                                         j = 0 as ::core::ffi::c_int;
                                                                                         while j < *CGlobals::Spe_Total_NO.offset(Hwan as isize) {
-                                                                                            'port_c_scope_15255: {
+                                                                                            'port_c_scope_15141: {
                                                                                                 tmp1 = *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                                     .offset(spin as isize))
                                                                                                     .offset(Mc_AN as isize))
@@ -8332,10 +8332,10 @@ unsafe extern "C" fn Pulay_Mixing_H(
     CGlobals::NormRD[0 as ::core::ffi::c_int as usize] =
         *(*A.offset(0 as ::core::ffi::c_int as isize)).offset(0 as ::core::ffi::c_int as isize)
             / CGlobals::atomnum as ::core::ffi::c_double;
-    'port_c_scope_10171: {
+    'port_c_scope_10057: {
         m = 1 as ::core::ffi::c_int;
         while m <= dim {
-            'port_c_scope_15093: {
+            'port_c_scope_14979: {
                 *(*A.offset((m - 1 as ::core::ffi::c_int) as isize)).offset(dim as isize) = -1.0f64;
                 *(*A.offset(dim as isize)).offset((m - 1 as ::core::ffi::c_int) as isize) = -1.0f64;
             }
@@ -8344,10 +8344,10 @@ unsafe extern "C" fn Pulay_Mixing_H(
     }
     *(*A.offset(dim as isize)).offset(dim as isize) = 0.0f64;
     Inverse(dim, A, IA);
-    'port_c_scope_10174: {
+    'port_c_scope_10060: {
         m = 1 as ::core::ffi::c_int;
         while m <= dim {
-            'port_c_scope_13680: {
+            'port_c_scope_13566: {
                 *coes.offset(m as isize) =
                     -*(*IA.offset((m - 1 as ::core::ffi::c_int) as isize)).offset(dim as isize);
             }
@@ -8355,10 +8355,10 @@ unsafe extern "C" fn Pulay_Mixing_H(
         }
     }
     flag_nan = 0 as ::core::ffi::c_int;
-    'port_c_scope_10176: {
+    'port_c_scope_10062: {
         m = 1 as ::core::ffi::c_int;
         while m <= dim {
-            'port_c_scope_13583: {
+            'port_c_scope_13469: {
                 sprintf(
                     &raw mut nanchar as *mut ::core::ffi::c_char,
                     b"%8.4f\0" as *const u8 as *const ::core::ffi::c_char,
@@ -8385,7 +8385,7 @@ unsafe extern "C" fn Pulay_Mixing_H(
                     )
                     .is_null()
                 {
-                    'port_c_scope_13587: {
+                    'port_c_scope_13473: {
                         flag_nan = 1 as ::core::ffi::c_int;
                     }
                 }
@@ -8394,11 +8394,11 @@ unsafe extern "C" fn Pulay_Mixing_H(
         }
     }
     if flag_nan == 1 as ::core::ffi::c_int {
-        'port_c_scope_13540: {
-            'port_c_scope_13541: {
+        'port_c_scope_13426: {
+            'port_c_scope_13427: {
                 m = 1 as ::core::ffi::c_int;
                 while m <= dim {
-                    'port_c_scope_13559: {
+                    'port_c_scope_13445: {
                         *coes.offset(m as isize) = 0.0f64;
                     }
                     m += 1;
@@ -8409,30 +8409,30 @@ unsafe extern "C" fn Pulay_Mixing_H(
         }
     }
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_12726: {
-            'port_c_scope_12929: {
+        'port_c_scope_12612: {
+            'port_c_scope_12815: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_12933: {
+                    'port_c_scope_12819: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                        'port_c_scope_12936: {
+                        'port_c_scope_12822: {
                             h_AN = 0 as ::core::ffi::c_int;
                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_12940: {
+                                'port_c_scope_12826: {
                                     Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(h_AN as isize);
                                     Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                    'port_c_scope_12943: {
+                                    'port_c_scope_12829: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                                            'port_c_scope_12947: {
-                                                'port_c_scope_12948: {
+                                            'port_c_scope_12833: {
+                                                'port_c_scope_12834: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::Spe_Total_NO
                                                         .offset(Hwan as isize)
                                                     {
-                                                        'port_c_scope_12952: {
+                                                        'port_c_scope_12838: {
                                                             r10 = 0.0f64;
                                                             r11 = 0.0f64;
                                                             r12 = 0.0f64;
@@ -8440,10 +8440,10 @@ unsafe extern "C" fn Pulay_Mixing_H(
                                                             r20 = 0.0f64;
                                                             r21 = 0.0f64;
                                                             r22 = 0.0f64;
-                                                            'port_c_scope_12960: {
+                                                            'port_c_scope_12846: {
                                                                 m = 0 as ::core::ffi::c_int;
                                                                 while m < dim {
-                                                                    'port_c_scope_13167: {
+                                                                    'port_c_scope_13053: {
                                                                         r10
                                                                             += *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                 .offset(0 as ::core::ffi::c_int as isize))
@@ -8585,42 +8585,42 @@ unsafe extern "C" fn Pulay_Mixing_H(
             }
         }
     } else {
-        'port_c_scope_12727: {
-            'port_c_scope_12728: {
+        'port_c_scope_12613: {
+            'port_c_scope_12614: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_12732: {
-                        'port_c_scope_12733: {
+                    'port_c_scope_12618: {
+                        'port_c_scope_12619: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_12737: {
+                                'port_c_scope_12623: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_12740: {
+                                    'port_c_scope_12626: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_12744: {
+                                            'port_c_scope_12630: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_12747: {
+                                                'port_c_scope_12633: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_12751: {
-                                                            'port_c_scope_12752: {
+                                                        'port_c_scope_12637: {
+                                                            'port_c_scope_12638: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_12756: {
+                                                                    'port_c_scope_12642: {
                                                                         r = 0.0f64;
-                                                                        'port_c_scope_12758: {
+                                                                        'port_c_scope_12644: {
                                                                             m = 0 as ::core::ffi::c_int;
                                                                             while m < dim {
-                                                                                'port_c_scope_12791: {
+                                                                                'port_c_scope_12677: {
                                                                                     r
                                                                                         += *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                             .offset(spin as isize))
@@ -8679,30 +8679,30 @@ unsafe extern "C" fn Pulay_Mixing_H(
         alpha = 1.0f64;
     }
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_11615: {
-            'port_c_scope_11865: {
+        'port_c_scope_11501: {
+            'port_c_scope_11751: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_11869: {
+                    'port_c_scope_11755: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                        'port_c_scope_11872: {
+                        'port_c_scope_11758: {
                             h_AN = 0 as ::core::ffi::c_int;
                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_11876: {
+                                'port_c_scope_11762: {
                                     Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(h_AN as isize);
                                     Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                    'port_c_scope_11879: {
+                                    'port_c_scope_11765: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                                            'port_c_scope_11883: {
-                                                'port_c_scope_11884: {
+                                            'port_c_scope_11769: {
+                                                'port_c_scope_11770: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::Spe_Total_NO
                                                         .offset(Hwan as isize)
                                                     {
-                                                        'port_c_scope_11888: {
+                                                        'port_c_scope_11774: {
                                                             h10 = 0.0f64;
                                                             h11 = 0.0f64;
                                                             h12 = 0.0f64;
@@ -8710,10 +8710,10 @@ unsafe extern "C" fn Pulay_Mixing_H(
                                                             h20 = 0.0f64;
                                                             h21 = 0.0f64;
                                                             h22 = 0.0f64;
-                                                            'port_c_scope_11896: {
+                                                            'port_c_scope_11782: {
                                                                 m = 0 as ::core::ffi::c_int;
                                                                 while m < dim {
-                                                                    'port_c_scope_12278: {
+                                                                    'port_c_scope_12164: {
                                                                         h10
                                                                             += *(*(*(*(*(*CGlobals::HisH1.offset(m as isize))
                                                                                 .offset(0 as ::core::ffi::c_int as isize))
@@ -8918,43 +8918,43 @@ unsafe extern "C" fn Pulay_Mixing_H(
             }
         }
     } else {
-        'port_c_scope_11616: {
-            'port_c_scope_11617: {
+        'port_c_scope_11502: {
+            'port_c_scope_11503: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_11621: {
-                        'port_c_scope_11622: {
+                    'port_c_scope_11507: {
+                        'port_c_scope_11508: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_11626: {
+                                'port_c_scope_11512: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_11629: {
+                                    'port_c_scope_11515: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_11633: {
+                                            'port_c_scope_11519: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_11636: {
+                                                'port_c_scope_11522: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_11640: {
-                                                            'port_c_scope_11641: {
+                                                        'port_c_scope_11526: {
+                                                            'port_c_scope_11527: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_11645: {
+                                                                    'port_c_scope_11531: {
                                                                         r = 0.0f64;
                                                                         h = 0.0f64;
-                                                                        'port_c_scope_11648: {
+                                                                        'port_c_scope_11534: {
                                                                             m = 0 as ::core::ffi::c_int;
                                                                             while m < dim {
-                                                                                'port_c_scope_11686: {
+                                                                                'port_c_scope_11572: {
                                                                                     r
                                                                                         += *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                             .offset(spin as isize))
@@ -9002,37 +9002,37 @@ unsafe extern "C" fn Pulay_Mixing_H(
         }
     }
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_10338: {
-            'port_c_scope_10697: {
+        'port_c_scope_10224: {
+            'port_c_scope_10583: {
                 m = dim;
                 while (0 as ::core::ffi::c_int) < m {
-                    'port_c_scope_11127: {
-                        'port_c_scope_11128: {
+                    'port_c_scope_11013: {
+                        'port_c_scope_11014: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_11132: {
+                                'port_c_scope_11018: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_11135: {
+                                    'port_c_scope_11021: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_11139: {
+                                            'port_c_scope_11025: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_11142: {
+                                                'port_c_scope_11028: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_11146: {
-                                                            'port_c_scope_11147: {
+                                                        'port_c_scope_11032: {
+                                                            'port_c_scope_11033: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_11151: {
+                                                                    'port_c_scope_11037: {
                                                                         *(*(*(*(*(*CGlobals::HisH1.offset(m as isize))
                                                                             .offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(Mc_AN as isize))
@@ -9137,29 +9137,29 @@ unsafe extern "C" fn Pulay_Mixing_H(
                     m -= 1;
                 }
             }
-            'port_c_scope_10698: {
+            'port_c_scope_10584: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_10702: {
+                    'port_c_scope_10588: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                        'port_c_scope_10705: {
+                        'port_c_scope_10591: {
                             h_AN = 0 as ::core::ffi::c_int;
                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_10709: {
+                                'port_c_scope_10595: {
                                     Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(h_AN as isize);
                                     Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                    'port_c_scope_10712: {
+                                    'port_c_scope_10598: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                                            'port_c_scope_10716: {
-                                                'port_c_scope_10717: {
+                                            'port_c_scope_10602: {
+                                                'port_c_scope_10603: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::Spe_Total_NO
                                                         .offset(Hwan as isize)
                                                     {
-                                                        'port_c_scope_10721: {
+                                                        'port_c_scope_10607: {
                                                             *(*(*(*(*(*CGlobals::HisH1
                                                                 .offset(
                                                                     0 as ::core::ffi::c_int
@@ -9318,47 +9318,47 @@ unsafe extern "C" fn Pulay_Mixing_H(
             }
         }
     } else {
-        'port_c_scope_10339: {
-            'port_c_scope_10340: {
+        'port_c_scope_10225: {
+            'port_c_scope_10226: {
                 m = dim;
                 while (0 as ::core::ffi::c_int) < m {
-                    'port_c_scope_10514: {
-                        'port_c_scope_10515: {
+                    'port_c_scope_10400: {
+                        'port_c_scope_10401: {
                             spin = 0 as ::core::ffi::c_int;
                             while spin <= CGlobals::SpinP_switch {
-                                'port_c_scope_10519: {
-                                    'port_c_scope_10520: {
+                                'port_c_scope_10405: {
+                                    'port_c_scope_10406: {
                                         Mc_AN = 1 as ::core::ffi::c_int;
                                         while Mc_AN <= CGlobals::Matomnum {
-                                            'port_c_scope_10524: {
+                                            'port_c_scope_10410: {
                                                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                                 Cwan =
                                                     *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                                'port_c_scope_10527: {
+                                                'port_c_scope_10413: {
                                                     h_AN = 0 as ::core::ffi::c_int;
                                                     while h_AN
                                                         <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                     {
-                                                        'port_c_scope_10531: {
+                                                        'port_c_scope_10417: {
                                                             Gh_AN = *(*CGlobals::natn
                                                                 .offset(Gc_AN as isize))
                                                             .offset(h_AN as isize);
                                                             Hwan = *CGlobals::WhatSpecies
                                                                 .offset(Gh_AN as isize);
-                                                            'port_c_scope_10534: {
+                                                            'port_c_scope_10420: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < *CGlobals::Spe_Total_NO
                                                                     .offset(Cwan as isize)
                                                                 {
-                                                                    'port_c_scope_10538: {
-                                                                        'port_c_scope_10539: {
+                                                                    'port_c_scope_10424: {
+                                                                        'port_c_scope_10425: {
                                                                             j = 0 as ::core::ffi::c_int;
                                                                             while j < *CGlobals::Spe_Total_NO
                                                                                 .offset(
                                                                                     Hwan as isize,
                                                                                 )
                                                                             {
-                                                                                'port_c_scope_10543: {
+                                                                                'port_c_scope_10429: {
                                                                                     *(*(*(*(*(*CGlobals::HisH1.offset(m as isize)).offset(spin as isize))
                                                                                         .offset(Mc_AN as isize))
                                                                                         .offset(h_AN as isize))
@@ -9394,36 +9394,36 @@ unsafe extern "C" fn Pulay_Mixing_H(
                     m -= 1;
                 }
             }
-            'port_c_scope_10341: {
+            'port_c_scope_10227: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_10345: {
-                        'port_c_scope_10346: {
+                    'port_c_scope_10231: {
+                        'port_c_scope_10232: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_10350: {
+                                'port_c_scope_10236: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_10353: {
+                                    'port_c_scope_10239: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_10357: {
+                                            'port_c_scope_10243: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_10360: {
+                                                'port_c_scope_10246: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_10364: {
-                                                            'port_c_scope_10365: {
+                                                        'port_c_scope_10250: {
+                                                            'port_c_scope_10251: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_10369: {
+                                                                    'port_c_scope_10255: {
                                                                         *(*(*(*(*(*CGlobals::HisH1.offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(spin as isize))
                                                                             .offset(Mc_AN as isize))
@@ -9457,36 +9457,36 @@ unsafe extern "C" fn Pulay_Mixing_H(
         }
     }
     free(coes as *mut ::core::ffi::c_void);
-    'port_c_scope_10183: {
+    'port_c_scope_10069: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-            'port_c_scope_10307: {
+            'port_c_scope_10193: {
                 free(*A.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
         }
     }
     free(A as *mut ::core::ffi::c_void);
-    'port_c_scope_10185: {
+    'port_c_scope_10071: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-            'port_c_scope_10273: {
+            'port_c_scope_10159: {
                 free(*IA.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
         }
     }
     free(IA as *mut ::core::ffi::c_void);
-    'port_c_scope_10187: {
+    'port_c_scope_10073: {
         Mc_AN = 0 as ::core::ffi::c_int;
         while Mc_AN <= CGlobals::Matomnum {
-            'port_c_scope_10200: {
+            'port_c_scope_10086: {
                 if Mc_AN == 0 as ::core::ffi::c_int {
-                    'port_c_scope_10215: {
+                    'port_c_scope_10101: {
                         tno = 1 as ::core::ffi::c_int;
                     }
                 } else {
-                    'port_c_scope_10216: {
+                    'port_c_scope_10102: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                         tno = *CGlobals::Spe_Total_NO.offset(Cwan as isize);
@@ -9521,41 +9521,13 @@ unsafe extern "C" fn Simple_Mixing_H(
     let mut w1: ::core::ffi::c_double = 0.;
     let mut w2: ::core::ffi::c_double = 0.;
     let mut My_Norm: ::core::ffi::c_double = 0.;
-    let mut Norm: ::core::ffi::c_double = 0.;
     let mut d0: ::core::ffi::c_double = 0.;
     let mut d1: ::core::ffi::c_double = 0.;
     let mut d2: ::core::ffi::c_double = 0.;
     let mut d3: ::core::ffi::c_double = 0.;
     let mut d: ::core::ffi::c_double = 0.;
-    let mut tmp0: ::core::ffi::c_double = 0.;
     let mut Mix_wgt: ::core::ffi::c_double = 0.;
-    let mut Min_Weight: ::core::ffi::c_double = 0.;
-    let mut Max_Weight: ::core::ffi::c_double = 0.;
-    let mut numprocs: ::core::ffi::c_int = 0;
-    let mut myid: ::core::ffi::c_int = 0;
-    let mut ID: ::core::ffi::c_int = 0;
-    MPI_Comm_size(CGlobals::mpi_comm_level1, &raw mut numprocs);
-    MPI_Comm_rank(CGlobals::mpi_comm_level1, &raw mut myid);
-    Min_Weight = CGlobals::Min_Mixing_weight;
-    if CGlobals::SCF_RENZOKU == -(1 as ::core::ffi::c_int) {
-        'port_c_scope_23071: {
-            Max_Weight = CGlobals::Max_Mixing_weight;
-            CGlobals::Max_Mixing_weight2 = CGlobals::Max_Mixing_weight;
-        }
-    } else if CGlobals::SCF_RENZOKU == 1000 as ::core::ffi::c_int {
-        'port_c_scope_23074: {
-            CGlobals::Max_Mixing_weight2 = 2.0f64 * CGlobals::Max_Mixing_weight2;
-            if 0.7f64 < CGlobals::Max_Mixing_weight2 {
-                CGlobals::Max_Mixing_weight2 = 0.7f64;
-            }
-            Max_Weight = CGlobals::Max_Mixing_weight2;
-            CGlobals::SCF_RENZOKU = 0 as ::core::ffi::c_int;
-        }
-    } else {
-        'port_c_scope_23075: {
-            Max_Weight = CGlobals::Max_Mixing_weight2;
-        }
-    }
+    let limits = super::DIIS_Mixing_Rhok::Port_mixing::local_limits();
     if SCF_iter < CGlobals::Num_Mixing_pDM {
         dim = SCF_iter;
     } else {
@@ -9564,41 +9536,41 @@ unsafe extern "C" fn Simple_Mixing_H(
     if CGlobals::Mixing_switch != 1 as ::core::ffi::c_int
         && CGlobals::Mixing_switch != 6 as ::core::ffi::c_int
     {
-        'port_c_scope_21568: {
+        'port_c_scope_21454: {
             if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-                'port_c_scope_21571: {
-                    'port_c_scope_21952: {
+                'port_c_scope_21457: {
+                    'port_c_scope_21838: {
                         m = dim - 1 as ::core::ffi::c_int;
                         while (0 as ::core::ffi::c_int) < m {
-                            'port_c_scope_22557: {
-                                'port_c_scope_22558: {
+                            'port_c_scope_22443: {
+                                'port_c_scope_22444: {
                                     Mc_AN = 1 as ::core::ffi::c_int;
                                     while Mc_AN <= CGlobals::Matomnum {
-                                        'port_c_scope_22562: {
+                                        'port_c_scope_22448: {
                                             Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                             Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                            'port_c_scope_22565: {
+                                            'port_c_scope_22451: {
                                                 h_AN = 0 as ::core::ffi::c_int;
                                                 while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                 {
-                                                    'port_c_scope_22569: {
+                                                    'port_c_scope_22455: {
                                                         Gh_AN = *(*CGlobals::natn
                                                             .offset(Gc_AN as isize))
                                                         .offset(h_AN as isize);
                                                         Hwan = *CGlobals::WhatSpecies
                                                             .offset(Gh_AN as isize);
-                                                        'port_c_scope_22572: {
+                                                        'port_c_scope_22458: {
                                                             i = 0 as ::core::ffi::c_int;
                                                             while i < *CGlobals::Spe_Total_NO
                                                                 .offset(Cwan as isize)
                                                             {
-                                                                'port_c_scope_22576: {
-                                                                    'port_c_scope_22577: {
+                                                                'port_c_scope_22462: {
+                                                                    'port_c_scope_22463: {
                                                                         j = 0 as ::core::ffi::c_int;
                                                                         while j < *CGlobals::Spe_Total_NO
                                                                             .offset(Hwan as isize)
                                                                         {
-                                                                            'port_c_scope_22581: {
+                                                                            'port_c_scope_22467: {
                                                                                 *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                     .offset(0 as ::core::ffi::c_int as isize))
                                                                                     .offset(Mc_AN as isize))
@@ -9703,31 +9675,31 @@ unsafe extern "C" fn Simple_Mixing_H(
                             m -= 1;
                         }
                     }
-                    'port_c_scope_21953: {
+                    'port_c_scope_21839: {
                         Mc_AN = 1 as ::core::ffi::c_int;
                         while Mc_AN <= CGlobals::Matomnum {
-                            'port_c_scope_21957: {
+                            'port_c_scope_21843: {
                                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                 Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                'port_c_scope_21960: {
+                                'port_c_scope_21846: {
                                     h_AN = 0 as ::core::ffi::c_int;
                                     while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                        'port_c_scope_21964: {
+                                        'port_c_scope_21850: {
                                             Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                 .offset(h_AN as isize);
                                             Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                            'port_c_scope_21967: {
+                                            'port_c_scope_21853: {
                                                 i = 0 as ::core::ffi::c_int;
                                                 while i < *CGlobals::Spe_Total_NO
                                                     .offset(Cwan as isize)
                                                 {
-                                                    'port_c_scope_21971: {
-                                                        'port_c_scope_21972: {
+                                                    'port_c_scope_21857: {
+                                                        'port_c_scope_21858: {
                                                             j = 0 as ::core::ffi::c_int;
                                                             while j < *CGlobals::Spe_Total_NO
                                                                 .offset(Hwan as isize)
                                                             {
-                                                                'port_c_scope_21976: {
+                                                                'port_c_scope_21862: {
                                                                     *(*(*(*(*(*CGlobals::ResidualH1
                                                                         .offset(0 as ::core::ffi::c_int as isize))
                                                                         .offset(0 as ::core::ffi::c_int as isize))
@@ -9872,45 +9844,45 @@ unsafe extern "C" fn Simple_Mixing_H(
                     }
                 }
             } else {
-                'port_c_scope_21572: {
-                    'port_c_scope_21573: {
+                'port_c_scope_21458: {
+                    'port_c_scope_21459: {
                         m = dim - 1 as ::core::ffi::c_int;
                         while (0 as ::core::ffi::c_int) < m {
-                            'port_c_scope_21768: {
-                                'port_c_scope_21769: {
+                            'port_c_scope_21654: {
+                                'port_c_scope_21655: {
                                     spin = 0 as ::core::ffi::c_int;
                                     while spin <= CGlobals::SpinP_switch {
-                                        'port_c_scope_21773: {
-                                            'port_c_scope_21774: {
+                                        'port_c_scope_21659: {
+                                            'port_c_scope_21660: {
                                                 Mc_AN = 1 as ::core::ffi::c_int;
                                                 while Mc_AN <= CGlobals::Matomnum {
-                                                    'port_c_scope_21778: {
+                                                    'port_c_scope_21664: {
                                                         Gc_AN =
                                                             *CGlobals::M2G.offset(Mc_AN as isize);
                                                         Cwan = *CGlobals::WhatSpecies
                                                             .offset(Gc_AN as isize);
-                                                        'port_c_scope_21781: {
+                                                        'port_c_scope_21667: {
                                                             h_AN = 0 as ::core::ffi::c_int;
                                                             while h_AN
                                                                 <= *CGlobals::FNAN
                                                                     .offset(Gc_AN as isize)
                                                             {
-                                                                'port_c_scope_21785: {
+                                                                'port_c_scope_21671: {
                                                                     Gh_AN = *(*CGlobals::natn
                                                                         .offset(Gc_AN as isize))
                                                                     .offset(h_AN as isize);
                                                                     Hwan = *CGlobals::WhatSpecies
                                                                         .offset(Gh_AN as isize);
-                                                                    'port_c_scope_21788: {
+                                                                    'port_c_scope_21674: {
                                                                         i = 0 as ::core::ffi::c_int;
                                                                         while i < *CGlobals::Spe_Total_NO
                                                                             .offset(Cwan as isize)
                                                                         {
-                                                                            'port_c_scope_21792: {
-                                                                                'port_c_scope_21793: {
+                                                                            'port_c_scope_21678: {
+                                                                                'port_c_scope_21679: {
                                                                                     j = 0 as ::core::ffi::c_int;
                                                                                     while j < *CGlobals::Spe_Total_NO.offset(Hwan as isize) {
-                                                                                        'port_c_scope_21797: {
+                                                                                        'port_c_scope_21683: {
                                                                                             *(*(*(*(*(*CGlobals::ResidualH1.offset(m as isize))
                                                                                                 .offset(spin as isize))
                                                                                                 .offset(Mc_AN as isize))
@@ -9947,38 +9919,38 @@ unsafe extern "C" fn Simple_Mixing_H(
                             m -= 1;
                         }
                     }
-                    'port_c_scope_21574: {
+                    'port_c_scope_21460: {
                         spin = 0 as ::core::ffi::c_int;
                         while spin <= CGlobals::SpinP_switch {
-                            'port_c_scope_21578: {
-                                'port_c_scope_21579: {
+                            'port_c_scope_21464: {
+                                'port_c_scope_21465: {
                                     Mc_AN = 1 as ::core::ffi::c_int;
                                     while Mc_AN <= CGlobals::Matomnum {
-                                        'port_c_scope_21583: {
+                                        'port_c_scope_21469: {
                                             Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                             Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                            'port_c_scope_21586: {
+                                            'port_c_scope_21472: {
                                                 h_AN = 0 as ::core::ffi::c_int;
                                                 while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                 {
-                                                    'port_c_scope_21590: {
+                                                    'port_c_scope_21476: {
                                                         Gh_AN = *(*CGlobals::natn
                                                             .offset(Gc_AN as isize))
                                                         .offset(h_AN as isize);
                                                         Hwan = *CGlobals::WhatSpecies
                                                             .offset(Gh_AN as isize);
-                                                        'port_c_scope_21593: {
+                                                        'port_c_scope_21479: {
                                                             i = 0 as ::core::ffi::c_int;
                                                             while i < *CGlobals::Spe_Total_NO
                                                                 .offset(Cwan as isize)
                                                             {
-                                                                'port_c_scope_21597: {
-                                                                    'port_c_scope_21598: {
+                                                                'port_c_scope_21483: {
+                                                                    'port_c_scope_21484: {
                                                                         j = 0 as ::core::ffi::c_int;
                                                                         while j < *CGlobals::Spe_Total_NO
                                                                             .offset(Hwan as isize)
                                                                         {
-                                                                            'port_c_scope_21602: {
+                                                                            'port_c_scope_21488: {
                                                                                 *(*(*(*(*(*CGlobals::ResidualH1
                                                                                     .offset(0 as ::core::ffi::c_int as isize))
                                                                                     .offset(spin as isize))
@@ -10022,30 +9994,30 @@ unsafe extern "C" fn Simple_Mixing_H(
     }
     My_Norm = 0.0f64;
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_20885: {
-            'port_c_scope_21064: {
+        'port_c_scope_20771: {
+            'port_c_scope_20950: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_21068: {
+                    'port_c_scope_20954: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                        'port_c_scope_21071: {
+                        'port_c_scope_20957: {
                             h_AN = 0 as ::core::ffi::c_int;
                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_21075: {
+                                'port_c_scope_20961: {
                                     Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(h_AN as isize);
                                     Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                    'port_c_scope_21078: {
+                                    'port_c_scope_20964: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                                            'port_c_scope_21082: {
-                                                'port_c_scope_21083: {
+                                            'port_c_scope_20968: {
+                                                'port_c_scope_20969: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::Spe_Total_NO
                                                         .offset(Hwan as isize)
                                                     {
-                                                        'port_c_scope_21087: {
+                                                        'port_c_scope_20973: {
                                                             d0 = *(*(*(*(*(*CGlobals::HisH1
                                                                 .offset(
                                                                     0 as ::core::ffi::c_int
@@ -10212,37 +10184,37 @@ unsafe extern "C" fn Simple_Mixing_H(
             }
         }
     } else {
-        'port_c_scope_20886: {
-            'port_c_scope_20887: {
+        'port_c_scope_20772: {
+            'port_c_scope_20773: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_20891: {
-                        'port_c_scope_20892: {
+                    'port_c_scope_20777: {
+                        'port_c_scope_20778: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_20896: {
+                                'port_c_scope_20782: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_20899: {
+                                    'port_c_scope_20785: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_20903: {
+                                            'port_c_scope_20789: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_20906: {
+                                                'port_c_scope_20792: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_20910: {
-                                                            'port_c_scope_20911: {
+                                                        'port_c_scope_20796: {
+                                                            'port_c_scope_20797: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_20915: {
+                                                                    'port_c_scope_20801: {
                                                                         d = *(*(*(*(*(*CGlobals::HisH1
                                                                             .offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(spin as isize))
@@ -10277,208 +10249,59 @@ unsafe extern "C" fn Simple_Mixing_H(
             }
         }
     }
-    MPI_Allreduce(
-        &raw mut My_Norm as *const ::core::ffi::c_void,
-        &raw mut Norm as *mut ::core::ffi::c_void,
-        1 as ::core::ffi::c_int,
-        &raw mut CGlobals::ompi_mpi_double as *mut ::core::ffi::c_void as MPI_Datatype,
-        &raw mut CGlobals::ompi_mpi_op_sum as *mut ::core::ffi::c_void as MPI_Op,
-        CGlobals::mpi_comm_level1,
+    super::DIIS_Mixing_Rhok::Port_mixing::remember(
+        super::DIIS_Mixing_Rhok::Port_mixing::sum(My_Norm) / CGlobals::atomnum as f64,
     );
-    'port_c_scope_17885: {
-        i = 4 as ::core::ffi::c_int;
-        while 1 as ::core::ffi::c_int <= i {
-            'port_c_scope_20819: {
-                CGlobals::NormRD[i as usize] =
-                    CGlobals::NormRD[(i - 1 as ::core::ffi::c_int) as usize];
-                CGlobals::History_Uele[i as usize] =
-                    CGlobals::History_Uele[(i - 1 as ::core::ffi::c_int) as usize];
-            }
-            i -= 1;
-        }
-    }
-    CGlobals::NormRD[0 as ::core::ffi::c_int as usize] =
-        Norm / CGlobals::atomnum as ::core::ffi::c_double;
-    CGlobals::History_Uele[0 as ::core::ffi::c_int as usize] = CGlobals::Uele;
-    if (1 as ::core::ffi::c_int) < SCF_iter {
-        'port_c_scope_20359: {
-            if sgn(CGlobals::History_Uele[0 as ::core::ffi::c_int as usize]
-                - CGlobals::History_Uele[1 as ::core::ffi::c_int as usize])
-                as ::core::ffi::c_int
-                == sgn(CGlobals::History_Uele[1 as ::core::ffi::c_int as usize]
-                    - CGlobals::History_Uele[2 as ::core::ffi::c_int as usize])
-                    as ::core::ffi::c_int
-                && CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                    < CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-            {
-                'port_c_scope_20362: {
-                    tmp0 = CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                        / largest(
-                            CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                - CGlobals::NormRD[0 as ::core::ffi::c_int as usize],
-                            10e-10f64,
-                        )
-                        * CGlobals::Mixing_weight;
-                    if tmp0 < Max_Weight {
-                        'port_c_scope_20693: {
-                            if Min_Weight < tmp0 {
-                                'port_c_scope_20705: {
-                                    CGlobals::Mixing_weight = tmp0;
-                                }
-                            } else {
-                                'port_c_scope_20706: {
-                                    CGlobals::Mixing_weight = Min_Weight;
-                                }
-                            }
-                        }
-                    } else {
-                        'port_c_scope_20694: {
-                            CGlobals::Mixing_weight = Max_Weight;
-                            CGlobals::SCF_RENZOKU += 1;
-                        }
-                    }
-                }
-            } else if sgn(CGlobals::History_Uele[0 as ::core::ffi::c_int as usize]
-                - CGlobals::History_Uele[1 as ::core::ffi::c_int as usize])
-                as ::core::ffi::c_int
-                == sgn(CGlobals::History_Uele[1 as ::core::ffi::c_int as usize]
-                    - CGlobals::History_Uele[2 as ::core::ffi::c_int as usize])
-                    as ::core::ffi::c_int
-                && CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                    < CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-            {
-                'port_c_scope_20365: {
-                    tmp0 = CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                        / largest(
-                            CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                + CGlobals::NormRD[0 as ::core::ffi::c_int as usize],
-                            10e-10f64,
-                        )
-                        * CGlobals::Mixing_weight;
-                    if tmp0 < Max_Weight {
-                        'port_c_scope_20594: {
-                            if Min_Weight < tmp0 {
-                                CGlobals::Mixing_weight = tmp0;
-                            } else {
-                                CGlobals::Mixing_weight = Min_Weight;
-                            }
-                        }
-                    } else {
-                        'port_c_scope_20595: {
-                            CGlobals::Mixing_weight = Max_Weight;
-                        }
-                    }
-                    CGlobals::SCF_RENZOKU = -(1 as ::core::ffi::c_int);
-                }
-            } else if sgn(CGlobals::History_Uele[0 as ::core::ffi::c_int as usize]
-                - CGlobals::History_Uele[1 as ::core::ffi::c_int as usize])
-                as ::core::ffi::c_int
-                != sgn(CGlobals::History_Uele[1 as ::core::ffi::c_int as usize]
-                    - CGlobals::History_Uele[2 as ::core::ffi::c_int as usize])
-                    as ::core::ffi::c_int
-                && CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                    < CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-            {
-                'port_c_scope_20368: {
-                    tmp0 = CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                        / largest(
-                            CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                - CGlobals::NormRD[0 as ::core::ffi::c_int as usize],
-                            10e-10f64,
-                        )
-                        * CGlobals::Mixing_weight;
-                    if tmp0 < Max_Weight {
-                        'port_c_scope_20487: {
-                            if Min_Weight < tmp0 {
-                                CGlobals::Mixing_weight = tmp0;
-                            } else {
-                                CGlobals::Mixing_weight = Min_Weight;
-                            }
-                        }
-                    } else {
-                        'port_c_scope_20488: {
-                            CGlobals::Mixing_weight = Max_Weight;
-                            CGlobals::SCF_RENZOKU += 1;
-                        }
-                    }
-                }
-            } else if sgn(CGlobals::History_Uele[0 as ::core::ffi::c_int as usize]
-                - CGlobals::History_Uele[1 as ::core::ffi::c_int as usize])
-                as ::core::ffi::c_int
-                != sgn(CGlobals::History_Uele[1 as ::core::ffi::c_int as usize]
-                    - CGlobals::History_Uele[2 as ::core::ffi::c_int as usize])
-                    as ::core::ffi::c_int
-                && CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                    < CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-            {
-                'port_c_scope_20371: {
-                    tmp0 = CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                        / largest(
-                            CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                + CGlobals::NormRD[0 as ::core::ffi::c_int as usize],
-                            10e-10f64,
-                        )
-                        * CGlobals::Mixing_weight;
-                    if tmp0 < Max_Weight {
-                        'port_c_scope_20380: {
-                            if Min_Weight < tmp0 {
-                                CGlobals::Mixing_weight = tmp0;
-                            } else {
-                                CGlobals::Mixing_weight = Min_Weight;
-                            }
-                        }
-                    } else {
-                        CGlobals::Mixing_weight = Max_Weight;
-                    }
-                    CGlobals::SCF_RENZOKU = -(1 as ::core::ffi::c_int);
-                }
-            }
-        }
+    if 1 < SCF_iter {
+        super::DIIS_Mixing_Rhok::Port_mixing::update(
+            limits,
+            super::DIIS_Mixing_Rhok::Port_mixing::Rule::Ratio,
+        );
     }
     Mix_wgt = CGlobals::Mixing_weight;
     if SCF_iter == 1 as ::core::ffi::c_int {
-        'port_c_scope_20325: {
+        'port_c_scope_20211: {
             w1 = 1.0f64;
             w2 = 1.0f64 - w1;
         }
     } else {
-        'port_c_scope_20326: {
+        'port_c_scope_20212: {
             w1 = Mix_wgt;
             w2 = 1.0f64 - w1;
         }
     }
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_18453: {
-            'port_c_scope_18889: {
+        'port_c_scope_18339: {
+            'port_c_scope_18775: {
                 m = dim;
                 while (0 as ::core::ffi::c_int) < m {
-                    'port_c_scope_19837: {
-                        'port_c_scope_19838: {
+                    'port_c_scope_19723: {
+                        'port_c_scope_19724: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_19842: {
+                                'port_c_scope_19728: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_19845: {
+                                    'port_c_scope_19731: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_19849: {
+                                            'port_c_scope_19735: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_19852: {
+                                                'port_c_scope_19738: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_19856: {
-                                                            'port_c_scope_19857: {
+                                                        'port_c_scope_19742: {
+                                                            'port_c_scope_19743: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_19861: {
+                                                                    'port_c_scope_19747: {
                                                                         *(*(*(*(*(*CGlobals::HisH1.offset(m as isize))
                                                                             .offset(0 as ::core::ffi::c_int as isize))
                                                                             .offset(Mc_AN as isize))
@@ -10583,29 +10406,29 @@ unsafe extern "C" fn Simple_Mixing_H(
                     m -= 1;
                 }
             }
-            'port_c_scope_18890: {
+            'port_c_scope_18776: {
                 Mc_AN = 1 as ::core::ffi::c_int;
                 while Mc_AN <= CGlobals::Matomnum {
-                    'port_c_scope_18894: {
+                    'port_c_scope_18780: {
                         Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                         Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                        'port_c_scope_18897: {
+                        'port_c_scope_18783: {
                             h_AN = 0 as ::core::ffi::c_int;
                             while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                'port_c_scope_18901: {
+                                'port_c_scope_18787: {
                                     Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                         .offset(h_AN as isize);
                                     Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                    'port_c_scope_18904: {
+                                    'port_c_scope_18790: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(Cwan as isize) {
-                                            'port_c_scope_18908: {
-                                                'port_c_scope_18909: {
+                                            'port_c_scope_18794: {
+                                                'port_c_scope_18795: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < *CGlobals::Spe_Total_NO
                                                         .offset(Hwan as isize)
                                                     {
-                                                        'port_c_scope_18913: {
+                                                        'port_c_scope_18799: {
                                                             *(*(*(*(*CGlobals::H.offset(
                                                                 0 as ::core::ffi::c_int as isize,
                                                             ))
@@ -10967,47 +10790,47 @@ unsafe extern "C" fn Simple_Mixing_H(
             }
         }
     } else {
-        'port_c_scope_18454: {
-            'port_c_scope_18455: {
+        'port_c_scope_18340: {
+            'port_c_scope_18341: {
                 m = dim;
                 while (0 as ::core::ffi::c_int) < m {
-                    'port_c_scope_18707: {
-                        'port_c_scope_18708: {
+                    'port_c_scope_18593: {
+                        'port_c_scope_18594: {
                             spin = 0 as ::core::ffi::c_int;
                             while spin <= CGlobals::SpinP_switch {
-                                'port_c_scope_18712: {
-                                    'port_c_scope_18713: {
+                                'port_c_scope_18598: {
+                                    'port_c_scope_18599: {
                                         Mc_AN = 1 as ::core::ffi::c_int;
                                         while Mc_AN <= CGlobals::Matomnum {
-                                            'port_c_scope_18717: {
+                                            'port_c_scope_18603: {
                                                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                                 Cwan =
                                                     *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                                'port_c_scope_18720: {
+                                                'port_c_scope_18606: {
                                                     h_AN = 0 as ::core::ffi::c_int;
                                                     while h_AN
                                                         <= *CGlobals::FNAN.offset(Gc_AN as isize)
                                                     {
-                                                        'port_c_scope_18724: {
+                                                        'port_c_scope_18610: {
                                                             Gh_AN = *(*CGlobals::natn
                                                                 .offset(Gc_AN as isize))
                                                             .offset(h_AN as isize);
                                                             Hwan = *CGlobals::WhatSpecies
                                                                 .offset(Gh_AN as isize);
-                                                            'port_c_scope_18727: {
+                                                            'port_c_scope_18613: {
                                                                 i = 0 as ::core::ffi::c_int;
                                                                 while i < *CGlobals::Spe_Total_NO
                                                                     .offset(Cwan as isize)
                                                                 {
-                                                                    'port_c_scope_18731: {
-                                                                        'port_c_scope_18732: {
+                                                                    'port_c_scope_18617: {
+                                                                        'port_c_scope_18618: {
                                                                             j = 0 as ::core::ffi::c_int;
                                                                             while j < *CGlobals::Spe_Total_NO
                                                                                 .offset(
                                                                                     Hwan as isize,
                                                                                 )
                                                                             {
-                                                                                'port_c_scope_18736: {
+                                                                                'port_c_scope_18622: {
                                                                                     *(*(*(*(*(*CGlobals::HisH1.offset(m as isize)).offset(spin as isize))
                                                                                         .offset(Mc_AN as isize))
                                                                                         .offset(h_AN as isize))
@@ -11043,36 +10866,36 @@ unsafe extern "C" fn Simple_Mixing_H(
                     m -= 1;
                 }
             }
-            'port_c_scope_18456: {
+            'port_c_scope_18342: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_18460: {
-                        'port_c_scope_18461: {
+                    'port_c_scope_18346: {
+                        'port_c_scope_18347: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_18465: {
+                                'port_c_scope_18351: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                                    'port_c_scope_18468: {
+                                    'port_c_scope_18354: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_18472: {
+                                            'port_c_scope_18358: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize);
-                                                'port_c_scope_18475: {
+                                                'port_c_scope_18361: {
                                                     i = 0 as ::core::ffi::c_int;
                                                     while i < *CGlobals::Spe_Total_NO
                                                         .offset(Cwan as isize)
                                                     {
-                                                        'port_c_scope_18479: {
-                                                            'port_c_scope_18480: {
+                                                        'port_c_scope_18365: {
+                                                            'port_c_scope_18366: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < *CGlobals::Spe_Total_NO
                                                                     .offset(Hwan as isize)
                                                                 {
-                                                                    'port_c_scope_18484: {
+                                                                    'port_c_scope_18370: {
                                                                         *(*(*(*(*CGlobals::H.offset(spin as isize)).offset(Mc_AN as isize))
                                                                             .offset(h_AN as isize))
                                                                             .offset(i as isize))
@@ -11123,38 +10946,38 @@ unsafe extern "C" fn Simple_Mixing_H(
     if CGlobals::Mixing_switch == 1 as ::core::ffi::c_int
         || CGlobals::Mixing_switch == 6 as ::core::ffi::c_int
     {
-        'port_c_scope_17895: {
-            'port_c_scope_17896: {
+        'port_c_scope_17781: {
+            'port_c_scope_17782: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_17900: {
-                        'port_c_scope_17901: {
+                    'port_c_scope_17786: {
+                        'port_c_scope_17787: {
                             Mc_AN = 1 as ::core::ffi::c_int;
                             while Mc_AN <= CGlobals::Matomnum {
-                                'port_c_scope_17905: {
+                                'port_c_scope_17791: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     ian =
                                         *CGlobals::Spe_Total_CNO
                                             .offset(*CGlobals::WhatSpecies.offset(Gc_AN as isize)
                                                 as isize);
-                                    'port_c_scope_17908: {
+                                    'port_c_scope_17794: {
                                         h_AN = 0 as ::core::ffi::c_int;
                                         while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                            'port_c_scope_17912: {
+                                            'port_c_scope_17798: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 jan = *CGlobals::Spe_Total_CNO.offset(
                                                     *CGlobals::WhatSpecies.offset(Gh_AN as isize)
                                                         as isize,
                                                 );
-                                                'port_c_scope_17915: {
+                                                'port_c_scope_17801: {
                                                     m = 0 as ::core::ffi::c_int;
                                                     while m < ian {
-                                                        'port_c_scope_18169: {
-                                                            'port_c_scope_18170: {
+                                                        'port_c_scope_18055: {
+                                                            'port_c_scope_18056: {
                                                                 n = 0 as ::core::ffi::c_int;
                                                                 while n < jan {
-                                                                    'port_c_scope_18174: {
+                                                                    'port_c_scope_18060: {
                                                                         *(*(*(*(*(*CGlobals::ResidualDM
                                                                             .offset(2 as ::core::ffi::c_int as isize))
                                                                             .offset(spin as isize))
@@ -11219,15 +11042,15 @@ unsafe extern "C" fn Simple_Mixing_H(
                                                             == 1 as ::core::ffi::c_int)
                                                     && spin <= 1 as ::core::ffi::c_int
                                                 {
-                                                    'port_c_scope_17918: {
-                                                        'port_c_scope_17919: {
+                                                    'port_c_scope_17804: {
+                                                        'port_c_scope_17805: {
                                                             m = 0 as ::core::ffi::c_int;
                                                             while m < ian {
-                                                                'port_c_scope_17923: {
-                                                                    'port_c_scope_17924: {
+                                                                'port_c_scope_17809: {
+                                                                    'port_c_scope_17810: {
                                                                         n = 0 as ::core::ffi::c_int;
                                                                         while n < jan {
-                                                                            'port_c_scope_17928: {
+                                                                            'port_c_scope_17814: {
                                                                                 *(*(*(*(*(*CGlobals::iResidualDM
                                                                                     .offset(2 as ::core::ffi::c_int as isize))
                                                                                     .offset(spin as isize))
@@ -11303,7 +11126,7 @@ unsafe extern "C" fn Inverse(
 ) {
     let mut method_flag: ::core::ffi::c_int = 2 as ::core::ffi::c_int;
     if method_flag == 0 as ::core::ffi::c_int {
-        'port_c_scope_13729: {
+        'port_c_scope_13615: {
             let mut i: ::core::ffi::c_int = 0;
             let mut j: ::core::ffi::c_int = 0;
             let mut k: ::core::ffi::c_int = 0;
@@ -11324,10 +11147,10 @@ unsafe extern "C" fn Inverse(
                     CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] as size_t,
                 ),
             ) as *mut ::core::ffi::c_double;
-            'port_c_scope_14399: {
+            'port_c_scope_14285: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-                    'port_c_scope_15020: {
+                    'port_c_scope_14906: {
                         *x.offset(i as isize) = 0.0f64;
                         *y.offset(i as isize) = 0.0f64;
                     }
@@ -11339,10 +11162,10 @@ unsafe extern "C" fn Inverse(
                     CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] as size_t,
                 ),
             ) as *mut *mut ::core::ffi::c_double;
-            'port_c_scope_14401: {
+            'port_c_scope_14287: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-                    'port_c_scope_14944: {
+                    'port_c_scope_14830: {
                         let fresh3 = &raw mut *da.offset(i as isize);
                         *fresh3 = malloc(
                             (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -11351,10 +11174,10 @@ unsafe extern "C" fn Inverse(
                                         as size_t,
                                 ),
                         ) as *mut ::core::ffi::c_double;
-                        'port_c_scope_14946: {
+                        'port_c_scope_14832: {
                             j = 0 as ::core::ffi::c_int;
                             while j < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-                                'port_c_scope_14950: {
+                                'port_c_scope_14836: {
                                     *(*da.offset(i as isize)).offset(j as isize) = 0.0f64;
                                 }
                                 j += 1;
@@ -11365,17 +11188,17 @@ unsafe extern "C" fn Inverse(
                 }
             }
             if n == -(1 as ::core::ffi::c_int) {
-                'port_c_scope_14456: {
-                    'port_c_scope_14893: {
+                'port_c_scope_14342: {
+                    'port_c_scope_14779: {
                         i = 0 as ::core::ffi::c_int;
                         while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-                            'port_c_scope_14897: {
-                                'port_c_scope_14898: {
+                            'port_c_scope_14783: {
+                                'port_c_scope_14784: {
                                     j = 0 as ::core::ffi::c_int;
                                     while j < CGlobals::List_YOUSO
                                         [39 as ::core::ffi::c_int as usize]
                                     {
-                                        'port_c_scope_14902: {
+                                        'port_c_scope_14788: {
                                             *(*a.offset(i as isize)).offset(j as isize) = 0.0f64;
                                         }
                                         j += 1;
@@ -11387,15 +11210,15 @@ unsafe extern "C" fn Inverse(
                     }
                 }
             } else {
-                'port_c_scope_14457: {
-                    'port_c_scope_14458: {
+                'port_c_scope_14343: {
+                    'port_c_scope_14344: {
                         i = 0 as ::core::ffi::c_int;
                         while i <= n {
-                            'port_c_scope_14850: {
-                                'port_c_scope_14851: {
+                            'port_c_scope_14736: {
+                                'port_c_scope_14737: {
                                     j = 0 as ::core::ffi::c_int;
                                     while j <= n {
-                                        'port_c_scope_14855: {
+                                        'port_c_scope_14741: {
                                             *(*da.offset(i as isize)).offset(j as isize) =
                                                 *(*a.offset(i as isize)).offset(j as isize);
                                         }
@@ -11406,21 +11229,21 @@ unsafe extern "C" fn Inverse(
                             i += 1;
                         }
                     }
-                    'port_c_scope_14459: {
+                    'port_c_scope_14345: {
                         k = 0 as ::core::ffi::c_int;
                         while k <= n - 1 as ::core::ffi::c_int {
-                            'port_c_scope_14721: {
+                            'port_c_scope_14607: {
                                 w = 1.0f64 / *(*a.offset(k as isize)).offset(k as isize);
-                                'port_c_scope_14723: {
+                                'port_c_scope_14609: {
                                     i = k + 1 as ::core::ffi::c_int;
                                     while i <= n {
-                                        'port_c_scope_14727: {
+                                        'port_c_scope_14613: {
                                             *(*a.offset(i as isize)).offset(k as isize) =
                                                 w * *(*a.offset(i as isize)).offset(k as isize);
-                                            'port_c_scope_14729: {
+                                            'port_c_scope_14615: {
                                                 j = k + 1 as ::core::ffi::c_int;
                                                 while j <= n {
-                                                    'port_c_scope_14733: {
+                                                    'port_c_scope_14619: {
                                                         *(*a.offset(i as isize))
                                                             .offset(j as isize) = *(*a
                                                             .offset(i as isize))
@@ -11441,23 +11264,23 @@ unsafe extern "C" fn Inverse(
                             k += 1;
                         }
                     }
-                    'port_c_scope_14460: {
+                    'port_c_scope_14346: {
                         k = 0 as ::core::ffi::c_int;
                         while k <= n {
-                            'port_c_scope_14512: {
-                                'port_c_scope_14513: {
+                            'port_c_scope_14398: {
+                                'port_c_scope_14399: {
                                     i = 0 as ::core::ffi::c_int;
                                     while i <= n {
-                                        'port_c_scope_14633: {
+                                        'port_c_scope_14519: {
                                             if i == k {
                                                 *y.offset(i as isize) = 1.0f64;
                                             } else {
                                                 *y.offset(i as isize) = 0.0f64;
                                             }
-                                            'port_c_scope_14635: {
+                                            'port_c_scope_14521: {
                                                 j = 0 as ::core::ffi::c_int;
                                                 while j <= i - 1 as ::core::ffi::c_int {
-                                                    'port_c_scope_14639: {
+                                                    'port_c_scope_14525: {
                                                         *y.offset(i as isize) = *y
                                                             .offset(i as isize)
                                                             - *(*a.offset(i as isize))
@@ -11471,15 +11294,15 @@ unsafe extern "C" fn Inverse(
                                         i += 1;
                                     }
                                 }
-                                'port_c_scope_14514: {
+                                'port_c_scope_14400: {
                                     i = n;
                                     while 0 as ::core::ffi::c_int <= i {
-                                        'port_c_scope_14518: {
+                                        'port_c_scope_14404: {
                                             *x.offset(i as isize) = *y.offset(i as isize);
-                                            'port_c_scope_14520: {
+                                            'port_c_scope_14406: {
                                                 j = n;
                                                 while i + 1 as ::core::ffi::c_int <= j {
-                                                    'port_c_scope_14566: {
+                                                    'port_c_scope_14452: {
                                                         *x.offset(i as isize) = *x
                                                             .offset(i as isize)
                                                             - *(*a.offset(i as isize))
@@ -11501,14 +11324,14 @@ unsafe extern "C" fn Inverse(
                             k += 1;
                         }
                     }
-                    'port_c_scope_14461: {
+                    'port_c_scope_14347: {
                         i = 0 as ::core::ffi::c_int;
                         while i <= n {
-                            'port_c_scope_14465: {
-                                'port_c_scope_14466: {
+                            'port_c_scope_14351: {
+                                'port_c_scope_14352: {
                                     j = 0 as ::core::ffi::c_int;
                                     while j <= n {
-                                        'port_c_scope_14470: {
+                                        'port_c_scope_14356: {
                                             *(*a.offset(i as isize)).offset(j as isize) =
                                                 *(*da.offset(i as isize)).offset(j as isize);
                                         }
@@ -11523,10 +11346,10 @@ unsafe extern "C" fn Inverse(
             }
             free(x as *mut ::core::ffi::c_void);
             free(y as *mut ::core::ffi::c_void);
-            'port_c_scope_14405: {
+            'port_c_scope_14291: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-                    'port_c_scope_14417: {
+                    'port_c_scope_14303: {
                         free(*da.offset(i as isize) as *mut ::core::ffi::c_void);
                     }
                     i += 1;
@@ -11535,7 +11358,7 @@ unsafe extern "C" fn Inverse(
             free(da as *mut ::core::ffi::c_void);
         }
     } else if method_flag == 1 as ::core::ffi::c_int {
-        'port_c_scope_13732: {
+        'port_c_scope_13618: {
             let mut i: ::core::ffi::c_int = 0;
             let mut j: ::core::ffi::c_int = 0;
             let mut M: ::core::ffi::c_int = 0;
@@ -11561,14 +11384,14 @@ unsafe extern "C" fn Inverse(
                 (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
                     .wrapping_mul((n + 2 as ::core::ffi::c_int) as size_t),
             ) as *mut ::core::ffi::c_int;
-            'port_c_scope_14126: {
+            'port_c_scope_14012: {
                 i = 0 as ::core::ffi::c_int;
                 while i <= n {
-                    'port_c_scope_14293: {
-                        'port_c_scope_14294: {
+                    'port_c_scope_14179: {
+                        'port_c_scope_14180: {
                             j = 0 as ::core::ffi::c_int;
                             while j <= n {
-                                'port_c_scope_14298: {
+                                'port_c_scope_14184: {
                                     *A.offset((i * (n + 1 as ::core::ffi::c_int) + j) as isize) =
                                         *(*a.offset(i as isize)).offset(j as isize);
                                 }
@@ -11600,14 +11423,14 @@ unsafe extern "C" fn Inverse(
                 &raw mut LWORK,
                 &raw mut INFO,
             );
-            'port_c_scope_14133: {
+            'port_c_scope_14019: {
                 i = 0 as ::core::ffi::c_int;
                 while i <= n {
-                    'port_c_scope_14161: {
-                        'port_c_scope_14162: {
+                    'port_c_scope_14047: {
+                        'port_c_scope_14048: {
                             j = 0 as ::core::ffi::c_int;
                             while j <= n {
-                                'port_c_scope_14166: {
+                                'port_c_scope_14052: {
                                     *(*ia.offset(i as isize)).offset(j as isize) =
                                         *A.offset((i * (n + 1 as ::core::ffi::c_int) + j) as isize);
                                 }
@@ -11623,7 +11446,7 @@ unsafe extern "C" fn Inverse(
             free(IPIV as *mut ::core::ffi::c_void);
         }
     } else if method_flag == 2 as ::core::ffi::c_int {
-        'port_c_scope_13735: {
+        'port_c_scope_13621: {
             let mut N: ::core::ffi::c_int = 0;
             let mut i: ::core::ffi::c_int = 0;
             let mut j: ::core::ffi::c_int = 0;
@@ -11650,14 +11473,14 @@ unsafe extern "C" fn Inverse(
                 (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
                     .wrapping_mul((N + 2 as ::core::ffi::c_int) as size_t),
             ) as *mut ::core::ffi::c_double;
-            'port_c_scope_13743: {
+            'port_c_scope_13629: {
                 i = 0 as ::core::ffi::c_int;
                 while i < N {
-                    'port_c_scope_14007: {
-                        'port_c_scope_14008: {
+                    'port_c_scope_13893: {
+                        'port_c_scope_13894: {
                             j = 0 as ::core::ffi::c_int;
                             while j < N {
-                                'port_c_scope_14012: {
+                                'port_c_scope_13898: {
                                     *A.offset((j * N + i) as isize) =
                                         *(*a.offset(i as isize)).offset(j as isize);
                                 }
@@ -11669,23 +11492,23 @@ unsafe extern "C" fn Inverse(
                 }
             }
             Eigen_lapack3(A, ko, N, N);
-            'port_c_scope_13745: {
+            'port_c_scope_13631: {
                 i = 0 as ::core::ffi::c_int;
                 while i < N {
-                    'port_c_scope_13958: {
+                    'port_c_scope_13844: {
                         *ko.offset(i as isize) = 1.0f64 / (*ko.offset(i as isize) + 1.0e-13f64);
                     }
                     i += 1;
                 }
             }
-            'port_c_scope_13746: {
+            'port_c_scope_13632: {
                 i = 0 as ::core::ffi::c_int;
                 while i < N {
-                    'port_c_scope_13901: {
-                        'port_c_scope_13902: {
+                    'port_c_scope_13787: {
+                        'port_c_scope_13788: {
                             j = 0 as ::core::ffi::c_int;
                             while j < N {
-                                'port_c_scope_13906: {
+                                'port_c_scope_13792: {
                                     *B.offset((i * N + j) as isize) =
                                         *A.offset((i * N + j) as isize) * *ko.offset(i as isize);
                                 }
@@ -11696,14 +11519,14 @@ unsafe extern "C" fn Inverse(
                     i += 1;
                 }
             }
-            'port_c_scope_13747: {
+            'port_c_scope_13633: {
                 i = 0 as ::core::ffi::c_int;
                 while i < N {
-                    'port_c_scope_13864: {
-                        'port_c_scope_13865: {
+                    'port_c_scope_13750: {
+                        'port_c_scope_13751: {
                             j = 0 as ::core::ffi::c_int;
                             while j < N {
-                                'port_c_scope_13869: {
+                                'port_c_scope_13755: {
                                     *(*ia.offset(i as isize)).offset(j as isize) = 0.0f64;
                                 }
                                 j += 1;
@@ -11713,19 +11536,19 @@ unsafe extern "C" fn Inverse(
                     i += 1;
                 }
             }
-            'port_c_scope_13748: {
+            'port_c_scope_13634: {
                 i = 0 as ::core::ffi::c_int;
                 while i < N {
-                    'port_c_scope_13776: {
-                        'port_c_scope_13777: {
+                    'port_c_scope_13662: {
+                        'port_c_scope_13663: {
                             j = 0 as ::core::ffi::c_int;
                             while j < N {
-                                'port_c_scope_13781: {
+                                'port_c_scope_13667: {
                                     sum = 0.0f64;
-                                    'port_c_scope_13783: {
+                                    'port_c_scope_13669: {
                                         k = 0 as ::core::ffi::c_int;
                                         while k < N {
-                                            'port_c_scope_13803: {
+                                            'port_c_scope_13689: {
                                                 sum += *A.offset((k * N + i) as isize)
                                                     * *B.offset((k * N + j) as isize);
                                             }
@@ -11773,10 +11596,10 @@ pub unsafe extern "C" fn Inverse0(
         (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul(CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] as size_t),
     ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_47818: {
+    'port_c_scope_47704: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-            'port_c_scope_48361: {
+            'port_c_scope_48247: {
                 let fresh8 = &raw mut *da.offset(i as isize);
                 *fresh8 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
@@ -11788,15 +11611,15 @@ pub unsafe extern "C" fn Inverse0(
         }
     }
     if n == -(1 as ::core::ffi::c_int) {
-        'port_c_scope_47873: {
-            'port_c_scope_48310: {
+        'port_c_scope_47759: {
+            'port_c_scope_48196: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-                    'port_c_scope_48314: {
-                        'port_c_scope_48315: {
+                    'port_c_scope_48200: {
+                        'port_c_scope_48201: {
                             j = 0 as ::core::ffi::c_int;
                             while j < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-                                'port_c_scope_48319: {
+                                'port_c_scope_48205: {
                                     *(*a.offset(i as isize)).offset(j as isize) = 0.0f64;
                                 }
                                 j += 1;
@@ -11808,15 +11631,15 @@ pub unsafe extern "C" fn Inverse0(
             }
         }
     } else {
-        'port_c_scope_47874: {
-            'port_c_scope_47875: {
+        'port_c_scope_47760: {
+            'port_c_scope_47761: {
                 i = 0 as ::core::ffi::c_int;
                 while i <= n {
-                    'port_c_scope_48267: {
-                        'port_c_scope_48268: {
+                    'port_c_scope_48153: {
+                        'port_c_scope_48154: {
                             j = 0 as ::core::ffi::c_int;
                             while j <= n {
-                                'port_c_scope_48272: {
+                                'port_c_scope_48158: {
                                     *(*da.offset(i as isize)).offset(j as isize) =
                                         *(*a.offset(i as isize)).offset(j as isize);
                                 }
@@ -11827,21 +11650,21 @@ pub unsafe extern "C" fn Inverse0(
                     i += 1;
                 }
             }
-            'port_c_scope_47876: {
+            'port_c_scope_47762: {
                 k = 0 as ::core::ffi::c_int;
                 while k <= n - 1 as ::core::ffi::c_int {
-                    'port_c_scope_48138: {
+                    'port_c_scope_48024: {
                         w = 1.0f64 / *(*a.offset(k as isize)).offset(k as isize);
-                        'port_c_scope_48140: {
+                        'port_c_scope_48026: {
                             i = k + 1 as ::core::ffi::c_int;
                             while i <= n {
-                                'port_c_scope_48144: {
+                                'port_c_scope_48030: {
                                     *(*a.offset(i as isize)).offset(k as isize) =
                                         w * *(*a.offset(i as isize)).offset(k as isize);
-                                    'port_c_scope_48146: {
+                                    'port_c_scope_48032: {
                                         j = k + 1 as ::core::ffi::c_int;
                                         while j <= n {
-                                            'port_c_scope_48150: {
+                                            'port_c_scope_48036: {
                                                 *(*a.offset(i as isize)).offset(j as isize) = *(*a
                                                     .offset(i as isize))
                                                 .offset(j as isize)
@@ -11860,23 +11683,23 @@ pub unsafe extern "C" fn Inverse0(
                     k += 1;
                 }
             }
-            'port_c_scope_47877: {
+            'port_c_scope_47763: {
                 k = 0 as ::core::ffi::c_int;
                 while k <= n {
-                    'port_c_scope_47929: {
-                        'port_c_scope_47930: {
+                    'port_c_scope_47815: {
+                        'port_c_scope_47816: {
                             i = 0 as ::core::ffi::c_int;
                             while i <= n {
-                                'port_c_scope_48050: {
+                                'port_c_scope_47936: {
                                     if i == k {
                                         *y.offset(i as isize) = 1.0f64;
                                     } else {
                                         *y.offset(i as isize) = 0.0f64;
                                     }
-                                    'port_c_scope_48052: {
+                                    'port_c_scope_47938: {
                                         j = 0 as ::core::ffi::c_int;
                                         while j <= i - 1 as ::core::ffi::c_int {
-                                            'port_c_scope_48056: {
+                                            'port_c_scope_47942: {
                                                 *y.offset(i as isize) = *y.offset(i as isize)
                                                     - *(*a.offset(i as isize)).offset(j as isize)
                                                         * *y.offset(j as isize);
@@ -11888,15 +11711,15 @@ pub unsafe extern "C" fn Inverse0(
                                 i += 1;
                             }
                         }
-                        'port_c_scope_47931: {
+                        'port_c_scope_47817: {
                             i = n;
                             while 0 as ::core::ffi::c_int <= i {
-                                'port_c_scope_47935: {
+                                'port_c_scope_47821: {
                                     *x.offset(i as isize) = *y.offset(i as isize);
-                                    'port_c_scope_47937: {
+                                    'port_c_scope_47823: {
                                         j = n;
                                         while i + 1 as ::core::ffi::c_int <= j {
-                                            'port_c_scope_47983: {
+                                            'port_c_scope_47869: {
                                                 *x.offset(i as isize) = *x.offset(i as isize)
                                                     - *(*a.offset(i as isize)).offset(j as isize)
                                                         * *x.offset(j as isize);
@@ -11916,14 +11739,14 @@ pub unsafe extern "C" fn Inverse0(
                     k += 1;
                 }
             }
-            'port_c_scope_47878: {
+            'port_c_scope_47764: {
                 i = 0 as ::core::ffi::c_int;
                 while i <= n {
-                    'port_c_scope_47882: {
-                        'port_c_scope_47883: {
+                    'port_c_scope_47768: {
+                        'port_c_scope_47769: {
                             j = 0 as ::core::ffi::c_int;
                             while j <= n {
-                                'port_c_scope_47887: {
+                                'port_c_scope_47773: {
                                     *(*a.offset(i as isize)).offset(j as isize) =
                                         *(*da.offset(i as isize)).offset(j as isize);
                                 }
@@ -11938,10 +11761,10 @@ pub unsafe extern "C" fn Inverse0(
     }
     free(x as *mut ::core::ffi::c_void);
     free(y as *mut ::core::ffi::c_void);
-    'port_c_scope_47822: {
+    'port_c_scope_47708: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[39 as ::core::ffi::c_int as usize] {
-            'port_c_scope_47834: {
+            'port_c_scope_47720: {
                 free(*da.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;

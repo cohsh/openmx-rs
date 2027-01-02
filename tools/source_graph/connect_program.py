@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import openmp_regions
 import xc_grid_arguments
 import occupation_providers
+import mixing_weights
 import statement_numbers
 from source_text import (block_end, function_span, matches, operation_text, replaced, replacements, substituted, tokens,
                          tokens_pattern)
@@ -430,6 +431,11 @@ def main():
                 proof=scopes.verify(path, row['generated_path'], source, crate.binding_parser))
         text = xc_grid_arguments.formatted(name, path, text, record)
         text = occupation_providers.connect(name, path, text, record)
+        if name in mixing_weights.FUNCTIONS:
+            path.write_text(text)
+            rustfmt(path)
+            text = path.read_text()
+        text = mixing_weights.connect(name, text, record)
         files[name] = bind_scalar_fermi(text)
         if files[name] != text:
             record['scalar_arguments'] = dict(original='FermiFunc', entry='port_FermiFunc_scalar',
@@ -449,7 +455,7 @@ def main():
         unported.update(dict.fromkeys(sorted(missing), name))
         path = crate.path(name)
         path.write_text(failing_boundaries(text, missing))
-        if name in ('Cluster_DFT_Col_LNO', 'Krylov'):
+        if name in ('Cluster_DFT_Col_LNO', 'Krylov') or name in mixing_weights.FUNCTIONS:
             rustfmt(path)
         if name == 'Cluster_DFT_Col_LNO':
             path.write_text(share_lno_density(path.read_text()))

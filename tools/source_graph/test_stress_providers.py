@@ -57,7 +57,7 @@ class StressProviders(unittest.TestCase):
         text = module.read_text()
         record = {}
         self.assertEqual(rules.inverse('Set_XC_Grid', text, record), text)
-        self.assertEqual(rules.providers('Mixing_V'), ('Set_XC_Grid',))
+        self.assertEqual(rules.providers('Mixing_V'), ('Set_XC_Grid', 'DIIS_Mixing_Rhok'))
         private = replaced(text, '#[no_mangle]\npub unsafe extern "C" fn Inverse(',
                            'unsafe extern "C" fn Inverse(')
         self.assertIn('super::Set_XC_Grid::Inverse(n, a, ia)', rules.inverse('Mixing_V', private, {}))

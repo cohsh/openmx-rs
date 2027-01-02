@@ -466,6 +466,14 @@ The declaration check matched all seven functions. GCC 11.2.0 recorded all seven
 
 On 2027-01-02 the declaration-only header `mimic_read_scfout.h` matched the Rust declarations with all four settings of `HWF` and `SOField`. The checks covered the active function prototypes, the grid type, the Open MPI datatype handle and 55 distinct global names. The four views contained 43, 43, 39 and 39 globals. Their sizes, alignments and initial values matched. The default reader also matched for the 31 shared global declarations and both shared functions. These checks cover the header only.
 
+### Reciprocal density mixing
+
+On 2027-01-02 direct calls to `Kerker_Mixing_Rhok.c` compared ordinary and transport grids, including the second transport Poisson setting. The one-rank checks covered spins 0, 1 and 3, equal and unequal residual norms, both energy trends and both weight limits. They recorded the residuals, complete real and imaginary histories, grid values, work arrays, weights and counters. The streams matched byte for byte.
+
+The full [SCF mixing observer](tests/Port_SCF_Mixing.c) compared potential and density mixing with one and two MPI ranks, each with one, two and four OpenMP workers. All six configurations matched across 19 profiles of seven iterations, including the augmented systems, history updates, FFT outputs and worker partitions. Separate one- and two-rank checks matched the Hamiltonian weight choices. The four original dispatcher comparisons also matched after sharing the weight update. These additional checks do not qualify the full DIIS, potential or Hamiltonian units.
+
+The declaration comparison covered all three functions and 30 argument positions. GCC 11.2.0 recorded all three functions, all 321 executable lines and 227 of 232 branch outcomes. The dispatcher reaches line 79 only for solver 4. The input accepts only spin switches 0, 1 and 3 at 161, 527 and 582. The third channel at 432 is the only one left after channels zero and one. The five unreachable outcomes remain in the totals.
+
 ### Density mixing and restart inversions
 
 At `9606538` the GCC 11.4.1 configuration matched all 156 function-level cases and 163 program cases. The inversion driver covered the ten private `Inverse` functions and the external one in `Set_XC_Grid.c`. The [whole-file comparison](skills/openmx-rs-verify/SKILL.md#compare-every-written-file) tested charge histories of two and three steps for structure optimization and molecular dynamics. Sixteen runs ended normally. The other eight matched the diagnostic that rejects a stress calculation with noncollinear spin. The runs used one process and one thread. They reached all seven functions of `RestartFileDFT.c` and 344 of its 461 executable lines.

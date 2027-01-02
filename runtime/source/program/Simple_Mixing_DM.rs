@@ -148,67 +148,36 @@ pub unsafe extern "C" fn Simple_Mixing_DM(
     let mut m: ::core::ffi::c_int = 0;
     let mut n: ::core::ffi::c_int = 0;
     let mut spin: ::core::ffi::c_int = 0;
-    let mut i: ::core::ffi::c_int = 0;
     let mut Mix_wgt1: ::core::ffi::c_double = 0.;
     let mut Mix_wgt2: ::core::ffi::c_double = 0.;
-    let mut Norm: ::core::ffi::c_double = 0.;
-    let mut My_Norm: ::core::ffi::c_double = 0.;
-    let mut tmp0: ::core::ffi::c_double = 0.;
-    let mut Min_Weight: ::core::ffi::c_double = 0.;
-    let mut Max_Weight: ::core::ffi::c_double = 0.;
-    let mut nc_weight: [::core::ffi::c_double; 4] = [0.; 4];
-    let mut numprocs: ::core::ffi::c_int = 0;
-    let mut myid: ::core::ffi::c_int = 0;
-    let mut ID: ::core::ffi::c_int = 0;
-    MPI_Comm_size(CGlobals::mpi_comm_level1, &raw mut numprocs);
-    MPI_Comm_rank(CGlobals::mpi_comm_level1, &raw mut myid);
-    Min_Weight = CGlobals::Min_Mixing_weight;
-    if CGlobals::SCF_RENZOKU == -(1 as ::core::ffi::c_int) {
-        'port_c_scope_11139: {
-            Max_Weight = CGlobals::Max_Mixing_weight;
-            CGlobals::Max_Mixing_weight2 = CGlobals::Max_Mixing_weight;
-        }
-    } else if CGlobals::SCF_RENZOKU == 1000 as ::core::ffi::c_int {
-        'port_c_scope_11142: {
-            CGlobals::Max_Mixing_weight2 = 2.0f64 * CGlobals::Max_Mixing_weight2;
-            if 0.7f64 < CGlobals::Max_Mixing_weight2 {
-                CGlobals::Max_Mixing_weight2 = 0.7f64;
-            }
-            Max_Weight = CGlobals::Max_Mixing_weight2;
-            CGlobals::SCF_RENZOKU = 0 as ::core::ffi::c_int;
-        }
-    } else {
-        'port_c_scope_11143: {
-            Max_Weight = CGlobals::Max_Mixing_weight2;
-        }
-    }
-    My_Norm = 0.0f64;
-    'port_c_scope_9608: {
+    let limits = super::DIIS_Mixing_Rhok::Port_mixing::local_limits();
+    let mut My_Norm = 0.0f64;
+    'port_c_scope_9528: {
         Mc_AN = 1 as ::core::ffi::c_int;
         while Mc_AN <= CGlobals::Matomnum {
-            'port_c_scope_10720: {
+            'port_c_scope_10640: {
                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                 ian = *CGlobals::Spe_Total_CNO
                     .offset(*CGlobals::WhatSpecies.offset(Gc_AN as isize) as isize);
-                'port_c_scope_10723: {
+                'port_c_scope_10643: {
                     h_AN = 0 as ::core::ffi::c_int;
                     while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                        'port_c_scope_10727: {
+                        'port_c_scope_10647: {
                             Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize)).offset(h_AN as isize);
                             jan = *CGlobals::Spe_Total_CNO
                                 .offset(*CGlobals::WhatSpecies.offset(Gh_AN as isize) as isize);
-                            'port_c_scope_10730: {
+                            'port_c_scope_10650: {
                                 spin = 0 as ::core::ffi::c_int;
                                 while spin <= CGlobals::SpinP_switch {
-                                    'port_c_scope_10920: {
-                                        'port_c_scope_10921: {
+                                    'port_c_scope_10840: {
+                                        'port_c_scope_10841: {
                                             m = 0 as ::core::ffi::c_int;
                                             while m < ian {
-                                                'port_c_scope_10925: {
-                                                    'port_c_scope_10926: {
+                                                'port_c_scope_10845: {
+                                                    'port_c_scope_10846: {
                                                         n = 0 as ::core::ffi::c_int;
                                                         while n < jan {
-                                                            'port_c_scope_10930: {
+                                                            'port_c_scope_10850: {
                                                                 *(*(*(*(*RDM
                                                                     .offset(spin as isize))
                                                                 .offset(Mc_AN as isize))
@@ -259,19 +228,19 @@ pub unsafe extern "C" fn Simple_Mixing_DM(
                                     || CGlobals::Zeeman_NCS_switch == 1 as ::core::ffi::c_int
                                     || CGlobals::Zeeman_NCO_switch == 1 as ::core::ffi::c_int)
                             {
-                                'port_c_scope_10733: {
-                                    'port_c_scope_10734: {
+                                'port_c_scope_10653: {
+                                    'port_c_scope_10654: {
                                         spin = 0 as ::core::ffi::c_int;
                                         while spin < 2 as ::core::ffi::c_int {
-                                            'port_c_scope_10738: {
-                                                'port_c_scope_10739: {
+                                            'port_c_scope_10658: {
+                                                'port_c_scope_10659: {
                                                     m = 0 as ::core::ffi::c_int;
                                                     while m < ian {
-                                                        'port_c_scope_10743: {
-                                                            'port_c_scope_10744: {
+                                                        'port_c_scope_10663: {
+                                                            'port_c_scope_10664: {
                                                                 n = 0 as ::core::ffi::c_int;
                                                                 while n < jan {
-                                                                    'port_c_scope_10748: {
+                                                                    'port_c_scope_10668: {
                                                                         *(*(*(*(*iRDM.offset(spin as isize)).offset(Mc_AN as isize))
                                                                             .offset(h_AN as isize))
                                                                             .offset(m as isize))
@@ -318,196 +287,47 @@ pub unsafe extern "C" fn Simple_Mixing_DM(
             Mc_AN += 1;
         }
     }
-    MPI_Allreduce(
-        &raw mut My_Norm as *const ::core::ffi::c_void,
-        &raw mut Norm as *mut ::core::ffi::c_void,
-        1 as ::core::ffi::c_int,
-        &raw mut CGlobals::ompi_mpi_double as *mut ::core::ffi::c_void as MPI_Datatype,
-        &raw mut CGlobals::ompi_mpi_op_sum as *mut ::core::ffi::c_void as MPI_Op,
-        CGlobals::mpi_comm_level1,
-    );
-    'port_c_scope_9610: {
-        i = 4 as ::core::ffi::c_int;
-        while 1 as ::core::ffi::c_int <= i {
-            'port_c_scope_10645: {
-                CGlobals::NormRD[i as usize] =
-                    CGlobals::NormRD[(i - 1 as ::core::ffi::c_int) as usize];
-                CGlobals::History_Uele[i as usize] =
-                    CGlobals::History_Uele[(i - 1 as ::core::ffi::c_int) as usize];
-            }
-            i -= 1;
-        }
+    super::DIIS_Mixing_Rhok::Port_mixing::remember(super::DIIS_Mixing_Rhok::Port_mixing::sum(
+        My_Norm,
+    ));
+    if Change_switch == 1 {
+        super::DIIS_Mixing_Rhok::Port_mixing::update(
+            limits,
+            super::DIIS_Mixing_Rhok::Port_mixing::Rule::Ratio,
+        );
+        Mix_wgt = CGlobals::Mixing_weight;
     }
-    CGlobals::NormRD[0 as ::core::ffi::c_int as usize] = Norm;
-    CGlobals::History_Uele[0 as ::core::ffi::c_int as usize] = CGlobals::Uele;
-    if Change_switch == 1 as ::core::ffi::c_int {
-        'port_c_scope_10184: {
-            if sgn(CGlobals::History_Uele[0 as ::core::ffi::c_int as usize]
-                - CGlobals::History_Uele[1 as ::core::ffi::c_int as usize])
-                as ::core::ffi::c_int
-                == sgn(CGlobals::History_Uele[1 as ::core::ffi::c_int as usize]
-                    - CGlobals::History_Uele[2 as ::core::ffi::c_int as usize])
-                    as ::core::ffi::c_int
-                && CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                    < CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-            {
-                'port_c_scope_10192: {
-                    tmp0 = CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                        / largest(
-                            CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                - CGlobals::NormRD[0 as ::core::ffi::c_int as usize],
-                            10e-10f64,
-                        )
-                        * CGlobals::Mixing_weight;
-                    if tmp0 < Max_Weight {
-                        'port_c_scope_10523: {
-                            if Min_Weight < tmp0 {
-                                'port_c_scope_10535: {
-                                    CGlobals::Mixing_weight = tmp0;
-                                }
-                            } else {
-                                'port_c_scope_10536: {
-                                    CGlobals::Mixing_weight = Min_Weight;
-                                }
-                            }
-                        }
-                    } else {
-                        'port_c_scope_10524: {
-                            CGlobals::Mixing_weight = Max_Weight;
-                            CGlobals::SCF_RENZOKU += 1;
-                        }
-                    }
-                }
-            } else if sgn(CGlobals::History_Uele[0 as ::core::ffi::c_int as usize]
-                - CGlobals::History_Uele[1 as ::core::ffi::c_int as usize])
-                as ::core::ffi::c_int
-                == sgn(CGlobals::History_Uele[1 as ::core::ffi::c_int as usize]
-                    - CGlobals::History_Uele[2 as ::core::ffi::c_int as usize])
-                    as ::core::ffi::c_int
-                && CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                    < CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-            {
-                'port_c_scope_10195: {
-                    tmp0 = CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                        / largest(
-                            CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                + CGlobals::NormRD[0 as ::core::ffi::c_int as usize],
-                            10e-10f64,
-                        )
-                        * CGlobals::Mixing_weight;
-                    if tmp0 < Max_Weight {
-                        'port_c_scope_10425: {
-                            if Min_Weight < tmp0 {
-                                CGlobals::Mixing_weight = tmp0;
-                            } else {
-                                CGlobals::Mixing_weight = Min_Weight;
-                            }
-                        }
-                    } else {
-                        CGlobals::Mixing_weight = Max_Weight;
-                    }
-                    CGlobals::SCF_RENZOKU = -(1 as ::core::ffi::c_int);
-                }
-            } else if sgn(CGlobals::History_Uele[0 as ::core::ffi::c_int as usize]
-                - CGlobals::History_Uele[1 as ::core::ffi::c_int as usize])
-                as ::core::ffi::c_int
-                != sgn(CGlobals::History_Uele[1 as ::core::ffi::c_int as usize]
-                    - CGlobals::History_Uele[2 as ::core::ffi::c_int as usize])
-                    as ::core::ffi::c_int
-                && CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                    < CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-            {
-                'port_c_scope_10198: {
-                    tmp0 = CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                        / largest(
-                            CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                - CGlobals::NormRD[0 as ::core::ffi::c_int as usize],
-                            10e-10f64,
-                        )
-                        * CGlobals::Mixing_weight;
-                    if tmp0 < Max_Weight {
-                        'port_c_scope_10318: {
-                            if Min_Weight < tmp0 {
-                                CGlobals::Mixing_weight = tmp0;
-                            } else {
-                                CGlobals::Mixing_weight = Min_Weight;
-                            }
-                        }
-                    } else {
-                        'port_c_scope_10319: {
-                            CGlobals::Mixing_weight = Max_Weight;
-                            CGlobals::SCF_RENZOKU += 1;
-                        }
-                    }
-                }
-            } else if sgn(CGlobals::History_Uele[0 as ::core::ffi::c_int as usize]
-                - CGlobals::History_Uele[1 as ::core::ffi::c_int as usize])
-                as ::core::ffi::c_int
-                != sgn(CGlobals::History_Uele[1 as ::core::ffi::c_int as usize]
-                    - CGlobals::History_Uele[2 as ::core::ffi::c_int as usize])
-                    as ::core::ffi::c_int
-                && CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                    < CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-            {
-                'port_c_scope_10201: {
-                    tmp0 = CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                        / largest(
-                            CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                + CGlobals::NormRD[0 as ::core::ffi::c_int as usize],
-                            10e-10f64,
-                        )
-                        * CGlobals::Mixing_weight;
-                    if tmp0 < Max_Weight {
-                        'port_c_scope_10210: {
-                            if Min_Weight < tmp0 {
-                                CGlobals::Mixing_weight = tmp0;
-                            } else {
-                                CGlobals::Mixing_weight = Min_Weight;
-                            }
-                        }
-                    } else {
-                        CGlobals::Mixing_weight = Max_Weight;
-                    }
-                    CGlobals::SCF_RENZOKU = -(1 as ::core::ffi::c_int);
-                }
-            }
-            Mix_wgt = CGlobals::Mixing_weight;
-        }
-    }
-    nc_weight[0 as ::core::ffi::c_int as usize] = 1.0f64;
-    nc_weight[1 as ::core::ffi::c_int as usize] = 1.0f64;
-    nc_weight[2 as ::core::ffi::c_int as usize] = 1.0f64;
-    nc_weight[3 as ::core::ffi::c_int as usize] = 1.0f64;
-    'port_c_scope_9618: {
+    let nc_weight = [1.0_f64; 4];
+    'port_c_scope_9538: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_9622: {
+            'port_c_scope_9542: {
                 Mix_wgt1 = nc_weight[spin as usize] * Mix_wgt;
                 Mix_wgt2 = 1.0f64 - Mix_wgt1;
-                'port_c_scope_9625: {
+                'port_c_scope_9545: {
                     Mc_AN = 1 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_9629: {
+                        'port_c_scope_9549: {
                             Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                             ian = *CGlobals::Spe_Total_CNO
                                 .offset(*CGlobals::WhatSpecies.offset(Gc_AN as isize) as isize);
-                            'port_c_scope_9632: {
+                            'port_c_scope_9552: {
                                 h_AN = 0 as ::core::ffi::c_int;
                                 while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                    'port_c_scope_9636: {
+                                    'port_c_scope_9556: {
                                         Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                             .offset(h_AN as isize);
                                         jan = *CGlobals::Spe_Total_CNO
                                             .offset(*CGlobals::WhatSpecies.offset(Gh_AN as isize)
                                                 as isize);
-                                        'port_c_scope_9639: {
+                                        'port_c_scope_9559: {
                                             m = 0 as ::core::ffi::c_int;
                                             while m < ian {
-                                                'port_c_scope_9880: {
-                                                    'port_c_scope_9881: {
+                                                'port_c_scope_9800: {
+                                                    'port_c_scope_9801: {
                                                         n = 0 as ::core::ffi::c_int;
                                                         while n < jan {
-                                                            'port_c_scope_9885: {
+                                                            'port_c_scope_9805: {
                                                                 *(*(*(*(*CDM
                                                                     .offset(spin as isize))
                                                                 .offset(Mc_AN as isize))
@@ -572,15 +392,15 @@ pub unsafe extern "C" fn Simple_Mixing_DM(
                                                     == 1 as ::core::ffi::c_int)
                                             && spin <= 1 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_9642: {
-                                                'port_c_scope_9643: {
+                                            'port_c_scope_9562: {
+                                                'port_c_scope_9563: {
                                                     m = 0 as ::core::ffi::c_int;
                                                     while m < ian {
-                                                        'port_c_scope_9647: {
-                                                            'port_c_scope_9648: {
+                                                        'port_c_scope_9567: {
+                                                            'port_c_scope_9568: {
                                                                 n = 0 as ::core::ffi::c_int;
                                                                 while n < jan {
-                                                                    'port_c_scope_9652: {
+                                                                    'port_c_scope_9572: {
                                                                         *(*(*(*(*iCDM.offset(spin as isize)).offset(Mc_AN as isize))
                                                                             .offset(h_AN as isize))
                                                                             .offset(m as isize))

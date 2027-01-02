@@ -252,41 +252,6 @@ def connect(name, text, record):
     return text
 
 
-def mixing_parameters(text):
-    """The Kerker and DIIS entries use the same reciprocal-grid scale."""
-    edits = []
-    for fn, enabled, digest in (
-            ('DIIS_Mixing_VKSk', 'true', '21fcec88652c0624c20a21574b60db63df72aa9da73b3c263720506ccf23e4fb'),
-            ('Kerker_Mixing_VKSk', 'Change_switch != 0', 'b5763feb144b8789a1d4e5aeff8e8731414e7e3f328ff87a838415ac295cb8de')):
-        first, last = function_span(text, fn)
-        a = text.index('G12 = CGlobals::rtv', first, last)
-        b = text.index('}', text.index('spinmax = 3 as', a, last), last) + 1
-        assert sha(operation_text(text[a:b]).encode()) == digest, fn
-        assert not re.search(r'\b(?:G12|G22|G32|G0)\b', text[b:last])
-        edits.append((a, b, text[a:b], f'(G02, G02p, spinmax) = Port_mixing_parameters({enabled});'))
-    target = replacements(text, edits)
-    at, _ = function_span(target, 'Inverse')
-    return target[:at] + """
-unsafe fn Port_mixing_parameters(enabled: bool) -> (f64, f64, i32) {
-    let [first, second, third] = [1, 2, 3].map(|axis| {
-        let r = |j: usize| CGlobals::rtv[axis][j];
-        r(1) * r(1) + r(2) * r(2) + r(3) * r(3)
-    });
-    let mut shortest = if first < second { first } else { second };
-    if third < shortest {
-        shortest = third;
-    }
-    let g = if enabled { sqrt(shortest) } else { 0.0 };
-    let factor = CGlobals::Kerker_factor;
-    let small = 0.1 * factor * g;
-    let channels = match CGlobals::SpinP_switch {
-        0 => 1, 1 => 2, 3 => 3, _ => 0,
-    };
-    (factor * factor * g * g, small * small, channels)
-}
-""" + target[at:]
-
-
 def outer_grid_locals(text):
     """Set_Vpot has no OpenMP worker. Its three unused declarations are local to this entry."""
     a, b = function_span(text, 'Set_Vpot')
@@ -316,8 +281,6 @@ def formatted(name, path, text, record):
         return density_storage(name, text, record)
     if name in (ENTRY, 'Mixing_V'):
         text = stress_providers.inverse(name, text, record)
-    if name == 'Mixing_V':
-        text = mixing_parameters(text)
     if name == ENTRY:
         import xc_interpolation
         text = xc_interpolation.connect(name, text, record)

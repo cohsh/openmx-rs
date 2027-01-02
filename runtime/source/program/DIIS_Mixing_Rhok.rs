@@ -245,1588 +245,51 @@ pub unsafe extern "C" fn DIIS_Mixing_Rhok(
     mut ReRhoAtomk: *mut ::core::ffi::c_double,
     mut ImRhoAtomk: *mut ::core::ffi::c_double,
 ) {
-    if CGlobals::Solver != 4 as ::core::ffi::c_int
-        || CGlobals::TRAN_Poisson_flag == 2 as ::core::ffi::c_int
-    {
-        'port_c_scope_9960: {
-            DIIS_Mixing_Rhok_Normal(
-                SCF_iter,
-                Mix_wgt,
-                ReRhok,
-                ImRhok,
-                Residual_ReRhok,
-                Residual_ImRhok,
-                ReVk,
-                ImVk,
-                ReRhoAtomk,
-                ImRhoAtomk,
-            );
-        }
-    } else if CGlobals::Solver == 4 as ::core::ffi::c_int {
-        'port_c_scope_9963: {
-            DIIS_Mixing_Rhok_NEGF(
-                SCF_iter,
-                Mix_wgt,
-                ReRhok,
-                ImRhok,
-                Residual_ReRhok,
-                Residual_ImRhok,
-                ReVk,
-                ImVk,
-                ReRhoAtomk,
-                ImRhoAtomk,
-            );
-        }
-    }
+    let run = if Port_mixing::ordinary() {
+        DIIS_Mixing_Rhok_Normal
+    } else {
+        DIIS_Mixing_Rhok_NEGF
+    };
+    run(
+        SCF_iter,
+        Mix_wgt,
+        ReRhok,
+        ImRhok,
+        Residual_ReRhok,
+        Residual_ImRhok,
+        ReVk,
+        ImVk,
+        ReRhoAtomk,
+        ImRhoAtomk,
+    );
 }
-unsafe extern "C" fn DIIS_Mixing_Rhok_Normal(
-    mut SCF_iter: ::core::ffi::c_int,
-    mut Mix_wgt: ::core::ffi::c_double,
-    mut ReRhok: *mut *mut *mut ::core::ffi::c_double,
-    mut ImRhok: *mut *mut *mut ::core::ffi::c_double,
-    mut Residual_ReRhok: *mut *mut ::core::ffi::c_double,
-    mut Residual_ImRhok: *mut *mut ::core::ffi::c_double,
-    mut ReVk: *mut ::core::ffi::c_double,
-    mut ImVk: *mut ::core::ffi::c_double,
-    mut ReRhoAtomk: *mut ::core::ffi::c_double,
-    mut ImRhoAtomk: *mut ::core::ffi::c_double,
-) {
-    static mut firsttime: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
-    let mut spin: ::core::ffi::c_int = 0;
-    let mut Mc_AN: ::core::ffi::c_int = 0;
-    let mut Gc_AN: ::core::ffi::c_int = 0;
-    let mut wan1: ::core::ffi::c_int = 0;
-    let mut TNO1: ::core::ffi::c_int = 0;
-    let mut h_AN: ::core::ffi::c_int = 0;
-    let mut Gh_AN: ::core::ffi::c_int = 0;
-    let mut wan2: ::core::ffi::c_int = 0;
-    let mut TNO2: ::core::ffi::c_int = 0;
-    let mut i: ::core::ffi::c_int = 0;
-    let mut j: ::core::ffi::c_int = 0;
-    let mut k: ::core::ffi::c_int = 0;
-    let mut NumMix: ::core::ffi::c_int = 0;
-    let mut NumSlide: ::core::ffi::c_int = 0;
-    let mut SCFi: ::core::ffi::c_int = 0;
-    let mut SCFj: ::core::ffi::c_int = 0;
-    let mut tno1: ::core::ffi::c_int = 0;
-    let mut tno0: ::core::ffi::c_int = 0;
-    let mut Cwan: ::core::ffi::c_int = 0;
-    let mut Hwan: ::core::ffi::c_int = 0;
-    let mut k1: ::core::ffi::c_int = 0;
-    let mut k2: ::core::ffi::c_int = 0;
-    let mut k3: ::core::ffi::c_int = 0;
-    let mut kk2: ::core::ffi::c_int = 0;
-    let mut pSCF_iter: ::core::ffi::c_int = 0;
-    let mut size_Re_OptRhok: ::core::ffi::c_int = 0;
-    let mut size_Kerker_weight: ::core::ffi::c_int = 0;
-    let mut spinmax: ::core::ffi::c_int = 0;
-    let mut MN: ::core::ffi::c_int = 0;
-    let mut flag_nan: ::core::ffi::c_int = 0;
-    let mut refiter: ::core::ffi::c_int = 0;
-    let mut po3: ::core::ffi::c_int = 0;
-    let mut po4: ::core::ffi::c_int = 0;
-    let mut refiter2: ::core::ffi::c_int = 0;
-    let mut N2D: ::core::ffi::c_int = 0;
-    let mut GN: ::core::ffi::c_int = 0;
-    let mut GNs: ::core::ffi::c_int = 0;
-    let mut N3: [::core::ffi::c_int; 4] = [0; 4];
-    let mut BN_AB: ::core::ffi::c_int = 0;
-    let mut p0: ::core::ffi::c_int = 0;
-    let mut p1: ::core::ffi::c_int = 0;
-    let mut M: ::core::ffi::c_int = 0;
-    let mut N: ::core::ffi::c_int = 0;
-    let mut K: ::core::ffi::c_int = 0;
-    let mut time1: ::core::ffi::c_double = 0.;
-    let mut time2: ::core::ffi::c_double = 0.;
-    let mut time3: ::core::ffi::c_double = 0.;
-    let mut time4: ::core::ffi::c_double = 0.;
-    let mut time5: ::core::ffi::c_double = 0.;
-    let mut Stime1: ::core::ffi::c_double = 0.;
-    let mut Etime1: ::core::ffi::c_double = 0.;
-    let mut scale: ::core::ffi::c_double = 0.;
-    let mut be: ::core::ffi::c_double = 0.;
-    let mut alden: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut alden0: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut gradF: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut A: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut IA: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut My_NMat: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut NMat: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut alpha: ::core::ffi::c_double = 0.;
-    let mut beta: ::core::ffi::c_double = 0.;
-    let mut tmp0: ::core::ffi::c_double = 0.;
-    let mut itmp0: ::core::ffi::c_double = 0.;
-    let mut tmp1: ::core::ffi::c_double = 0.;
-    let mut im1: ::core::ffi::c_double = 0.;
-    let mut im2: ::core::ffi::c_double = 0.;
-    let mut re1: ::core::ffi::c_double = 0.;
-    let mut re2: ::core::ffi::c_double = 0.;
-    let mut OptRNorm: ::core::ffi::c_double = 0.;
-    let mut My_OptRNorm: ::core::ffi::c_double = 0.;
-    let mut sum0: ::core::ffi::c_double = 0.;
-    let mut sum1: ::core::ffi::c_double = 0.;
-    let mut dum1: ::core::ffi::c_double = 0.;
-    let mut dum2: ::core::ffi::c_double = 0.;
-    let mut bunsi: ::core::ffi::c_double = 0.;
-    let mut bunbo: ::core::ffi::c_double = 0.;
-    let mut sum: ::core::ffi::c_double = 0.;
-    let mut coef_OptRho: ::core::ffi::c_double = 0.;
-    let mut Gx: ::core::ffi::c_double = 0.;
-    let mut Gy: ::core::ffi::c_double = 0.;
-    let mut Gz: ::core::ffi::c_double = 0.;
-    let mut G2: ::core::ffi::c_double = 0.;
-    let mut G12: ::core::ffi::c_double = 0.;
-    let mut G22: ::core::ffi::c_double = 0.;
-    let mut G32: ::core::ffi::c_double = 0.;
-    let mut F: ::core::ffi::c_double = 0.;
-    let mut F0: ::core::ffi::c_double = 0.;
-    let mut Min_Weight: ::core::ffi::c_double = 0.;
-    let mut Max_Weight: ::core::ffi::c_double = 0.;
-    let mut G0: ::core::ffi::c_double = 0.;
-    let mut G02: ::core::ffi::c_double = 0.;
-    let mut G02p: ::core::ffi::c_double = 0.;
-    let mut weight: ::core::ffi::c_double = 0.;
-    let mut wgt0: ::core::ffi::c_double = 0.;
-    let mut wgt1: ::core::ffi::c_double = 0.;
-    let mut sk1: ::core::ffi::c_double = 0.;
-    let mut sk2: ::core::ffi::c_double = 0.;
-    let mut sk3: ::core::ffi::c_double = 0.;
-    let mut Re_OptRhok: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut Im_OptRhok: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut Kerker_weight: *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut numprocs: ::core::ffi::c_int = 0;
-    let mut myid: ::core::ffi::c_int = 0;
-    let mut nanchar: [::core::ffi::c_char; 300] = [0; 300];
-    let mut OMPID: ::core::ffi::c_int = 0;
-    let mut Nthrds: ::core::ffi::c_int = 0;
-    let mut Nprocs: ::core::ffi::c_int = 0;
-    let mut Nloop: ::core::ffi::c_int = 0;
-    let mut Nthrds0: ::core::ffi::c_int = 0;
-    MPI_Comm_size(CGlobals::mpi_comm_level1, &raw mut numprocs);
-    MPI_Comm_rank(CGlobals::mpi_comm_level1, &raw mut myid);
-    G12 = CGlobals::rtv[1 as ::core::ffi::c_int as usize][1 as ::core::ffi::c_int as usize]
-        * CGlobals::rtv[1 as ::core::ffi::c_int as usize][1 as ::core::ffi::c_int as usize]
-        + CGlobals::rtv[1 as ::core::ffi::c_int as usize][2 as ::core::ffi::c_int as usize]
-            * CGlobals::rtv[1 as ::core::ffi::c_int as usize][2 as ::core::ffi::c_int as usize]
-        + CGlobals::rtv[1 as ::core::ffi::c_int as usize][3 as ::core::ffi::c_int as usize]
-            * CGlobals::rtv[1 as ::core::ffi::c_int as usize][3 as ::core::ffi::c_int as usize];
-    G22 = CGlobals::rtv[2 as ::core::ffi::c_int as usize][1 as ::core::ffi::c_int as usize]
-        * CGlobals::rtv[2 as ::core::ffi::c_int as usize][1 as ::core::ffi::c_int as usize]
-        + CGlobals::rtv[2 as ::core::ffi::c_int as usize][2 as ::core::ffi::c_int as usize]
-            * CGlobals::rtv[2 as ::core::ffi::c_int as usize][2 as ::core::ffi::c_int as usize]
-        + CGlobals::rtv[2 as ::core::ffi::c_int as usize][3 as ::core::ffi::c_int as usize]
-            * CGlobals::rtv[2 as ::core::ffi::c_int as usize][3 as ::core::ffi::c_int as usize];
-    G32 = CGlobals::rtv[3 as ::core::ffi::c_int as usize][1 as ::core::ffi::c_int as usize]
-        * CGlobals::rtv[3 as ::core::ffi::c_int as usize][1 as ::core::ffi::c_int as usize]
-        + CGlobals::rtv[3 as ::core::ffi::c_int as usize][2 as ::core::ffi::c_int as usize]
-            * CGlobals::rtv[3 as ::core::ffi::c_int as usize][2 as ::core::ffi::c_int as usize]
-        + CGlobals::rtv[3 as ::core::ffi::c_int as usize][3 as ::core::ffi::c_int as usize]
-            * CGlobals::rtv[3 as ::core::ffi::c_int as usize][3 as ::core::ffi::c_int as usize];
-    if G12 < G22 {
-        G0 = G12;
-    } else {
-        G0 = G22;
-    }
-    if G32 < G0 {
-        G0 = G32;
-    }
-    G0 = sqrt(G0);
-    G02 = CGlobals::Kerker_factor * CGlobals::Kerker_factor * G0 * G0;
-    G02p = 0.1f64 * CGlobals::Kerker_factor * G0 * (0.1f64 * CGlobals::Kerker_factor * G0);
-    if CGlobals::SpinP_switch == 0 as ::core::ffi::c_int {
-        spinmax = 1 as ::core::ffi::c_int;
-    } else if CGlobals::SpinP_switch == 1 as ::core::ffi::c_int {
-        spinmax = 2 as ::core::ffi::c_int;
-    } else if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        spinmax = 3 as ::core::ffi::c_int;
-    }
-    alden = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t),
-    ) as *mut ::core::ffi::c_double;
-    alden0 = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t),
-    ) as *mut ::core::ffi::c_double;
-    gradF = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t),
-    ) as *mut ::core::ffi::c_double;
-    My_NMat = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t)
-            .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t),
-    ) as *mut ::core::ffi::c_double;
-    NMat = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t)
-            .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t),
-    ) as *mut ::core::ffi::c_double;
-    A = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_15698: {
-        i = 0 as ::core::ffi::c_int;
-        while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-            'port_c_scope_20332: {
-                let fresh6 = &raw mut *A.offset(i as isize);
-                *fresh6 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
-                        CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t,
-                    ),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
+macro_rules! Port_mixer {
+    ($entry:ident, $step:ident, $weight:ident, $view:ident($($field:ident, $re:ident, $im:ident)?),
+     $stage:ident($($tail:expr),+ $(,)?) $(,)?) => {
+        unsafe extern "C" fn $entry(
+            $step: i32,
+            $weight: f64,
+            $( $re: *mut *mut *mut f64,
+            $im: *mut *mut *mut f64,
+            Residual_ReRhok: *mut *mut f64,
+            Residual_ImRhok: *mut *mut f64,
+            ReVk: *mut f64,
+            ImVk: *mut f64,
+            ReRhoAtomk: *mut f64,
+            ImRhoAtomk: *mut f64,
+        )? ) {
+            static mut firsttime: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
+            Port_mixing::Waves::$view($(Port_mixing::Field::$field, [$re, $im],
+                [Residual_ReRhok, Residual_ImRhok], [ReVk, ImVk], [ReRhoAtomk, ImRhoAtomk])?)
+                .$stage(&raw mut firsttime, $step, $($tail),+);
         }
-    }
-    IA = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_15700: {
-        i = 0 as ::core::ffi::c_int;
-        while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-            'port_c_scope_20284: {
-                let fresh7 = &raw mut *IA.offset(i as isize);
-                *fresh7 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
-                        CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t,
-                    ),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    size_Re_OptRhok = spinmax * CGlobals::My_NumGridB_CB;
-    Re_OptRhok = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(spinmax as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_15703: {
-        spin = 0 as ::core::ffi::c_int;
-        while spin < spinmax {
-            'port_c_scope_20238: {
-                let fresh8 = &raw mut *Re_OptRhok.offset(spin as isize);
-                *fresh8 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(CGlobals::My_NumGridB_CB as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            spin += 1;
-        }
-    }
-    Im_OptRhok = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(spinmax as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_15705: {
-        spin = 0 as ::core::ffi::c_int;
-        while spin < spinmax {
-            'port_c_scope_20199: {
-                let fresh9 = &raw mut *Im_OptRhok.offset(spin as isize);
-                *fresh9 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(CGlobals::My_NumGridB_CB as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            spin += 1;
-        }
-    }
-    size_Kerker_weight = CGlobals::My_NumGridB_CB;
-    Kerker_weight = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(CGlobals::My_NumGridB_CB as size_t),
-    ) as *mut ::core::ffi::c_double;
-    if measure_time == 1 as ::core::ffi::c_int {
-        dtime(&raw mut Stime1);
-    }
-    N2D = CGlobals::Ngrid3 * CGlobals::Ngrid2;
-    GNs = (myid * N2D + numprocs - 1 as ::core::ffi::c_int) / numprocs * CGlobals::Ngrid1;
-    'port_c_scope_15711: {
-        k = 0 as ::core::ffi::c_int;
-        while k < CGlobals::My_NumGridB_CB {
-            'port_c_scope_19808: {
-                GN = k + GNs;
-                k3 = GN / (CGlobals::Ngrid2 * CGlobals::Ngrid1);
-                k2 = (GN - k3 * CGlobals::Ngrid2 * CGlobals::Ngrid1) / CGlobals::Ngrid1;
-                k1 = GN - k3 * CGlobals::Ngrid2 * CGlobals::Ngrid1 - k2 * CGlobals::Ngrid1;
-                if k1 < CGlobals::Ngrid1 / 2 as ::core::ffi::c_int {
-                    sk1 = k1 as ::core::ffi::c_double;
-                } else {
-                    sk1 = (k1 - CGlobals::Ngrid1) as ::core::ffi::c_double;
-                }
-                if k2 < CGlobals::Ngrid2 / 2 as ::core::ffi::c_int {
-                    sk2 = k2 as ::core::ffi::c_double;
-                } else {
-                    sk2 = (k2 - CGlobals::Ngrid2) as ::core::ffi::c_double;
-                }
-                if k3 < CGlobals::Ngrid3 / 2 as ::core::ffi::c_int {
-                    sk3 = k3 as ::core::ffi::c_double;
-                } else {
-                    sk3 = (k3 - CGlobals::Ngrid3) as ::core::ffi::c_double;
-                }
-                Gx = sk1
-                    * CGlobals::rtv[1 as ::core::ffi::c_int as usize]
-                        [1 as ::core::ffi::c_int as usize]
-                    + sk2
-                        * CGlobals::rtv[2 as ::core::ffi::c_int as usize]
-                            [1 as ::core::ffi::c_int as usize]
-                    + sk3
-                        * CGlobals::rtv[3 as ::core::ffi::c_int as usize]
-                            [1 as ::core::ffi::c_int as usize];
-                Gy = sk1
-                    * CGlobals::rtv[1 as ::core::ffi::c_int as usize]
-                        [2 as ::core::ffi::c_int as usize]
-                    + sk2
-                        * CGlobals::rtv[2 as ::core::ffi::c_int as usize]
-                            [2 as ::core::ffi::c_int as usize]
-                    + sk3
-                        * CGlobals::rtv[3 as ::core::ffi::c_int as usize]
-                            [2 as ::core::ffi::c_int as usize];
-                Gz = sk1
-                    * CGlobals::rtv[1 as ::core::ffi::c_int as usize]
-                        [3 as ::core::ffi::c_int as usize]
-                    + sk2
-                        * CGlobals::rtv[2 as ::core::ffi::c_int as usize]
-                            [3 as ::core::ffi::c_int as usize]
-                    + sk3
-                        * CGlobals::rtv[3 as ::core::ffi::c_int as usize]
-                            [3 as ::core::ffi::c_int as usize];
-                G2 = Gx * Gx + Gy * Gy + Gz * Gz;
-                if k1 == 0 as ::core::ffi::c_int
-                    && k2 == 0 as ::core::ffi::c_int
-                    && k3 == 0 as ::core::ffi::c_int
-                {
-                    weight = 0.5f64;
-                } else {
-                    weight = (G2 + G02) / (G2 + G02p);
-                }
-                *Kerker_weight.offset(k as isize) = sqrt(weight);
-            }
-            k += 1;
-        }
-    }
-    if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_19788: {
-            dtime(&raw mut Etime1);
-            time1 = Etime1 - Stime1;
-        }
-    }
-    if SCF_iter == 1 as ::core::ffi::c_int {
-        'port_c_scope_16342: {
-            if firsttime != 0 {
-                'port_c_scope_19723: {
-                    PrintMemory(
-                        b"DIIS_Mixing_Rhok: Re_OptRhok\0" as *const u8 as *const ::core::ffi::c_char
-                            as *mut ::core::ffi::c_char,
-                        (::core::mem::size_of::<::core::ffi::c_double>() as usize)
-                            .wrapping_mul(size_Re_OptRhok as usize)
-                            as ::core::ffi::c_long,
-                        NULL.cast(),
-                    );
-                    PrintMemory(
-                        b"DIIS_Mixing_Rhok: Im_OptRhok\0" as *const u8 as *const ::core::ffi::c_char
-                            as *mut ::core::ffi::c_char,
-                        (::core::mem::size_of::<::core::ffi::c_double>() as usize)
-                            .wrapping_mul(size_Re_OptRhok as usize)
-                            as ::core::ffi::c_long,
-                        NULL.cast(),
-                    );
-                    PrintMemory(
-                        b"DIIS_Mixing_Rhok: Kerker_weight\0" as *const u8
-                            as *const ::core::ffi::c_char
-                            as *mut ::core::ffi::c_char,
-                        (::core::mem::size_of::<::core::ffi::c_double>() as usize)
-                            .wrapping_mul(size_Kerker_weight as usize)
-                            as ::core::ffi::c_long,
-                        NULL.cast(),
-                    );
-                    firsttime = 0 as ::core::ffi::c_int;
-                }
-            }
-            Kerker_Mixing_Rhok(
-                0 as ::core::ffi::c_int,
-                1.00f64,
-                ReRhok,
-                ImRhok,
-                Residual_ReRhok,
-                Residual_ImRhok,
-                ReVk,
-                ImVk,
-                ReRhoAtomk,
-                ImRhoAtomk,
-            );
-        }
-    } else if SCF_iter == 2 as ::core::ffi::c_int {
-        'port_c_scope_16345: {
-            if measure_time == 1 as ::core::ffi::c_int {
-                dtime(&raw mut Stime1);
-            }
-            'port_c_scope_19437: {
-                spin = 0 as ::core::ffi::c_int;
-                while spin < spinmax {
-                    'port_c_scope_19563: {
-                        'port_c_scope_19564: {
-                            k = 0 as ::core::ffi::c_int;
-                            while k < CGlobals::My_NumGridB_CB {
-                                'port_c_scope_19568: {
-                                    *(*Residual_ReRhok.offset(spin as isize)).offset(
-                                        (2 as ::core::ffi::c_int * CGlobals::My_NumGridB_CB + k)
-                                            as isize,
-                                    ) = (*(*(*ReRhok.offset(0 as ::core::ffi::c_int as isize))
-                                        .offset(spin as isize))
-                                    .offset(k as isize)
-                                        - *(*(*ReRhok.offset(1 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                        .offset(k as isize))
-                                        * *Kerker_weight.offset(k as isize);
-                                    *(*Residual_ImRhok.offset(spin as isize)).offset(
-                                        (2 as ::core::ffi::c_int * CGlobals::My_NumGridB_CB + k)
-                                            as isize,
-                                    ) = (*(*(*ImRhok.offset(0 as ::core::ffi::c_int as isize))
-                                        .offset(spin as isize))
-                                    .offset(k as isize)
-                                        - *(*(*ImRhok.offset(1 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                        .offset(k as isize))
-                                        * *Kerker_weight.offset(k as isize);
-                                }
-                                k += 1;
-                            }
-                        }
-                    }
-                    spin += 1;
-                }
-            }
-            if measure_time == 1 as ::core::ffi::c_int {
-                'port_c_scope_19543: {
-                    dtime(&raw mut Etime1);
-                    time2 = Etime1 - Stime1;
-                }
-            }
-            'port_c_scope_19439: {
-                spin = 0 as ::core::ffi::c_int;
-                while spin < spinmax {
-                    'port_c_scope_19466: {
-                        'port_c_scope_19467: {
-                            k = 0 as ::core::ffi::c_int;
-                            while k < CGlobals::My_NumGridB_CB {
-                                'port_c_scope_19471: {
-                                    *(*(*ReRhok.offset(2 as ::core::ffi::c_int as isize))
-                                        .offset(spin as isize))
-                                    .offset(k as isize) = *(*(*ReRhok
-                                        .offset(1 as ::core::ffi::c_int as isize))
-                                    .offset(spin as isize))
-                                    .offset(k as isize);
-                                    *(*(*ImRhok.offset(2 as ::core::ffi::c_int as isize))
-                                        .offset(spin as isize))
-                                    .offset(k as isize) = *(*(*ImRhok
-                                        .offset(1 as ::core::ffi::c_int as isize))
-                                    .offset(spin as isize))
-                                    .offset(k as isize);
-                                }
-                                k += 1;
-                            }
-                        }
-                    }
-                    spin += 1;
-                }
-            }
-            Kerker_Mixing_Rhok(
-                0 as ::core::ffi::c_int,
-                CGlobals::Mixing_weight,
-                ReRhok,
-                ImRhok,
-                Residual_ReRhok,
-                Residual_ImRhok,
-                ReVk,
-                ImVk,
-                ReRhoAtomk,
-                ImRhoAtomk,
-            );
-        }
-    } else {
-        'port_c_scope_16346: {
-            if measure_time == 1 as ::core::ffi::c_int {
-                dtime(&raw mut Stime1);
-            }
-            'port_c_scope_16348: {
-                spin = 0 as ::core::ffi::c_int;
-                while spin < spinmax {
-                    'port_c_scope_19307: {
-                        'port_c_scope_19308: {
-                            k = 0 as ::core::ffi::c_int;
-                            while k < CGlobals::My_NumGridB_CB {
-                                'port_c_scope_19312: {
-                                    *(*Residual_ReRhok.offset(spin as isize))
-                                        .offset((CGlobals::My_NumGridB_CB + k) as isize) =
-                                        (*(*(*ReRhok.offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                        .offset(k as isize)
-                                            - *(*(*ReRhok
-                                                .offset(1 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize))
-                                            * *Kerker_weight.offset(k as isize);
-                                    *(*Residual_ImRhok.offset(spin as isize))
-                                        .offset((CGlobals::My_NumGridB_CB + k) as isize) =
-                                        (*(*(*ImRhok.offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                        .offset(k as isize)
-                                            - *(*(*ImRhok
-                                                .offset(1 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize))
-                                            * *Kerker_weight.offset(k as isize);
-                                }
-                                k += 1;
-                            }
-                        }
-                    }
-                    spin += 1;
-                }
-            }
-            if measure_time == 1 as ::core::ffi::c_int {
-                'port_c_scope_19287: {
-                    dtime(&raw mut Etime1);
-                    time3 = Etime1 - Stime1;
-                }
-            }
-            if (SCF_iter - 1 as ::core::ffi::c_int) < CGlobals::Num_Mixing_pDM {
-                'port_c_scope_19252: {
-                    NumMix = SCF_iter - 1 as ::core::ffi::c_int;
-                    NumSlide = NumMix + 1 as ::core::ffi::c_int;
-                }
-            } else {
-                'port_c_scope_19253: {
-                    NumMix = CGlobals::Num_Mixing_pDM;
-                    NumSlide = NumMix;
-                }
-            }
-            if measure_time == 1 as ::core::ffi::c_int {
-                dtime(&raw mut Stime1);
-            }
-            'port_c_scope_16352: {
-                i = 0 as ::core::ffi::c_int;
-                while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize]
-                    * CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize]
-                {
-                    *My_NMat.offset(i as isize) = 0.0f64;
-                    i += 1;
-                }
-            }
-            'port_c_scope_16353: {
-                spin = 0 as ::core::ffi::c_int;
-                while spin < spinmax {
-                    'port_c_scope_19093: {
-                        M = NumMix + 1 as ::core::ffi::c_int;
-                        N = NumMix + 1 as ::core::ffi::c_int;
-                        K = CGlobals::My_NumGridB_CB;
-                        alpha = 1.0f64;
-                        beta = 1.0f64;
-                        dgemm_(
-                            b"T\0" as *const u8 as *const ::core::ffi::c_char
-                                as *mut ::core::ffi::c_char,
-                            b"N\0" as *const u8 as *const ::core::ffi::c_char
-                                as *mut ::core::ffi::c_char,
-                            &raw mut M,
-                            &raw mut N,
-                            &raw mut K,
-                            &raw mut alpha,
-                            *Residual_ReRhok.offset(spin as isize),
-                            &raw mut K,
-                            *Residual_ReRhok.offset(spin as isize),
-                            &raw mut K,
-                            &raw mut beta,
-                            My_NMat,
-                            &raw mut M,
-                        );
-                        dgemm_(
-                            b"T\0" as *const u8 as *const ::core::ffi::c_char
-                                as *mut ::core::ffi::c_char,
-                            b"N\0" as *const u8 as *const ::core::ffi::c_char
-                                as *mut ::core::ffi::c_char,
-                            &raw mut M,
-                            &raw mut N,
-                            &raw mut K,
-                            &raw mut alpha,
-                            *Residual_ImRhok.offset(spin as isize),
-                            &raw mut K,
-                            *Residual_ImRhok.offset(spin as isize),
-                            &raw mut K,
-                            &raw mut beta,
-                            My_NMat,
-                            &raw mut M,
-                        );
-                    }
-                    spin += 1;
-                }
-            }
-            MPI_Allreduce(
-                My_NMat as *const ::core::ffi::c_void,
-                NMat as *mut ::core::ffi::c_void,
-                (NumMix + 1 as ::core::ffi::c_int) * (NumMix + 1 as ::core::ffi::c_int),
-                MPI_DOUBLE,
-                MPI_SUM,
-                CGlobals::mpi_comm_level1,
-            );
-            'port_c_scope_16355: {
-                i = 0 as ::core::ffi::c_int;
-                while i < NumMix {
-                    'port_c_scope_18999: {
-                        'port_c_scope_19000: {
-                            j = 0 as ::core::ffi::c_int;
-                            while j < NumMix {
-                                'port_c_scope_19004: {
-                                    *(*A.offset(i as isize)).offset(j as isize) = *NMat.offset(
-                                        ((i + 1 as ::core::ffi::c_int)
-                                            * (NumMix + 1 as ::core::ffi::c_int)
-                                            + (j + 1 as ::core::ffi::c_int))
-                                            as isize,
-                                    );
-                                }
-                                j += 1;
-                            }
-                        }
-                    }
-                    i += 1;
-                }
-            }
-            if measure_time == 1 as ::core::ffi::c_int {
-                'port_c_scope_18979: {
-                    dtime(&raw mut Etime1);
-                    time4 = Etime1 - Stime1;
-                }
-            }
-            'port_c_scope_16357: {
-                i = 4 as ::core::ffi::c_int;
-                while 1 as ::core::ffi::c_int <= i {
-                    'port_c_scope_18940: {
-                        CGlobals::NormRD[i as usize] =
-                            CGlobals::NormRD[(i - 1 as ::core::ffi::c_int) as usize];
-                        CGlobals::History_Uele[i as usize] =
-                            CGlobals::History_Uele[(i - 1 as ::core::ffi::c_int) as usize];
-                    }
-                    i -= 1;
-                }
-            }
-            CGlobals::NormRD[0 as ::core::ffi::c_int as usize] = *(*A
-                .offset(0 as ::core::ffi::c_int as isize))
-            .offset(0 as ::core::ffi::c_int as isize)
-                / CGlobals::Ngrid1 as ::core::ffi::c_double
-                / CGlobals::Ngrid2 as ::core::ffi::c_double
-                / CGlobals::Ngrid3 as ::core::ffi::c_double
-                / spinmax as ::core::ffi::c_double;
-            CGlobals::History_Uele[0 as ::core::ffi::c_int as usize] = CGlobals::Uele;
-            'port_c_scope_16360: {
-                SCFi = 1 as ::core::ffi::c_int;
-                while SCFi <= NumMix {
-                    'port_c_scope_18862: {
-                        *(*A.offset((SCFi - 1 as ::core::ffi::c_int) as isize))
-                            .offset(NumMix as isize) = -1.0f64;
-                        *(*A.offset(NumMix as isize))
-                            .offset((SCFi - 1 as ::core::ffi::c_int) as isize) = -1.0f64;
-                    }
-                    SCFi += 1;
-                }
-            }
-            *(*A.offset(NumMix as isize)).offset(NumMix as isize) = 0.0f64;
-            Inverse(NumMix, A, IA);
-            'port_c_scope_16363: {
-                SCFi = 1 as ::core::ffi::c_int;
-                while SCFi <= NumMix {
-                    'port_c_scope_18810: {
-                        *alden.offset(SCFi as isize) = -*(*IA
-                            .offset((SCFi - 1 as ::core::ffi::c_int) as isize))
-                        .offset(NumMix as isize);
-                    }
-                    SCFi += 1;
-                }
-            }
-            flag_nan = 0 as ::core::ffi::c_int;
-            'port_c_scope_16365: {
-                SCFi = 1 as ::core::ffi::c_int;
-                while SCFi <= NumMix {
-                    'port_c_scope_18719: {
-                        sprintf(
-                            &raw mut nanchar as *mut ::core::ffi::c_char,
-                            b"%8.4f\0" as *const u8 as *const ::core::ffi::c_char,
-                            *alden.offset(SCFi as isize),
-                        );
-                        if strstr(
-                            &raw mut nanchar as *mut ::core::ffi::c_char,
-                            b"nan\0" as *const u8 as *const ::core::ffi::c_char,
-                        ) != NULL.cast()
-                            || strstr(
-                                &raw mut nanchar as *mut ::core::ffi::c_char,
-                                b"NaN\0" as *const u8 as *const ::core::ffi::c_char,
-                            ) != NULL.cast()
-                            || strstr(
-                                &raw mut nanchar as *mut ::core::ffi::c_char,
-                                b"inf\0" as *const u8 as *const ::core::ffi::c_char,
-                            ) != NULL.cast()
-                            || strstr(
-                                &raw mut nanchar as *mut ::core::ffi::c_char,
-                                b"Inf\0" as *const u8 as *const ::core::ffi::c_char,
-                            ) != NULL.cast()
-                        {
-                            'port_c_scope_18723: {
-                                flag_nan = 1 as ::core::ffi::c_int;
-                            }
-                        }
-                    }
-                    SCFi += 1;
-                }
-            }
-            if flag_nan == 1 as ::core::ffi::c_int {
-                'port_c_scope_18675: {
-                    'port_c_scope_18676: {
-                        SCFi = 1 as ::core::ffi::c_int;
-                        while SCFi <= NumMix {
-                            'port_c_scope_18694: {
-                                *alden.offset(SCFi as isize) = 0.0f64;
-                            }
-                            SCFi += 1;
-                        }
-                    }
-                    *alden.offset(1 as ::core::ffi::c_int as isize) = 0.1f64;
-                    *alden.offset(2 as ::core::ffi::c_int as isize) = 0.9f64;
-                }
-            }
-            if measure_time == 1 as ::core::ffi::c_int {
-                dtime(&raw mut Stime1);
-            }
-            'port_c_scope_16368: {
-                spin = 0 as ::core::ffi::c_int;
-                while spin < spinmax {
-                    'port_c_scope_18619: {
-                        'port_c_scope_18620: {
-                            k = 0 as ::core::ffi::c_int;
-                            while k < CGlobals::My_NumGridB_CB {
-                                'port_c_scope_18624: {
-                                    *(*Re_OptRhok.offset(spin as isize)).offset(k as isize) =
-                                        0.0f64;
-                                    *(*Im_OptRhok.offset(spin as isize)).offset(k as isize) =
-                                        0.0f64;
-                                }
-                                k += 1;
-                            }
-                        }
-                    }
-                    spin += 1;
-                }
-            }
-            'port_c_scope_16369: {
-                pSCF_iter = 1 as ::core::ffi::c_int;
-                while pSCF_iter <= NumMix {
-                    'port_c_scope_18168: {
-                        tmp0 = *alden.offset(pSCF_iter as isize);
-                        p0 = pSCF_iter * CGlobals::My_NumGridB_CB;
-                        crate::port_openmp::parallel(&|| 'port_c_scope_18171: {
-                            let mut OMPID: ::core::ffi::c_int = 0;
-                            let mut Nthrds: ::core::ffi::c_int = 0;
-                            let mut k: ::core::ffi::c_int = 0;
-                            OMPID = omp_get_thread_num();
-                            Nthrds = omp_get_num_threads();
-                            if spinmax == 1 as ::core::ffi::c_int {
-                                'port_c_scope_18177: {
-                                    'port_c_scope_18501: {
-                                        k = CGlobals::My_NumGridB_CB * OMPID / Nthrds;
-                                        while k < CGlobals::My_NumGridB_CB
-                                            * (OMPID + 1 as ::core::ffi::c_int)
-                                            / Nthrds
-                                        {
-                                            'port_c_scope_18505: {
-                                                *(*Re_OptRhok
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(k as isize) += tmp0
-                                                    * *(*Residual_ReRhok
-                                                        .offset(0 as ::core::ffi::c_int as isize))
-                                                    .offset((p0 + k) as isize);
-                                                *(*Im_OptRhok
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(k as isize) += tmp0
-                                                    * *(*Residual_ImRhok
-                                                        .offset(0 as ::core::ffi::c_int as isize))
-                                                    .offset((p0 + k) as isize);
-                                            }
-                                            k += 1;
-                                        }
-                                    }
-                                }
-                            } else if spinmax == 2 as ::core::ffi::c_int {
-                                'port_c_scope_18180: {
-                                    'port_c_scope_18369: {
-                                        k = CGlobals::My_NumGridB_CB * OMPID / Nthrds;
-                                        while k < CGlobals::My_NumGridB_CB
-                                            * (OMPID + 1 as ::core::ffi::c_int)
-                                            / Nthrds
-                                        {
-                                            'port_c_scope_18373: {
-                                                *(*Re_OptRhok
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(k as isize) += tmp0
-                                                    * *(*Residual_ReRhok
-                                                        .offset(0 as ::core::ffi::c_int as isize))
-                                                    .offset((p0 + k) as isize);
-                                                *(*Im_OptRhok
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(k as isize) += tmp0
-                                                    * *(*Residual_ImRhok
-                                                        .offset(0 as ::core::ffi::c_int as isize))
-                                                    .offset((p0 + k) as isize);
-                                                *(*Re_OptRhok
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(k as isize) += tmp0
-                                                    * *(*Residual_ReRhok
-                                                        .offset(1 as ::core::ffi::c_int as isize))
-                                                    .offset((p0 + k) as isize);
-                                                *(*Im_OptRhok
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(k as isize) += tmp0
-                                                    * *(*Residual_ImRhok
-                                                        .offset(1 as ::core::ffi::c_int as isize))
-                                                    .offset((p0 + k) as isize);
-                                            }
-                                            k += 1;
-                                        }
-                                    }
-                                }
-                            } else if spinmax == 3 as ::core::ffi::c_int {
-                                'port_c_scope_18183: {
-                                    'port_c_scope_18184: {
-                                        k = CGlobals::My_NumGridB_CB * OMPID / Nthrds;
-                                        while k < CGlobals::My_NumGridB_CB
-                                            * (OMPID + 1 as ::core::ffi::c_int)
-                                            / Nthrds
-                                        {
-                                            'port_c_scope_18188: {
-                                                *(*Re_OptRhok
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(k as isize) += tmp0
-                                                    * *(*Residual_ReRhok
-                                                        .offset(0 as ::core::ffi::c_int as isize))
-                                                    .offset((p0 + k) as isize);
-                                                *(*Im_OptRhok
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(k as isize) += tmp0
-                                                    * *(*Residual_ImRhok
-                                                        .offset(0 as ::core::ffi::c_int as isize))
-                                                    .offset((p0 + k) as isize);
-                                                *(*Re_OptRhok
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(k as isize) += tmp0
-                                                    * *(*Residual_ReRhok
-                                                        .offset(1 as ::core::ffi::c_int as isize))
-                                                    .offset((p0 + k) as isize);
-                                                *(*Im_OptRhok
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(k as isize) += tmp0
-                                                    * *(*Residual_ImRhok
-                                                        .offset(1 as ::core::ffi::c_int as isize))
-                                                    .offset((p0 + k) as isize);
-                                                *(*Re_OptRhok
-                                                    .offset(2 as ::core::ffi::c_int as isize))
-                                                .offset(k as isize) += tmp0
-                                                    * *(*Residual_ReRhok
-                                                        .offset(2 as ::core::ffi::c_int as isize))
-                                                    .offset((p0 + k) as isize);
-                                                *(*Im_OptRhok
-                                                    .offset(2 as ::core::ffi::c_int as isize))
-                                                .offset(k as isize) += tmp0
-                                                    * *(*Residual_ImRhok
-                                                        .offset(2 as ::core::ffi::c_int as isize))
-                                                    .offset((p0 + k) as isize);
-                                            }
-                                            k += 1;
-                                        }
-                                    }
-                                }
-                            }
-                        });
-                    }
-                    pSCF_iter += 1;
-                }
-            }
-            if 1.0e-2f64 <= CGlobals::NormRD[0 as ::core::ffi::c_int as usize] {
-                coef_OptRho = 0.5f64;
-            } else if 1.0e-4f64 <= CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                && CGlobals::NormRD[0 as ::core::ffi::c_int as usize] < 1.0e-2f64
-            {
-                coef_OptRho = 0.6f64;
-            } else if 1.0e-6f64 <= CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                && CGlobals::NormRD[0 as ::core::ffi::c_int as usize] < 1.0e-4f64
-            {
-                coef_OptRho = 0.7f64;
-            } else if 1.0e-8f64 <= CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                && CGlobals::NormRD[0 as ::core::ffi::c_int as usize] < 1.0e-6f64
-            {
-                coef_OptRho = 0.8f64;
-            } else if 1.0e-10f64 <= CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                && CGlobals::NormRD[0 as ::core::ffi::c_int as usize] < 1.0e-8f64
-            {
-                coef_OptRho = 0.9f64;
-            } else {
-                coef_OptRho = 1.0f64;
-            }
-            if SCF_iter % CGlobals::EveryPulay_SCF == 0 as ::core::ffi::c_int {
-                'port_c_scope_16601: {
-                    CGlobals::Mixing_weight = 0.1f64 * CGlobals::Max_Mixing_weight;
-                    if CGlobals::Mixing_weight < CGlobals::Min_Mixing_weight {
-                        CGlobals::Mixing_weight = CGlobals::Min_Mixing_weight;
-                    }
-                    'port_c_scope_17203: {
-                        spin = 0 as ::core::ffi::c_int;
-                        while spin < spinmax {
-                            'port_c_scope_17996: {
-                                'port_c_scope_17997: {
-                                    k = 0 as ::core::ffi::c_int;
-                                    while k < CGlobals::My_NumGridB_CB {
-                                        'port_c_scope_18001: {
-                                            *(*(*ReRhok
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize) = 0.0f64;
-                                            *(*(*ImRhok
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize) = 0.0f64;
-                                        }
-                                        k += 1;
-                                    }
-                                }
-                            }
-                            spin += 1;
-                        }
-                    }
-                    'port_c_scope_17204: {
-                        pSCF_iter = 1 as ::core::ffi::c_int;
-                        while pSCF_iter <= NumMix {
-                            'port_c_scope_17501: {
-                                tmp0 = *alden.offset(pSCF_iter as isize);
-                                crate::port_openmp::parallel(&|| 'port_c_scope_17503: {
-                                    let mut OMPID: ::core::ffi::c_int = 0;
-                                    let mut Nthrds: ::core::ffi::c_int = 0;
-                                    let mut k: ::core::ffi::c_int = 0;
-                                    OMPID = omp_get_thread_num();
-                                    Nthrds = omp_get_num_threads();
-                                    if spinmax == 1 as ::core::ffi::c_int {
-                                        'port_c_scope_17509: {
-                                            'port_c_scope_17873: {
-                                                k = CGlobals::My_NumGridB_CB * OMPID / Nthrds;
-                                                while k < CGlobals::My_NumGridB_CB
-                                                    * (OMPID + 1 as ::core::ffi::c_int)
-                                                    / Nthrds
-                                                {
-                                                    'port_c_scope_17877: {
-                                                        *(*(*ReRhok.offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(k as isize)
-                                                            += tmp0
-                                                                * *(*(*ReRhok.offset(pSCF_iter as isize))
-                                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                                    .offset(k as isize);
-                                                        *(*(*ImRhok.offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(k as isize)
-                                                            += tmp0
-                                                                * *(*(*ImRhok.offset(pSCF_iter as isize))
-                                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                                    .offset(k as isize);
-                                                    }
-                                                    k += 1;
-                                                }
-                                            }
-                                        }
-                                    } else if spinmax == 2 as ::core::ffi::c_int {
-                                        'port_c_scope_17512: {
-                                            'port_c_scope_17725: {
-                                                k = CGlobals::My_NumGridB_CB * OMPID / Nthrds;
-                                                while k < CGlobals::My_NumGridB_CB
-                                                    * (OMPID + 1 as ::core::ffi::c_int)
-                                                    / Nthrds
-                                                {
-                                                    'port_c_scope_17729: {
-                                                        *(*(*ReRhok.offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(k as isize)
-                                                            += tmp0
-                                                                * *(*(*ReRhok.offset(pSCF_iter as isize))
-                                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                                    .offset(k as isize);
-                                                        *(*(*ImRhok.offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(k as isize)
-                                                            += tmp0
-                                                                * *(*(*ImRhok.offset(pSCF_iter as isize))
-                                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                                    .offset(k as isize);
-                                                        *(*(*ReRhok.offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(1 as ::core::ffi::c_int as isize))
-                                                            .offset(k as isize)
-                                                            += tmp0
-                                                                * *(*(*ReRhok.offset(pSCF_iter as isize))
-                                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                                    .offset(k as isize);
-                                                        *(*(*ImRhok.offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(1 as ::core::ffi::c_int as isize))
-                                                            .offset(k as isize)
-                                                            += tmp0
-                                                                * *(*(*ImRhok.offset(pSCF_iter as isize))
-                                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                                    .offset(k as isize);
-                                                    }
-                                                    k += 1;
-                                                }
-                                            }
-                                        }
-                                    } else if spinmax == 3 as ::core::ffi::c_int {
-                                        'port_c_scope_17515: {
-                                            'port_c_scope_17516: {
-                                                k = CGlobals::My_NumGridB_CB * OMPID / Nthrds;
-                                                while k < CGlobals::My_NumGridB_CB
-                                                    * (OMPID + 1 as ::core::ffi::c_int)
-                                                    / Nthrds
-                                                {
-                                                    'port_c_scope_17520: {
-                                                        *(*(*ReRhok.offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(k as isize)
-                                                            += tmp0
-                                                                * *(*(*ReRhok.offset(pSCF_iter as isize))
-                                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                                    .offset(k as isize);
-                                                        *(*(*ImRhok.offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(k as isize)
-                                                            += tmp0
-                                                                * *(*(*ImRhok.offset(pSCF_iter as isize))
-                                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                                    .offset(k as isize);
-                                                        *(*(*ReRhok.offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(1 as ::core::ffi::c_int as isize))
-                                                            .offset(k as isize)
-                                                            += tmp0
-                                                                * *(*(*ReRhok.offset(pSCF_iter as isize))
-                                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                                    .offset(k as isize);
-                                                        *(*(*ImRhok.offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(1 as ::core::ffi::c_int as isize))
-                                                            .offset(k as isize)
-                                                            += tmp0
-                                                                * *(*(*ImRhok.offset(pSCF_iter as isize))
-                                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                                    .offset(k as isize);
-                                                        *(*(*ReRhok.offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(2 as ::core::ffi::c_int as isize))
-                                                            .offset(k as isize)
-                                                            += tmp0
-                                                                * *(*(*ReRhok.offset(pSCF_iter as isize))
-                                                                    .offset(2 as ::core::ffi::c_int as isize))
-                                                                    .offset(k as isize);
-                                                        *(*(*ImRhok.offset(0 as ::core::ffi::c_int as isize))
-                                                            .offset(2 as ::core::ffi::c_int as isize))
-                                                            .offset(k as isize)
-                                                            += tmp0
-                                                                * *(*(*ImRhok.offset(pSCF_iter as isize))
-                                                                    .offset(2 as ::core::ffi::c_int as isize))
-                                                                    .offset(k as isize);
-                                                    }
-                                                    k += 1;
-                                                }
-                                            }
-                                        }
-                                    }
-                                });
-                            }
-                            pSCF_iter += 1;
-                        }
-                    }
-                    'port_c_scope_17205: {
-                        spin = 0 as ::core::ffi::c_int;
-                        while spin < spinmax {
-                            'port_c_scope_17230: {
-                                'port_c_scope_17231: {
-                                    k = 0 as ::core::ffi::c_int;
-                                    while k < CGlobals::My_NumGridB_CB {
-                                        'port_c_scope_17235: {
-                                            if 1.0f64
-                                                < CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                                            {
-                                                weight = 1.0f64
-                                                    / (*Kerker_weight.offset(k as isize)
-                                                        * *Kerker_weight.offset(k as isize));
-                                            } else {
-                                                weight = 1.0f64 / *Kerker_weight.offset(k as isize);
-                                            }
-                                            *(*(*ReRhok
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize) += coef_OptRho
-                                                * *(*Re_OptRhok.offset(spin as isize))
-                                                    .offset(k as isize)
-                                                * weight;
-                                            *(*(*ImRhok
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize) += coef_OptRho
-                                                * *(*Im_OptRhok.offset(spin as isize))
-                                                    .offset(k as isize)
-                                                * weight;
-                                            tmp0 = *(*(*ReRhok
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize)
-                                                - *(*(*ReRhok
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(spin as isize))
-                                                .offset(k as isize);
-                                            tmp1 = *(*(*ImRhok
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize)
-                                                - *(*(*ImRhok
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(spin as isize))
-                                                .offset(k as isize);
-                                            if maxima_step < fabs(tmp0) + fabs(tmp1) {
-                                                'port_c_scope_17243: {
-                                                    *(*(*ReRhok.offset(
-                                                        0 as ::core::ffi::c_int as isize,
-                                                    ))
-                                                    .offset(spin as isize))
-                                                    .offset(k as isize) = sgn(tmp0) * maxima_step
-                                                        + *(*(*ReRhok.offset(
-                                                            1 as ::core::ffi::c_int as isize,
-                                                        ))
-                                                        .offset(spin as isize))
-                                                        .offset(k as isize);
-                                                    *(*(*ImRhok.offset(
-                                                        0 as ::core::ffi::c_int as isize,
-                                                    ))
-                                                    .offset(spin as isize))
-                                                    .offset(k as isize) = sgn(tmp1) * maxima_step
-                                                        + *(*(*ImRhok.offset(
-                                                            1 as ::core::ffi::c_int as isize,
-                                                        ))
-                                                        .offset(spin as isize))
-                                                        .offset(k as isize);
-                                                }
-                                            }
-                                        }
-                                        k += 1;
-                                    }
-                                }
-                            }
-                            spin += 1;
-                        }
-                    }
-                    if measure_time == 1 as ::core::ffi::c_int {
-                        'port_c_scope_17208: {
-                            dtime(&raw mut Etime1);
-                            time5 = Etime1 - Stime1;
-                        }
-                    }
-                }
-            } else {
-                'port_c_scope_16602: {
-                    Min_Weight = CGlobals::Min_Mixing_weight;
-                    Max_Weight = CGlobals::Max_Mixing_weight;
-                    if sgn(CGlobals::History_Uele[0 as ::core::ffi::c_int as usize]
-                        - CGlobals::History_Uele[1 as ::core::ffi::c_int as usize])
-                        as ::core::ffi::c_int
-                        == sgn(CGlobals::History_Uele[1 as ::core::ffi::c_int as usize]
-                            - CGlobals::History_Uele[2 as ::core::ffi::c_int as usize])
-                            as ::core::ffi::c_int
-                        && CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                            < CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                    {
-                        'port_c_scope_16769: {
-                            tmp0 = CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                / largest(
-                                    CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                        - CGlobals::NormRD[0 as ::core::ffi::c_int as usize],
-                                    10e-10f64,
-                                )
-                                * CGlobals::Mixing_weight;
-                            if tmp0 < Max_Weight {
-                                'port_c_scope_17092: {
-                                    if Min_Weight < tmp0 {
-                                        'port_c_scope_17104: {
-                                            CGlobals::Mixing_weight = tmp0;
-                                        }
-                                    } else {
-                                        'port_c_scope_17105: {
-                                            CGlobals::Mixing_weight = Min_Weight;
-                                        }
-                                    }
-                                }
-                            } else {
-                                'port_c_scope_17093: {
-                                    CGlobals::Mixing_weight = Max_Weight;
-                                    CGlobals::SCF_RENZOKU += 1;
-                                }
-                            }
-                        }
-                    } else if sgn(CGlobals::History_Uele[0 as ::core::ffi::c_int as usize]
-                        - CGlobals::History_Uele[1 as ::core::ffi::c_int as usize])
-                        as ::core::ffi::c_int
-                        == sgn(CGlobals::History_Uele[1 as ::core::ffi::c_int as usize]
-                            - CGlobals::History_Uele[2 as ::core::ffi::c_int as usize])
-                            as ::core::ffi::c_int
-                        && CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                            < CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                    {
-                        'port_c_scope_16772: {
-                            tmp0 = CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                / largest(
-                                    CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                        + CGlobals::NormRD[0 as ::core::ffi::c_int as usize],
-                                    10e-10f64,
-                                )
-                                * CGlobals::Mixing_weight;
-                            if tmp0 < Max_Weight {
-                                'port_c_scope_16994: {
-                                    if Min_Weight < tmp0 {
-                                        CGlobals::Mixing_weight = tmp0;
-                                    } else {
-                                        CGlobals::Mixing_weight = Min_Weight;
-                                    }
-                                }
-                            } else {
-                                CGlobals::Mixing_weight = Max_Weight;
-                            }
-                            CGlobals::SCF_RENZOKU = -(1 as ::core::ffi::c_int);
-                        }
-                    } else if sgn(CGlobals::History_Uele[0 as ::core::ffi::c_int as usize]
-                        - CGlobals::History_Uele[1 as ::core::ffi::c_int as usize])
-                        as ::core::ffi::c_int
-                        != sgn(CGlobals::History_Uele[1 as ::core::ffi::c_int as usize]
-                            - CGlobals::History_Uele[2 as ::core::ffi::c_int as usize])
-                            as ::core::ffi::c_int
-                        && CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                            < CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                    {
-                        'port_c_scope_16775: {
-                            tmp0 = CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                / largest(
-                                    CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                        - CGlobals::NormRD[0 as ::core::ffi::c_int as usize],
-                                    10e-10f64,
-                                )
-                                * CGlobals::Mixing_weight;
-                            if tmp0 < Max_Weight {
-                                'port_c_scope_16887: {
-                                    if Min_Weight < tmp0 {
-                                        CGlobals::Mixing_weight = tmp0;
-                                    } else {
-                                        CGlobals::Mixing_weight = Min_Weight;
-                                    }
-                                }
-                            } else {
-                                'port_c_scope_16888: {
-                                    CGlobals::Mixing_weight = Max_Weight;
-                                    CGlobals::SCF_RENZOKU += 1;
-                                }
-                            }
-                        }
-                    } else if sgn(CGlobals::History_Uele[0 as ::core::ffi::c_int as usize]
-                        - CGlobals::History_Uele[1 as ::core::ffi::c_int as usize])
-                        as ::core::ffi::c_int
-                        != sgn(CGlobals::History_Uele[1 as ::core::ffi::c_int as usize]
-                            - CGlobals::History_Uele[2 as ::core::ffi::c_int as usize])
-                            as ::core::ffi::c_int
-                        && CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                            < CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                    {
-                        'port_c_scope_16778: {
-                            tmp0 = CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                / largest(
-                                    CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                        + CGlobals::NormRD[0 as ::core::ffi::c_int as usize],
-                                    10e-10f64,
-                                )
-                                * CGlobals::Mixing_weight;
-                            if tmp0 < Max_Weight {
-                                'port_c_scope_16787: {
-                                    if Min_Weight < tmp0 {
-                                        CGlobals::Mixing_weight = tmp0;
-                                    } else {
-                                        CGlobals::Mixing_weight = Min_Weight;
-                                    }
-                                }
-                            } else {
-                                CGlobals::Mixing_weight = Max_Weight;
-                            }
-                            CGlobals::SCF_RENZOKU = -(1 as ::core::ffi::c_int);
-                        }
-                    }
-                    Mix_wgt = CGlobals::Mixing_weight;
-                    'port_c_scope_16607: {
-                        spin = 0 as ::core::ffi::c_int;
-                        while spin < spinmax {
-                            'port_c_scope_16611: {
-                                'port_c_scope_16612: {
-                                    k = 0 as ::core::ffi::c_int;
-                                    while k < CGlobals::My_NumGridB_CB {
-                                        'port_c_scope_16616: {
-                                            weight = 1.0f64
-                                                / (*Kerker_weight.offset(k as isize)
-                                                    * *Kerker_weight.offset(k as isize));
-                                            wgt0 = Mix_wgt * weight;
-                                            wgt1 = 1.0f64 - wgt0;
-                                            *(*(*ReRhok
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize) = wgt0
-                                                * *(*(*ReRhok
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(spin as isize))
-                                                .offset(k as isize)
-                                                + wgt1
-                                                    * *(*(*ReRhok
-                                                        .offset(1 as ::core::ffi::c_int as isize))
-                                                    .offset(spin as isize))
-                                                    .offset(k as isize);
-                                            *(*(*ImRhok
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize) = wgt0
-                                                * *(*(*ImRhok
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(spin as isize))
-                                                .offset(k as isize)
-                                                + wgt1
-                                                    * *(*(*ImRhok
-                                                        .offset(1 as ::core::ffi::c_int as isize))
-                                                    .offset(spin as isize))
-                                                    .offset(k as isize);
-                                        }
-                                        k += 1;
-                                    }
-                                }
-                            }
-                            spin += 1;
-                        }
-                    }
-                }
-            }
-            'port_c_scope_16372: {
-                pSCF_iter = CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize]
-                    - 1 as ::core::ffi::c_int;
-                while (0 as ::core::ffi::c_int) < pSCF_iter {
-                    'port_c_scope_16497: {
-                        'port_c_scope_16498: {
-                            spin = 0 as ::core::ffi::c_int;
-                            while spin < spinmax {
-                                'port_c_scope_16502: {
-                                    'port_c_scope_16503: {
-                                        k = 0 as ::core::ffi::c_int;
-                                        while k < CGlobals::My_NumGridB_CB {
-                                            'port_c_scope_16507: {
-                                                *(*(*ReRhok.offset(pSCF_iter as isize))
-                                                    .offset(spin as isize))
-                                                .offset(k as isize) = *(*(*ReRhok.offset(
-                                                    (pSCF_iter - 1 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .offset(spin as isize))
-                                                .offset(k as isize);
-                                                *(*(*ImRhok.offset(pSCF_iter as isize))
-                                                    .offset(spin as isize))
-                                                .offset(k as isize) = *(*(*ImRhok.offset(
-                                                    (pSCF_iter - 1 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .offset(spin as isize))
-                                                .offset(k as isize);
-                                            }
-                                            k += 1;
-                                        }
-                                    }
-                                }
-                                spin += 1;
-                            }
-                        }
-                    }
-                    pSCF_iter -= 1;
-                }
-            }
-            'port_c_scope_16373: {
-                pSCF_iter = CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize]
-                    - 1 as ::core::ffi::c_int;
-                while (0 as ::core::ffi::c_int) < pSCF_iter {
-                    'port_c_scope_16377: {
-                        p0 = pSCF_iter * CGlobals::My_NumGridB_CB;
-                        p1 = (pSCF_iter - 1 as ::core::ffi::c_int) * CGlobals::My_NumGridB_CB;
-                        'port_c_scope_16380: {
-                            spin = 0 as ::core::ffi::c_int;
-                            while spin < spinmax {
-                                'port_c_scope_16384: {
-                                    'port_c_scope_16385: {
-                                        k = 0 as ::core::ffi::c_int;
-                                        while k < CGlobals::My_NumGridB_CB {
-                                            'port_c_scope_16389: {
-                                                *(*Residual_ReRhok.offset(spin as isize))
-                                                    .offset((p0 + k) as isize) =
-                                                    *(*Residual_ReRhok.offset(spin as isize))
-                                                        .offset((p1 + k) as isize);
-                                                *(*Residual_ImRhok.offset(spin as isize))
-                                                    .offset((p0 + k) as isize) =
-                                                    *(*Residual_ImRhok.offset(spin as isize))
-                                                        .offset((p1 + k) as isize);
-                                            }
-                                            k += 1;
-                                        }
-                                    }
-                                }
-                                spin += 1;
-                            }
-                        }
-                    }
-                    pSCF_iter -= 1;
-                }
-            }
-        }
-    }
-    tmp0 = 1.0f64
-        / CGlobals::Ngrid1 as ::core::ffi::c_double
-        / CGlobals::Ngrid2 as ::core::ffi::c_double
-        / CGlobals::Ngrid3 as ::core::ffi::c_double;
-    'port_c_scope_15715: {
-        spin = 0 as ::core::ffi::c_int;
-        while spin < spinmax {
-            'port_c_scope_16104: {
-                'port_c_scope_16105: {
-                    k = 0 as ::core::ffi::c_int;
-                    while k < CGlobals::My_NumGridB_CB {
-                        'port_c_scope_16269: {
-                            *ReVk.offset(k as isize) = *(*(*ReRhok
-                                .offset(0 as ::core::ffi::c_int as isize))
-                            .offset(spin as isize))
-                            .offset(k as isize);
-                            *ImVk.offset(k as isize) = *(*(*ImRhok
-                                .offset(0 as ::core::ffi::c_int as isize))
-                            .offset(spin as isize))
-                            .offset(k as isize);
-                        }
-                        k += 1;
-                    }
-                }
-                if spin == 0 as ::core::ffi::c_int || spin == 1 as ::core::ffi::c_int {
-                    'port_c_scope_16108: {
-                        Get_Value_inReal(
-                            0 as ::core::ffi::c_int,
-                            *CGlobals::Density_Grid_B.offset(spin as isize),
-                            *CGlobals::Density_Grid_B.offset(spin as isize),
-                            ReVk,
-                            ImVk,
-                        );
-                        'port_c_scope_16201: {
-                            BN_AB = 0 as ::core::ffi::c_int;
-                            while BN_AB < CGlobals::My_NumGridB_AB {
-                                'port_c_scope_16205: {
-                                    *(*CGlobals::Density_Grid_B.offset(spin as isize))
-                                        .offset(BN_AB as isize) = *(*CGlobals::Density_Grid_B
-                                        .offset(spin as isize))
-                                    .offset(BN_AB as isize)
-                                        * tmp0;
-                                }
-                                BN_AB += 1;
-                            }
-                        }
-                    }
-                } else if spin == 2 as ::core::ffi::c_int {
-                    'port_c_scope_16111: {
-                        Get_Value_inReal(
-                            1 as ::core::ffi::c_int,
-                            *CGlobals::Density_Grid_B.offset(2 as ::core::ffi::c_int as isize),
-                            *CGlobals::Density_Grid_B.offset(3 as ::core::ffi::c_int as isize),
-                            ReVk,
-                            ImVk,
-                        );
-                        'port_c_scope_16113: {
-                            BN_AB = 0 as ::core::ffi::c_int;
-                            while BN_AB < CGlobals::My_NumGridB_AB {
-                                'port_c_scope_16117: {
-                                    *(*CGlobals::Density_Grid_B
-                                        .offset(2 as ::core::ffi::c_int as isize))
-                                    .offset(BN_AB as isize) = *(*CGlobals::Density_Grid_B
-                                        .offset(2 as ::core::ffi::c_int as isize))
-                                    .offset(BN_AB as isize)
-                                        * tmp0;
-                                    *(*CGlobals::Density_Grid_B
-                                        .offset(3 as ::core::ffi::c_int as isize))
-                                    .offset(BN_AB as isize) = *(*CGlobals::Density_Grid_B
-                                        .offset(3 as ::core::ffi::c_int as isize))
-                                    .offset(BN_AB as isize)
-                                        * tmp0;
-                                }
-                                BN_AB += 1;
-                            }
-                        }
-                    }
-                }
-            }
-            spin += 1;
-        }
-    }
-    Density_Grid_Copy_B2D(CGlobals::Density_Grid_B);
-    if CGlobals::SpinP_switch == 0 as ::core::ffi::c_int {
-        'port_c_scope_15930: {
-            'port_c_scope_16024: {
-                k = 0 as ::core::ffi::c_int;
-                while k < CGlobals::My_NumGridB_CB {
-                    'port_c_scope_16028: {
-                        *ReVk.offset(k as isize) = 2.0f64
-                            * *(*(*ReRhok.offset(0 as ::core::ffi::c_int as isize))
-                                .offset(0 as ::core::ffi::c_int as isize))
-                            .offset(k as isize)
-                            - *ReRhoAtomk.offset(k as isize);
-                        *ImVk.offset(k as isize) = 2.0f64
-                            * *(*(*ImRhok.offset(0 as ::core::ffi::c_int as isize))
-                                .offset(0 as ::core::ffi::c_int as isize))
-                            .offset(k as isize)
-                            - *ImRhoAtomk.offset(k as isize);
-                    }
-                    k += 1;
-                }
-            }
-        }
-    } else {
-        'port_c_scope_15931: {
-            'port_c_scope_15932: {
-                k = 0 as ::core::ffi::c_int;
-                while k < CGlobals::My_NumGridB_CB {
-                    'port_c_scope_15936: {
-                        *ReVk.offset(k as isize) = *(*(*ReRhok
-                            .offset(0 as ::core::ffi::c_int as isize))
-                        .offset(0 as ::core::ffi::c_int as isize))
-                        .offset(k as isize)
-                            + *(*(*ReRhok.offset(0 as ::core::ffi::c_int as isize))
-                                .offset(1 as ::core::ffi::c_int as isize))
-                            .offset(k as isize)
-                            - *ReRhoAtomk.offset(k as isize);
-                        *ImVk.offset(k as isize) = *(*(*ImRhok
-                            .offset(0 as ::core::ffi::c_int as isize))
-                        .offset(0 as ::core::ffi::c_int as isize))
-                        .offset(k as isize)
-                            + *(*(*ImRhok.offset(0 as ::core::ffi::c_int as isize))
-                                .offset(1 as ::core::ffi::c_int as isize))
-                            .offset(k as isize)
-                            - *ImRhoAtomk.offset(k as isize);
-                    }
-                    k += 1;
-                }
-            }
-        }
-    }
-    if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_15905: {
+    };
+}
+pub(super) use Port_mixer;
+
+fn Port_report_mixing_times(enabled: bool, [time1, time2, time3, time4, time5]: [f64; 5]) {
+    if enabled {
+        unsafe {
             printf(
                 b"time1=%12.6f time2=%12.6f time3=%12.6f time4=%12.6f time5=%12.6f\n\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -1838,1444 +301,25 @@ unsafe extern "C" fn DIIS_Mixing_Rhok_Normal(
             );
         }
     }
-    free(Kerker_weight as *mut ::core::ffi::c_void);
-    'port_c_scope_15720: {
-        spin = 0 as ::core::ffi::c_int;
-        while spin < spinmax {
-            'port_c_scope_15877: {
-                free(*Im_OptRhok.offset(spin as isize) as *mut ::core::ffi::c_void);
-            }
-            spin += 1;
-        }
-    }
-    free(Im_OptRhok as *mut ::core::ffi::c_void);
-    'port_c_scope_15722: {
-        spin = 0 as ::core::ffi::c_int;
-        while spin < spinmax {
-            'port_c_scope_15845: {
-                free(*Re_OptRhok.offset(spin as isize) as *mut ::core::ffi::c_void);
-            }
-            spin += 1;
-        }
-    }
-    free(Re_OptRhok as *mut ::core::ffi::c_void);
-    'port_c_scope_15724: {
-        i = 0 as ::core::ffi::c_int;
-        while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-            'port_c_scope_15812: {
-                free(*IA.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(IA as *mut ::core::ffi::c_void);
-    'port_c_scope_15726: {
-        i = 0 as ::core::ffi::c_int;
-        while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-            'port_c_scope_15778: {
-                free(*A.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(A as *mut ::core::ffi::c_void);
-    free(NMat as *mut ::core::ffi::c_void);
-    free(My_NMat as *mut ::core::ffi::c_void);
-    free(gradF as *mut ::core::ffi::c_void);
-    free(alden0 as *mut ::core::ffi::c_void);
-    free(alden as *mut ::core::ffi::c_void);
 }
-unsafe extern "C" fn DIIS_Mixing_Rhok_NEGF(
-    mut SCF_iter: ::core::ffi::c_int,
-    mut Mix_wgt: ::core::ffi::c_double,
-    mut ReRhok: *mut *mut *mut ::core::ffi::c_double,
-    mut ImRhok: *mut *mut *mut ::core::ffi::c_double,
-    mut Residual_ReRhok: *mut *mut ::core::ffi::c_double,
-    mut Residual_ImRhok: *mut *mut ::core::ffi::c_double,
-    mut ReVk: *mut ::core::ffi::c_double,
-    mut ImVk: *mut ::core::ffi::c_double,
-    mut ReRhoAtomk: *mut ::core::ffi::c_double,
-    mut ImRhoAtomk: *mut ::core::ffi::c_double,
-) {
-    static mut firsttime: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
-    let mut spin: ::core::ffi::c_int = 0;
-    let mut Mc_AN: ::core::ffi::c_int = 0;
-    let mut Gc_AN: ::core::ffi::c_int = 0;
-    let mut wan1: ::core::ffi::c_int = 0;
-    let mut TNO1: ::core::ffi::c_int = 0;
-    let mut h_AN: ::core::ffi::c_int = 0;
-    let mut Gh_AN: ::core::ffi::c_int = 0;
-    let mut wan2: ::core::ffi::c_int = 0;
-    let mut TNO2: ::core::ffi::c_int = 0;
-    let mut i: ::core::ffi::c_int = 0;
-    let mut j: ::core::ffi::c_int = 0;
-    let mut k: ::core::ffi::c_int = 0;
-    let mut NumMix: ::core::ffi::c_int = 0;
-    let mut NumSlide: ::core::ffi::c_int = 0;
-    let mut SCFi: ::core::ffi::c_int = 0;
-    let mut SCFj: ::core::ffi::c_int = 0;
-    let mut tno1: ::core::ffi::c_int = 0;
-    let mut tno0: ::core::ffi::c_int = 0;
-    let mut Cwan: ::core::ffi::c_int = 0;
-    let mut Hwan: ::core::ffi::c_int = 0;
-    let mut n1: ::core::ffi::c_int = 0;
-    let mut k1: ::core::ffi::c_int = 0;
-    let mut k2: ::core::ffi::c_int = 0;
-    let mut k3: ::core::ffi::c_int = 0;
-    let mut kk2: ::core::ffi::c_int = 0;
-    let mut pSCF_iter: ::core::ffi::c_int = 0;
-    let mut size_Re_OptRhok: ::core::ffi::c_int = 0;
-    let mut size_Kerker_weight: ::core::ffi::c_int = 0;
-    let mut spinmax: ::core::ffi::c_int = 0;
-    let mut MN: ::core::ffi::c_int = 0;
-    let mut flag_nan: ::core::ffi::c_int = 0;
-    let mut M: ::core::ffi::c_int = 0;
-    let mut N: ::core::ffi::c_int = 0;
-    let mut K: ::core::ffi::c_int = 0;
-    let mut N2D: ::core::ffi::c_int = 0;
-    let mut GN: ::core::ffi::c_int = 0;
-    let mut GNs: ::core::ffi::c_int = 0;
-    let mut N3: [::core::ffi::c_int; 4] = [0; 4];
-    let mut BN_AB: ::core::ffi::c_int = 0;
-    let mut p0: ::core::ffi::c_int = 0;
-    let mut p1: ::core::ffi::c_int = 0;
-    let mut time1: ::core::ffi::c_double = 0.;
-    let mut time2: ::core::ffi::c_double = 0.;
-    let mut time3: ::core::ffi::c_double = 0.;
-    let mut time4: ::core::ffi::c_double = 0.;
-    let mut time5: ::core::ffi::c_double = 0.;
-    let mut Stime1: ::core::ffi::c_double = 0.;
-    let mut Etime1: ::core::ffi::c_double = 0.;
-    let mut alden: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut alpha: ::core::ffi::c_double = 0.;
-    let mut beta: ::core::ffi::c_double = 0.;
-    let mut A: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut My_A: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut IA: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut My_A_thrds: *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut My_NMat: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut NMat: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut tmp0: ::core::ffi::c_double = 0.;
-    let mut itmp0: ::core::ffi::c_double = 0.;
-    let mut tmp1: ::core::ffi::c_double = 0.;
-    let mut im1: ::core::ffi::c_double = 0.;
-    let mut im2: ::core::ffi::c_double = 0.;
-    let mut re1: ::core::ffi::c_double = 0.;
-    let mut re2: ::core::ffi::c_double = 0.;
-    let mut OptRNorm: ::core::ffi::c_double = 0.;
-    let mut My_OptRNorm: ::core::ffi::c_double = 0.;
-    let mut x: ::core::ffi::c_double = 0.;
-    let mut wt: ::core::ffi::c_double = 0.;
-    let mut dum1: ::core::ffi::c_double = 0.;
-    let mut dum2: ::core::ffi::c_double = 0.;
-    let mut bunsi: ::core::ffi::c_double = 0.;
-    let mut bunbo: ::core::ffi::c_double = 0.;
-    let mut sum: ::core::ffi::c_double = 0.;
-    let mut coef_OptRho: ::core::ffi::c_double = 0.;
-    let mut Gx: ::core::ffi::c_double = 0.;
-    let mut Gy: ::core::ffi::c_double = 0.;
-    let mut Gz: ::core::ffi::c_double = 0.;
-    let mut G2: ::core::ffi::c_double = 0.;
-    let mut G12: ::core::ffi::c_double = 0.;
-    let mut G22: ::core::ffi::c_double = 0.;
-    let mut G32: ::core::ffi::c_double = 0.;
-    let mut Min_Weight: ::core::ffi::c_double = 0.;
-    let mut Q: ::core::ffi::c_double = 0.;
-    let mut sumL: ::core::ffi::c_double = 0.;
-    let mut sumR: ::core::ffi::c_double = 0.;
-    let mut Max_Weight: ::core::ffi::c_double = 0.;
-    let mut G0: ::core::ffi::c_double = 0.;
-    let mut G02: ::core::ffi::c_double = 0.;
-    let mut G02p: ::core::ffi::c_double = 0.;
-    let mut weight: ::core::ffi::c_double = 0.;
-    let mut wgt0: ::core::ffi::c_double = 0.;
-    let mut wgt1: ::core::ffi::c_double = 0.;
-    let mut sk1: ::core::ffi::c_double = 0.;
-    let mut sk2: ::core::ffi::c_double = 0.;
-    let mut sk3: ::core::ffi::c_double = 0.;
-    let mut Re_OptRhok: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut Im_OptRhok: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut Kerker_weight: *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut numprocs: ::core::ffi::c_int = 0;
-    let mut myid: ::core::ffi::c_int = 0;
-    let mut nanchar: [::core::ffi::c_char; 300] = [0; 300];
-    let mut OMPID: ::core::ffi::c_int = 0;
-    let mut Nthrds: ::core::ffi::c_int = 0;
-    let mut Nprocs: ::core::ffi::c_int = 0;
-    let mut Nloop: ::core::ffi::c_int = 0;
-    let mut Nthrds0: ::core::ffi::c_int = 0;
-    MPI_Comm_size(CGlobals::mpi_comm_level1, &raw mut numprocs);
-    MPI_Comm_rank(CGlobals::mpi_comm_level1, &raw mut myid);
-    G22 = CGlobals::rtv[2 as ::core::ffi::c_int as usize][1 as ::core::ffi::c_int as usize]
-        * CGlobals::rtv[2 as ::core::ffi::c_int as usize][1 as ::core::ffi::c_int as usize]
-        + CGlobals::rtv[2 as ::core::ffi::c_int as usize][2 as ::core::ffi::c_int as usize]
-            * CGlobals::rtv[2 as ::core::ffi::c_int as usize][2 as ::core::ffi::c_int as usize]
-        + CGlobals::rtv[2 as ::core::ffi::c_int as usize][3 as ::core::ffi::c_int as usize]
-            * CGlobals::rtv[2 as ::core::ffi::c_int as usize][3 as ::core::ffi::c_int as usize];
-    G32 = CGlobals::rtv[3 as ::core::ffi::c_int as usize][1 as ::core::ffi::c_int as usize]
-        * CGlobals::rtv[3 as ::core::ffi::c_int as usize][1 as ::core::ffi::c_int as usize]
-        + CGlobals::rtv[3 as ::core::ffi::c_int as usize][2 as ::core::ffi::c_int as usize]
-            * CGlobals::rtv[3 as ::core::ffi::c_int as usize][2 as ::core::ffi::c_int as usize]
-        + CGlobals::rtv[3 as ::core::ffi::c_int as usize][3 as ::core::ffi::c_int as usize]
-            * CGlobals::rtv[3 as ::core::ffi::c_int as usize][3 as ::core::ffi::c_int as usize];
-    if G22 < G32 {
-        G0 = G22;
-    } else {
-        G0 = G32;
-    }
-    G0 = sqrt(G0);
-    G02 = CGlobals::Kerker_factor * CGlobals::Kerker_factor * G0 * G0;
-    G02p = 0.1f64 * CGlobals::Kerker_factor * G0 * (0.1f64 * CGlobals::Kerker_factor * G0);
-    if CGlobals::SpinP_switch == 0 as ::core::ffi::c_int {
-        spinmax = 1 as ::core::ffi::c_int;
-    } else if CGlobals::SpinP_switch == 1 as ::core::ffi::c_int {
-        spinmax = 2 as ::core::ffi::c_int;
-    } else if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        spinmax = 3 as ::core::ffi::c_int;
-    }
-    alden = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t),
-    ) as *mut ::core::ffi::c_double;
-    My_NMat = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t)
-            .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t),
-    ) as *mut ::core::ffi::c_double;
-    NMat = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t)
-            .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t),
-    ) as *mut ::core::ffi::c_double;
-    A = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_10040: {
-        i = 0 as ::core::ffi::c_int;
-        while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-            'port_c_scope_15266: {
-                let fresh0 = &raw mut *A.offset(i as isize);
-                *fresh0 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
-                        CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t,
-                    ),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    My_A = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_10042: {
-        i = 0 as ::core::ffi::c_int;
-        while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-            'port_c_scope_15218: {
-                let fresh1 = &raw mut *My_A.offset(i as isize);
-                *fresh1 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
-                        CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t,
-                    ),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    IA = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_10044: {
-        i = 0 as ::core::ffi::c_int;
-        while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-            'port_c_scope_15170: {
-                let fresh2 = &raw mut *IA.offset(i as isize);
-                *fresh2 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
-                        CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t,
-                    ),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    size_Re_OptRhok = spinmax * CGlobals::My_NumGridB_CB;
-    Re_OptRhok = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(spinmax as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_10047: {
-        spin = 0 as ::core::ffi::c_int;
-        while spin < spinmax {
-            'port_c_scope_15100: {
-                let fresh3 = &raw mut *Re_OptRhok.offset(spin as isize);
-                *fresh3 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(CGlobals::My_NumGridB_CB as size_t),
-                ) as *mut ::core::ffi::c_double;
-                'port_c_scope_15102: {
-                    k = 0 as ::core::ffi::c_int;
-                    while k < CGlobals::My_NumGridB_CB {
-                        *(*Re_OptRhok.offset(spin as isize)).offset(k as isize) = 0.0f64;
-                        k += 1;
-                    }
-                }
-            }
-            spin += 1;
-        }
-    }
-    Im_OptRhok = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul(spinmax as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_10049: {
-        spin = 0 as ::core::ffi::c_int;
-        while spin < spinmax {
-            'port_c_scope_15037: {
-                let fresh4 = &raw mut *Im_OptRhok.offset(spin as isize);
-                *fresh4 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(CGlobals::My_NumGridB_CB as size_t),
-                ) as *mut ::core::ffi::c_double;
-                'port_c_scope_15039: {
-                    k = 0 as ::core::ffi::c_int;
-                    while k < CGlobals::My_NumGridB_CB {
-                        *(*Im_OptRhok.offset(spin as isize)).offset(k as isize) = 0.0f64;
-                        k += 1;
-                    }
-                }
-            }
-            spin += 1;
-        }
-    }
-    size_Kerker_weight = CGlobals::My_NumGridB_CB;
-    Kerker_weight = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(CGlobals::My_NumGridB_CB as size_t),
-    ) as *mut ::core::ffi::c_double;
-    N2D = CGlobals::Ngrid3 * CGlobals::Ngrid2;
-    GNs = (myid * N2D + numprocs - 1 as ::core::ffi::c_int) / numprocs * CGlobals::Ngrid1;
-    if measure_time == 1 as ::core::ffi::c_int {
-        dtime(&raw mut Stime1);
-    }
-    'port_c_scope_10055: {
-        k = 0 as ::core::ffi::c_int;
-        while k < CGlobals::My_NumGridB_CB {
-            'port_c_scope_14495: {
-                GN = k + GNs;
-                k3 = GN / (CGlobals::Ngrid2 * CGlobals::Ngrid1);
-                k2 = (GN - k3 * CGlobals::Ngrid2 * CGlobals::Ngrid1) / CGlobals::Ngrid1;
-                if k2 < CGlobals::Ngrid2 / 2 as ::core::ffi::c_int {
-                    sk2 = k2 as ::core::ffi::c_double;
-                } else {
-                    sk2 = (k2 - CGlobals::Ngrid2) as ::core::ffi::c_double;
-                }
-                if k3 < CGlobals::Ngrid3 / 2 as ::core::ffi::c_int {
-                    sk3 = k3 as ::core::ffi::c_double;
-                } else {
-                    sk3 = (k3 - CGlobals::Ngrid3) as ::core::ffi::c_double;
-                }
-                Gx = sk2
-                    * CGlobals::rtv[2 as ::core::ffi::c_int as usize]
-                        [1 as ::core::ffi::c_int as usize]
-                    + sk3
-                        * CGlobals::rtv[3 as ::core::ffi::c_int as usize]
-                            [1 as ::core::ffi::c_int as usize];
-                Gy = sk2
-                    * CGlobals::rtv[2 as ::core::ffi::c_int as usize]
-                        [2 as ::core::ffi::c_int as usize]
-                    + sk3
-                        * CGlobals::rtv[3 as ::core::ffi::c_int as usize]
-                            [2 as ::core::ffi::c_int as usize];
-                Gz = sk2
-                    * CGlobals::rtv[2 as ::core::ffi::c_int as usize]
-                        [3 as ::core::ffi::c_int as usize]
-                    + sk3
-                        * CGlobals::rtv[3 as ::core::ffi::c_int as usize]
-                            [3 as ::core::ffi::c_int as usize];
-                G2 = Gx * Gx + Gy * Gy + Gz * Gz;
-                'port_c_scope_14505: {
-                    k1 = 0 as ::core::ffi::c_int;
-                    while k1 < CGlobals::Ngrid1 {
-                        'port_c_scope_14509: {
-                            if k2 == 0 as ::core::ffi::c_int && k3 == 0 as ::core::ffi::c_int {
-                                'port_c_scope_14551: {
-                                    sumL = 0.0f64;
-                                    sumR = 0.0f64;
-                                    if CGlobals::SpinP_switch == 0 as ::core::ffi::c_int {
-                                        'port_c_scope_14581: {
-                                            'port_c_scope_14691: {
-                                                n1 = 0 as ::core::ffi::c_int;
-                                                while n1 < k1 {
-                                                    'port_c_scope_14731: {
-                                                        sumL += 2.0f64
-                                                            * *(*(*ReRhok.offset(
-                                                                0 as ::core::ffi::c_int as isize,
-                                                            ))
-                                                            .offset(
-                                                                0 as ::core::ffi::c_int as isize,
-                                                            ))
-                                                            .offset((k + n1) as isize);
-                                                    }
-                                                    n1 += 1;
-                                                }
-                                            }
-                                            'port_c_scope_14692: {
-                                                n1 = k1 + 1 as ::core::ffi::c_int;
-                                                while n1 < CGlobals::Ngrid1 {
-                                                    'port_c_scope_14696: {
-                                                        sumR += 2.0f64
-                                                            * *(*(*ReRhok.offset(
-                                                                0 as ::core::ffi::c_int as isize,
-                                                            ))
-                                                            .offset(
-                                                                0 as ::core::ffi::c_int as isize,
-                                                            ))
-                                                            .offset((k + n1) as isize);
-                                                    }
-                                                    n1 += 1;
-                                                }
-                                            }
-                                        }
-                                    } else if CGlobals::SpinP_switch == 1 as ::core::ffi::c_int
-                                        || CGlobals::SpinP_switch == 3 as ::core::ffi::c_int
-                                    {
-                                        'port_c_scope_14584: {
-                                            'port_c_scope_14585: {
-                                                n1 = 0 as ::core::ffi::c_int;
-                                                while n1 < k1 {
-                                                    'port_c_scope_14640: {
-                                                        sumL += *(*(*ReRhok.offset(
-                                                            0 as ::core::ffi::c_int as isize,
-                                                        ))
-                                                        .offset(0 as ::core::ffi::c_int as isize))
-                                                        .offset((k + n1) as isize)
-                                                            + *(*(*ReRhok.offset(
-                                                                0 as ::core::ffi::c_int as isize,
-                                                            ))
-                                                            .offset(
-                                                                1 as ::core::ffi::c_int as isize,
-                                                            ))
-                                                            .offset((k + n1) as isize);
-                                                    }
-                                                    n1 += 1;
-                                                }
-                                            }
-                                            'port_c_scope_14586: {
-                                                n1 = k1 + 1 as ::core::ffi::c_int;
-                                                while n1 < CGlobals::Ngrid1 {
-                                                    'port_c_scope_14590: {
-                                                        sumR += *(*(*ReRhok.offset(
-                                                            0 as ::core::ffi::c_int as isize,
-                                                        ))
-                                                        .offset(0 as ::core::ffi::c_int as isize))
-                                                        .offset((k + n1) as isize)
-                                                            + *(*(*ReRhok.offset(
-                                                                0 as ::core::ffi::c_int as isize,
-                                                            ))
-                                                            .offset(
-                                                                1 as ::core::ffi::c_int as isize,
-                                                            ))
-                                                            .offset((k + n1) as isize);
-                                                    }
-                                                    n1 += 1;
-                                                }
-                                            }
-                                        }
-                                    }
-                                    Q = 4.0f64 * fabs(sumL - sumR) * CGlobals::GridVol + 1.0f64;
-                                }
-                            } else {
-                                'port_c_scope_14552: {
-                                    Q = 1.0f64;
-                                }
-                            }
-                            weight = (G2 + G02) / (G2 + G02p) * Q;
-                            *Kerker_weight.offset((k + k1) as isize) = sqrt(weight);
-                        }
-                        k1 += 1;
-                    }
-                }
-            }
-            k += CGlobals::Ngrid1;
-        }
-    }
-    if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_14475: {
-            dtime(&raw mut Etime1);
-            time1 = Etime1 - Stime1;
-        }
-    }
-    if SCF_iter == 1 as ::core::ffi::c_int {
-        'port_c_scope_10428: {
-            if firsttime != 0 {
-                'port_c_scope_14401: {
-                    PrintMemory(
-                        b"DIIS_Mixing_Rhok: Re_OptRhok\0" as *const u8 as *const ::core::ffi::c_char
-                            as *mut ::core::ffi::c_char,
-                        (::core::mem::size_of::<::core::ffi::c_double>() as usize)
-                            .wrapping_mul(size_Re_OptRhok as usize)
-                            as ::core::ffi::c_long,
-                        NULL.cast(),
-                    );
-                    PrintMemory(
-                        b"DIIS_Mixing_Rhok: Im_OptRhok\0" as *const u8 as *const ::core::ffi::c_char
-                            as *mut ::core::ffi::c_char,
-                        (::core::mem::size_of::<::core::ffi::c_double>() as usize)
-                            .wrapping_mul(size_Re_OptRhok as usize)
-                            as ::core::ffi::c_long,
-                        NULL.cast(),
-                    );
-                    PrintMemory(
-                        b"DIIS_Mixing_Rhok: Kerker_weight\0" as *const u8
-                            as *const ::core::ffi::c_char
-                            as *mut ::core::ffi::c_char,
-                        (::core::mem::size_of::<::core::ffi::c_double>() as usize)
-                            .wrapping_mul(size_Kerker_weight as usize)
-                            as ::core::ffi::c_long,
-                        NULL.cast(),
-                    );
-                    firsttime = 0 as ::core::ffi::c_int;
-                }
-            }
-            Kerker_Mixing_Rhok(
-                0 as ::core::ffi::c_int,
-                1.0f64,
-                ReRhok,
-                ImRhok,
-                Residual_ReRhok,
-                Residual_ImRhok,
-                ReVk,
-                ImVk,
-                ReRhoAtomk,
-                ImRhoAtomk,
-            );
-        }
-    } else if SCF_iter == 2 as ::core::ffi::c_int {
-        'port_c_scope_10431: {
-            if measure_time == 1 as ::core::ffi::c_int {
-                dtime(&raw mut Stime1);
-            }
-            'port_c_scope_14115: {
-                spin = 0 as ::core::ffi::c_int;
-                while spin < spinmax {
-                    'port_c_scope_14241: {
-                        'port_c_scope_14242: {
-                            k = 0 as ::core::ffi::c_int;
-                            while k < CGlobals::My_NumGridB_CB {
-                                'port_c_scope_14246: {
-                                    *(*Residual_ReRhok.offset(spin as isize)).offset(
-                                        (2 as ::core::ffi::c_int * CGlobals::My_NumGridB_CB + k)
-                                            as isize,
-                                    ) = (*(*(*ReRhok.offset(0 as ::core::ffi::c_int as isize))
-                                        .offset(spin as isize))
-                                    .offset(k as isize)
-                                        - *(*(*ReRhok.offset(1 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                        .offset(k as isize))
-                                        * *Kerker_weight.offset(k as isize);
-                                    *(*Residual_ImRhok.offset(spin as isize)).offset(
-                                        (2 as ::core::ffi::c_int * CGlobals::My_NumGridB_CB + k)
-                                            as isize,
-                                    ) = (*(*(*ImRhok.offset(0 as ::core::ffi::c_int as isize))
-                                        .offset(spin as isize))
-                                    .offset(k as isize)
-                                        - *(*(*ImRhok.offset(1 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                        .offset(k as isize))
-                                        * *Kerker_weight.offset(k as isize);
-                                }
-                                k += 1;
-                            }
-                        }
-                    }
-                    spin += 1;
-                }
-            }
-            if measure_time == 1 as ::core::ffi::c_int {
-                'port_c_scope_14221: {
-                    dtime(&raw mut Etime1);
-                    time2 = Etime1 - Stime1;
-                }
-            }
-            'port_c_scope_14117: {
-                spin = 0 as ::core::ffi::c_int;
-                while spin < spinmax {
-                    'port_c_scope_14144: {
-                        'port_c_scope_14145: {
-                            k = 0 as ::core::ffi::c_int;
-                            while k < CGlobals::My_NumGridB_CB {
-                                'port_c_scope_14149: {
-                                    *(*(*ReRhok.offset(2 as ::core::ffi::c_int as isize))
-                                        .offset(spin as isize))
-                                    .offset(k as isize) = *(*(*ReRhok
-                                        .offset(1 as ::core::ffi::c_int as isize))
-                                    .offset(spin as isize))
-                                    .offset(k as isize);
-                                    *(*(*ImRhok.offset(2 as ::core::ffi::c_int as isize))
-                                        .offset(spin as isize))
-                                    .offset(k as isize) = *(*(*ImRhok
-                                        .offset(1 as ::core::ffi::c_int as isize))
-                                    .offset(spin as isize))
-                                    .offset(k as isize);
-                                }
-                                k += 1;
-                            }
-                        }
-                    }
-                    spin += 1;
-                }
-            }
-            Kerker_Mixing_Rhok(
-                0 as ::core::ffi::c_int,
-                CGlobals::Mixing_weight,
-                ReRhok,
-                ImRhok,
-                Residual_ReRhok,
-                Residual_ImRhok,
-                ReVk,
-                ImVk,
-                ReRhoAtomk,
-                ImRhoAtomk,
-            );
-        }
-    } else {
-        'port_c_scope_10432: {
-            if measure_time == 1 as ::core::ffi::c_int {
-                dtime(&raw mut Stime1);
-            }
-            'port_c_scope_10434: {
-                spin = 0 as ::core::ffi::c_int;
-                while spin < spinmax {
-                    'port_c_scope_13985: {
-                        'port_c_scope_13986: {
-                            k = 0 as ::core::ffi::c_int;
-                            while k < CGlobals::My_NumGridB_CB {
-                                'port_c_scope_13990: {
-                                    *(*Residual_ReRhok.offset(spin as isize))
-                                        .offset((CGlobals::My_NumGridB_CB + k) as isize) =
-                                        (*(*(*ReRhok.offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                        .offset(k as isize)
-                                            - *(*(*ReRhok
-                                                .offset(1 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize))
-                                            * *Kerker_weight.offset(k as isize);
-                                    *(*Residual_ImRhok.offset(spin as isize))
-                                        .offset((CGlobals::My_NumGridB_CB + k) as isize) =
-                                        (*(*(*ImRhok.offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                        .offset(k as isize)
-                                            - *(*(*ImRhok
-                                                .offset(1 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize))
-                                            * *Kerker_weight.offset(k as isize);
-                                }
-                                k += 1;
-                            }
-                        }
-                    }
-                    spin += 1;
-                }
-            }
-            if measure_time == 1 as ::core::ffi::c_int {
-                'port_c_scope_13965: {
-                    dtime(&raw mut Etime1);
-                    time3 = Etime1 - Stime1;
-                }
-            }
-            if (SCF_iter - 1 as ::core::ffi::c_int) < CGlobals::Num_Mixing_pDM {
-                'port_c_scope_13930: {
-                    NumMix = SCF_iter - 1 as ::core::ffi::c_int;
-                    NumSlide = NumMix + 1 as ::core::ffi::c_int;
-                }
-            } else {
-                'port_c_scope_13931: {
-                    NumMix = CGlobals::Num_Mixing_pDM;
-                    NumSlide = NumMix;
-                }
-            }
-            if measure_time == 1 as ::core::ffi::c_int {
-                dtime(&raw mut Stime1);
-            }
-            'port_c_scope_10438: {
-                i = 0 as ::core::ffi::c_int;
-                while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize]
-                    * CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize]
-                {
-                    *My_NMat.offset(i as isize) = 0.0f64;
-                    i += 1;
-                }
-            }
-            'port_c_scope_10439: {
-                spin = 0 as ::core::ffi::c_int;
-                while spin < spinmax {
-                    'port_c_scope_13753: {
-                        M = NumMix + 1 as ::core::ffi::c_int;
-                        N = NumMix + 1 as ::core::ffi::c_int;
-                        K = CGlobals::My_NumGridB_CB;
-                        alpha = 1.0f64;
-                        beta = 1.0f64;
-                        dgemm_(
-                            b"T\0" as *const u8 as *const ::core::ffi::c_char
-                                as *mut ::core::ffi::c_char,
-                            b"N\0" as *const u8 as *const ::core::ffi::c_char
-                                as *mut ::core::ffi::c_char,
-                            &raw mut M,
-                            &raw mut N,
-                            &raw mut K,
-                            &raw mut alpha,
-                            *Residual_ReRhok.offset(spin as isize),
-                            &raw mut K,
-                            *Residual_ReRhok.offset(spin as isize),
-                            &raw mut K,
-                            &raw mut beta,
-                            My_NMat,
-                            &raw mut M,
-                        );
-                        dgemm_(
-                            b"T\0" as *const u8 as *const ::core::ffi::c_char
-                                as *mut ::core::ffi::c_char,
-                            b"N\0" as *const u8 as *const ::core::ffi::c_char
-                                as *mut ::core::ffi::c_char,
-                            &raw mut M,
-                            &raw mut N,
-                            &raw mut K,
-                            &raw mut alpha,
-                            *Residual_ImRhok.offset(spin as isize),
-                            &raw mut K,
-                            *Residual_ImRhok.offset(spin as isize),
-                            &raw mut K,
-                            &raw mut beta,
-                            My_NMat,
-                            &raw mut M,
-                        );
-                    }
-                    spin += 1;
-                }
-            }
-            MPI_Allreduce(
-                My_NMat as *const ::core::ffi::c_void,
-                NMat as *mut ::core::ffi::c_void,
-                (NumMix + 1 as ::core::ffi::c_int) * (NumMix + 1 as ::core::ffi::c_int),
-                MPI_DOUBLE,
-                MPI_SUM,
-                CGlobals::mpi_comm_level1,
-            );
-            'port_c_scope_10441: {
-                i = 0 as ::core::ffi::c_int;
-                while i < NumMix {
-                    'port_c_scope_13653: {
-                        'port_c_scope_13654: {
-                            j = 0 as ::core::ffi::c_int;
-                            while j < NumMix {
-                                'port_c_scope_13658: {
-                                    *(*A.offset(i as isize)).offset(j as isize) = *NMat.offset(
-                                        ((i + 1 as ::core::ffi::c_int)
-                                            * (NumMix + 1 as ::core::ffi::c_int)
-                                            + (j + 1 as ::core::ffi::c_int))
-                                            as isize,
-                                    );
-                                }
-                                j += 1;
-                            }
-                        }
-                    }
-                    i += 1;
-                }
-            }
-            if measure_time == 1 as ::core::ffi::c_int {
-                'port_c_scope_13633: {
-                    dtime(&raw mut Etime1);
-                    time4 = Etime1 - Stime1;
-                }
-            }
-            'port_c_scope_10443: {
-                i = 4 as ::core::ffi::c_int;
-                while 1 as ::core::ffi::c_int <= i {
-                    'port_c_scope_13594: {
-                        CGlobals::NormRD[i as usize] =
-                            CGlobals::NormRD[(i - 1 as ::core::ffi::c_int) as usize];
-                        CGlobals::History_Uele[i as usize] =
-                            CGlobals::History_Uele[(i - 1 as ::core::ffi::c_int) as usize];
-                    }
-                    i -= 1;
-                }
-            }
-            CGlobals::NormRD[0 as ::core::ffi::c_int as usize] = *(*A
-                .offset(0 as ::core::ffi::c_int as isize))
-            .offset(0 as ::core::ffi::c_int as isize);
-            CGlobals::History_Uele[0 as ::core::ffi::c_int as usize] = CGlobals::Uele;
-            'port_c_scope_10446: {
-                SCFi = 1 as ::core::ffi::c_int;
-                while SCFi <= NumMix {
-                    'port_c_scope_13532: {
-                        *(*A.offset((SCFi - 1 as ::core::ffi::c_int) as isize))
-                            .offset(NumMix as isize) = -1.0f64;
-                        *(*A.offset(NumMix as isize))
-                            .offset((SCFi - 1 as ::core::ffi::c_int) as isize) = -1.0f64;
-                    }
-                    SCFi += 1;
-                }
-            }
-            *(*A.offset(NumMix as isize)).offset(NumMix as isize) = 0.0f64;
-            Inverse(NumMix, A, IA);
-            'port_c_scope_10449: {
-                SCFi = 1 as ::core::ffi::c_int;
-                while SCFi <= NumMix {
-                    'port_c_scope_12119: {
-                        *alden.offset(SCFi as isize) = -*(*IA
-                            .offset((SCFi - 1 as ::core::ffi::c_int) as isize))
-                        .offset(NumMix as isize);
-                    }
-                    SCFi += 1;
-                }
-            }
-            flag_nan = 0 as ::core::ffi::c_int;
-            'port_c_scope_10451: {
-                SCFi = 1 as ::core::ffi::c_int;
-                while SCFi <= NumMix {
-                    'port_c_scope_12023: {
-                        sprintf(
-                            &raw mut nanchar as *mut ::core::ffi::c_char,
-                            b"%8.4f\0" as *const u8 as *const ::core::ffi::c_char,
-                            *alden.offset(SCFi as isize),
-                        );
-                        if strstr(
-                            &raw mut nanchar as *mut ::core::ffi::c_char,
-                            b"nan\0" as *const u8 as *const ::core::ffi::c_char,
-                        ) != NULL.cast()
-                            || strstr(
-                                &raw mut nanchar as *mut ::core::ffi::c_char,
-                                b"NaN\0" as *const u8 as *const ::core::ffi::c_char,
-                            ) != NULL.cast()
-                            || strstr(
-                                &raw mut nanchar as *mut ::core::ffi::c_char,
-                                b"inf\0" as *const u8 as *const ::core::ffi::c_char,
-                            ) != NULL.cast()
-                            || strstr(
-                                &raw mut nanchar as *mut ::core::ffi::c_char,
-                                b"Inf\0" as *const u8 as *const ::core::ffi::c_char,
-                            ) != NULL.cast()
-                        {
-                            'port_c_scope_12027: {
-                                flag_nan = 1 as ::core::ffi::c_int;
-                            }
-                        }
-                    }
-                    SCFi += 1;
-                }
-            }
-            if flag_nan == 1 as ::core::ffi::c_int {
-                'port_c_scope_11979: {
-                    'port_c_scope_11980: {
-                        SCFi = 1 as ::core::ffi::c_int;
-                        while SCFi <= NumMix {
-                            'port_c_scope_11998: {
-                                *alden.offset(SCFi as isize) = 0.0f64;
-                            }
-                            SCFi += 1;
-                        }
-                    }
-                    *alden.offset(1 as ::core::ffi::c_int as isize) = 0.1f64;
-                    *alden.offset(2 as ::core::ffi::c_int as isize) = 0.9f64;
-                }
-            }
-            if measure_time == 1 as ::core::ffi::c_int {
-                dtime(&raw mut Stime1);
-            }
-            'port_c_scope_10454: {
-                pSCF_iter = 1 as ::core::ffi::c_int;
-                while pSCF_iter <= NumMix {
-                    'port_c_scope_11863: {
-                        tmp0 = *alden.offset(pSCF_iter as isize);
-                        p0 = pSCF_iter * CGlobals::My_NumGridB_CB;
-                        'port_c_scope_11866: {
-                            spin = 0 as ::core::ffi::c_int;
-                            while spin < spinmax {
-                                'port_c_scope_11870: {
-                                    'port_c_scope_11871: {
-                                        k = 0 as ::core::ffi::c_int;
-                                        while k < CGlobals::My_NumGridB_CB {
-                                            'port_c_scope_11875: {
-                                                *(*Re_OptRhok.offset(spin as isize))
-                                                    .offset(k as isize) += tmp0
-                                                    * *(*Residual_ReRhok.offset(spin as isize))
-                                                        .offset((p0 + k) as isize);
-                                                *(*Im_OptRhok.offset(spin as isize))
-                                                    .offset(k as isize) += tmp0
-                                                    * *(*Residual_ImRhok.offset(spin as isize))
-                                                        .offset((p0 + k) as isize);
-                                            }
-                                            k += 1;
-                                        }
-                                    }
-                                }
-                                spin += 1;
-                            }
-                        }
-                    }
-                    pSCF_iter += 1;
-                }
-            }
-            if 1.0e-2f64 <= CGlobals::NormRD[0 as ::core::ffi::c_int as usize] {
-                coef_OptRho = 0.5f64;
-            } else if 1.0e-4f64 <= CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                && CGlobals::NormRD[0 as ::core::ffi::c_int as usize] < 1.0e-2f64
-            {
-                coef_OptRho = 0.6f64;
-            } else if 1.0e-6f64 <= CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                && CGlobals::NormRD[0 as ::core::ffi::c_int as usize] < 1.0e-4f64
-            {
-                coef_OptRho = 0.7f64;
-            } else if 1.0e-8f64 <= CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                && CGlobals::NormRD[0 as ::core::ffi::c_int as usize] < 1.0e-6f64
-            {
-                coef_OptRho = 0.8f64;
-            } else if 1.0e-10f64 <= CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                && CGlobals::NormRD[0 as ::core::ffi::c_int as usize] < 1.0e-8f64
-            {
-                coef_OptRho = 0.9f64;
-            } else {
-                coef_OptRho = 1.0f64;
-            }
-            if SCF_iter % CGlobals::EveryPulay_SCF == 0 as ::core::ffi::c_int {
-                'port_c_scope_10686: {
-                    CGlobals::Mixing_weight = 0.1f64 * CGlobals::Max_Mixing_weight;
-                    if CGlobals::Mixing_weight < CGlobals::Min_Mixing_weight {
-                        CGlobals::Mixing_weight = CGlobals::Min_Mixing_weight;
-                    }
-                    'port_c_scope_11296: {
-                        spin = 0 as ::core::ffi::c_int;
-                        while spin < spinmax {
-                            'port_c_scope_11691: {
-                                'port_c_scope_11692: {
-                                    k = 0 as ::core::ffi::c_int;
-                                    while k < CGlobals::My_NumGridB_CB {
-                                        'port_c_scope_11696: {
-                                            *(*(*ReRhok
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize) = 0.0f64;
-                                            *(*(*ImRhok
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize) = 0.0f64;
-                                        }
-                                        k += 1;
-                                    }
-                                }
-                            }
-                            spin += 1;
-                        }
-                    }
-                    'port_c_scope_11297: {
-                        pSCF_iter = 1 as ::core::ffi::c_int;
-                        while pSCF_iter <= NumMix {
-                            'port_c_scope_11581: {
-                                tmp0 = *alden.offset(pSCF_iter as isize);
-                                'port_c_scope_11583: {
-                                    spin = 0 as ::core::ffi::c_int;
-                                    while spin < spinmax {
-                                        'port_c_scope_11587: {
-                                            'port_c_scope_11588: {
-                                                k = 0 as ::core::ffi::c_int;
-                                                while k < CGlobals::My_NumGridB_CB {
-                                                    'port_c_scope_11592: {
-                                                        *(*(*ReRhok.offset(
-                                                            0 as ::core::ffi::c_int as isize,
-                                                        ))
-                                                        .offset(spin as isize))
-                                                        .offset(k as isize) += tmp0
-                                                            * *(*(*ReRhok
-                                                                .offset(pSCF_iter as isize))
-                                                            .offset(spin as isize))
-                                                            .offset(k as isize);
-                                                        *(*(*ImRhok.offset(
-                                                            0 as ::core::ffi::c_int as isize,
-                                                        ))
-                                                        .offset(spin as isize))
-                                                        .offset(k as isize) += tmp0
-                                                            * *(*(*ImRhok
-                                                                .offset(pSCF_iter as isize))
-                                                            .offset(spin as isize))
-                                                            .offset(k as isize);
-                                                    }
-                                                    k += 1;
-                                                }
-                                            }
-                                        }
-                                        spin += 1;
-                                    }
-                                }
-                            }
-                            pSCF_iter += 1;
-                        }
-                    }
-                    'port_c_scope_11298: {
-                        spin = 0 as ::core::ffi::c_int;
-                        while spin < spinmax {
-                            'port_c_scope_11328: {
-                                'port_c_scope_11329: {
-                                    k = 0 as ::core::ffi::c_int;
-                                    while k < CGlobals::My_NumGridB_CB {
-                                        'port_c_scope_11333: {
-                                            weight = 1.0f64
-                                                / (*Kerker_weight.offset(k as isize)
-                                                    * *Kerker_weight.offset(k as isize));
-                                            *(*(*ReRhok
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize) += coef_OptRho
-                                                * *(*Re_OptRhok.offset(spin as isize))
-                                                    .offset(k as isize)
-                                                * weight;
-                                            *(*(*ImRhok
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize) += coef_OptRho
-                                                * *(*Im_OptRhok.offset(spin as isize))
-                                                    .offset(k as isize)
-                                                * weight;
-                                            tmp0 = *(*(*ReRhok
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize)
-                                                - *(*(*ReRhok
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(spin as isize))
-                                                .offset(k as isize);
-                                            tmp1 = *(*(*ImRhok
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize)
-                                                - *(*(*ImRhok
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(spin as isize))
-                                                .offset(k as isize);
-                                            if maxima_step < fabs(tmp0) + fabs(tmp1) {
-                                                'port_c_scope_11341: {
-                                                    *(*(*ReRhok.offset(
-                                                        0 as ::core::ffi::c_int as isize,
-                                                    ))
-                                                    .offset(spin as isize))
-                                                    .offset(k as isize) = sgn(tmp0) * maxima_step
-                                                        + *(*(*ReRhok.offset(
-                                                            1 as ::core::ffi::c_int as isize,
-                                                        ))
-                                                        .offset(spin as isize))
-                                                        .offset(k as isize);
-                                                    *(*(*ImRhok.offset(
-                                                        0 as ::core::ffi::c_int as isize,
-                                                    ))
-                                                    .offset(spin as isize))
-                                                    .offset(k as isize) = sgn(tmp1) * maxima_step
-                                                        + *(*(*ImRhok.offset(
-                                                            1 as ::core::ffi::c_int as isize,
-                                                        ))
-                                                        .offset(spin as isize))
-                                                        .offset(k as isize);
-                                                }
-                                            }
-                                        }
-                                        k += 1;
-                                    }
-                                }
-                            }
-                            spin += 1;
-                        }
-                    }
-                    if measure_time == 1 as ::core::ffi::c_int {
-                        'port_c_scope_11301: {
-                            dtime(&raw mut Etime1);
-                            time5 = Etime1 - Stime1;
-                        }
-                    }
-                }
-            } else {
-                'port_c_scope_10687: {
-                    Min_Weight = CGlobals::Min_Mixing_weight;
-                    Max_Weight = CGlobals::Max_Mixing_weight;
-                    if sgn(CGlobals::History_Uele[0 as ::core::ffi::c_int as usize]
-                        - CGlobals::History_Uele[1 as ::core::ffi::c_int as usize])
-                        as ::core::ffi::c_int
-                        == sgn(CGlobals::History_Uele[1 as ::core::ffi::c_int as usize]
-                            - CGlobals::History_Uele[2 as ::core::ffi::c_int as usize])
-                            as ::core::ffi::c_int
-                        && CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                            < CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                    {
-                        'port_c_scope_10854: {
-                            tmp0 = CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                / largest(
-                                    CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                        - CGlobals::NormRD[0 as ::core::ffi::c_int as usize],
-                                    10e-10f64,
-                                )
-                                * CGlobals::Mixing_weight;
-                            if tmp0 < Max_Weight {
-                                'port_c_scope_11185: {
-                                    if Min_Weight < tmp0 {
-                                        'port_c_scope_11197: {
-                                            CGlobals::Mixing_weight = tmp0;
-                                        }
-                                    } else {
-                                        'port_c_scope_11198: {
-                                            CGlobals::Mixing_weight = Min_Weight;
-                                        }
-                                    }
-                                }
-                            } else {
-                                'port_c_scope_11186: {
-                                    CGlobals::Mixing_weight = Max_Weight;
-                                    CGlobals::SCF_RENZOKU += 1;
-                                }
-                            }
-                        }
-                    } else if sgn(CGlobals::History_Uele[0 as ::core::ffi::c_int as usize]
-                        - CGlobals::History_Uele[1 as ::core::ffi::c_int as usize])
-                        as ::core::ffi::c_int
-                        == sgn(CGlobals::History_Uele[1 as ::core::ffi::c_int as usize]
-                            - CGlobals::History_Uele[2 as ::core::ffi::c_int as usize])
-                            as ::core::ffi::c_int
-                        && CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                            < CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                    {
-                        'port_c_scope_10857: {
-                            tmp0 = CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                / largest(
-                                    CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                        + CGlobals::NormRD[0 as ::core::ffi::c_int as usize],
-                                    10e-10f64,
-                                )
-                                * CGlobals::Mixing_weight;
-                            if tmp0 < Max_Weight {
-                                'port_c_scope_11087: {
-                                    if Min_Weight < tmp0 {
-                                        CGlobals::Mixing_weight = tmp0;
-                                    } else {
-                                        CGlobals::Mixing_weight = Min_Weight;
-                                    }
-                                }
-                            } else {
-                                CGlobals::Mixing_weight = Max_Weight;
-                            }
-                            CGlobals::SCF_RENZOKU = -(1 as ::core::ffi::c_int);
-                        }
-                    } else if sgn(CGlobals::History_Uele[0 as ::core::ffi::c_int as usize]
-                        - CGlobals::History_Uele[1 as ::core::ffi::c_int as usize])
-                        as ::core::ffi::c_int
-                        != sgn(CGlobals::History_Uele[1 as ::core::ffi::c_int as usize]
-                            - CGlobals::History_Uele[2 as ::core::ffi::c_int as usize])
-                            as ::core::ffi::c_int
-                        && CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                            < CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                    {
-                        'port_c_scope_10860: {
-                            tmp0 = CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                / largest(
-                                    CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                        - CGlobals::NormRD[0 as ::core::ffi::c_int as usize],
-                                    10e-10f64,
-                                )
-                                * CGlobals::Mixing_weight;
-                            if tmp0 < Max_Weight {
-                                'port_c_scope_10980: {
-                                    if Min_Weight < tmp0 {
-                                        CGlobals::Mixing_weight = tmp0;
-                                    } else {
-                                        CGlobals::Mixing_weight = Min_Weight;
-                                    }
-                                }
-                            } else {
-                                'port_c_scope_10981: {
-                                    CGlobals::Mixing_weight = Max_Weight;
-                                    CGlobals::SCF_RENZOKU += 1;
-                                }
-                            }
-                        }
-                    } else if sgn(CGlobals::History_Uele[0 as ::core::ffi::c_int as usize]
-                        - CGlobals::History_Uele[1 as ::core::ffi::c_int as usize])
-                        as ::core::ffi::c_int
-                        != sgn(CGlobals::History_Uele[1 as ::core::ffi::c_int as usize]
-                            - CGlobals::History_Uele[2 as ::core::ffi::c_int as usize])
-                            as ::core::ffi::c_int
-                        && CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                            < CGlobals::NormRD[0 as ::core::ffi::c_int as usize]
-                    {
-                        'port_c_scope_10863: {
-                            tmp0 = CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                / largest(
-                                    CGlobals::NormRD[1 as ::core::ffi::c_int as usize]
-                                        + CGlobals::NormRD[0 as ::core::ffi::c_int as usize],
-                                    10e-10f64,
-                                )
-                                * CGlobals::Mixing_weight;
-                            if tmp0 < Max_Weight {
-                                'port_c_scope_10872: {
-                                    if Min_Weight < tmp0 {
-                                        CGlobals::Mixing_weight = tmp0;
-                                    } else {
-                                        CGlobals::Mixing_weight = Min_Weight;
-                                    }
-                                }
-                            } else {
-                                CGlobals::Mixing_weight = Max_Weight;
-                            }
-                            CGlobals::SCF_RENZOKU = -(1 as ::core::ffi::c_int);
-                        }
-                    }
-                    Mix_wgt = CGlobals::Mixing_weight;
-                    'port_c_scope_10692: {
-                        spin = 0 as ::core::ffi::c_int;
-                        while spin < spinmax {
-                            'port_c_scope_10696: {
-                                'port_c_scope_10697: {
-                                    k = 0 as ::core::ffi::c_int;
-                                    while k < CGlobals::My_NumGridB_CB {
-                                        'port_c_scope_10701: {
-                                            weight = 1.0f64
-                                                / (*Kerker_weight.offset(k as isize)
-                                                    * *Kerker_weight.offset(k as isize));
-                                            wgt0 = Mix_wgt * weight;
-                                            wgt1 = 1.0f64 - wgt0;
-                                            *(*(*ReRhok
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize) = wgt0
-                                                * *(*(*ReRhok
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(spin as isize))
-                                                .offset(k as isize)
-                                                + wgt1
-                                                    * *(*(*ReRhok
-                                                        .offset(1 as ::core::ffi::c_int as isize))
-                                                    .offset(spin as isize))
-                                                    .offset(k as isize);
-                                            *(*(*ImRhok
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(spin as isize))
-                                            .offset(k as isize) = wgt0
-                                                * *(*(*ImRhok
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(spin as isize))
-                                                .offset(k as isize)
-                                                + wgt1
-                                                    * *(*(*ImRhok
-                                                        .offset(1 as ::core::ffi::c_int as isize))
-                                                    .offset(spin as isize))
-                                                    .offset(k as isize);
-                                        }
-                                        k += 1;
-                                    }
-                                }
-                            }
-                            spin += 1;
-                        }
-                    }
-                }
-            }
-            'port_c_scope_10457: {
-                pSCF_iter = CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize]
-                    - 1 as ::core::ffi::c_int;
-                while (0 as ::core::ffi::c_int) < pSCF_iter {
-                    'port_c_scope_10582: {
-                        'port_c_scope_10583: {
-                            spin = 0 as ::core::ffi::c_int;
-                            while spin < spinmax {
-                                'port_c_scope_10587: {
-                                    'port_c_scope_10588: {
-                                        k = 0 as ::core::ffi::c_int;
-                                        while k < CGlobals::My_NumGridB_CB {
-                                            'port_c_scope_10592: {
-                                                *(*(*ReRhok.offset(pSCF_iter as isize))
-                                                    .offset(spin as isize))
-                                                .offset(k as isize) = *(*(*ReRhok.offset(
-                                                    (pSCF_iter - 1 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .offset(spin as isize))
-                                                .offset(k as isize);
-                                                *(*(*ImRhok.offset(pSCF_iter as isize))
-                                                    .offset(spin as isize))
-                                                .offset(k as isize) = *(*(*ImRhok.offset(
-                                                    (pSCF_iter - 1 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .offset(spin as isize))
-                                                .offset(k as isize);
-                                            }
-                                            k += 1;
-                                        }
-                                    }
-                                }
-                                spin += 1;
-                            }
-                        }
-                    }
-                    pSCF_iter -= 1;
-                }
-            }
-            'port_c_scope_10458: {
-                pSCF_iter = CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize]
-                    - 1 as ::core::ffi::c_int;
-                while (0 as ::core::ffi::c_int) < pSCF_iter {
-                    'port_c_scope_10462: {
-                        p0 = pSCF_iter * CGlobals::My_NumGridB_CB;
-                        p1 = (pSCF_iter - 1 as ::core::ffi::c_int) * CGlobals::My_NumGridB_CB;
-                        'port_c_scope_10465: {
-                            spin = 0 as ::core::ffi::c_int;
-                            while spin < spinmax {
-                                'port_c_scope_10469: {
-                                    'port_c_scope_10470: {
-                                        k = 0 as ::core::ffi::c_int;
-                                        while k < CGlobals::My_NumGridB_CB {
-                                            'port_c_scope_10474: {
-                                                *(*Residual_ReRhok.offset(spin as isize))
-                                                    .offset((p0 + k) as isize) =
-                                                    *(*Residual_ReRhok.offset(spin as isize))
-                                                        .offset((p1 + k) as isize);
-                                                *(*Residual_ImRhok.offset(spin as isize))
-                                                    .offset((p0 + k) as isize) =
-                                                    *(*Residual_ImRhok.offset(spin as isize))
-                                                        .offset((p1 + k) as isize);
-                                            }
-                                            k += 1;
-                                        }
-                                    }
-                                }
-                                spin += 1;
-                            }
-                        }
-                    }
-                    pSCF_iter -= 1;
-                }
-            }
-        }
-    }
-    'port_c_scope_10058: {
-        spin = 0 as ::core::ffi::c_int;
-        while spin < spinmax {
-            'port_c_scope_10303: {
-                'port_c_scope_10304: {
-                    k = 0 as ::core::ffi::c_int;
-                    while k < CGlobals::My_NumGridB_CB {
-                        'port_c_scope_10368: {
-                            *ReVk.offset(k as isize) = *(*(*ReRhok
-                                .offset(0 as ::core::ffi::c_int as isize))
-                            .offset(spin as isize))
-                            .offset(k as isize);
-                            *ImVk.offset(k as isize) = *(*(*ImRhok
-                                .offset(0 as ::core::ffi::c_int as isize))
-                            .offset(spin as isize))
-                            .offset(k as isize);
-                        }
-                        k += 1;
-                    }
-                }
-                if spin == 0 as ::core::ffi::c_int || spin == 1 as ::core::ffi::c_int {
-                    'port_c_scope_10307: {
-                        Get_Value_inReal2D(
-                            0 as ::core::ffi::c_int,
-                            *CGlobals::Density_Grid_B.offset(spin as isize),
-                            NULL.cast(),
-                            ReVk,
-                            ImVk,
-                        );
-                    }
-                } else {
-                    'port_c_scope_10308: {
-                        Get_Value_inReal2D(
-                            1 as ::core::ffi::c_int,
-                            *CGlobals::Density_Grid_B.offset(2 as ::core::ffi::c_int as isize),
-                            *CGlobals::Density_Grid_B.offset(3 as ::core::ffi::c_int as isize),
-                            ReVk,
-                            ImVk,
-                        );
-                    }
-                }
-            }
-            spin += 1;
-        }
-    }
-    Density_Grid_Copy_B2D(CGlobals::Density_Grid_B);
-    if measure_time == 1 as ::core::ffi::c_int {
-        'port_c_scope_10267: {
-            printf(
-                b"time1=%12.6f time2=%12.6f time3=%12.6f time4=%12.6f time5=%12.6f\n\0" as *const u8
-                    as *const ::core::ffi::c_char,
-                time1,
-                time2,
-                time3,
-                time4,
-                time5,
-            );
-        }
-    }
-    free(alden as *mut ::core::ffi::c_void);
-    'port_c_scope_10062: {
-        i = 0 as ::core::ffi::c_int;
-        while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-            'port_c_scope_10236: {
-                free(*A.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(A as *mut ::core::ffi::c_void);
-    'port_c_scope_10064: {
-        i = 0 as ::core::ffi::c_int;
-        while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-            'port_c_scope_10203: {
-                free(*My_A.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(My_A as *mut ::core::ffi::c_void);
-    'port_c_scope_10066: {
-        i = 0 as ::core::ffi::c_int;
-        while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-            'port_c_scope_10169: {
-                free(*IA.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(IA as *mut ::core::ffi::c_void);
-    free(My_NMat as *mut ::core::ffi::c_void);
-    free(NMat as *mut ::core::ffi::c_void);
-    'port_c_scope_10070: {
-        spin = 0 as ::core::ffi::c_int;
-        while spin < spinmax {
-            'port_c_scope_10125: {
-                free(*Re_OptRhok.offset(spin as isize) as *mut ::core::ffi::c_void);
-            }
-            spin += 1;
-        }
-    }
-    free(Re_OptRhok as *mut ::core::ffi::c_void);
-    'port_c_scope_10072: {
-        spin = 0 as ::core::ffi::c_int;
-        while spin < spinmax {
-            'port_c_scope_10093: {
-                free(*Im_OptRhok.offset(spin as isize) as *mut ::core::ffi::c_void);
-            }
-            spin += 1;
-        }
-    }
-    free(Im_OptRhok as *mut ::core::ffi::c_void);
-    free(Kerker_weight as *mut ::core::ffi::c_void);
+
+pub(super) mod Port_mixing {
+    include!("../port_mixing.rs");
 }
+Port_mixer!(
+    DIIS_Mixing_Rhok_Normal,
+    SCF_iter,
+    Mix_wgt,
+    charge(Density, ReRhok, ImRhok),
+    diis(maxima_step, measure_time == 1, Inverse, None)
+);
+Port_mixer!(
+    DIIS_Mixing_Rhok_NEGF,
+    SCF_iter,
+    Mix_wgt,
+    charge(Transport, ReRhok, ImRhok),
+    diis(maxima_step, measure_time == 1, Inverse, None)
+);
 unsafe extern "C" fn Inverse(
     mut n: ::core::ffi::c_int,
     mut a: *mut *mut ::core::ffi::c_double,
@@ -3283,7 +327,7 @@ unsafe extern "C" fn Inverse(
 ) {
     let mut method_flag: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
     if method_flag == 0 as ::core::ffi::c_int {
-        'port_c_scope_12168: {
+        'port_c_scope_12050: {
             let mut i: ::core::ffi::c_int = 0;
             let mut j: ::core::ffi::c_int = 0;
             let mut k: ::core::ffi::c_int = 0;
@@ -3304,10 +348,10 @@ unsafe extern "C" fn Inverse(
                     CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t,
                 ),
             ) as *mut ::core::ffi::c_double;
-            'port_c_scope_12838: {
+            'port_c_scope_12720: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-                    'port_c_scope_13459: {
+                    'port_c_scope_13341: {
                         *x.offset(i as isize) = 0.0f64;
                         *y.offset(i as isize) = 0.0f64;
                     }
@@ -3319,10 +363,10 @@ unsafe extern "C" fn Inverse(
                     CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t,
                 ),
             ) as *mut *mut ::core::ffi::c_double;
-            'port_c_scope_12840: {
+            'port_c_scope_12722: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-                    'port_c_scope_13383: {
+                    'port_c_scope_13265: {
                         let fresh5 = &raw mut *da.offset(i as isize);
                         *fresh5 = malloc(
                             (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -3331,10 +375,10 @@ unsafe extern "C" fn Inverse(
                                         as size_t,
                                 ),
                         ) as *mut ::core::ffi::c_double;
-                        'port_c_scope_13385: {
+                        'port_c_scope_13267: {
                             j = 0 as ::core::ffi::c_int;
                             while j < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-                                'port_c_scope_13389: {
+                                'port_c_scope_13271: {
                                     *(*da.offset(i as isize)).offset(j as isize) = 0.0f64;
                                 }
                                 j += 1;
@@ -3345,17 +389,17 @@ unsafe extern "C" fn Inverse(
                 }
             }
             if n == -(1 as ::core::ffi::c_int) {
-                'port_c_scope_12895: {
-                    'port_c_scope_13332: {
+                'port_c_scope_12777: {
+                    'port_c_scope_13214: {
                         i = 0 as ::core::ffi::c_int;
                         while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-                            'port_c_scope_13336: {
-                                'port_c_scope_13337: {
+                            'port_c_scope_13218: {
+                                'port_c_scope_13219: {
                                     j = 0 as ::core::ffi::c_int;
                                     while j < CGlobals::List_YOUSO
                                         [38 as ::core::ffi::c_int as usize]
                                     {
-                                        'port_c_scope_13341: {
+                                        'port_c_scope_13223: {
                                             *(*a.offset(i as isize)).offset(j as isize) = 0.0f64;
                                         }
                                         j += 1;
@@ -3367,15 +411,15 @@ unsafe extern "C" fn Inverse(
                     }
                 }
             } else {
-                'port_c_scope_12896: {
-                    'port_c_scope_12897: {
+                'port_c_scope_12778: {
+                    'port_c_scope_12779: {
                         i = 0 as ::core::ffi::c_int;
                         while i <= n {
-                            'port_c_scope_13289: {
-                                'port_c_scope_13290: {
+                            'port_c_scope_13171: {
+                                'port_c_scope_13172: {
                                     j = 0 as ::core::ffi::c_int;
                                     while j <= n {
-                                        'port_c_scope_13294: {
+                                        'port_c_scope_13176: {
                                             *(*da.offset(i as isize)).offset(j as isize) =
                                                 *(*a.offset(i as isize)).offset(j as isize);
                                         }
@@ -3386,21 +430,21 @@ unsafe extern "C" fn Inverse(
                             i += 1;
                         }
                     }
-                    'port_c_scope_12898: {
+                    'port_c_scope_12780: {
                         k = 0 as ::core::ffi::c_int;
                         while k <= n - 1 as ::core::ffi::c_int {
-                            'port_c_scope_13160: {
+                            'port_c_scope_13042: {
                                 w = 1.0f64 / *(*a.offset(k as isize)).offset(k as isize);
-                                'port_c_scope_13162: {
+                                'port_c_scope_13044: {
                                     i = k + 1 as ::core::ffi::c_int;
                                     while i <= n {
-                                        'port_c_scope_13166: {
+                                        'port_c_scope_13048: {
                                             *(*a.offset(i as isize)).offset(k as isize) =
                                                 w * *(*a.offset(i as isize)).offset(k as isize);
-                                            'port_c_scope_13168: {
+                                            'port_c_scope_13050: {
                                                 j = k + 1 as ::core::ffi::c_int;
                                                 while j <= n {
-                                                    'port_c_scope_13172: {
+                                                    'port_c_scope_13054: {
                                                         *(*a.offset(i as isize))
                                                             .offset(j as isize) = *(*a
                                                             .offset(i as isize))
@@ -3421,23 +465,23 @@ unsafe extern "C" fn Inverse(
                             k += 1;
                         }
                     }
-                    'port_c_scope_12899: {
+                    'port_c_scope_12781: {
                         k = 0 as ::core::ffi::c_int;
                         while k <= n {
-                            'port_c_scope_12951: {
-                                'port_c_scope_12952: {
+                            'port_c_scope_12833: {
+                                'port_c_scope_12834: {
                                     i = 0 as ::core::ffi::c_int;
                                     while i <= n {
-                                        'port_c_scope_13072: {
+                                        'port_c_scope_12954: {
                                             if i == k {
                                                 *y.offset(i as isize) = 1.0f64;
                                             } else {
                                                 *y.offset(i as isize) = 0.0f64;
                                             }
-                                            'port_c_scope_13074: {
+                                            'port_c_scope_12956: {
                                                 j = 0 as ::core::ffi::c_int;
                                                 while j <= i - 1 as ::core::ffi::c_int {
-                                                    'port_c_scope_13078: {
+                                                    'port_c_scope_12960: {
                                                         *y.offset(i as isize) = *y
                                                             .offset(i as isize)
                                                             - *(*a.offset(i as isize))
@@ -3451,15 +495,15 @@ unsafe extern "C" fn Inverse(
                                         i += 1;
                                     }
                                 }
-                                'port_c_scope_12953: {
+                                'port_c_scope_12835: {
                                     i = n;
                                     while 0 as ::core::ffi::c_int <= i {
-                                        'port_c_scope_12957: {
+                                        'port_c_scope_12839: {
                                             *x.offset(i as isize) = *y.offset(i as isize);
-                                            'port_c_scope_12959: {
+                                            'port_c_scope_12841: {
                                                 j = n;
                                                 while i + 1 as ::core::ffi::c_int <= j {
-                                                    'port_c_scope_13005: {
+                                                    'port_c_scope_12887: {
                                                         *x.offset(i as isize) = *x
                                                             .offset(i as isize)
                                                             - *(*a.offset(i as isize))
@@ -3481,14 +525,14 @@ unsafe extern "C" fn Inverse(
                             k += 1;
                         }
                     }
-                    'port_c_scope_12900: {
+                    'port_c_scope_12782: {
                         i = 0 as ::core::ffi::c_int;
                         while i <= n {
-                            'port_c_scope_12904: {
-                                'port_c_scope_12905: {
+                            'port_c_scope_12786: {
+                                'port_c_scope_12787: {
                                     j = 0 as ::core::ffi::c_int;
                                     while j <= n {
-                                        'port_c_scope_12909: {
+                                        'port_c_scope_12791: {
                                             *(*a.offset(i as isize)).offset(j as isize) =
                                                 *(*da.offset(i as isize)).offset(j as isize);
                                         }
@@ -3501,10 +545,10 @@ unsafe extern "C" fn Inverse(
                     }
                 }
             }
-            'port_c_scope_12842: {
+            'port_c_scope_12724: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-                    'port_c_scope_12870: {
+                    'port_c_scope_12752: {
                         free(*da.offset(i as isize) as *mut ::core::ffi::c_void);
                     }
                     i += 1;
@@ -3515,7 +559,7 @@ unsafe extern "C" fn Inverse(
             free(x as *mut ::core::ffi::c_void);
         }
     } else if method_flag == 1 as ::core::ffi::c_int {
-        'port_c_scope_12171: {
+        'port_c_scope_12053: {
             let mut i: ::core::ffi::c_int = 0;
             let mut j: ::core::ffi::c_int = 0;
             let mut M: ::core::ffi::c_int = 0;
@@ -3541,14 +585,14 @@ unsafe extern "C" fn Inverse(
                 (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
                     .wrapping_mul((n + 2 as ::core::ffi::c_int) as size_t),
             ) as *mut ::core::ffi::c_int;
-            'port_c_scope_12565: {
+            'port_c_scope_12447: {
                 i = 0 as ::core::ffi::c_int;
                 while i <= n {
-                    'port_c_scope_12732: {
-                        'port_c_scope_12733: {
+                    'port_c_scope_12614: {
+                        'port_c_scope_12615: {
                             j = 0 as ::core::ffi::c_int;
                             while j <= n {
-                                'port_c_scope_12737: {
+                                'port_c_scope_12619: {
                                     *A.offset((i * (n + 1 as ::core::ffi::c_int) + j) as isize) =
                                         *(*a.offset(i as isize)).offset(j as isize);
                                 }
@@ -3580,14 +624,14 @@ unsafe extern "C" fn Inverse(
                 &raw mut LWORK,
                 &raw mut INFO,
             );
-            'port_c_scope_12572: {
+            'port_c_scope_12454: {
                 i = 0 as ::core::ffi::c_int;
                 while i <= n {
-                    'port_c_scope_12600: {
-                        'port_c_scope_12601: {
+                    'port_c_scope_12482: {
+                        'port_c_scope_12483: {
                             j = 0 as ::core::ffi::c_int;
                             while j <= n {
-                                'port_c_scope_12605: {
+                                'port_c_scope_12487: {
                                     *(*ia.offset(i as isize)).offset(j as isize) =
                                         *A.offset((i * (n + 1 as ::core::ffi::c_int) + j) as isize);
                                 }
@@ -3603,7 +647,7 @@ unsafe extern "C" fn Inverse(
             free(A as *mut ::core::ffi::c_void);
         }
     } else if method_flag == 2 as ::core::ffi::c_int {
-        'port_c_scope_12174: {
+        'port_c_scope_12056: {
             let mut N: ::core::ffi::c_int = 0;
             let mut i: ::core::ffi::c_int = 0;
             let mut j: ::core::ffi::c_int = 0;
@@ -3630,14 +674,14 @@ unsafe extern "C" fn Inverse(
                 (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
                     .wrapping_mul((N + 2 as ::core::ffi::c_int) as size_t),
             ) as *mut ::core::ffi::c_double;
-            'port_c_scope_12182: {
+            'port_c_scope_12064: {
                 i = 0 as ::core::ffi::c_int;
                 while i < N {
-                    'port_c_scope_12446: {
-                        'port_c_scope_12447: {
+                    'port_c_scope_12328: {
+                        'port_c_scope_12329: {
                             j = 0 as ::core::ffi::c_int;
                             while j < N {
-                                'port_c_scope_12451: {
+                                'port_c_scope_12333: {
                                     *A.offset((j * N + i) as isize) =
                                         *(*a.offset(i as isize)).offset(j as isize);
                                 }
@@ -3649,23 +693,23 @@ unsafe extern "C" fn Inverse(
                 }
             }
             Eigen_lapack3(A, ko, N, N);
-            'port_c_scope_12184: {
+            'port_c_scope_12066: {
                 i = 0 as ::core::ffi::c_int;
                 while i < N {
-                    'port_c_scope_12397: {
+                    'port_c_scope_12279: {
                         *ko.offset(i as isize) = 1.0f64 / (*ko.offset(i as isize) + 1.0e-13f64);
                     }
                     i += 1;
                 }
             }
-            'port_c_scope_12185: {
+            'port_c_scope_12067: {
                 i = 0 as ::core::ffi::c_int;
                 while i < N {
-                    'port_c_scope_12340: {
-                        'port_c_scope_12341: {
+                    'port_c_scope_12222: {
+                        'port_c_scope_12223: {
                             j = 0 as ::core::ffi::c_int;
                             while j < N {
-                                'port_c_scope_12345: {
+                                'port_c_scope_12227: {
                                     *B.offset((i * N + j) as isize) =
                                         *A.offset((i * N + j) as isize) * *ko.offset(i as isize);
                                 }
@@ -3676,14 +720,14 @@ unsafe extern "C" fn Inverse(
                     i += 1;
                 }
             }
-            'port_c_scope_12186: {
+            'port_c_scope_12068: {
                 i = 0 as ::core::ffi::c_int;
                 while i < N {
-                    'port_c_scope_12303: {
-                        'port_c_scope_12304: {
+                    'port_c_scope_12185: {
+                        'port_c_scope_12186: {
                             j = 0 as ::core::ffi::c_int;
                             while j < N {
-                                'port_c_scope_12308: {
+                                'port_c_scope_12190: {
                                     *(*ia.offset(i as isize)).offset(j as isize) = 0.0f64;
                                 }
                                 j += 1;
@@ -3693,19 +737,19 @@ unsafe extern "C" fn Inverse(
                     i += 1;
                 }
             }
-            'port_c_scope_12187: {
+            'port_c_scope_12069: {
                 i = 0 as ::core::ffi::c_int;
                 while i < N {
-                    'port_c_scope_12215: {
-                        'port_c_scope_12216: {
+                    'port_c_scope_12097: {
+                        'port_c_scope_12098: {
                             j = 0 as ::core::ffi::c_int;
                             while j < N {
-                                'port_c_scope_12220: {
+                                'port_c_scope_12102: {
                                     sum = 0.0f64;
-                                    'port_c_scope_12222: {
+                                    'port_c_scope_12104: {
                                         k = 0 as ::core::ffi::c_int;
                                         while k < N {
-                                            'port_c_scope_12242: {
+                                            'port_c_scope_12124: {
                                                 sum += *A.offset((k * N + i) as isize)
                                                     * *B.offset((k * N + j) as isize);
                                             }
@@ -3756,14 +800,14 @@ pub unsafe extern "C" fn Inverse2(
         (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
             .wrapping_mul((N + 2 as ::core::ffi::c_int) as size_t),
     ) as *mut ::core::ffi::c_double;
-    'port_c_scope_26526: {
+    'port_c_scope_26408: {
         i = 0 as ::core::ffi::c_int;
         while i < N {
-            'port_c_scope_26802: {
-                'port_c_scope_26803: {
+            'port_c_scope_26684: {
+                'port_c_scope_26685: {
                     j = 0 as ::core::ffi::c_int;
                     while j < N {
-                        'port_c_scope_26807: {
+                        'port_c_scope_26689: {
                             *A.offset((j * N + i) as isize) =
                                 *(*a.offset(i as isize)).offset(j as isize);
                         }
@@ -3775,10 +819,10 @@ pub unsafe extern "C" fn Inverse2(
         }
     }
     Eigen_lapack3(A, ko, N, N);
-    'port_c_scope_26528: {
+    'port_c_scope_26410: {
         i = 0 as ::core::ffi::c_int;
         while i < N {
-            'port_c_scope_26741: {
+            'port_c_scope_26623: {
                 printf(
                     b"i=%2d ko=%18.15f iko=%18.15f\n\0" as *const u8 as *const ::core::ffi::c_char,
                     i,
@@ -3790,14 +834,14 @@ pub unsafe extern "C" fn Inverse2(
             i += 1;
         }
     }
-    'port_c_scope_26529: {
+    'port_c_scope_26411: {
         i = 0 as ::core::ffi::c_int;
         while i < N {
-            'port_c_scope_26684: {
-                'port_c_scope_26685: {
+            'port_c_scope_26566: {
+                'port_c_scope_26567: {
                     j = 0 as ::core::ffi::c_int;
                     while j < N {
-                        'port_c_scope_26689: {
+                        'port_c_scope_26571: {
                             *B.offset((i * N + j) as isize) =
                                 *A.offset((i * N + j) as isize) * *ko.offset(i as isize);
                         }
@@ -3808,14 +852,14 @@ pub unsafe extern "C" fn Inverse2(
             i += 1;
         }
     }
-    'port_c_scope_26530: {
+    'port_c_scope_26412: {
         i = 0 as ::core::ffi::c_int;
         while i < N {
-            'port_c_scope_26647: {
-                'port_c_scope_26648: {
+            'port_c_scope_26529: {
+                'port_c_scope_26530: {
                     j = 0 as ::core::ffi::c_int;
                     while j < N {
-                        'port_c_scope_26652: {
+                        'port_c_scope_26534: {
                             *(*ia.offset(i as isize)).offset(j as isize) = 0.0f64;
                         }
                         j += 1;
@@ -3825,19 +869,19 @@ pub unsafe extern "C" fn Inverse2(
             i += 1;
         }
     }
-    'port_c_scope_26531: {
+    'port_c_scope_26413: {
         i = 0 as ::core::ffi::c_int;
         while i < N {
-            'port_c_scope_26559: {
-                'port_c_scope_26560: {
+            'port_c_scope_26441: {
+                'port_c_scope_26442: {
                     j = 0 as ::core::ffi::c_int;
                     while j < N {
-                        'port_c_scope_26564: {
+                        'port_c_scope_26446: {
                             sum = 0.0f64;
-                            'port_c_scope_26566: {
+                            'port_c_scope_26448: {
                                 k = 0 as ::core::ffi::c_int;
                                 while k < N {
-                                    'port_c_scope_26586: {
+                                    'port_c_scope_26468: {
                                         sum += *A.offset((k * N + i) as isize)
                                             * *B.offset((k * N + j) as isize);
                                     }
@@ -3857,7 +901,7 @@ pub unsafe extern "C" fn Inverse2(
     free(B as *mut ::core::ffi::c_void);
     free(ko as *mut ::core::ffi::c_void);
 }
-unsafe extern "C" fn Complex_Inverse(
+pub(super) unsafe extern "C" fn Complex_Inverse(
     mut n: ::core::ffi::c_int,
     mut a: *mut *mut ::core::ffi::c_double,
     mut ia: *mut *mut ::core::ffi::c_double,
@@ -3886,10 +930,10 @@ unsafe extern "C" fn Complex_Inverse(
         (::core::mem::size_of::<*mut dcomplex>() as size_t)
             .wrapping_mul(CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t),
     ) as *mut *mut dcomplex;
-    'port_c_scope_25325: {
+    'port_c_scope_25207: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-            'port_c_scope_26436: {
+            'port_c_scope_26318: {
                 let fresh10 = &raw mut *da.offset(i as isize);
                 *fresh10 = malloc((::core::mem::size_of::<dcomplex>() as size_t).wrapping_mul(
                     CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t,
@@ -3899,15 +943,15 @@ unsafe extern "C" fn Complex_Inverse(
         }
     }
     if n == -(1 as ::core::ffi::c_int) {
-        'port_c_scope_25380: {
-            'port_c_scope_26373: {
+        'port_c_scope_25262: {
+            'port_c_scope_26255: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-                    'port_c_scope_26377: {
-                        'port_c_scope_26378: {
+                    'port_c_scope_26259: {
+                        'port_c_scope_26260: {
                             j = 0 as ::core::ffi::c_int;
                             while j < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-                                'port_c_scope_26382: {
+                                'port_c_scope_26264: {
                                     *(*a.offset(i as isize)).offset(j as isize) = 0.0f64;
                                     *(*ia.offset(i as isize)).offset(j as isize) = 0.0f64;
                                 }
@@ -3920,15 +964,15 @@ unsafe extern "C" fn Complex_Inverse(
             }
         }
     } else {
-        'port_c_scope_25381: {
-            'port_c_scope_25382: {
+        'port_c_scope_25263: {
+            'port_c_scope_25264: {
                 i = 0 as ::core::ffi::c_int;
                 while i <= n {
-                    'port_c_scope_26307: {
-                        'port_c_scope_26308: {
+                    'port_c_scope_26189: {
+                        'port_c_scope_26190: {
                             j = 0 as ::core::ffi::c_int;
                             while j <= n {
-                                'port_c_scope_26312: {
+                                'port_c_scope_26194: {
                                     (*(*da.offset(i as isize)).offset(j as isize)).r =
                                         *(*a.offset(i as isize)).offset(j as isize);
                                     (*(*da.offset(i as isize)).offset(j as isize)).i =
@@ -3941,17 +985,17 @@ unsafe extern "C" fn Complex_Inverse(
                     i += 1;
                 }
             }
-            'port_c_scope_25383: {
+            'port_c_scope_25265: {
                 k = 0 as ::core::ffi::c_int;
                 while k <= n - 1 as ::core::ffi::c_int {
-                    'port_c_scope_25972: {
+                    'port_c_scope_25854: {
                         w.r = *(*a.offset(k as isize)).offset(k as isize);
                         w.i = *(*ia.offset(k as isize)).offset(k as isize);
                         w2 = 1.0f64 / (w.r * w.r + w.i * w.i);
-                        'port_c_scope_25976: {
+                        'port_c_scope_25858: {
                             i = k + 1 as ::core::ffi::c_int;
                             while i <= n {
-                                'port_c_scope_25980: {
+                                'port_c_scope_25862: {
                                     re = w2
                                         * (w.r * *(*a.offset(i as isize)).offset(k as isize)
                                             + w.i * *(*ia.offset(i as isize)).offset(k as isize));
@@ -3960,10 +1004,10 @@ unsafe extern "C" fn Complex_Inverse(
                                             - w.i * *(*a.offset(i as isize)).offset(k as isize));
                                     *(*a.offset(i as isize)).offset(k as isize) = re;
                                     *(*ia.offset(i as isize)).offset(k as isize) = im;
-                                    'port_c_scope_25985: {
+                                    'port_c_scope_25867: {
                                         j = k + 1 as ::core::ffi::c_int;
                                         while j <= n {
-                                            'port_c_scope_25989: {
+                                            'port_c_scope_25871: {
                                                 re = *(*a.offset(i as isize)).offset(j as isize)
                                                     - (*(*a.offset(i as isize)).offset(k as isize)
                                                         * *(*a.offset(k as isize))
@@ -3994,29 +1038,29 @@ unsafe extern "C" fn Complex_Inverse(
                     k += 1;
                 }
             }
-            'port_c_scope_25384: {
+            'port_c_scope_25266: {
                 k = 0 as ::core::ffi::c_int;
                 while k <= n {
-                    'port_c_scope_25459: {
-                        'port_c_scope_25460: {
+                    'port_c_scope_25341: {
+                        'port_c_scope_25342: {
                             i = 0 as ::core::ffi::c_int;
                             while i <= n {
-                                'port_c_scope_25785: {
+                                'port_c_scope_25667: {
                                     if i == k {
-                                        'port_c_scope_25911: {
+                                        'port_c_scope_25793: {
                                             (*y.offset(i as isize)).r = 1.0f64;
                                             (*y.offset(i as isize)).i = 0.0f64;
                                         }
                                     } else {
-                                        'port_c_scope_25912: {
+                                        'port_c_scope_25794: {
                                             (*y.offset(i as isize)).r = 0.0f64;
                                             (*y.offset(i as isize)).i = 0.0f64;
                                         }
                                     }
-                                    'port_c_scope_25787: {
+                                    'port_c_scope_25669: {
                                         j = 0 as ::core::ffi::c_int;
                                         while j <= i - 1 as ::core::ffi::c_int {
-                                            'port_c_scope_25791: {
+                                            'port_c_scope_25673: {
                                                 (*y.offset(i as isize)).r = (*y.offset(i as isize))
                                                     .r
                                                     - (*(*a.offset(i as isize)).offset(j as isize)
@@ -4039,15 +1083,15 @@ unsafe extern "C" fn Complex_Inverse(
                                 i += 1;
                             }
                         }
-                        'port_c_scope_25461: {
+                        'port_c_scope_25343: {
                             i = n;
                             while 0 as ::core::ffi::c_int <= i {
-                                'port_c_scope_25465: {
+                                'port_c_scope_25347: {
                                     *x.offset(i as isize) = *y.offset(i as isize);
-                                    'port_c_scope_25467: {
+                                    'port_c_scope_25349: {
                                         j = n;
                                         while i + 1 as ::core::ffi::c_int <= j {
-                                            'port_c_scope_25641: {
+                                            'port_c_scope_25523: {
                                                 (*x.offset(i as isize)).r = (*x.offset(i as isize))
                                                     .r
                                                     - (*(*a.offset(i as isize)).offset(j as isize)
@@ -4089,14 +1133,14 @@ unsafe extern "C" fn Complex_Inverse(
                     k += 1;
                 }
             }
-            'port_c_scope_25385: {
+            'port_c_scope_25267: {
                 i = 0 as ::core::ffi::c_int;
                 while i <= n {
-                    'port_c_scope_25389: {
-                        'port_c_scope_25390: {
+                    'port_c_scope_25271: {
+                        'port_c_scope_25272: {
                             j = 0 as ::core::ffi::c_int;
                             while j <= n {
-                                'port_c_scope_25394: {
+                                'port_c_scope_25276: {
                                     *(*a.offset(i as isize)).offset(j as isize) =
                                         (*(*da.offset(i as isize)).offset(j as isize)).r;
                                     *(*ia.offset(i as isize)).offset(j as isize) =
@@ -4113,10 +1157,10 @@ unsafe extern "C" fn Complex_Inverse(
     }
     free(x as *mut ::core::ffi::c_void);
     free(y as *mut ::core::ffi::c_void);
-    'port_c_scope_25329: {
+    'port_c_scope_25211: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-            'port_c_scope_25341: {
+            'port_c_scope_25223: {
                 free(*da.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;

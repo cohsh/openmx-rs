@@ -162,10 +162,26 @@ pub(crate) unsafe fn port_transfer_doubles(
 /// All extents are nonnegative and fit the allocator. The caller initializes
 /// each element before reading it and releases the table with port_free_matrix.
 pub(crate) unsafe fn port_matrix<T>(rows: c_int, cols: impl Fn(c_int) -> usize) -> *mut *mut T {
+    unsafe { port_matrix_init(rows, cols, |_, _| {}) }
+}
+
+/// Initialize each allocated row before the next allocation.
+///
+/// # Safety
+/// The extents satisfy port_matrix. The callback may only initialize
+/// the supplied row within its extent and must leave ownership unchanged.
+pub(crate) unsafe fn port_matrix_init<T>(
+    rows: c_int,
+    cols: impl Fn(c_int) -> usize,
+    init: impl Fn(*mut T, usize),
+) -> *mut *mut T {
     unsafe {
         let data: *mut *mut T = port_array(rows as usize);
         for i in 0..rows {
-            *data.offset(i as isize) = port_array(cols(i));
+            let count = cols(i);
+            let row = port_array(count);
+            *data.offset(i as isize) = row;
+            init(row, count);
         }
         data
     }
@@ -380,11 +396,17 @@ pub unsafe extern "C" fn port_dtime(t: *mut c_double) {
 /// # Safety
 /// All participants must enter the same barrier on the live communicator.
 pub(crate) unsafe fn port_elapsed_after_barrier(comm: MPI_Comm, start: c_double) -> c_double {
-    let mut end = 0.0;
     unsafe {
         port_MPI_Barrier(comm);
-        port_dtime(&mut end);
+        port_elapsed(start)
     }
+}
+
+/// # Safety
+/// The same live clock source supplied the start reading.
+pub(crate) unsafe fn port_elapsed(start: c_double) -> c_double {
+    let mut end = 0.0;
+    unsafe { port_dtime(&mut end) };
     end - start
 }
 

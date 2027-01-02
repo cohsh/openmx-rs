@@ -29,8 +29,10 @@ def providers(name):
     from occupation_providers import OWNER, VARIANTS
     if name in VARIANTS:
         return (OWNER,)
-    if name == 'Mixing_V':
-        return ('Set_XC_Grid',)
+    import mixing_weights
+    if name in mixing_weights.FUNCTIONS and name != mixing_weights.OWNER:
+        required = ('Set_XC_Grid',) if name == 'Mixing_V' else ()
+        return (*required, mixing_weights.OWNER)
     if name == 'TRAN_Main_Analysis_NC':
         return ('TRAN_Main_Analysis',)
     return tuple(dict.fromkeys(PROVIDERS.values())) if name == CONSUMER else ()
@@ -283,7 +285,8 @@ def connect(name, text, record):
 def definitions(path):
     """Drop-in reader for header_cases.definitions, preserving the matrix provider checks."""
     if path.stem != CONSUMER:
-        return cluster_matrices.definitions(path)
+        from mixing_weights import definitions as mixer_definitions
+        return mixer_definitions(path, cluster_matrices.definitions(path))
     require_assertions()
     text = path.read_text(encoding='utf-8')
     try:
