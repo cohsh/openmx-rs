@@ -53,6 +53,8 @@ class UpdateProgress(unittest.TestCase):
         text = self.readme.read_text()
         self.assertTrue(text.startswith(f'Before\n{START}'))
         self.assertTrue(text.endswith(f'{END}\nAfter\n'))
+        self.assertIn('1 of 2 units implemented (50.00%)', text)
+        self.assertIn('0 have passed whole-unit comparisons', text)
         self.assertIn('(0 of 10)', text)
         self.assertIn(str(REVIEW), text)
         self.assertIn('| Partially ported | 1 | 3 | 30.00% |', text)
@@ -71,6 +73,7 @@ class UpdateProgress(unittest.TestCase):
         self.assertEqual((count, lines), (2, 10))
         self.assertEqual(totals, dict(differential_verified=[1, 3], ported_unverified=[1, 7],
                                       partially_ported=[0, 0], unported=[0, 0]))
+        self.assertIn('2 of 2 units implemented (100.00%)', self.readme.read_text())
         self.assertIn('30.00%', self.readme.read_text())
         update(self.root)
 

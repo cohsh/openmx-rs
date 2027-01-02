@@ -111,10 +111,14 @@ def update(root, write_date=None, reviews=()):
             raise ValueError('Status changes require --write and a review date')
         source = revise_status(source, reviews)
     totals, count, total = summarize(io.StringIO(source))
-    verified = totals['differential_verified'][1]
+    checked, verified = totals['differential_verified']
+    complete = checked + totals['ported_unverified'][0]
+    partial = totals['partially_ported'][0]
     pending, untouched = totals['unported']
     mapped = f'all {count:,}' if not pending else f'{count - pending:,} of {count:,}'
     block = f'''
+
+**{complete:,} of {count:,} units implemented ({complete / count:.2%}).** Of these, {checked:,} have passed whole-unit comparisons with OpenMX. {partial:,} units are partially ported.
 
 **{verified / total:.2%}** of upstream lines ({verified:,} of {total:,}) belong to source units recorded as fully checked against OpenMX.
 

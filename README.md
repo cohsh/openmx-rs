@@ -8,13 +8,15 @@ An unofficial Rust port of the [OpenMX](https://www.openmx-square.org/) 4.0 CPU 
 
 <!-- porting-progress:start -->
 
+**434 of 499 units implemented (86.97%).** Of these, 312 have passed whole-unit comparisons with OpenMX. 65 units are partially ported.
+
 **37.02%** of upstream lines (205,671 of 555,529) belong to source units recorded as fully checked against OpenMX.
 
 | Source status | Units | Upstream lines | Share of lines |
 | --- | ---: | ---: | ---: |
 | Verified against OpenMX | 312 | 205,671 | 37.02% |
-| Ported, awaiting checks | 26 | 37,462 | 6.74% |
-| Partially ported | 161 | 312,396 | 56.23% |
+| Ported, awaiting checks | 122 | 199,895 | 35.98% |
+| Partially ported | 65 | 149,963 | 26.99% |
 | Not started | 0 | 0 | 0.00% |
 
 A Rust counterpart exists for all 499 tracked units (100.00% by upstream line count). This includes partial ports.
@@ -25,7 +27,7 @@ Inventory as of 2027-01-02.
 
 Each [upstream file](SOURCES.tsv) counts once, including headers and scripts. Its weight is its original line count, including comments, blank lines and data tables. A file counts as verified only if the porting record shows a whole-unit comparison against OpenMX for the tested inputs and configuration.
 
-For example, `cif2omx.c` has passed its comparison with OpenMX. The self-consistent field (SCF) loop in `DFT.c`, force calculations in `Force.c` and output routines in `OutData.c` remain partial. These figures measure source coverage. They do not predict the fraction of supported calculations or the effort remaining.
+The implementation count combines verified units and completed ports awaiting comparison. A completed port covers the original operations in the CPU build. It can still contain numerical errors. See the [implementation review](BUILD.md#cpu-implementation-review) for the scope of these checks. The figures do not predict the fraction of supported calculations or the effort remaining.
 
 ## Build and check
 

@@ -316,6 +316,14 @@ c5312eeee13e17e0123beeb4eb2379bcf7c7cafa1815b1dcf6846452f9620bef  patch4.0.1.tar
 
 Following the upstream [patch instructions](https://www.openmx-square.org/bugfixed/26May08/README.txt), the reference tree uses the patched `source/Band_DFT_Dosout.c`, `source/Mulliken_Charge.c` and `work/GaAs.dat`. The archive checksums identify these inputs. They do not authenticate their authors. The `source/makefile` checksum identifies the official CPU distribution. The Rust build utility uses Cargo and the environment described above. The original translation reference used different compiler and linker settings. Record the actual compiler, flags, preprocessor definitions and linked libraries when comparing results.
 
+## CPU implementation review
+
+Implementation and numerical agreement have separate records in [SOURCES.tsv](SOURCES.tsv). The review targets the patched CPU release and the compilation options described above. Code in disabled preprocessor branches, external libraries and other hardware profiles require separate review.
+
+On 2027-01-02 a review of 96 C units covering 162,433 source lines found complete Rust implementations in the existing tree. These include the SCF driver, cluster and band solvers, transport routines and both C API translation units. The frontend retained all functions, including unused functions. The review checked the generated function lists, scope restoration, linked providers, absence of missing-operation exits and the original declarations of 439 functions with 3,164 parameters. The Rust files in the declaration check matched the reviewed files byte for byte. The executable and API examples built on Linux x86-64.
+
+For this group a fresh conversion reproduced the checked-in text exactly or differed only in the numbers on unreferenced block labels. The [comparison](tools/source_graph/regenerate.py) pairs unique scope definitions in order and requires the entire remaining text to match. No calculation result follows from that test. These units are recorded as `ported_unverified`. Known reference faults, differences in Wannier output, and incomplete coverage of SCF branches remain open for numerical review.
+
 ## Regenerating the translated sources
 
 The ordinary build uses the supplied Rust sources. To inspect the translation plan, prepare the patched compiler and parser tools, or regenerate the covered units, follow the [generation guide](tools/source_graph/README.md). Keep the upstream tree, compiler cache and intermediate output outside this source tree. Verify each intentional change with both the generation comparison and the appropriate numerical tests.
