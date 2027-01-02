@@ -137,6 +137,10 @@ For `elpa_utilities.F90`, the local index test compared 264 combinations with th
 
 The other ELPA comparisons exercised the one- and two-stage drivers, tridiagonal solves, merging, band reductions, back transformations and allocation diagnostics. Their incomplete coverage remains outside the verified count. The linker reported differing common-symbol alignments between the C driver and Rust.
 
+### Source preparation scripts
+
+At `893dadd`, the Rust drivers for `source/sep_mpi` and `source/w2u` matched all four commands of each original script on x86-64 Linux. The comparisons used Bash, the original Perl helpers, the C locale, Rust 1.98.1 in the debug profile and Port2Rust 0.3.7. Each driver ran in a fresh directory, with pre-existing command and list files, and with the header file missing. All six comparisons matched the exit status, both streams, the complete file contents and the file modes, including the generated command file. The checks covered empty files, repeated MPI finalization tokens, carriage returns and files outside each script's selection. They used ordinary file names without shell metacharacters.
+
 ### BoltzTraP converters
 
 At `7a07931`, the [converter comparison](skills/openmx-rs-verify/SKILL.md#compare-the-boltztrap-converters) on 2026-12-31 ran `work/MX_TRAP.sh` and `work/MX_TRAP2.sh` of the patched CPU release against the two Rust executables. The scripts ran with GNU Bash 4.4.20 and the GNU utilities of one x86-64 Linux distribution in the C locale. The executables were built with Rust 1.98.1 at optimization level 0 and Port2Rust 0.3.3. The copies of both scripts under `work/work4.0` have the same digests.
