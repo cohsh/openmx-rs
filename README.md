@@ -31,7 +31,7 @@ The implementation count combines verified units and completed ports awaiting co
 
 ## Which calculations have been checked?
 
-All areas below have Rust implementations. The linked comparisons cover specific inputs and configurations. Check the limits before choosing a workflow. Optimized release builds still need separate validation.
+All areas below have Rust implementations. The linked comparisons cover specific inputs and configurations. Check the limits before choosing a workflow. For the [ordinary release builds](BUILD.md#release-build-reproducibility), all 12 single-thread comparisons matched at printed precision. With four threads, 7 of 12 SCF histories differed. Both programs showed variation between runs. Start with one thread per rank.
 
 | Area | Agreement with OpenMX | Limits |
 | --- | --- | --- |

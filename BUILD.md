@@ -62,6 +62,23 @@ Use the [single-allocation workflow](skills/openmx-rs-verify/SKILL.md#build-and-
 
 The [verification guide](skills/openmx-rs-verify/SKILL.md) describes the paired build and batch commands. The build uses the upstream CPU makefile in a separate directory and links both binaries with the same input and SCF observers. Ordinary Cargo builds omit these observers. The comparison checks the input snapshot, SCF events and final quantities including energy components, atomic forces and stress. A successful run applies only to the inputs, configuration and observables exercised. Review the coverage of each affected unit separately.
 
+### Release build reproducibility
+
+At `fa92e54`, the ordinary Rust release executable (optimization level 3) and the upstream CPU executable (`-O3 -ffp-contract=off`) used the same numerical libraries and one MPI rank. Neither build included the comparison observers or coverage counters. Each input ran twice per program and thread setting. Both programs finished normally and reached SCF convergence at every step. The one-thread setting was reported by the programs. For four threads, the OpenMP runtime reported all four worker IDs in each program.
+
+The comparison used absolute and relative tolerances of `1e-10` on printed values. It required equal iteration counts and compared SCF energies, changes, residuals, thresholds, total energy, cell vectors, trajectory rows and the stress components where available. The counts below give matching program pairs out of two attempts. Repeatability compares the two attempts within each program.
+
+| Input | One thread | Four threads | Four-thread repeatability |
+| --- | ---: | ---: | --- |
+| Methane | 2/2 | 0/2 | Both varied |
+| Diamond | 2/2 | 2/2 | Both matched |
+| Displaced methane | 2/2 | 1/2 | Both matched within tolerance |
+| Geometry optimization | 2/2 | 0/2 | Both varied |
+| NVE | 2/2 | 0/2 | Both varied |
+| Displaced diamond | 2/2 | 2/2 | Both matched |
+
+Both programs reproduced their own printed results with one thread. With four threads, seven pairs failed the SCF history comparison and four of those differed in iteration count. The largest differences over common iterations were about `1.303e-5` Hartree for electronic energy and `6.7202e-5` for the residual. Printed positions, forces and stresses agreed. The maximum total energy difference was about `6.30e-11` Hartree. Agreement of final observables does not resolve the history differences. These checks cover the printed precision and short runs of up to three steps. The cause of the four-thread variation remains open.
+
 ### Cluster-LNO observations
 
 The [SCF comparison](tools/compare_scf.py) checks the final Cluster-LNO record after the full-basis diagonalization. It enforces identical event sequences and global dimensions on all ranks. Only the host records the full spectrum and the three double-counting energy terms. A final event requires at least two iterations and a successful convergence record.
