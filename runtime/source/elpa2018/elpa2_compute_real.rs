@@ -264,20 +264,7 @@ pub(crate) unsafe fn band_band_real_double(
             }
         }
         na_s = na_s + nb2;
-        if na_s - n_off > nb {
-            let Port_len = 2 * nb * nb;
-            core::ptr::copy(
-                ab.offset(Port_len as isize),
-                ab,
-                (Port_len * nblocks) as usize,
-            );
-            for Port_c in nblocks * nb + 1..=(nblocks + 1) * nb {
-                for Port_r in 1..=2 * nb {
-                    Port_f2!(ab,2 * nb;Port_r,Port_c) = 0.0;
-                }
-            }
-            n_off = n_off + nb;
-        }
+        super::elpa2_tridiag_band_template::Port_shift_band(ab, nb, nblocks, na_s, &mut n_off);
         for iblk in 1..=nblocks {
             let ns = na_s + (iblk - 1) * nb - n_off; // first column in block
             let ne = ns + nb - nb2; // last column in block

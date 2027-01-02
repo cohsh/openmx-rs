@@ -212,7 +212,7 @@ macro_rules! Port_trans_ev_band_to_full {
                             ONE,
                             hvm.as_ptr(),
                             max_local_rows,
-                            hvm.as_ptr().add(((i - 1) * nbw * max_local_rows) as usize),
+                            hvm.as_ptr().add(hvm.position((1, t_rows + 1))),
                             max_local_rows,
                             ZERO,
                             t_tmp.as_mut_ptr(),
@@ -253,7 +253,7 @@ macro_rules! Port_trans_ev_band_to_full {
                             &-ONE,
                             tmat_complete
                                 .as_ptr()
-                                .add((t_rows + t_rows * cwy_blocking) as usize),
+                                .add(tmat_complete.position((t_rows + 1, t_rows + 1))),
                             &cwy_blocking,
                             t_tmp2.as_mut_ptr(),
                             &cwy_blocking,

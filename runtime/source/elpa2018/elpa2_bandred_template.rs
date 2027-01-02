@@ -178,8 +178,11 @@ macro_rules! Port_bandred {
             // accesses retain their names and positions without a Rust data race.
             let transformChunkSize = Port_AtomicI32::new(0);
             let n_threads = Port_AtomicI32::new(0);
-            let mut aux1 = Port_zeros::<Port_rck>(&[nbw]);
-            let mut aux2 = Port_zeros::<Port_rck>(&[nbw]);
+            // The norm and pivot reduction always transfers two elements.
+            // The original aux1(nbw), aux2(nbw) are too short for nbw == 1.
+            let Port_aux_len = nbw.max(2);
+            let mut aux1 = Port_zeros::<Port_rck>(&[Port_aux_len]);
+            let mut aux2 = Port_zeros::<Port_rck>(&[Port_aux_len]);
             let mut vav = Port_matrix::zeros(nbw, nbw);
             let mut istep = (na - 1) / nbw;
             while istep >= 1 {
@@ -234,24 +237,19 @@ macro_rules! Port_bandred {
                             vr[(Port_r - 1) as usize] = Port_f2!(a_mat,lda;Port_r,lch);
                         }
                         // dot_product(a,b) = sum(conjg(a)*b), upward from zero.
+                        let Port_pivot = my_prow == prow(nrow, nblk, np_rows);
+                        let Port_prefix = lr - i32::from(Port_pivot);
                         let mut Port_dot = ZERO;
-                        if my_prow == prow(nrow, nblk, np_rows) {
-                            for Port_r in 1..=lr - 1 {
-                                Port_dot = Port_dot
-                                    + Port_case_conjg!($Port_CASE, vr[(Port_r - 1) as usize])
-                                        * vr[(Port_r - 1) as usize];
-                            }
-                            aux1[0] = Port_dot;
-                            aux1[1] = vr[(lr - 1) as usize];
-                        } else {
-                            for Port_r in 1..=lr {
-                                Port_dot = Port_dot
-                                    + Port_case_conjg!($Port_CASE, vr[(Port_r - 1) as usize])
-                                        * vr[(Port_r - 1) as usize];
-                            }
-                            aux1[0] = Port_dot;
-                            aux1[1] = ZERO;
+                        for Port_r in 1..=Port_prefix {
+                            let Port_v = vr[(Port_r - 1) as usize];
+                            Port_dot = Port_dot + Port_case_conjg!($Port_CASE, Port_v) * Port_v;
                         }
+                        aux1[0] = Port_dot;
+                        aux1[1] = if Port_pivot {
+                            vr[(lr - 1) as usize]
+                        } else {
+                            ZERO
+                        };
                         mpierr = MPI_Allreduce(
                             aux1.as_ptr().cast(),
                             aux2.as_mut_ptr().cast(),
@@ -269,16 +267,12 @@ macro_rules! Port_bandred {
                         for Port_r in 1..=lr {
                             vr[(Port_r - 1) as usize] = vr[(Port_r - 1) as usize] * xf;
                         }
-                        if my_prow == prow(nrow, nblk, np_rows) {
-                            for Port_r in 1..=lr - 1 {
-                                Port_f2!(a_mat,lda;Port_r,lch) = vr[(Port_r - 1) as usize];
-                            }
+                        for Port_r in 1..=Port_prefix {
+                            Port_f2!(a_mat,lda;Port_r,lch) = vr[(Port_r - 1) as usize];
+                        }
+                        if Port_pivot {
                             Port_f2!(a_mat,lda;lr,lch) = vrl;
                             vr[(lr - 1) as usize] = ONE;
-                        } else {
-                            for Port_r in 1..=lr {
-                                Port_f2!(a_mat,lda;Port_r,lch) = vr[(Port_r - 1) as usize];
-                            }
                         }
                     }
                     vr[lr as usize] = tau;
@@ -413,7 +407,7 @@ macro_rules! Port_bandred {
                             tmat.as_mut_ptr()
                                 .add(tmat.position((lc + 1, lc + 1, istep, 1))),
                             &nbw,
-                            vav.as_mut_ptr().add((lc + (lc - 1) * nbw) as usize),
+                            vav.as_mut_ptr().offset(Port_offset2(nbw, lc + 1, lc)),
                             &1,
                             1,
                             1,
@@ -440,7 +434,7 @@ macro_rules! Port_bandred {
                     (
                         vmrCPU.as_ptr(),
                         vmrCPU.rows,
-                        umcCPU.as_mut_ptr().add((n_cols * umcCPU.rows) as usize),
+                        umcCPU.as_mut_ptr().offset(Port_offset2(umcCPU.rows, 1, n_cols + 1)),
                         umcCPU.rows,
                     )
                 };
@@ -520,14 +514,14 @@ macro_rules! Port_bandred {
                                                 n_cols,
                                                 l_cols - lcs + 1,
                                                 ONE,
-                                                a_mat.add(((lrs - 1) + (lcs - 1) * lda) as usize),
+                                                a_mat.offset(Port_offset2(lda, lrs, lcs)),
                                                 lda,
                                                 umcCPU
-                                                    .add(((lcs - 1) + n_cols * port_umcCPU_rows) as usize),
+                                                    .offset(Port_offset2(port_umcCPU_rows, lcs, n_cols + 1)),
                                                 port_umcCPU_rows,
                                                 ZERO,
                                                 vmrCPU
-                                                    .add(((lrs - 1) + n_cols * port_vmrCPU_rows) as usize),
+                                                    .offset(Port_offset2(port_vmrCPU_rows, lrs, n_cols + 1)),
                                                 port_vmrCPU_rows,
                                             );
                                         }
@@ -539,7 +533,7 @@ macro_rules! Port_bandred {
                                                 n_cols,
                                                 lrs - 1,
                                                 ONE,
-                                                a_mat.add(((lcs - 1) * lda) as usize),
+                                                a_mat.offset(Port_offset2(lda, 1, lcs)),
                                                 lda,
                                                 vmrCPU,
                                                 port_vmrCPU_rows,
@@ -589,7 +583,7 @@ macro_rules! Port_bandred {
                                     n_cols,
                                     lre,
                                     ONE,
-                                    a_mat.add(((lcs - 1) * lda) as usize),
+                                    a_mat.offset(Port_offset2(lda, 1, lcs)),
                                     lda,
                                     vmrCPU,
                                     port_vmrCPU_rows,
@@ -608,12 +602,12 @@ macro_rules! Port_bandred {
                                     n_cols,
                                     lce - lcs + 1,
                                     ONE,
-                                    a_mat.add(((lcs - 1) * lda) as usize),
+                                    a_mat.offset(Port_offset2(lda, 1, lcs)),
                                     lda,
-                                    umcCPU.add(((lcs - 1) + n_cols * port_umcCPU_rows) as usize),
+                                    umcCPU.offset(Port_offset2(port_umcCPU_rows, lcs, n_cols + 1)),
                                     port_umcCPU_rows,
                                     ONE,
-                                    vmrCPU.add((n_cols * port_vmrCPU_rows) as usize),
+                                    vmrCPU.offset(Port_offset2(port_vmrCPU_rows, 1, n_cols + 1)),
                                     port_vmrCPU_rows,
                                 );
                             }
@@ -630,7 +624,7 @@ macro_rules! Port_bandred {
                         )
                     } else {
                         (
-                            vmrCPU.as_ptr().add((n_cols * vmrCPU.rows) as usize),
+                            vmrCPU.as_ptr().offset(Port_offset2(vmrCPU.rows, 1, n_cols + 1)),
                             vmrCPU.rows,
                             umcCPU.as_mut_ptr(),
                             umcCPU.rows,
@@ -700,7 +694,7 @@ macro_rules! Port_bandred {
                     ONE,
                     umcCPU.as_ptr(),
                     umcCPU.rows,
-                    umcCPU.as_ptr().add((n_cols * umcCPU.rows) as usize),
+                    umcCPU.as_ptr().offset(Port_offset2(umcCPU.rows, 1, n_cols + 1)),
                     umcCPU.rows,
                     ZERO,
                     vav.as_mut_ptr(),
@@ -734,7 +728,7 @@ macro_rules! Port_bandred {
                     n_cols,
                     n_cols,
                     Port_case!($Port_CASE, { -0.5 }, { PortPair { r: -0.5, i: 0.0 } }),
-                    umcCPU.as_ptr().add((n_cols * umcCPU.rows) as usize),
+                    umcCPU.as_ptr().offset(Port_offset2(umcCPU.rows, 1, n_cols + 1)),
                     umcCPU.rows,
                     vav.as_ptr(),
                     nbw,
@@ -749,7 +743,7 @@ macro_rules! Port_bandred {
                     umcCPU.as_ptr(),
                     umcCPU.rows,
                     mpi_comm_cols,
-                    vmrCPU.as_mut_ptr().add((n_cols * vmrCPU.rows) as usize),
+                    vmrCPU.as_mut_ptr().offset(Port_offset2(vmrCPU.rows, 1, n_cols + 1)),
                     vmrCPU.rows,
                     mpi_comm_rows,
                     1,

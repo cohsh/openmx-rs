@@ -220,126 +220,70 @@ macro_rules! Port_trans_ev_tridi_to_band {
                     }
                 }
             });
+            // All three routes use the same local row of q and the same stripe
+            // layout. Keep communication on the initiating thread between joins.
+            let Port_read = |row: &mut [Port_rck], src_offset: i32| {
+                for Port_c in 1..=l_nev {
+                    row[(Port_c - 1) as usize] = Port_f2!(q,ldq;src_offset,Port_c);
+                }
+            };
+            let Port_unpack = |row: &[Port_rck], Port_index: i32| {
+                Port_for_my_thread!(max_threads, my_thread, {
+                    Port_case!($Port_CASE, { unpack_row_real_cpu_openmp_double }, {
+                        unpack_row_complex_cpu_openmp_double
+                    })(
+                        obj, (aIntern, Port_dims), row, Port_index, my_thread,
+                        stripe_count, thread_width, stripe_width, l_nev,
+                    );
+                });
+            };
+            let Port_send_rows = |row: &mut [Port_rck], src_offset: &mut i32, dst: i32, mpierr: &mut i32| {
+                for i in limits[dst as usize] + 1..=limits[(dst + 1) as usize] {
+                    if prow(i, nblk, np_rows) == my_prow {
+                        *src_offset += 1;
+                        Port_read(row, *src_offset);
+                        *mpierr = MPI_Send(
+                            row.as_ptr().cast(), l_nev, MPI_MATH_DATATYPE_PRECISION_EXPL,
+                            dst, 0, MPI_Comm_f2c(mpi_comm_rows),
+                        );
+                    }
+                }
+            };
+            let Port_receive = |row: &mut [Port_rck], src: i32, Port_index: i32| {
+                let mpierr = MPI_Recv(
+                    row.as_mut_ptr().cast(), l_nev, MPI_MATH_DATATYPE_PRECISION_EXPL,
+                    src, 0, MPI_Comm_f2c(mpi_comm_rows), core::ptr::null_mut(),
+                );
+                Port_unpack(row, Port_index);
+                mpierr
+            };
             for ip in (0..=np_rows - 1).rev() {
+                let mut src_offset = local_index(limits[ip as usize], my_prow, np_rows, nblk, -1);
                 if my_prow == ip {
-                    let mut src_offset = local_index(limits[ip as usize], my_prow, np_rows, nblk, -1);
                     for i in limits[ip as usize] + 1..=limits[(ip + 1) as usize] {
                         let src = prow(i, nblk, np_rows);
+                        let Port_index = i - limits[ip as usize];
                         if src < my_prow {
-                            mpierr = MPI_Recv(
-                                row.as_mut_ptr().cast(),
-                                l_nev,
-                                MPI_MATH_DATATYPE_PRECISION_EXPL,
-                                src,
-                                0,
-                                MPI_Comm_f2c(mpi_comm_rows),
-                                core::ptr::null_mut(),
-                            );
-                            Port_for_my_thread!(max_threads, my_thread, {
-                                Port_case!($Port_CASE, { unpack_row_real_cpu_openmp_double }, {
-                                    unpack_row_complex_cpu_openmp_double
-                                })(
-                                    obj,
-                                    (aIntern, Port_dims),
-                                    &row,
-                                    i - limits[ip as usize],
-                                    my_thread,
-                                    stripe_count,
-                                    thread_width,
-                                    stripe_width,
-                                    l_nev,
-                                );
-                            });
+                            mpierr = Port_receive(&mut row, src, Port_index);
                         } else if src == my_prow {
                             src_offset = src_offset + 1;
                             if useGPU {
                                 Port_failure(Port_text!(": error when allocating limits"), b"")
                             }
-                            for Port_c in 1..=l_nev {
-                                row[(Port_c - 1) as usize] = Port_f2!(q,ldq;src_offset,Port_c);
-                            }
-                            Port_for_my_thread!(max_threads, my_thread, {
-                                Port_case!($Port_CASE, { unpack_row_real_cpu_openmp_double }, {
-                                    unpack_row_complex_cpu_openmp_double
-                                })(
-                                    obj,
-                                    (aIntern, Port_dims),
-                                    &row,
-                                    i - limits[ip as usize],
-                                    my_thread,
-                                    stripe_count,
-                                    thread_width,
-                                    stripe_width,
-                                    l_nev,
-                                );
-                            });
+                            Port_read(&mut row, src_offset);
+                            Port_unpack(&row, Port_index);
                         }
                     }
-                    let mut src_offset = 0;
+                    src_offset = 0;
                     for dst in 0..ip {
-                        for i in limits[dst as usize] + 1..=limits[(dst + 1) as usize] {
-                            if prow(i, nblk, np_rows) == my_prow {
-                                src_offset = src_offset + 1;
-                                for Port_c in 1..=l_nev {
-                                    row[(Port_c - 1) as usize] = Port_f2!(q,ldq;src_offset,Port_c);
-                                }
-                                mpierr = MPI_Send(
-                                    row.as_ptr().cast(),
-                                    l_nev,
-                                    MPI_MATH_DATATYPE_PRECISION_EXPL,
-                                    dst,
-                                    0,
-                                    MPI_Comm_f2c(mpi_comm_rows),
-                                );
-                            }
-                        }
+                        Port_send_rows(&mut row, &mut src_offset, dst, &mut mpierr);
                     }
                 } else if my_prow < ip {
-                    let mut src_offset = local_index(limits[ip as usize], my_prow, np_rows, nblk, -1);
-                    for i in limits[ip as usize] + 1..=limits[(ip + 1) as usize] {
-                        let src = prow(i, nblk, np_rows);
-                        if src == my_prow {
-                            src_offset = src_offset + 1;
-                            for Port_c in 1..=l_nev {
-                                row[(Port_c - 1) as usize] = Port_f2!(q,ldq;src_offset,Port_c);
-                            }
-                            mpierr = MPI_Send(
-                                row.as_ptr().cast(),
-                                l_nev,
-                                MPI_MATH_DATATYPE_PRECISION_EXPL,
-                                ip,
-                                0,
-                                MPI_Comm_f2c(mpi_comm_rows),
-                            );
-                        }
-                    }
+                    Port_send_rows(&mut row, &mut src_offset, ip, &mut mpierr);
                     for i in limits[my_prow as usize] + 1..=limits[(my_prow + 1) as usize] {
                         let src = prow(i, nblk, np_rows);
                         if src == ip {
-                            mpierr = MPI_Recv(
-                                row.as_mut_ptr().cast(),
-                                l_nev,
-                                MPI_MATH_DATATYPE_PRECISION_EXPL,
-                                src,
-                                0,
-                                MPI_Comm_f2c(mpi_comm_rows),
-                                core::ptr::null_mut(),
-                            );
-                            Port_for_my_thread!(max_threads, my_thread, {
-                                Port_case!($Port_CASE, { unpack_row_real_cpu_openmp_double }, {
-                                    unpack_row_complex_cpu_openmp_double
-                                })(
-                                    obj,
-                                    (aIntern, Port_dims),
-                                    &row,
-                                    i - limits[my_prow as usize],
-                                    my_thread,
-                                    stripe_count,
-                                    thread_width,
-                                    stripe_width,
-                                    l_nev,
-                                );
-                            });
+                            mpierr = Port_receive(&mut row, src, i - limits[my_prow as usize]);
                         }
                     }
                 }

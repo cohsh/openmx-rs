@@ -57,7 +57,7 @@ impl<T> IndexMut<(i32, i32)> for PortArray2<T> {
     }
 }
 impl<T> PortArray2<T> {
-    fn position(&self, (i, j): (i32, i32)) -> usize {
+    pub(crate) fn position(&self, (i, j): (i32, i32)) -> usize {
         assert!((1..=self.rows).contains(&i) && (1..=self.cols).contains(&j));
         Port_offset2(self.rows, i, j) as usize
     }
@@ -278,24 +278,44 @@ pub(crate) struct PortPair {
     pub(crate) r: f64,
     pub(crate) i: f64,
 }
-impl Add for PortPair {
-    type Output = Self;
-    fn add(self, b: Self) -> Self {
-        Self {
-            r: self.r + b.r,
-            i: self.i + b.i,
+// The two ELPA complex kinds use the same operations in their own real kind.
+// Keep the inline product emitted by GNU Fortran without NaN recovery.
+macro_rules! Port_pair_ops {
+    ($pair:ident, $real:ty, $conjg:ident) => {
+        impl core::ops::Add for $pair {
+            type Output = Self;
+            fn add(self, b: Self) -> Self {
+                Self {
+                    r: self.r + b.r,
+                    i: self.i + b.i,
+                }
+            }
         }
-    }
-}
-impl Mul<f64> for PortPair {
-    type Output = Self;
-    fn mul(self, b: f64) -> Self {
-        Self {
-            r: self.r * b,
-            i: self.i * b,
+        impl core::ops::Mul<$real> for $pair {
+            type Output = Self;
+            fn mul(self, b: $real) -> Self {
+                Self {
+                    r: self.r * b,
+                    i: self.i * b,
+                }
+            }
         }
-    }
+        impl core::ops::Mul for $pair {
+            type Output = Self;
+            fn mul(self, b: Self) -> Self {
+                Self {
+                    r: self.r * b.r - self.i * b.i,
+                    i: self.r * b.i + self.i * b.r,
+                }
+            }
+        }
+        pub(crate) fn $conjg(z: $pair) -> $pair {
+            $pair { r: z.r, i: -z.i }
+        }
+    };
 }
+pub(crate) use Port_pair_ops;
+Port_pair_ops!(PortPair, f64, Port_conjg);
 // The complex(kind=8) operations below are the inline forms GNU Fortran emits
 // for the original build (-O2 -ffp-contract=off, Fortran complex rules): the
 // textbook product without NaN recovery and Smith's range-reduced quotient.
@@ -315,15 +335,6 @@ impl Neg for PortPair {
         Self {
             r: -self.r,
             i: -self.i,
-        }
-    }
-}
-impl Mul for PortPair {
-    type Output = Self;
-    fn mul(self, b: Self) -> Self {
-        Self {
-            r: self.r * b.r - self.i * b.i,
-            i: self.r * b.i + self.i * b.r,
         }
     }
 }
@@ -365,9 +376,6 @@ impl Div<PortPair> for f64 {
     }
 }
 pub(crate) const PORT_CZERO: PortPair = PortPair { r: 0.0, i: 0.0 };
-pub(crate) fn Port_conjg(z: PortPair) -> PortPair {
-    PortPair { r: z.r, i: -z.i }
-}
 /// Complex quotient a/b with range reduction (GCC expand_complex_div_wide).
 pub(crate) fn Port_cdiv(a: PortPair, b: PortPair) -> PortPair {
     let (ar, ai, br, bi) = (a.r, a.i, b.r, b.i);

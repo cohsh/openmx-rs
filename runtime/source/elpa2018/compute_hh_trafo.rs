@@ -51,11 +51,35 @@ use super::precision_kinds::Port_case;
 use super::real_template::double_hh_trafo_real_generic_double;
 use crate::port_elpa::*;
 
+// The serial interface supplies the final width directly. Its rank-three
+// array has the same offsets as one thread plane of the OpenMP array.
+macro_rules! Port_stripe {
+    ($stripe:ident, $count:ident, $width:ident, $threads:ident; $last:ident) => {{
+        let nl = if $stripe < $count { $width } else { $last };
+        (1, 1, nl)
+    }};
+    ($stripe:ident, $count:ident, $width:ident, $threads:ident;
+     $l_nev:ident, $my_thread:ident, $thread_width:ident) => {{
+        let nl;
+        if $stripe < $count {
+            nl = $width;
+        } else {
+            let noff = ($my_thread - 1) * $thread_width + ($stripe - 1) * $width;
+            nl = ($my_thread * $thread_width - noff).min($l_nev - noff);
+            if nl <= 0 {
+                return;
+            }
+        }
+        ($my_thread, $threads, nl)
+    }};
+}
+
 /// The generic kernels take two Householder vectors per call in the real case and one in the
 /// complex case, from the last column back to the first. `hh_dot_dev` is an argument of the real
 /// case only.
 macro_rules! Port_compute_hh_trafo {
-    ($Port_name:ident, $Port_CASE:ident, $Port_kinds:ident $(, $hh_dot_dev:ident)?) => {
+    ($Port_name:ident, $Port_CASE:ident, $Port_kinds:ident,
+     ($($l_nev:ident)?), ($($stripe_arg:ident),+) $(, $hh_dot_dev:ident)?) => {
         #[allow(clippy::too_many_arguments)]
         pub(crate) unsafe fn $Port_name(
             obj: i32,
@@ -67,7 +91,7 @@ macro_rules! Port_compute_hh_trafo {
             a_dim2: i32,
             stripe_count: i32,
             max_threads: i32,
-            l_nev: i32,
+            $($l_nev: i32,)?
             a_off: i32,
             nbw: i32,
             max_blk_size: i32,
@@ -81,8 +105,7 @@ macro_rules! Port_compute_hh_trafo {
             off: i32,
             ncols: i32,
             istripe: i32,
-            my_thread: i32,
-            thread_width: i32,
+            $($stripe_arg: i32,)+
             kernel: i32,
         ) {
             let _ = (
@@ -94,10 +117,14 @@ macro_rules! Port_compute_hh_trafo {
                 $($hh_dot_dev,)?
                 hh_tau_dev,
                 max_blk_size,
+                max_threads,
+            );
+            let (my_thread, Port_planes, nl) = Port_stripe!(
+                istripe, stripe_count, stripe_width, max_threads; $($l_nev,)? $($stripe_arg),+
             );
             let Port_column = |Port_j| {
                 a.add(Port_position4(
-                    [stripe_width, a_dim2, stripe_count, max_threads],
+                    [stripe_width, a_dim2, stripe_count, Port_planes],
                     [1, Port_j, istripe, my_thread],
                 ))
             };
@@ -105,16 +132,6 @@ macro_rules! Port_compute_hh_trafo {
             // Only the loop of the complex case sets ttt; it starts at zero, the agreed base of an
             // uninitialized variable.
             let mut ttt = 0.0;
-            let nl;
-            if istripe < stripe_count {
-                nl = stripe_width;
-            } else {
-                let noff = (my_thread - 1) * thread_width + (istripe - 1) * stripe_width;
-                nl = (my_thread * thread_width - noff).min(l_nev - noff);
-                if nl <= 0 {
-                    return;
-                }
-            }
             Port_case! { $Port_CASE, {
                 if kernel == ELPA_2STAGE_REAL_GPU {
                     // The GPU kernel is not part of this build of the original.
@@ -193,10 +210,29 @@ Port_compute_hh_trafo!(
     compute_hh_trafo_real_openmp_double,
     REALCASE,
     Port_real_double,
+    (l_nev),
+    (my_thread, thread_width),
     hh_dot_dev
 );
 Port_compute_hh_trafo!(
     compute_hh_trafo_complex_openmp_double,
     COMPLEXCASE,
-    Port_complex_double
+    Port_complex_double,
+    (l_nev),
+    (my_thread, thread_width)
+);
+Port_compute_hh_trafo!(
+    compute_hh_trafo_real_double,
+    REALCASE,
+    Port_real_double,
+    (),
+    (last_stripe_width),
+    hh_dot_dev
+);
+Port_compute_hh_trafo!(
+    compute_hh_trafo_complex_double,
+    COMPLEXCASE,
+    Port_complex_double,
+    (),
+    (last_stripe_width)
 );

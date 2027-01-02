@@ -66,8 +66,13 @@ super::elpa_reduce_add_vectors::Port_elpa_reduce_add_vectors!(
     Port_complex_double
 );
 
-super::elpa1_tools_template::Port_hh_transform!(
+super::elpa1_tools_template::Port_hh_interface!(
+    hh_transform_complex,
     hh_transform_complex_double,
-    COMPLEXCASE,
     Port_complex_double
 );
+
+pub(crate) use self::{
+    elpa_reduce_add_vectors_complex_double as elpa_reduce_add_vectors_complex,
+    elpa_transpose_vectors_complex_double as elpa_transpose_vectors_complex,
+};

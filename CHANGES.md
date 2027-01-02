@@ -2,6 +2,8 @@
 
 ## 2027-01-02
 
+The CPU eigensolvers share their reflector kernels, block-cyclic index calculations, tridiagonal partitioning and column transfers. The two-stage drivers now share the forward and reverse transformations and keep their real and complex interfaces. The port checks the output bounds of packed eigenvector sections, reserves both reduction entries for narrow bands and stops before an order-one complex ELPA1 call could use a second reflector slot outside its array.
+
 Both API archive targets now use the Rust source library with the Python entry point confined to the extension. The PIC archive and extension request position-independent code. The API example uses the inherited compiler settings and emits the Fortran module from [its public declarations](include/openmx_api_f08.f90). The Fortran filename adapter shares the allocation and size checks of the translated Fortran routines.
 
 The cluster overlap and Hamiltonian builders now share their real matrix distribution. The overlap uses the path that always fills the local block. The noncollinear cluster and band builders share `trans_indices_n_to_n2`. The alternate cluster Hamiltonian keeps the incoming elements that its exchange does not overwrite. The built version still clears the destination first. Each builder releases its send and receive tables in the original order.

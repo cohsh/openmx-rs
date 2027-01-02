@@ -56,110 +56,63 @@
 // ! distributed along with the original code in the file "COPYING".
 // !
 // ! --------------------------------------------------------------------------------------------------
-//! Bundled ELPA simple_template_real.F90, REALCASE/double-precision branch.
-//! see the ELPA terms in NOTICE.md; copyright the original ELPA consortium.
-//! No bundled source includes this template and the original makefile never
-//! compiles it. The bundled configuration (config-f90.h: USE_ASSUMED_SIZE,
-//! REALCASE, DOUBLE_PRECISION) selects the assumed-size real kernel below.
-//! The COMPLEXCASE and single-precision template branches have no includer in
-//! the bundled tree and are not instantiated. Array assignments over `1:nq`
-//! are element loops with the Rust-only index `Port_j`; every element keeps
-//! the original left-to-right expression order without contraction.
-#![allow(
-    non_snake_case,
-    clippy::assign_op_pattern,
-    clippy::too_many_arguments,
-    clippy::missing_safety_doc,
-    // The original declares s, h1, h2, tau1, tau2 before the first statement.
-    clippy::needless_late_init
-)]
-use crate::port_elpa::*;
+//! Bundled ELPA simple_template_real.F90. See the ELPA terms in NOTICE.md.
+//! The source has real and complex branches. The bundled makefile has no
+//! includer for this template, so these procedures have no solver dispatch.
+#![allow(non_snake_case, clippy::assign_op_pattern)]
+use super::complex_template::Port_hh_dot;
+use super::precision_kinds::{Port_case_conjg, Port_real_double, Port_real_single};
+use super::real_template::Port_kernel_2hv;
+use crate::port_elpa::Port_f2;
 
-/// # Safety
-/// `q(ldq,*)` holds at least `nb+1` columns and `hh(ldh,*)` at least two;
-/// `nq <= ldq` and `nb <= ldh`, as in the original assumed-size kernel.
-pub unsafe fn double_hh_trafo_real_generic_simple_double(
-    q: *mut f64,
-    hh: *const f64,
-    nb: i32,
-    nq: i32,
-    ldq: i32,
-    ldh: i32,
-) {
-    let mut s: f64;
-    let mut h1: f64;
-    let mut h2: f64;
-    let tau1: f64;
-    let tau2: f64;
-    // Automatic arrays x(nq), y(nq): every element is assigned before use.
-    let mut x = Port_zeros::<f64>(&[nq]);
-    let mut y = Port_zeros::<f64>(&[nq]);
-
-    // Calculate dot product of the two Householder vectors
-    s = Port_f2!(hh,ldh;2,2) * 1.0;
-    for i in 3..=nb {
-        s = s + Port_f2!(hh,ldh;i,2) * Port_f2!(hh,ldh;i-1,1);
-    }
-
-    // Do the Householder transformations
-
-    for Port_j in 1..=nq {
-        x[(Port_j - 1) as usize] = Port_f2!(q,ldq;Port_j,2);
-    }
-    for Port_j in 1..=nq {
-        y[(Port_j - 1) as usize] =
-            Port_f2!(q,ldq;Port_j,1) + Port_f2!(q,ldq;Port_j,2) * Port_f2!(hh,ldh;2,2);
-    }
-
-    for i in 3..=nb {
-        h1 = Port_f2!(hh,ldh;i-1,1);
-        h2 = Port_f2!(hh,ldh;i,2);
-        for Port_j in 1..=nq {
-            x[(Port_j - 1) as usize] = x[(Port_j - 1) as usize] + Port_f2!(q,ldq;Port_j,i) * h1;
+// Rows are independent. A single row of the shared two-vector kernel keeps
+// the expression order of x(j), y(j) and q(j,:) without touching padding.
+macro_rules! Port_simple {
+    ($name:ident, $case:ident, $kind:ident) => {
+        /// # Safety
+        /// q(ldq,*) has nb+1 columns, hh(ldh,*) has two. The arrays do not
+        /// overlap, 0 <= nq <= ldq, and 2 <= nb <= ldh.
+        pub unsafe fn $name(
+            q: *mut $kind::Port_rck,
+            hh: *const $kind::Port_rck,
+            nb: i32,
+            nq: i32,
+            ldq: i32,
+            ldh: i32,
+        ) {
+            let s = Port_hh_dot!(
+                $case,
+                hh,
+                ldh,
+                nb,
+                Port_case_conjg!($case, Port_f2!(hh,ldh;2,2)) * 1.0
+            );
+            for Port_j in 1..=nq {
+                let Port_row = q.offset((Port_j - 1) as isize);
+                Port_kernel_2hv!($case;Port_row,ldq;hh,ldh;nb,s;(x,y,1));
+            }
         }
-        for Port_j in 1..=nq {
-            y[(Port_j - 1) as usize] = y[(Port_j - 1) as usize] + Port_f2!(q,ldq;Port_j,i) * h2;
-        }
-    }
-
-    for Port_j in 1..=nq {
-        x[(Port_j - 1) as usize] =
-            x[(Port_j - 1) as usize] + Port_f2!(q,ldq;Port_j,nb+1) * Port_f2!(hh,ldh;nb,1);
-    }
-    tau1 = Port_f2!(hh,ldh;1,1);
-    tau2 = Port_f2!(hh,ldh;1,2);
-
-    h1 = -tau1;
-    for Port_j in 1..=nq {
-        x[(Port_j - 1) as usize] = x[(Port_j - 1) as usize] * h1;
-    }
-    h1 = -tau2;
-    h2 = -tau2 * s;
-    for Port_j in 1..=nq {
-        y[(Port_j - 1) as usize] = y[(Port_j - 1) as usize] * h1 + x[(Port_j - 1) as usize] * h2;
-    }
-
-    for Port_j in 1..=nq {
-        Port_f2!(q,ldq;Port_j,1) = Port_f2!(q,ldq;Port_j,1) + y[(Port_j - 1) as usize];
-    }
-    for Port_j in 1..=nq {
-        Port_f2!(q,ldq;Port_j,2) = Port_f2!(q,ldq;Port_j,2)
-            + x[(Port_j - 1) as usize]
-            + y[(Port_j - 1) as usize] * Port_f2!(hh,ldh;2,2);
-    }
-
-    for i in 3..=nb {
-        h1 = Port_f2!(hh,ldh;i-1,1);
-        h2 = Port_f2!(hh,ldh;i,2);
-        for Port_j in 1..=nq {
-            Port_f2!(q,ldq;Port_j,i) = Port_f2!(q,ldq;Port_j,i)
-                + x[(Port_j - 1) as usize] * h1
-                + y[(Port_j - 1) as usize] * h2;
-        }
-    }
-
-    for Port_j in 1..=nq {
-        Port_f2!(q,ldq;Port_j,nb+1) =
-            Port_f2!(q,ldq;Port_j,nb+1) + x[(Port_j - 1) as usize] * Port_f2!(hh,ldh;nb,1);
-    }
+    };
 }
+
+Port_simple!(double_hh_trafo_real_generic_simple_double, REALCASE, Port_real_double);
+Port_simple!(double_hh_trafo_real_generic_simple_single, REALCASE, Port_real_single);
+
+mod Port_double {
+    use super::super::precision_kinds::Port_complex_double;
+    use super::{Port_case_conjg, Port_f2, Port_hh_dot, Port_kernel_2hv};
+    use crate::port_elpa::Port_conjg;
+
+    Port_simple!(double_hh_trafo_complex_generic_simple_double, COMPLEXCASE, Port_complex_double);
+}
+
+mod Port_single {
+    use super::super::complex_template::Port_conjg32 as Port_conjg;
+    use super::super::precision_kinds::Port_complex_single;
+    use super::{Port_case_conjg, Port_f2, Port_hh_dot, Port_kernel_2hv};
+
+    Port_simple!(double_hh_trafo_complex_generic_simple_single, COMPLEXCASE, Port_complex_single);
+}
+
+pub use Port_double::*;
+pub use Port_single::*;

@@ -53,6 +53,12 @@
 pub use super::map_global_to_local::map_global_array_index_to_local_index;
 pub use super::prow_pcol::{pcol, prow};
 use crate::port_elpa::Port_print_stop;
+
+// ELPA_utilities publishes the ISO_FORTRAN_ENV units used by the connected runtime.
+pub const output_unit: i32 = crate::port_gfortran::output_unit;
+pub const error_unit: i32 = crate::port_gfortran::error_unit;
+
+// The earlier ELPA module also imports these two functions.
 pub fn local_index(idx: i32, my_proc: i32, num_procs: i32, nblk: i32, iflag: i32) -> i32 {
     let iblk = (idx - 1) / nblk;
     let mut local_index;
@@ -71,6 +77,7 @@ pub fn local_index(idx: i32, my_proc: i32, num_procs: i32, nblk: i32, iflag: i32
     }
     local_index
 }
+
 pub fn least_common_multiple(a: i32, b: i32) -> i32 {
     let mut least_common_multiple = a;
     while least_common_multiple <= a * (b - 1) {
@@ -81,6 +88,7 @@ pub fn least_common_multiple(a: i32, b: i32) -> i32 {
     }
     least_common_multiple
 }
+
 pub fn check_alloc(function_name: &str, variable_name: &str, istat: i32, errorMessage: &[u8]) {
     if istat != 0 {
         Port_print_stop!(

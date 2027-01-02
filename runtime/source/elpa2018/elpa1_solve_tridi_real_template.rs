@@ -55,7 +55,209 @@
 //! Original distributed subdivision and recursive merge. The original module elpa1_compute_real
 //! includes this template twice, with PRECISION_AND_SUFFIX `double` and `double_impl`.
 
+use super::elpa_utilities::local_index;
+use crate::port_elpa::{
+    mpi_comm_rank, mpi_comm_size, Port_allocate, Port_allocation, Port_f2, Port_mpi_comm_self,
+};
+
+// Query the rank before the size, as in the two solve_tridi_col procedures.
+pub(crate) unsafe fn Port_process_axis(comm: i32) -> (i32, i32, i32) {
+    let mut mpierr = 0;
+    let (mut rank, mut size) = (0, 0);
+    mpi_comm_rank(comm, &mut rank, &mut mpierr);
+    mpi_comm_size(comm, &mut size, &mut mpierr);
+    (rank, size, mpierr)
+}
+
+pub(crate) unsafe fn Port_process_grid(
+    mpi_comm_rows: i32,
+    mpi_comm_cols: i32,
+) -> (i32, i32, i32, i32, i32) {
+    let (my_prow, np_rows, _) = Port_process_axis(mpi_comm_rows);
+    let (my_pcol, np_cols, mpierr) = Port_process_axis(mpi_comm_cols);
+    (my_prow, np_rows, my_pcol, np_cols, mpierr)
+}
+
+// elpa1.f90:1648-1686 and the 2018 solve_tridi_col split at the same even
+// boundaries. Keep the allocation diagnostic of the calling version.
+pub(crate) fn Port_split_column(
+    na: i32,
+    nev: i32,
+    np_rows: i32,
+    Port_mode: Port_allocation<'_>,
+) -> (i32, Vec<i32>, i32) {
+    let min_submatrix_size = 16;
+    let mut n = na;
+    let mut ndiv = 1;
+    while 2 * ndiv <= np_rows && n > 2 * min_submatrix_size {
+        n = ((n + 3) / 4) * 2;
+        ndiv *= 2;
+    }
+    if np_rows == 1 && nev < na && na > 2 * min_submatrix_size {
+        ndiv = 2;
+    }
+    let mut limits = Port_allocate::<i32>(&[ndiv + 1], Port_mode);
+    limits[0] = 0;
+    limits[ndiv as usize] = na;
+    n = ndiv;
+    while n > 1 {
+        n /= 2;
+        let mut i = 0;
+        while i < ndiv {
+            limits[(i + n) as usize] = limits[i as usize]
+                + ((limits[(i + 2 * n) as usize] - limits[i as usize] + 3) / 4) * 2;
+            i += 2 * n;
+        }
+    }
+    let mut max_size = 0;
+    for i in 1..=ndiv {
+        max_size = max_size.max(limits[i as usize] - limits[(i - 1) as usize]);
+    }
+    (ndiv, limits, max_size)
+}
+
+// Both levels of solve_tridi cut the coupling e(n) at each interior boundary.
+pub(crate) unsafe fn Port_cut_tridiagonal(d: *mut f64, e: *const f64, limits: &[i32]) {
+    for &n in &limits[1..limits.len() - 1] {
+        *d.offset((n - 1) as isize) -= (*e.offset((n - 1) as isize)).abs();
+        *d.offset(n as isize) -= (*e.offset((n - 1) as isize)).abs();
+    }
+}
+
+// Check all processor columns before changing d. The caller handles a zero
+// width with MPI_Abort in elpa1.f90 and success=.false. in the 2018 solver.
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe fn Port_column_problem(
+    na: i32,
+    nev: i32,
+    d: *mut f64,
+    e: *const f64,
+    q: *mut f64,
+    ldq: i32,
+    nblk: i32,
+    my_prow: i32,
+    np_rows: i32,
+    my_pcol: i32,
+    np_cols: i32,
+    Port_mode: Port_allocation<'_>,
+) -> Option<(Vec<i32>, i32, i32, i32)> {
+    let l_rows = local_index(na, my_prow, np_rows, nblk, -1);
+    let l_cols = local_index(na, my_pcol, np_cols, nblk, -1);
+    for Port_c in 1..=l_cols {
+        for Port_r in 1..=l_rows {
+            Port_f2!(q,ldq;Port_r,Port_c) = 0.0;
+        }
+    }
+    let mut limits = Port_allocate::<i32>(&[np_cols + 1], Port_mode);
+    limits[0] = 0;
+    for np in 0..np_cols {
+        let nc = local_index(na, np, np_cols, nblk, -1);
+        if nc == 0 {
+            return None;
+        }
+        limits[(np + 1) as usize] = limits[np as usize] + nc;
+    }
+    Port_cut_tridiagonal(d, e, &limits);
+    let nc = limits[my_pcol as usize];
+    let nev1 = if np_cols > 1 { l_cols } else { nev.min(l_cols) };
+    Some((limits, l_cols, nc, nev1))
+}
+
+// The two solve_tridi_col versions merge adjacent subproblems bottom up.
+// Restrict the output columns only at the root. Preserve early failure
+// before visiting the next pair or the next level.
+pub(crate) unsafe fn Port_merge_column(
+    na: i32,
+    nev: i32,
+    limits: &[i32],
+    l_col: &mut [i32],
+    p_col_i: &mut [i32],
+    p_col_o: &mut [i32],
+    mut Port_merge: impl FnMut(i32, i32, i32, i32, *const i32, *const i32, *const i32) -> bool,
+) -> bool {
+    for i in 1..=na {
+        l_col[(i - 1) as usize] = i;
+        p_col_i[(i - 1) as usize] = 0;
+        p_col_o[(i - 1) as usize] = 0;
+    }
+    let mpi_comm_self = Port_mpi_comm_self();
+    let ndiv = (limits.len() - 1) as i32;
+    let mut n = 1;
+    while n < ndiv {
+        let mut i = 0;
+        while i < ndiv {
+            let noff = limits[i as usize];
+            let nmid = limits[(i + n) as usize] - noff;
+            let nlen = limits[(i + 2 * n) as usize] - noff;
+            if nlen == na {
+                for Port_r in nev + 1..=na {
+                    p_col_o[(Port_r - 1) as usize] = -1;
+                }
+            }
+            if !Port_merge(
+                nlen,
+                nmid,
+                noff,
+                mpi_comm_self,
+                l_col.as_ptr().offset(noff as isize),
+                p_col_i.as_ptr().offset(noff as isize),
+                p_col_o.as_ptr().offset(noff as isize),
+            ) {
+                return false;
+            }
+            i += 2 * n;
+        }
+        n *= 2;
+    }
+    true
+}
+
+// The initial merge layout groups columns by processor. The last merge
+// restores block-cyclic ownership for just the requested eigenvectors.
+pub(crate) fn Port_input_columns(
+    na: i32,
+    np_cols: i32,
+    nblk: i32,
+    l_col: &mut [i32],
+    p_col: &mut [i32],
+) {
+    let mut n = 0;
+    for np in 0..np_cols {
+        let nc = local_index(na, np, np_cols, nblk, -1);
+        for i in 1..=nc {
+            n += 1;
+            l_col[(n - 1) as usize] = i;
+            p_col[(n - 1) as usize] = np;
+        }
+    }
+}
+
+pub(crate) fn Port_output_columns(
+    na: i32,
+    nev: i32,
+    np_cols: i32,
+    nblk: i32,
+    l_col_bc: &mut [i32],
+    p_col_bc: &mut [i32],
+) {
+    p_col_bc.fill(-1);
+    l_col_bc.fill(-1);
+    let mut i = 0;
+    while i < na {
+        for j in 0..np_cols {
+            for n in 1..=nblk {
+                if i + j * nblk + n <= nev.min(na) {
+                    p_col_bc[(i + j * nblk + n - 1) as usize] = j;
+                    l_col_bc[(i + j * nblk + n - 1) as usize] = i / np_cols + n;
+                }
+            }
+        }
+        i += nblk * np_cols;
+    }
+}
+
 /// The three subroutines of the template, named for one PRECISION_AND_SUFFIX.
+/// Communicators carry the Fortran integer handles accepted by MPI_Comm_f2c.
 macro_rules! Port_solve_tridi {
     (
         $Port_solve_tridi:ident,
@@ -188,53 +390,27 @@ macro_rules! Port_solve_tridi {
             ldq: i32,
             nblk: i32,
             matrixCols: i32,
-            mpi_comm_rows: i32,
+            mpi_comm_rows: $crate::port_elpa::c_int,
             useGPU: bool,
             wantDebug: bool,
             success: &mut bool,
             max_threads: i32,
         ) {
             use super::elpa1_merge_systems_real_template::merge_systems_double;
+            use super::elpa1_solve_tridi_real_template::{
+                Port_cut_tridiagonal, Port_merge_column, Port_process_axis, Port_split_column,
+            };
             use super::elpa1_tools_template::distribute_global_column_double;
             use crate::port_elpa::*;
-            let (mut my_prow, mut np_rows, mut mpierr) = (0, 0, 0);
-            mpi_comm_rank(mpi_comm_rows, &mut my_prow, &mut mpierr);
-            mpi_comm_size(mpi_comm_rows, &mut np_rows, &mut mpierr);
+            let (my_prow, np_rows, mut mpierr) = Port_process_axis(mpi_comm_rows);
             *success = true;
-            let min_submatrix_size = 16;
-            let mut n = na;
-            let mut ndiv = 1;
-            while 2 * ndiv <= np_rows && n > 2 * min_submatrix_size {
-                n = ((n + 3) / 4) * 2;
-                ndiv *= 2;
-            }
-            if np_rows == 1 && nev < na && na > 2 * min_submatrix_size {
-                ndiv = 2;
-            }
-            let mut limits: Vec<i32> =
-                Port_allocate(&[ndiv + 1], "solve_tridi_col: error when allocating limits ");
-            limits[0] = 0;
-            limits[ndiv as usize] = na;
-            n = ndiv;
-            while n > 1 {
-                n = n / 2;
-                let mut i = 0;
-                while i <= ndiv - 1 {
-                    limits[(i + n) as usize] = limits[i as usize]
-                        + ((limits[(i + 2 * n) as usize] - limits[i as usize] + 3) / 4) * 2;
-                    i += 2 * n;
-                }
-            }
-            let mut max_size: i32 = 0;
-            for i in 1..=ndiv {
-                max_size = max_size.max(limits[i as usize] - limits[(i - 1) as usize]);
-            }
-            for i in 1..=ndiv - 1 {
-                let n = limits[i as usize];
-                *d.offset((n - 1) as isize) =
-                    *d.offset((n - 1) as isize) - (*e.offset((n - 1) as isize)).abs();
-                *d.offset(n as isize) = *d.offset(n as isize) - (*e.offset((n - 1) as isize)).abs();
-            }
+            let (ndiv, limits, max_size) = Port_split_column(
+                na,
+                nev,
+                np_rows,
+                "solve_tridi_col: error when allocating limits ".into(),
+            );
+            Port_cut_tridiagonal(d, e, &limits);
             if np_rows == 1 {
                 for n in 0..ndiv {
                     let noff = limits[n as usize];
@@ -323,24 +499,14 @@ macro_rules! Port_solve_tridi {
                 Port_allocate(&[na], "solve_tridi_col: error when allocating l_col ");
             let mut p_col_o: Vec<i32> =
                 Port_allocate(&[na], "solve_tridi_col: error when allocating l_col ");
-            for i in 1..=na {
-                l_col[(i - 1) as usize] = i;
-                p_col_i[(i - 1) as usize] = 0;
-                p_col_o[(i - 1) as usize] = 0;
-            }
-            let mpi_comm_self = Port_mpi_comm_self();
-            n = 1;
-            while n < ndiv {
-                let mut i = 0;
-                while i <= ndiv - 1 {
-                    let noff = limits[i as usize];
-                    let nmid = limits[(i + n) as usize] - noff;
-                    let nlen = limits[(i + 2 * n) as usize] - noff;
-                    if nlen == na {
-                        for Port_r in nev + 1..=na {
-                            p_col_o[(Port_r - 1) as usize] = -1;
-                        }
-                    }
+            if !Port_merge_column(
+                na,
+                nev,
+                &limits,
+                &mut l_col,
+                &mut p_col_i,
+                &mut p_col_o,
+                |nlen, nmid, noff, mpi_comm_self, l_col, p_col_i, p_col_o| {
                     merge_systems_double(
                         obj,
                         nlen,
@@ -354,10 +520,10 @@ macro_rules! Port_solve_tridi {
                         matrixCols,
                         mpi_comm_rows,
                         mpi_comm_self,
-                        l_col.as_ptr().offset(noff as isize),
-                        p_col_i.as_ptr().offset(noff as isize),
-                        l_col.as_ptr().offset(noff as isize),
-                        p_col_o.as_ptr().offset(noff as isize),
+                        l_col,
+                        p_col_i,
+                        l_col,
+                        p_col_o,
                         0,
                         1,
                         useGPU,
@@ -365,12 +531,10 @@ macro_rules! Port_solve_tridi {
                         success,
                         max_threads,
                     );
-                    if !*success {
-                        return;
-                    }
-                    i += 2 * n;
-                }
-                n = 2 * n;
+                    *success
+                },
+            ) {
+                return;
             }
             Port_deallocate(
                 Some((limits, l_col, p_col_i, p_col_o)),
@@ -389,49 +553,29 @@ macro_rules! Port_solve_tridi {
             ldq: i32,
             nblk: i32,
             matrixCols: i32,
-            mpi_comm_rows: i32,
-            mpi_comm_cols: i32,
+            mpi_comm_rows: $crate::port_elpa::c_int,
+            mpi_comm_cols: $crate::port_elpa::c_int,
             useGPU: bool,
             wantDebug: bool,
             success: &mut bool,
             max_threads: i32,
         ) {
             use super::elpa1_merge_systems_real_template::merge_systems_double;
-            use super::elpa_utilities::local_index;
+            use super::elpa1_solve_tridi_real_template::{
+                Port_column_problem, Port_input_columns, Port_output_columns, Port_process_grid,
+            };
             use crate::port_elpa::*;
             let gpuString = if useGPU { "_gpu" } else { "" };
-            let (mut my_prow, mut np_rows, mut my_pcol, mut np_cols, mut mpierr) = (0, 0, 0, 0, 0);
-            mpi_comm_rank(mpi_comm_rows, &mut my_prow, &mut mpierr);
-            mpi_comm_size(mpi_comm_rows, &mut np_rows, &mut mpierr);
-            mpi_comm_rank(mpi_comm_cols, &mut my_pcol, &mut mpierr);
-            mpi_comm_size(mpi_comm_cols, &mut np_cols, &mut mpierr);
+            let (my_prow, np_rows, my_pcol, np_cols, mut mpierr) =
+                Port_process_grid(mpi_comm_rows, mpi_comm_cols);
             *success = true;
-            let l_rows = local_index(na, my_prow, np_rows, nblk, -1);
-            let l_cols = local_index(na, my_pcol, np_cols, nblk, -1);
-            for Port_c in 1..=l_cols {
-                for Port_r in 1..=l_rows {
-                    Port_f2!(q,ldq;Port_r,Port_c) = 0.0;
-                }
-            }
-            let mut limits: Vec<i32> =
-                Port_allocate(&[np_cols + 1], "solve_tridi: error when allocating limits ");
-            limits[0] = 0;
-            for np in 0..=np_cols - 1 {
-                let nc = local_index(na, np, np_cols, nblk, -1);
-                if nc == 0 {
-                    *success = false;
-                    return;
-                }
-                limits[(np + 1) as usize] = limits[np as usize] + nc;
-            }
-            for i in 1..=np_cols - 1 {
-                let n = limits[i as usize];
-                *d.offset((n - 1) as isize) =
-                    *d.offset((n - 1) as isize) - (*e.offset((n - 1) as isize)).abs();
-                *d.offset(n as isize) = *d.offset(n as isize) - (*e.offset((n - 1) as isize)).abs();
-            }
-            let nc = limits[my_pcol as usize];
-            let nev1 = if np_cols > 1 { l_cols } else { nev.min(l_cols) };
+            let Some((limits, l_cols, nc, nev1)) = Port_column_problem(
+                na, nev, d, e, q, ldq, nblk, my_prow, np_rows, my_pcol, np_cols,
+                "solve_tridi: error when allocating limits ".into(),
+            ) else {
+                *success = false;
+                return;
+            };
             $Port_solve_tridi_col(
                 obj,
                 l_cols,
@@ -460,33 +604,12 @@ macro_rules! Port_solve_tridi {
                 Port_allocate(&[na], "solve_tridi: error when allocating l_col ");
             let mut p_col: Vec<i32> =
                 Port_allocate(&[na], "solve_tridi: error when allocating p_col ");
-            let mut n = 0;
-            for np in 0..np_cols {
-                let nc = local_index(na, np, np_cols, nblk, -1);
-                for i in 1..=nc {
-                    n += 1;
-                    l_col[(n - 1) as usize] = i;
-                    p_col[(n - 1) as usize] = np;
-                }
-            }
+            Port_input_columns(na, np_cols, nblk, &mut l_col, &mut p_col);
             let mut l_col_bc: Vec<i32> =
                 Port_allocate(&[na], "solve_tridi: error when allocating l_col_bc ");
             let mut p_col_bc: Vec<i32> =
                 Port_allocate(&[na], "solve_tridi: error when allocating p_col_bc ");
-            p_col_bc.fill(-1);
-            l_col_bc.fill(-1);
-            let mut i = 0;
-            while i <= na - 1 {
-                for j in 0..np_cols {
-                    for n in 1..=nblk {
-                        if i + j * nblk + n <= nev.min(na) {
-                            p_col_bc[(i + j * nblk + n - 1) as usize] = j;
-                            l_col_bc[(i + j * nblk + n - 1) as usize] = i / np_cols + n;
-                        }
-                    }
-                }
-                i += nblk * np_cols;
-            }
+            Port_output_columns(na, nev, np_cols, nblk, &mut l_col_bc, &mut p_col_bc);
             // Host-associated contained procedure, called after both child merges.
             let mut merge_recursive_double =
                 |obj: i32, np_off: i32, nprocs: i32, useGPU: bool, wantDebug: bool, success: &mut bool| {

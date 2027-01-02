@@ -53,8 +53,16 @@
 //! Bundled ELPA elpa1_tools_template.F90, real and complex double branches,
 //! see the ELPA terms in NOTICE.md. Copyright: the original ELPA consortium; see the original COPYING.
 #![allow(non_snake_case, clippy::assign_op_pattern)]
+
+// The double-precision operations also occur in elpa1.f90. Its entry points
+// take just the numerical arguments. The 2018 interfaces add obj and, for
+// Householder transformations, wantDebug. Neither changes these operations.
 pub fn v_add_s_double(obj: i32, v: &mut [f64], n: i32, s: f64) {
     let _ = obj;
+    v_add_s(v, n, s);
+}
+
+pub(crate) fn v_add_s(v: &mut [f64], n: i32, s: f64) {
     for Port_r in 1..=n {
         v[(Port_r - 1) as usize] = v[(Port_r - 1) as usize] + s;
     }
@@ -73,6 +81,18 @@ pub fn solve_secular_equation_double(
     dlam: &mut f64,
 ) {
     let _ = obj;
+    solve_secular_equation(n, i, d, z, delta, rho, dlam);
+}
+
+pub(crate) fn solve_secular_equation(
+    n: i32,
+    i: i32,
+    d: &[f64],
+    z: &[f64],
+    delta: &mut [f64],
+    rho: f64,
+    dlam: &mut f64,
+) {
     let (mut a, mut b, mut x, mut y, dshift);
     // SUM(z(:)**2/(d(:)-x)) and SUM(z(:)**2): the inline sums run upward from zero.
     let Port_sum = |delta: &[f64], x: f64| {
@@ -136,17 +156,14 @@ pub fn solve_secular_equation_double(
 /// and returns the factor xf by which x has to be scaled.
 macro_rules! Port_hh_transform {
     ($Port_name:ident, $Port_CASE:ident, $Port_kinds:ident) => {
-        pub fn $Port_name(
-            obj: i32,
+        pub(crate) fn $Port_name(
             alpha: &mut super::precision_kinds::$Port_kinds::Port_rck,
             xnorm_sq: f64,
             xf: &mut super::precision_kinds::$Port_kinds::Port_rck,
             tau: &mut super::precision_kinds::$Port_kinds::Port_rck,
-            wantDebug: bool,
         ) {
             use super::precision_kinds::{$Port_kinds::*, Port_case};
             use crate::port_elpa::PortPair;
-            let _ = (obj, wantDebug);
             Port_case! { $Port_CASE, {}, {
                 let mut ALPHR = alpha.r;
                 let ALPHI = alpha.i;
@@ -200,7 +217,27 @@ macro_rules! Port_hh_transform {
         }
     };
 }
-pub(crate) use Port_hh_transform;
+Port_hh_transform!(hh_transform_real, REALCASE, Port_real_double);
+Port_hh_transform!(hh_transform_complex, COMPLEXCASE, Port_complex_double);
+
+// Each Fortran generic selects one double-precision procedure in this build.
+macro_rules! Port_hh_interface {
+    ($generic:ident, $specific:ident, $Port_kinds:ident) => {
+        pub fn $specific(
+            obj: i32,
+            alpha: &mut super::precision_kinds::$Port_kinds::Port_rck,
+            xnorm_sq: f64,
+            xf: &mut super::precision_kinds::$Port_kinds::Port_rck,
+            tau: &mut super::precision_kinds::$Port_kinds::Port_rck,
+            wantDebug: bool,
+        ) {
+            let _ = (obj, wantDebug);
+            super::elpa1_tools_template::$generic(alpha, xnorm_sq, xf, tau);
+        }
+        pub use self::$specific as $generic;
+    };
+}
+pub(crate) use Port_hh_interface;
 
 // Keep the original Fortran argument list.
 #[allow(clippy::too_many_arguments)]
@@ -215,6 +252,18 @@ pub(crate) unsafe fn distribute_global_column_double(
     nblk: i32,
 ) {
     let _ = obj;
+    distribute_global_column(g_col, l_col, noff, nlen, my_prow, np_rows, nblk);
+}
+
+pub(crate) unsafe fn distribute_global_column(
+    g_col: *const f64,
+    l_col: *mut f64,
+    noff: i32,
+    nlen: i32,
+    my_prow: i32,
+    np_rows: i32,
+    nblk: i32,
+) {
     let nbs = noff / (nblk * np_rows);
     let nbe = (noff + nlen - 1) / (nblk * np_rows);
     for jb in nbs..=nbe {

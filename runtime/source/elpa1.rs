@@ -23,8 +23,20 @@
     clippy::manual_div_ceil,
     clippy::int_plus_one
 )]
+use crate::elpa2018::elpa1_solve_tridi_real_template::{
+    Port_column_problem, Port_cut_tridiagonal, Port_input_columns, Port_merge_column,
+    Port_output_columns, Port_process_axis, Port_process_grid, Port_split_column,
+};
 use crate::elpa2018::prow_pcol;
 use crate::port_elpa::*;
+
+// elpa1.f90:2655-2886 and 3511-3619 use the same double-precision
+// operations and block-cyclic index rules as the bundled 2018 modules.
+pub(crate) use crate::elpa2018::elpa1_tools_template::{
+    distribute_global_column, hh_transform_complex, hh_transform_real, solve_secular_equation,
+    v_add_s,
+};
+pub(crate) use crate::elpa2018::elpa_utilities::{least_common_multiple, local_index};
 
 fn Port_site(Port_line: u32) -> Port_allocation<'static> {
     Port_allocate_at("elpa1.f90", Port_line)
@@ -432,6 +444,16 @@ pub(crate) unsafe fn tridiag_real(
     }
 }
 
+// elpa1.f90:1008-1015 and 1127 require a second reflector slot in tau(na).
+// At order one the owner of column 2 can also have no local columns.
+fn Port_require_complex_tau(na: i32) {
+    if na < 2 {
+        crate::port_boundary::Port_unported(&format!(
+            "elpa1.f90: complex ELPA1 requires tau(2) outside the declared extent tau({na})"
+        ));
+    }
+}
+
 pub(crate) unsafe fn tridiag_complex(
     na: i32,
     a: *mut PortPair,
@@ -468,6 +490,8 @@ pub(crate) unsafe fn tridiag_complex(
     let mut uc = Port_allocate::<PortPair>(&[max_local_cols], Port_site(821));
     let mut vur = PortZMatrix::Port_new(max_local_rows, 2 * max_stored_rows, Port_site(829));
     let mut uvc = PortZMatrix::Port_new(max_local_cols, 2 * max_stored_rows, Port_site(830));
+    // Keep earlier allocation diagnostics and stop all ranks before writing d, e or tau.
+    Port_require_complex_tau(na);
     let mut aux = [CZERO; (2 * max_stored_rows) as usize];
     let mut aux1 = [CZERO; 2];
     let mut aux2 = [CZERO; 2];
@@ -1048,8 +1072,9 @@ pub(crate) unsafe fn trans_ev_complex(
     let mut hvm = PortZMatrix::Port_new(max_local_rows, max_stored_rows, Port_site(1116));
     let l_cols = local_index(nqc, my_pcol, np_cols, nblk, -1);
     let mut nstor = 0;
-    if my_prow == prow(1) {
+    if my_prow == prow(1) && l_cols > 0 {
         // (1.d0,0.d0)-tau(2): a complex difference of both parts.
+        Port_require_complex_tau(na);
         let Port_f = CONE - *tau.add(1);
         for Port_c in 1..=l_cols {
             Port_f2!(q,ldq;1,Port_c) = Port_f2!(q,ldq;1,Port_c) * Port_f;
@@ -1589,36 +1614,15 @@ pub(crate) unsafe fn solve_tridi(
     mpi_comm_rows: i32,
     mpi_comm_cols: i32,
 ) {
-    let (mut my_prow, mut np_rows, mut my_pcol, mut np_cols, mut mpierr) = (0, 0, 0, 0, 0);
-    mpi_comm_rank(mpi_comm_rows, &mut my_prow, &mut mpierr);
-    mpi_comm_size(mpi_comm_rows, &mut np_rows, &mut mpierr);
-    mpi_comm_rank(mpi_comm_cols, &mut my_pcol, &mut mpierr);
-    mpi_comm_size(mpi_comm_cols, &mut np_cols, &mut mpierr);
-    let l_rows = local_index(na, my_prow, np_rows, nblk, -1);
-    let l_cols = local_index(na, my_pcol, np_cols, nblk, -1);
-    for Port_c in 1..=l_cols {
-        for Port_r in 1..=l_rows {
-            Port_f2!(q,ldq;Port_r,Port_c) = 0.0;
-        }
-    }
-    let mut limits = Port_allocate::<i32>(&[np_cols + 1], Port_site(1464));
-    limits[0] = 0;
-    for np in 0..=np_cols - 1 {
-        let nc = local_index(na, np, np_cols, nblk, -1);
-        if nc == 0 {
-            Port_write!(output_unit, None; "ERROR: Problem contains processor column with zero width");
-            MPI_Abort((&raw mut ompi_mpi_comm_world).cast(), 1);
-        }
-        limits[(np + 1) as usize] = limits[np as usize] + nc;
-    }
-    for i in 1..=np_cols - 1 {
-        let n = limits[i as usize];
-        *d.offset((n - 1) as isize) =
-            *d.offset((n - 1) as isize) - (*e.offset((n - 1) as isize)).abs();
-        *d.offset(n as isize) = *d.offset(n as isize) - (*e.offset((n - 1) as isize)).abs();
-    }
-    let nc = limits[my_pcol as usize];
-    let nev1 = if np_cols > 1 { l_cols } else { nev.min(l_cols) };
+    let (my_prow, np_rows, my_pcol, np_cols, mut mpierr) =
+        Port_process_grid(mpi_comm_rows, mpi_comm_cols);
+    let Some((limits, l_cols, nc, nev1)) = Port_column_problem(
+        na, nev, d, e, q, ldq, nblk, my_prow, np_rows, my_pcol, np_cols, Port_site(1464),
+    ) else {
+        Port_write!(output_unit, None; "ERROR: Problem contains processor column with zero width");
+        MPI_Abort((&raw mut ompi_mpi_comm_world).cast(), 1);
+        return;
+    };
     solve_tridi_col(
         l_cols,
         nev1,
@@ -1635,31 +1639,10 @@ pub(crate) unsafe fn solve_tridi(
     }
     let mut l_col = Port_allocate::<i32>(&[na], Port_site(1512));
     let mut p_col = Port_allocate::<i32>(&[na], Port_site(1513));
-    let mut n = 0;
-    for np in 0..np_cols {
-        let nc = local_index(na, np, np_cols, nblk, -1);
-        for i in 1..=nc {
-            n += 1;
-            l_col[(n - 1) as usize] = i;
-            p_col[(n - 1) as usize] = np;
-        }
-    }
+    Port_input_columns(na, np_cols, nblk, &mut l_col, &mut p_col);
     let mut l_col_bc = Port_allocate::<i32>(&[na], Port_site(1527));
     let mut p_col_bc = Port_allocate::<i32>(&[na], Port_site(1528));
-    p_col_bc.fill(-1);
-    l_col_bc.fill(-1);
-    let mut i = 0;
-    while i <= na - 1 {
-        for j in 0..np_cols {
-            for n in 1..=nblk {
-                if i + j * nblk + n <= nev.min(na) {
-                    p_col_bc[(i + j * nblk + n - 1) as usize] = j;
-                    l_col_bc[(i + j * nblk + n - 1) as usize] = i / np_cols + n;
-                }
-            }
-        }
-        i += nblk * np_cols;
-    }
+    Port_output_columns(na, nev, np_cols, nblk, &mut l_col_bc, &mut p_col_bc);
     // Host-associated contained procedure, called after both child merges.
     let mut merge_recursive = |np_off: i32, nprocs: i32| {
         if nprocs <= 1 {
@@ -1774,42 +1757,9 @@ pub(crate) unsafe fn solve_tridi_col(
     nblk: i32,
     mpi_comm_rows: i32,
 ) {
-    let min_submatrix_size = 16;
-    let (mut my_prow, mut np_rows, mut mpierr) = (0, 0, 0);
-    mpi_comm_rank(mpi_comm_rows, &mut my_prow, &mut mpierr);
-    mpi_comm_size(mpi_comm_rows, &mut np_rows, &mut mpierr);
-    let mut n = na;
-    let mut ndiv = 1;
-    while 2 * ndiv <= np_rows && n > 2 * min_submatrix_size {
-        n = ((n + 3) / 4) * 2;
-        ndiv = ndiv * 2;
-    }
-    if np_rows == 1 && nev < na && na > 2 * min_submatrix_size {
-        ndiv = 2;
-    }
-    let mut limits = Port_allocate::<i32>(&[ndiv + 1], Port_site(1662));
-    limits[0] = 0;
-    limits[ndiv as usize] = na;
-    n = ndiv;
-    while n > 1 {
-        n = n / 2;
-        let mut i = 0;
-        while i <= ndiv - 1 {
-            limits[(i + n) as usize] = limits[i as usize]
-                + ((limits[(i + 2 * n) as usize] - limits[i as usize] + 3) / 4) * 2;
-            i = i + 2 * n;
-        }
-    }
-    let mut max_size: i32 = 0;
-    for i in 1..=ndiv {
-        max_size = max_size.max(limits[i as usize] - limits[(i - 1) as usize]);
-    }
-    for i in 1..=ndiv - 1 {
-        let n = limits[i as usize];
-        *d.offset((n - 1) as isize) =
-            *d.offset((n - 1) as isize) - (*e.offset((n - 1) as isize)).abs();
-        *d.offset(n as isize) = *d.offset(n as isize) - (*e.offset((n - 1) as isize)).abs();
-    }
+    let (my_prow, np_rows, mut mpierr) = Port_process_axis(mpi_comm_rows);
+    let (ndiv, limits, max_size) = Port_split_column(na, nev, np_rows, Port_site(1662));
+    Port_cut_tridiagonal(d, e, &limits);
     if np_rows == 1 {
         for n in 0..=ndiv - 1 {
             let noff = limits[n as usize];
@@ -1870,24 +1820,14 @@ pub(crate) unsafe fn solve_tridi_col(
     let mut l_col = Port_allocate::<i32>(&[na], Port_site(1743));
     let mut p_col_i = Port_allocate::<i32>(&[na], Port_site(1743));
     let mut p_col_o = Port_allocate::<i32>(&[na], Port_site(1743));
-    for i in 1..=na {
-        l_col[(i - 1) as usize] = i;
-        p_col_i[(i - 1) as usize] = 0;
-        p_col_o[(i - 1) as usize] = 0;
-    }
-    let mpi_comm_self = Port_mpi_comm_self();
-    n = 1;
-    while n < ndiv {
-        let mut i = 0;
-        while i <= ndiv - 1 {
-            let noff = limits[i as usize];
-            let nmid = limits[(i + n) as usize] - noff;
-            let nlen = limits[(i + 2 * n) as usize] - noff;
-            if nlen == na {
-                for Port_r in nev + 1..=na {
-                    p_col_o[(Port_r - 1) as usize] = -1;
-                }
-            }
+    Port_merge_column(
+        na,
+        nev,
+        &limits,
+        &mut l_col,
+        &mut p_col_i,
+        &mut p_col_o,
+        |nlen, nmid, noff, mpi_comm_self, l_col, p_col_i, p_col_o| {
             merge_systems(
                 nlen,
                 nmid,
@@ -1899,17 +1839,17 @@ pub(crate) unsafe fn solve_tridi_col(
                 nblk,
                 mpi_comm_rows,
                 mpi_comm_self,
-                l_col.as_ptr().offset(noff as isize),
-                p_col_i.as_ptr().offset(noff as isize),
-                l_col.as_ptr().offset(noff as isize),
-                p_col_o.as_ptr().offset(noff as isize),
+                l_col,
+                p_col_i,
+                l_col,
+                p_col_o,
                 0,
                 1,
             );
-            i = i + 2 * n;
-        }
-        n = 2 * n;
-    }
+            // The legacy merge aborts on failure and has no success argument.
+            true
+        },
+    );
 }
 
 pub(crate) unsafe fn solve_tridi_single_dsteqr(
@@ -2804,126 +2744,6 @@ unsafe fn check_monotony(n: i32, d: &[f64], text: &str) {
     }
 }
 
-pub(crate) fn v_add_s(v: &mut [f64], n: i32, s: f64) {
-    for Port_r in 1..=n {
-        v[(Port_r - 1) as usize] = v[(Port_r - 1) as usize] + s;
-    }
-}
-
-pub(crate) unsafe fn distribute_global_column(
-    g_col: *const f64,
-    l_col: *mut f64,
-    noff: i32,
-    nlen: i32,
-    my_prow: i32,
-    np_rows: i32,
-    nblk: i32,
-) {
-    let nbs = noff / (nblk * np_rows);
-    let nbe = (noff + nlen - 1) / (nblk * np_rows);
-    for jb in nbs..=nbe {
-        let g_off = jb * nblk * np_rows + nblk * my_prow;
-        let l_off = jb * nblk;
-        let js = (noff + 1 - g_off).max(1);
-        let je = (noff + nlen - g_off).min(nblk);
-        if je < js {
-            continue;
-        }
-        for Port_r in js..=je {
-            *l_col.offset((l_off + Port_r - 1) as isize) =
-                *g_col.offset((g_off + Port_r - noff - 1) as isize);
-        }
-    }
-}
-
-/// Bisection for eigenvalue i of the secular equation.
-pub(crate) fn solve_secular_equation(
-    n: i32,
-    i: i32,
-    d: &[f64],
-    z: &[f64],
-    delta: &mut [f64],
-    rho: f64,
-    dlam: &mut f64,
-) {
-    let (mut a, mut b, mut x, mut y, dshift);
-    // SUM(z(:)**2/(d(:)-x)) and SUM(z(:)**2): the inline sums run upward from zero.
-    let Port_sum = |delta: &[f64], x: f64| {
-        let mut Port_s = 0.0;
-        for Port_r in 0..n as usize {
-            Port_s = Port_s + z[Port_r] * z[Port_r] / (delta[Port_r] - x);
-        }
-        Port_s
-    };
-    if i == n {
-        dshift = d[(n - 1) as usize];
-        for Port_r in 0..n as usize {
-            delta[Port_r] = d[Port_r] - dshift;
-        }
-        a = 0.0;
-        let mut Port_s = 0.0;
-        for Port_r in 0..n as usize {
-            Port_s = Port_s + z[Port_r] * z[Port_r];
-        }
-        b = rho * Port_s + 1.0;
-    } else {
-        x = 0.5 * (d[(i - 1) as usize] + d[i as usize]);
-        y = 1.0 + rho * Port_sum(d, x);
-        if y > 0.0 {
-            dshift = d[(i - 1) as usize];
-        } else {
-            dshift = d[i as usize];
-        }
-        for Port_r in 0..n as usize {
-            delta[Port_r] = d[Port_r] - dshift;
-        }
-        a = delta[(i - 1) as usize];
-        b = delta[i as usize];
-    }
-    x = 0.0;
-    for iter in 1..=200 {
-        let _ = iter;
-        x = 0.5 * (a + b);
-        if x == a || x == b {
-            break;
-        }
-        if x.abs() < 1.0e-200 {
-            break;
-        }
-        y = 1.0 + rho * Port_sum(delta, x);
-        if y == 0.0 {
-            break;
-        } else if y > 0.0 {
-            b = x;
-        } else {
-            a = x;
-        }
-    }
-    *dlam = x + dshift;
-    for Port_r in 0..n as usize {
-        delta[Port_r] = delta[Port_r] - x;
-    }
-}
-
-pub(crate) fn local_index(idx: i32, my_proc: i32, num_procs: i32, nblk: i32, iflag: i32) -> i32 {
-    let iblk = (idx - 1) / nblk;
-    let mut local_index;
-    if iblk % num_procs == my_proc {
-        local_index = (iblk / num_procs) * nblk + (idx - 1) % nblk + 1;
-    } else if iflag == 0 {
-        local_index = 0;
-    } else {
-        local_index = (iblk / num_procs) * nblk;
-        if iblk % num_procs > my_proc {
-            local_index = local_index + nblk;
-        }
-        if iflag > 0 {
-            local_index = local_index + 1;
-        }
-    }
-    local_index
-}
-
 /// The values of the variable of a DO loop whose step has either sign. The
 /// number of the trips is fixed before the first one; there is none when the
 /// step leads away from the last value.
@@ -3591,86 +3411,6 @@ pub(crate) unsafe fn invert_trm_complex(
                 lda,
             );
         }
-    }
-}
-
-pub(crate) fn least_common_multiple(a: i32, b: i32) -> i32 {
-    let mut least_common_multiple = a;
-    while least_common_multiple <= a * (b - 1) {
-        if least_common_multiple % b == 0 {
-            break;
-        }
-        least_common_multiple = least_common_multiple + a;
-    }
-    least_common_multiple
-}
-
-pub(crate) fn hh_transform_real(alpha: &mut f64, xnorm_sq: f64, xf: &mut f64, tau: &mut f64) {
-    let mut BETA;
-    if xnorm_sq == 0.0 {
-        if *alpha >= 0.0 {
-            *tau = 0.0;
-        } else {
-            *tau = 2.0;
-            *alpha = -*alpha;
-        }
-        *xf = 0.0;
-    } else {
-        BETA = (*alpha * *alpha + xnorm_sq).sqrt().copysign(*alpha);
-        *alpha = *alpha + BETA;
-        if BETA < 0.0 {
-            BETA = -BETA;
-            *tau = -*alpha / BETA;
-        } else {
-            *alpha = xnorm_sq / *alpha;
-            *tau = *alpha / BETA;
-            *alpha = -*alpha;
-        }
-        *xf = 1.0 / *alpha;
-        *alpha = BETA;
-    }
-}
-
-pub(crate) fn hh_transform_complex(
-    alpha: &mut PortPair,
-    xnorm_sq: f64,
-    xf: &mut PortPair,
-    tau: &mut PortPair,
-) {
-    let mut ALPHR = alpha.r;
-    let ALPHI = alpha.i;
-    let mut BETA;
-    if xnorm_sq == 0.0 && ALPHI == 0.0 {
-        if ALPHR >= 0.0 {
-            *tau = PORT_CZERO;
-        } else {
-            *tau = PortPair { r: 2.0, i: 0.0 };
-            *alpha = -*alpha;
-        }
-        *xf = PORT_CZERO;
-    } else {
-        BETA = (ALPHR * ALPHR + ALPHI * ALPHI + xnorm_sq)
-            .sqrt()
-            .copysign(ALPHR);
-        // complex + real: only the real part is added.
-        alpha.r = alpha.r + BETA;
-        if BETA < 0.0 {
-            BETA = -BETA;
-            *tau = -*alpha / BETA;
-        } else {
-            ALPHR = ALPHI * (ALPHI / alpha.r);
-            ALPHR = ALPHR + xnorm_sq / alpha.r;
-            *tau = PortPair {
-                r: ALPHR / BETA,
-                i: -ALPHI / BETA,
-            };
-            *alpha = PortPair {
-                r: -ALPHR,
-                i: ALPHI,
-            };
-        }
-        *xf = Port_cdiv(PORT_CONE, *alpha);
-        *alpha = PortPair { r: BETA, i: 0.0 };
     }
 }
 

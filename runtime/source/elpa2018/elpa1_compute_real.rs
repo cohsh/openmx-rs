@@ -79,8 +79,13 @@ super::elpa1_solve_tridi_real_template::Port_solve_tridi!(
     solve_tridi_single_problem_double_impl
 );
 
-super::elpa1_tools_template::Port_hh_transform!(
+super::elpa1_tools_template::Port_hh_interface!(
+    hh_transform_real,
     hh_transform_real_double,
-    REALCASE,
     Port_real_double
 );
+
+pub(crate) use self::{
+    elpa_reduce_add_vectors_real_double as elpa_reduce_add_vectors_real,
+    elpa_transpose_vectors_real_double as elpa_transpose_vectors_real,
+};

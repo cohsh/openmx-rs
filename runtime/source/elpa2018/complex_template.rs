@@ -54,19 +54,31 @@
 // ! distributed along with the original code in the file "COPYING".
 // !
 // ! --------------------------------------------------------------------------------------------------
-//! Bundled ELPA complex_template.F90, double branch, see the ELPA terms in NOTICE.md. No kernel choice of this
-//! build calls the functions for two Householder vectors.
-//! Copyright: the original ELPA consortium; see the original COPYING.
-//! The Rust macro only shares the source's unrolled 12/8/4-row spelling; each
-//! row keeps the original accumulation and update order.
+//! Bundled ELPA complex_template.F90. The CPU build selects ck8. complex.F90
+//! also includes the ck4 profile when WANT_SINGLE_PRECISION_COMPLEX is set.
+//! Copyright: the original ELPA consortium. See NOTICE.md and the original COPYING.
 #![allow(non_snake_case, clippy::assign_op_pattern, clippy::missing_safety_doc)]
-use super::precision_kinds::Port_case_conjg;
+use super::precision_kinds::{Port_case_conjg, Port_complex32};
 use super::real_template::Port_kernel_2hv;
-use crate::port_elpa::*;
+use crate::port_elpa::{PortPair as Port_scalar, Port_check_ldq, Port_conjg, Port_f2, PORT_CONE};
+
+crate::port_elpa::Port_pair_ops!(Port_complex32, f32, Port_conjg32);
+
+// Both two-vector templates accumulate the same product after the first term.
+macro_rules! Port_hh_dot {
+    ($case:ident, $hh:ident, $ldh:ident, $nb:ident, $first:expr) => {{
+        let mut s = $first;
+        for i in 3..=$nb {
+            s = s + Port_case_conjg!($case, Port_f2!($hh,$ldh;i,2)) * Port_f2!($hh,$ldh;i-1,1);
+        }
+        s
+    }};
+}
+pub(crate) use Port_hh_dot;
 
 macro_rules! Port_complex_kernel {
     ($name:ident; $(($x:ident,$r:literal)),+) => {
-        pub unsafe fn $name(q: *mut PortPair, hh: *const PortPair, nb: i32, ldq: i32) {
+        pub unsafe fn $name(q: *mut Port_scalar, hh: *const Port_scalar, nb: i32, ldq: i32) {
             let mut h1;
             let tau1;
             $(let mut $x = Port_f2!(q,ldq;$r,1);)+
@@ -85,71 +97,101 @@ macro_rules! Port_complex_kernel {
         }
     }
 }
-Port_complex_kernel!(hh_trafo_complex_kernel_12_double;
-    (x1,1),(x2,2),(x3,3),(x4,4),(x5,5),(x6,6),(x7,7),(x8,8),(x9,9),(xa,10),(xb,11),(xc,12));
-Port_complex_kernel!(hh_trafo_complex_kernel_8_double;
-    (x1,1),(x2,2),(x3,3),(x4,4),(x5,5),(x6,6),(x7,7),(x8,8));
-Port_complex_kernel!(hh_trafo_complex_kernel_4_double; (x1,1),(x2,2),(x3,3),(x4,4));
 
 macro_rules! Port_complex_kernel_2hv {
     ($name:ident; $(($x:ident,$y:ident,$r:literal)),+) => {
         pub unsafe fn $name(
-            q: *mut PortPair,
-            hh: *const PortPair,
+            q: *mut Port_scalar,
+            hh: *const Port_scalar,
             nb: i32,
             ldq: i32,
             ldh: i32,
-            s: PortPair,
+            s: Port_scalar,
         ) {
             Port_kernel_2hv!(COMPLEXCASE;q,ldq;hh,ldh;nb,s;$(($x,$y,$r)),+);
         }
     }
 }
-Port_complex_kernel_2hv!(hh_trafo_complex_kernel_4_2hv_double;
-    (x1,y1,1),(x2,y2,2),(x3,y3,3),(x4,y4,4));
-Port_complex_kernel_2hv!(hh_trafo_complex_kernel_8_2hv_double;
-    (x1,y1,1),(x2,y2,2),(x3,y3,3),(x4,y4,4),(x5,y5,5),(x6,y6,6),(x7,y7,7),(x8,y8,8));
-Port_complex_kernel_2hv!(hh_trafo_complex_kernel_12_2hv_double;
-    (x1,y1,1),(x2,y2,2),(x3,y3,3),(x4,y4,4),(x5,y5,5),(x6,y6,6),
-    (x7,y7,7),(x8,y8,8),(x9,y9,9),(x10,y10,10),(x11,y11,11),(x12,y12,12));
 
-pub unsafe fn double_hh_trafo_complex_generic_double(
-    q: *mut PortPair,
-    hh: *const PortPair,
-    nb: i32,
-    nq: i32,
-    ldq: i32,
-    ldh: i32,
-) {
-    Port_check_ldq(ldq);
-    // The factor 1 is the complex number (1,0) of the original product.
-    let mut s = Port_conjg(Port_f2!(hh,ldh;2,2) * PORT_CONE);
-    for i in 3..=nb {
-        s = s + Port_conjg(Port_f2!(hh,ldh;i,2)) * Port_f2!(hh,ldh;i - 1,1);
-    }
-    let mut i = 1;
-    while i <= nq {
-        hh_trafo_complex_kernel_4_2hv_double(q.offset((i - 1) as isize), hh, nb, ldq, ldh, s);
-        i += 4;
-    }
+// All six unrolled kernels use prefixes of the same row list. The 12-row
+// kernels spell the last three x variables differently in the original.
+macro_rules! Port_complex_rows {
+    ($k4:ident, $k8:ident, $k12:ident, $pair4:ident, $pair8:ident, $pair12:ident;
+     [$(($x:ident,$y:ident,$r:literal)),+], [$(($u:ident,$v:ident,$t:literal)),+]) => {
+        Port_complex_kernel!($k4; $(($x,$r)),+);
+        Port_complex_kernel!($k8; $(($x,$r)),+, $(($u,$t)),+);
+        Port_complex_kernel!($k12; $(($x,$r)),+, $(($u,$t)),+, (x9,9),(xa,10),(xb,11),(xc,12));
+        Port_complex_kernel_2hv!($pair4; $(($x,$y,$r)),+);
+        Port_complex_kernel_2hv!($pair8; $(($x,$y,$r)),+, $(($u,$v,$t)),+);
+        Port_complex_kernel_2hv!($pair12; $(($x,$y,$r)),+, $(($u,$v,$t)),+,
+            (x9,y9,9),(x10,y10,10),(x11,y11,11),(x12,y12,12));
+    };
 }
 
-pub unsafe fn single_hh_trafo_complex_generic_double(
-    q: *mut PortPair,
-    hh: *const PortPair,
-    nb: i32,
-    nq: i32,
-    ldq: i32,
-) {
-    Port_check_ldq(ldq);
-    let mut i = 1;
-    while i <= nq - 8 {
-        hh_trafo_complex_kernel_12_double(q.offset((i - 1) as isize), hh, nb, ldq);
-        i += 12;
-    }
-    if nq - i + 1 > 4 {
-        hh_trafo_complex_kernel_8_double(q.offset((i - 1) as isize), hh, nb, ldq);
-    } else if nq - i + 1 > 0 {
-        hh_trafo_complex_kernel_4_double(q.offset((i - 1) as isize), hh, nb, ldq);
-    }
+macro_rules! Port_complex_profile {
+    ($single:ident, $double:ident, $k12:ident, $k8:ident, $k4:ident,
+     $pair4:ident, $pair8:ident, $pair12:ident) => {
+        Port_complex_rows!($k4, $k8, $k12, $pair4, $pair8, $pair12;
+            [(x1,y1,1),(x2,y2,2),(x3,y3,3),(x4,y4,4)],
+            [(x5,y5,5),(x6,y6,6),(x7,y7,7),(x8,y8,8)]);
+
+        pub unsafe fn $single(q: *mut Port_scalar, hh: *const Port_scalar, nb: i32, nq: i32, ldq: i32) {
+            Port_check_ldq(ldq);
+            let mut i = 1;
+            while i <= nq - 8 {
+                $k12(q.offset((i - 1) as isize), hh, nb, ldq);
+                i += 12;
+            }
+            if nq - i + 1 > 4 {
+                $k8(q.offset((i - 1) as isize), hh, nb, ldq);
+            } else if nq - i + 1 > 0 {
+                $k4(q.offset((i - 1) as isize), hh, nb, ldq);
+            }
+        }
+
+        pub unsafe fn $double(
+            q: *mut Port_scalar,
+            hh: *const Port_scalar,
+            nb: i32,
+            nq: i32,
+            ldq: i32,
+            ldh: i32,
+        ) {
+            Port_check_ldq(ldq);
+            let s = Port_hh_dot!(COMPLEXCASE, hh, ldh, nb, Port_conjg(Port_f2!(hh,ldh;2,2) * PORT_CONE));
+            let mut i = 1;
+            while i <= nq {
+                $pair4(q.offset((i - 1) as isize), hh, nb, ldq, ldh, s);
+                i += 4;
+            }
+        }
+    };
 }
+
+Port_complex_profile!(
+    single_hh_trafo_complex_generic_double,
+    double_hh_trafo_complex_generic_double,
+    hh_trafo_complex_kernel_12_double,
+    hh_trafo_complex_kernel_8_double,
+    hh_trafo_complex_kernel_4_double,
+    hh_trafo_complex_kernel_4_2hv_double,
+    hh_trafo_complex_kernel_8_2hv_double,
+    hh_trafo_complex_kernel_12_2hv_double
+);
+
+mod Port_single {
+    use super::super::precision_kinds::Port_complex_single::{Port_rck as Port_scalar, ONE as PORT_CONE};
+    use super::{Port_case_conjg, Port_check_ldq, Port_conjg32 as Port_conjg, Port_f2, Port_kernel_2hv};
+
+    Port_complex_profile!(
+        single_hh_trafo_complex_generic_single,
+        double_hh_trafo_complex_generic_single,
+        hh_trafo_complex_kernel_12_single,
+        hh_trafo_complex_kernel_8_single,
+        hh_trafo_complex_kernel_4_single,
+        hh_trafo_complex_kernel_4_2hv_single,
+        hh_trafo_complex_kernel_8_2hv_single,
+        hh_trafo_complex_kernel_12_2hv_single
+    );
+}
+pub use Port_single::*;

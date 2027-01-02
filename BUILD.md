@@ -117,6 +117,16 @@ On 2027-01-02 the extended observer compared four additional ELPA units using GC
 
 The check compiled the original declarations of `mod_precision.F90`, `fortran_constants.F90` and `precision_kinds.F90`. Each of the four real and complex precision profiles compared all 13 common kinds and 60 constants in declaration order, the selected kinds, storage size and the bit patterns of zero, one and minus one. Single-precision arithmetic kernels and MPI communication are outside this declaration check.
 
+### ELPA Householder routines and solver checks
+
+On 2027-01-02 the single-rank comparison used GNU Fortran 11.2.0, Rust 1.98.1, Open MPI 4.1.8 and one thread. Both links used the same [ELPA driver](tests/Port_elpa_units.c) with cases selected before compilation. The counted original used the CPU makefile objects. Both programs matched on 127 cases with 1,236 checked records, including expected stops, and on three additional leading-dimension errors. The comparison required identical exit status, output streams and files. An earlier check had omitted the ends of two CUDA utility diagnostics from its expected text. The repeated comparison checked the complete messages, including the action after the operation name.
+
+The double-complex template reached all eight original functions, 464 executable lines and 42 branch outcomes. Direct cases tested single and paired reflectors, the fixed-width kernels, padding, and row counts from 0 through 64. For both complex dispatchers, leading dimension 27 produced the original STOP message before matrix work. The inventory covers the double-precision CPU instantiation.
+
+The two modules that include `compute_hh_trafo.F90` select the real and complex double-precision OpenMP entries. The driver called both entries directly. It compared initialized matrix slices, the empty last stripe, odd and even column counts, operation counts and defined timing updates across 215 selector and shape combinations. GCC attributed 28 executable lines to the include and recorded no separate function counters there. All 28 lines ran. The input selectors covered 0 through 24 for real and 0 through 14 for complex data. The second logical worker used a separate initialized slice. Only the complex GENERIC, BGP and BGQ cases used worker one for active operations, since other paths can read an uninitialized start time. No agreement is claimed for an undefined timer, actual parallel scheduling or GPU execution.
+
+The other ELPA comparisons exercised the one- and two-stage drivers, tridiagonal solves, merging, band reductions, back transformations and allocation diagnostics. Their incomplete coverage remains outside the verified count. The linker reported differing common-symbol alignments between the C driver and Rust.
+
 ### BoltzTraP converters
 
 At `7a07931`, the [converter comparison](skills/openmx-rs-verify/SKILL.md#compare-the-boltztrap-converters) on 2026-12-31 ran `work/MX_TRAP.sh` and `work/MX_TRAP2.sh` of the patched CPU release against the two Rust executables. The scripts ran with GNU Bash 4.4.20 and the GNU utilities of one x86-64 Linux distribution in the C locale. The executables were built with Rust 1.98.1 at optimization level 0 and Port2Rust 0.3.3. The copies of both scripts under `work/work4.0` have the same digests.

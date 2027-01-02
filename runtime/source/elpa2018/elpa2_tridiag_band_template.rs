@@ -53,6 +53,24 @@
 //! neighbor-column, Householder-vector and result redistribution messages.
 //! elpa2_compute_real.F90 and elpa2_compute_complex.F90 include it.
 
+// Both band reductions shift the same overlapping section of ab(2*nb,*).
+// The extra block belongs to ab even on a rank with no local blocks.
+pub(crate) unsafe fn Port_shift_band<T: crate::port_elpa::Port_zero_bytes>(
+    ab: *mut T,
+    nb: i32,
+    nblocks: i32,
+    na_s: i32,
+    n_off: &mut i32,
+) {
+    if na_s - *n_off > nb {
+        let Port_block = crate::port_elpa::Port_offset2(2 * nb, 1, nb + 1) as usize;
+        let Port_len = Port_block * nblocks as usize;
+        core::ptr::copy(ab.add(Port_block), ab, Port_len);
+        core::ptr::write_bytes(ab.add(Port_len), 0, Port_block);
+        *n_off += nb;
+    }
+}
+
 macro_rules! Port_tridiag_band {
     ($Port_name:ident, $Port_CASE:ident, $Port_kinds:ident) => {
         #[allow(clippy::missing_safety_doc, clippy::too_many_arguments)]
@@ -87,6 +105,8 @@ macro_rules! Port_tridiag_band {
             }
             const MPI_STATUS_IGNORE: *mut MPI_Status = core::ptr::null_mut();
             const MPI_STATUSES_IGNORE: *mut MPI_Status = core::ptr::null_mut();
+            // ALLOCATABLE, INTENT(OUT) releases a previous allocation on entry.
+            *hh_trans = None;
             let gpuString = if useGPU { "_gpu" } else { "" };
             let (mut my_pe, mut n_pes, mut my_prow, mut np_rows, mut my_pcol, mut np_cols, mut mpierr) =
                 (0, 0, 0, 0, 0, 0, 0);
@@ -149,13 +169,17 @@ macro_rules! Port_tridiag_band {
                 .map(|i| limits[i as usize] - limits[(i - 1) as usize])
                 .max()
                 .unwrap();
+            // Count and post exactly the same Householder chunks.
+            let Port_chunk = |n: i32, nx: i32, limits: &mut [i32]| {
+                determine_workload(obj, nx, nb, np_rows, limits);
+                let local_size = limits[(my_prow + 1) as usize] - limits[my_prow as usize];
+                ((n - 1) % np_cols == my_pcol && local_size > 0 && nx > 1).then_some(local_size)
+            };
             let mut num_hh_vecs = 0;
             let mut num_chunks = 0;
             let mut nx = na;
             for n in 1..=nblocks_total {
-                determine_workload(obj, nx, nb, np_rows, &mut limits);
-                let local_size = limits[(my_prow + 1) as usize] - limits[my_prow as usize];
-                if (n - 1) % np_cols == my_pcol && local_size > 0 && nx > 1 {
+                if let Some(local_size) = Port_chunk(n, nx, &mut limits) {
                     num_hh_vecs = num_hh_vecs + local_size;
                     num_chunks = num_chunks + 1;
                 }
@@ -181,14 +205,12 @@ macro_rules! Port_tridiag_band {
             nx = na;
             let mut nt = 0;
             for n in 1..=nblocks_total {
-                determine_workload(obj, nx, nb, np_rows, &mut limits);
-                let local_size = limits[(my_prow + 1) as usize] - limits[my_prow as usize];
-                if (n - 1) % np_cols == my_pcol && local_size > 0 && nx > 1 {
+                if let Some(local_size) = Port_chunk(n, nx, &mut limits) {
                     num_chunks = num_chunks + 1;
                     mpierr = MPI_Irecv(
                         Port_hh_trans
                             .as_mut_ptr()
-                            .add((nb * num_hh_vecs) as usize)
+                            .offset(Port_offset2(nb, 1, num_hh_vecs + 1))
                             .cast(),
                         nb * local_size,
                         MPI_MATH_DATATYPE_PRECISION_EXPL,
@@ -259,6 +281,22 @@ macro_rules! Port_tridiag_band {
             let mut hd = Port_zeros::<Port_rck>(&[nb]);
             let mut hs = Port_zeros::<Port_rck>(&[nb]);
             let mut h = Port_zeros::<Port_rck>(&[nb]);
+            // Both sweeps use the same embedded lower triangle and rectangular
+            // subdiagonal block. Their updates and MPI waits occur in different orders.
+            let Port_diagonal_product = |ab: *const Port_rck, ns: i32, nc: i32, tau: Port_rck,
+                                         hv: &[Port_rck], hd: &mut [Port_rck]| {
+                Port_case!($Port_CASE, { PRECISION_SYMV }, { PRECISION_HEMV })(
+                    b"L".as_ptr(), &nc, &tau, ab.offset(Port_offset2(2 * nb, 1, ns)),
+                    &(2 * nb - 1), hv.as_ptr(), &1, &ZERO, hd.as_mut_ptr(), &1, 1,
+                );
+            };
+            let Port_below_product = |ab: *const Port_rck, ns: i32, nr: i32, Port_cols: i32,
+                                      tau: Port_rck, hv: &[Port_rck], hs: &mut [Port_rck]| {
+                PRECISION_GEMV(
+                    b"N".as_ptr(), &nr, &Port_cols, &tau, ab.offset(Port_offset2(2 * nb, nb + 1, ns)),
+                    &(2 * nb - 1), hv.as_ptr(), &1, &ZERO, hs.as_mut_ptr(), &1, 1,
+                );
+            };
             // Original persistent send buffers: wait before every later overwrite.
             let mut ab_s = Port_zeros::<Port_rck>(&[nb + 1]);
             let mut hv_s = Port_zeros::<Port_rck>(&[nb]);
@@ -344,19 +382,9 @@ macro_rules! Port_tridiag_band {
                     hv[0] = ONE;
                 }
                 na_s = na_s + 1;
-                if na_s - n_off > nb {
-                    for Port_c in 1..=nblocks * nb {
-                        for Port_r in 1..=2 * nb {
-                            ab[(Port_r, Port_c)] = ab[(Port_r, Port_c + nb)];
-                        }
-                    }
-                    for Port_c in nblocks * nb + 1..=(nblocks + 1) * nb {
-                        for Port_r in 1..=2 * nb {
-                            ab[(Port_r, Port_c)] = ZERO;
-                        }
-                    }
-                    n_off = n_off + nb;
-                }
+                super::elpa2_tridiag_band_template::Port_shift_band(
+                    ab.as_mut_ptr(), nb, nblocks, na_s, &mut n_off,
+                );
                 if max_threads > 1 {
                     // F90 535--748: each worker follows its predecessor by one
                     // reduction cycle. The two joined teams keep MPI outside OpenMP.
@@ -437,19 +465,7 @@ macro_rules! Port_tridiag_band {
                                             }
                                             nc = (na - ns - n_off + 1).min(nb);
                                             nr = (na - nb - ns - n_off + 1).min(nb);
-                                            Port_case!($Port_CASE, { PRECISION_SYMV }, { PRECISION_HEMV })(
-                                                b"L".as_ptr(),
-                                                &nc,
-                                                &tau,
-                                                ab.add(((ns - 1) * 2 * nb) as usize),
-                                                &(2 * nb - 1),
-                                                hv.as_ptr(),
-                                                &1,
-                                                &ZERO,
-                                                hd.as_mut_ptr(),
-                                                &1,
-                                                1,
-                                            );
+                                            Port_diagonal_product(ab, ns, nc, tau, &hv, &mut hd);
                                             x = ZERO;
                                             for Port_r in 1..=nc {
                                                 x = x + Port_case_conjg!($Port_CASE, hv[(Port_r - 1) as usize])
@@ -468,7 +484,7 @@ macro_rules! Port_tridiag_band {
                                                 &1,
                                                 hv.as_ptr(),
                                                 &1,
-                                                ab.add(((ns - 1) * 2 * nb) as usize),
+                                                ab.offset(Port_offset2(2 * nb, 1, ns)),
                                                 &(2 * nb - 1),
                                                 1,
                                             );
@@ -480,20 +496,7 @@ macro_rules! Port_tridiag_band {
                                                 iblk += 1;
                                                 continue;
                                             }
-                                            PRECISION_GEMV(
-                                                b"N".as_ptr(),
-                                                &nr,
-                                                &nb,
-                                                &tau,
-                                                ab.add((nb + (ns - 1) * 2 * nb) as usize),
-                                                &(2 * nb - 1),
-                                                hv.as_ptr(),
-                                                &1,
-                                                &ZERO,
-                                                hs.as_mut_ptr(),
-                                                &1,
-                                                1,
-                                            );
+                                            Port_below_product(ab, ns, nr, nb, tau, &hv, &mut hs);
                                             if nr > 1 {
                                                 for Port_r in 1..=nr {
                                                     Port_f2!(ab,2*nb;nb+Port_r,ns) = Port_f2!(ab,2*nb;nb+Port_r,ns)
@@ -534,9 +537,9 @@ macro_rules! Port_tridiag_band {
                                                     &nr,
                                                     &(nb - 1),
                                                     tau_t.add((my_thread - 1) as usize),
-                                                    ab.add(((nb - 1) + ns * 2 * nb) as usize),
+                                                    ab.offset(Port_offset2(2 * nb, nb, ns + 1)),
                                                     &(2 * nb - 1),
-                                                    hv_t.add(((my_thread - 1) * nb) as usize),
+                                                    hv_t.offset(Port_offset2(nb, 1, my_thread)),
                                                     &1,
                                                     &ZERO,
                                                     h.as_mut_ptr().add(1),
@@ -602,7 +605,7 @@ macro_rules! Port_tridiag_band {
                             if istep >= max_threads && ne <= na {
                                 mpierr = MPI_Recv(
                                     ab.as_mut_ptr()
-                                        .add(((ne - n_off - 1) * 2 * nb) as usize)
+                                        .offset(Port_offset2(2 * nb, 1, ne - n_off))
                                         .cast(),
                                     nb + 1,
                                     MPI_MATH_DATATYPE_PRECISION_EXPL,
@@ -653,39 +656,19 @@ macro_rules! Port_tridiag_band {
                         }
                         let nc = (na - ns - n_off + 1).min(nb);
                         let nr = (na - nb - ns - n_off + 1).min(nb);
-                        if iblk == nblocks && nc == nb {
+                        // Keep the last column out of the products until it arrives.
+                        let Port_receive = iblk == nblocks && nc == nb;
+                        if Port_receive {
                             ab[(1, ne)] = ZERO;
-                            Port_case!($Port_CASE, { PRECISION_SYMV }, { PRECISION_HEMV })(
-                                b"L".as_ptr(),
-                                &nc,
-                                &tau,
-                                ab.as_ptr().add(((ns - 1) * 2 * nb) as usize),
-                                &(2 * nb - 1),
-                                hv.as_ptr(),
-                                &1,
-                                &ZERO,
-                                hd.as_mut_ptr(),
-                                &1,
-                                1,
-                            );
-                            if nr > 0 {
-                                PRECISION_GEMV(
-                                    b"N".as_ptr(),
-                                    &nr,
-                                    &(nb - 1),
-                                    &tau,
-                                    ab.as_ptr().add((nb + (ns - 1) * 2 * nb) as usize),
-                                    &(2 * nb - 1),
-                                    hv.as_ptr(),
-                                    &1,
-                                    &ZERO,
-                                    hs.as_mut_ptr(),
-                                    &1,
-                                    1,
-                                );
-                            }
+                        }
+                        Port_diagonal_product(ab.as_ptr(), ns, nc, tau, &hv, &mut hd);
+                        if nr > 0 {
+                            let Port_cols = if Port_receive { nb - 1 } else { nb };
+                            Port_below_product(ab.as_ptr(), ns, nr, Port_cols, tau, &hv, &mut hs);
+                        }
+                        if Port_receive {
                             mpierr = MPI_Recv(
-                                ab.as_mut_ptr().add(((ne - 1) * 2 * nb) as usize).cast(),
+                                ab.as_mut_ptr().offset(Port_offset2(2 * nb, 1, ne)).cast(),
                                 nb + 1,
                                 MPI_MATH_DATATYPE_PRECISION_EXPL,
                                 my_pe + 1,
@@ -699,36 +682,6 @@ macro_rules! Port_tridiag_band {
                             }
                             hd[(nb - 1) as usize] =
                                 hd[(nb - 1) as usize] + ab[(1, ne)] * hv[(nb - 1) as usize] * tau;
-                        } else {
-                            Port_case!($Port_CASE, { PRECISION_SYMV }, { PRECISION_HEMV })(
-                                b"L".as_ptr(),
-                                &nc,
-                                &tau,
-                                ab.as_ptr().add(((ns - 1) * 2 * nb) as usize),
-                                &(2 * nb - 1),
-                                hv.as_ptr(),
-                                &1,
-                                &ZERO,
-                                hd.as_mut_ptr(),
-                                &1,
-                                1,
-                            );
-                            if nr > 0 {
-                                PRECISION_GEMV(
-                                    b"N".as_ptr(),
-                                    &nr,
-                                    &nb,
-                                    &tau,
-                                    ab.as_ptr().add((nb + (ns - 1) * 2 * nb) as usize),
-                                    &(2 * nb - 1),
-                                    hv.as_ptr(),
-                                    &1,
-                                    &ZERO,
-                                    hs.as_mut_ptr(),
-                                    &1,
-                                    1,
-                                );
-                            }
                         }
                         hv_new.fill(ZERO);
                         let mut tau_new = ZERO;
@@ -819,7 +772,7 @@ macro_rules! Port_tridiag_band {
                                     &1,
                                     hv.as_ptr().add(1),
                                     &1,
-                                    ab.as_mut_ptr().add((ns * 2 * nb) as usize),
+                                    ab.as_mut_ptr().offset(Port_offset2(2 * nb, 1, ns + 1)),
                                     &(2 * nb - 1),
                                     1,
                                 );
@@ -833,7 +786,7 @@ macro_rules! Port_tridiag_band {
                                 &1,
                                 hv.as_ptr(),
                                 &1,
-                                ab.as_mut_ptr().add(((ns - 1) * 2 * nb) as usize),
+                                ab.as_mut_ptr().offset(Port_offset2(2 * nb, 1, ns)),
                                 &(2 * nb - 1),
                                 1,
                             );
@@ -845,7 +798,7 @@ macro_rules! Port_tridiag_band {
                                     &nr,
                                     &(nb - 1),
                                     &tau_new,
-                                    ab.as_ptr().add(((nb - 1) + ns * 2 * nb) as usize),
+                                    ab.as_ptr().offset(Port_offset2(2 * nb, nb, ns + 1)),
                                     &(2 * nb - 1),
                                     hv_new.as_ptr(),
                                     &1,

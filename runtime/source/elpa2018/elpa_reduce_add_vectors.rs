@@ -79,8 +79,7 @@ macro_rules! Port_elpa_reduce_add_vectors {
             let Port_aux1 = aux1.as_mut_ptr();
             let Port_aux2 = aux2.as_mut_ptr();
             let Port_mpierr = &raw mut mpierr;
-            // Original explicit num_threads, column work sharing, and master MPI.
-            port_parallel_num_threads(nrThreads as u32, &|| {
+            let Port_worker = || {
                 let aux1 = Port_aux1;
                 let aux2 = Port_aux2;
                 let mpierr = Port_mpierr;
@@ -89,24 +88,42 @@ macro_rules! Port_elpa_reduce_add_vectors {
                     let ipt = n % npt;
                     let auxstride = nblk * ((nblks_tot - n + lcm_s_t - 1) / lcm_s_t);
                     if myps == ips {
-                        port_for_static(1, (nvc + 1).into(), 1, |Port_first, Port_last| {
-                            for lc in Port_first as i32..Port_last as i32 {
-                                let mut i = n;
-                                while i <= nblks_tot - 1 {
-                                    let k = (i - n) / lcm_s_t * nblk + (lc - 1) * auxstride;
-                                    let ns = (i / nps) * nblk;
-                                    let nl = (nvr - i * nblk).min(nblk);
-                                    for Port_r in 1..=nl {
-                                        *aux1.add((k + Port_r - 1) as usize) =
-                                            Port_f2!(vmat_s,ld_s;ns + Port_r,lc);
+                        // The two column sweeps visit the same global blocks. Only
+                        // ownership and the direction of the transfer change.
+                        let Port_blocks = |Port_add: bool| {
+                            let Port_np = if Port_add { npt } else { nps };
+                            let Port_columns = |Port_first: core::ffi::c_long, Port_last: core::ffi::c_long| {
+                                for lc in Port_first as i32..Port_last as i32 {
+                                    let mut i = n;
+                                    while i <= nblks_tot - 1 {
+                                        let k = (i - n) / lcm_s_t * nblk + (lc - 1) * auxstride;
+                                        let ns = (i / Port_np) * nblk;
+                                        let nl = (nvr - i * nblk).min(nblk);
+                                        for Port_r in 1..=nl {
+                                            let Port_at = (k + Port_r - 1) as usize;
+                                            if Port_add {
+                                                let Port_t = vmat_t.offset(Port_offset2(ld_t, ns + Port_r, lc));
+                                                *Port_t = *Port_t + *aux2.add(Port_at);
+                                            } else {
+                                                *aux1.add(Port_at) = Port_f2!(vmat_s,ld_s;ns + Port_r,lc);
+                                            }
+                                        }
+                                        i += lcm_s_t;
                                     }
-                                    i += lcm_s_t;
                                 }
+                            };
+                            if cfg!(noomp) {
+                                Port_columns(1, (nvc + 1).into());
+                            } else {
+                                port_for_static(1, (nvc + 1).into(), 1, Port_columns);
                             }
-                        });
+                        };
+                        Port_blocks(false);
                         let k = nvc * auxstride;
-                        port_barrier();
-                        if omp_get_thread_num() == 0 {
+                        if !cfg!(noomp) {
+                            port_barrier();
+                        }
+                        if cfg!(noomp) || omp_get_thread_num() == 0 {
                             if k > 0 {
                                 *mpierr = MPI_Reduce(
                                     aux1.cast(),
@@ -119,28 +136,20 @@ macro_rules! Port_elpa_reduce_add_vectors {
                                 );
                             }
                         }
-                        port_barrier();
+                        if !cfg!(noomp) {
+                            port_barrier();
+                        }
                         if mypt == ipt {
-                            port_for_static(1, (nvc + 1).into(), 1, |Port_first, Port_last| {
-                                for lc in Port_first as i32..Port_last as i32 {
-                                    let mut i = n;
-                                    while i <= nblks_tot - 1 {
-                                        let k = (i - n) / lcm_s_t * nblk + (lc - 1) * auxstride;
-                                        let ns = (i / npt) * nblk;
-                                        let nl = (nvr - i * nblk).min(nblk);
-                                        for Port_r in 1..=nl {
-                                            let Port_t =
-                                                vmat_t.offset(Port_offset2(ld_t, ns + Port_r, lc));
-                                            *Port_t = *Port_t + *aux2.add((k + Port_r - 1) as usize);
-                                        }
-                                        i += lcm_s_t;
-                                    }
-                                }
-                            });
+                            Port_blocks(true);
                         }
                     }
                 }
-            });
+            };
+            if cfg!(noomp) {
+                Port_worker();
+            } else {
+                port_parallel_num_threads(nrThreads as u32, &Port_worker);
+            }
             drop((aux1, aux2));
         }
     };
