@@ -396,7 +396,7 @@ def definitions(path, files, foreign):
     active = cpp_active(strip_c(path.read_text(encoding='latin-1')), macros)[0]
     if not c_parse(active).functions:
         return dict(functions=0, arguments=0)
-    from cluster_matrices import definitions as module_definitions
+    from stress_providers import definitions as module_definitions
     return check_c_entries(active, '\n'.join(map(module_definitions, files)))
 
 

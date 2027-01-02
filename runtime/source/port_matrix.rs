@@ -5,8 +5,8 @@ use super::{
     dcomplex, trans_indices_n_to_n2, CGlobals, MPI_Barrier, MPI_Comm, MPI_Comm_rank, MPI_Comm_size,
     MPI_Datatype, MPI_Isend, MPI_Recv, MPI_Wait,
 };
-use crate::native::{port_free_exchange, port_malloc, port_matrix};
-use core::mem::{size_of, MaybeUninit};
+use crate::native::{port_counts, port_free_exchange, port_matrix};
+use core::mem::MaybeUninit;
 
 pub(crate) enum Blocks {
     Cluster {
@@ -115,8 +115,7 @@ pub(crate) unsafe fn exchange(
     } else {
         4
     };
-    let Num_Snd = port_malloc(numprocs as usize * size_of::<i32>()).cast::<i32>();
-    let Num_Rcv = port_malloc(numprocs as usize * size_of::<i32>()).cast::<i32>();
+    let [Num_Snd, Num_Rcv] = port_counts(numprocs);
     let rounds = || {
         (0..numprocs).map(|ID| Round {
             comm,

@@ -5,13 +5,21 @@
 
 extern int PCC_switch, dc_Type, Min_Grid_Index_D[4], Max_Grid_Index_D[4];
 extern double **PCCDensity_Grid_D;
-extern void Set_XC_Grid(int, int, int, double *, double *, double *, double *,
-                        double *, double *, double *, double *, double ***, double ***);
+#define PORT_XC_GRID_ARGUMENTS int SCF_iter, int XC_P_switch, int XC_switch, \
+    double *Den0, double *Den1, double *Den2, double *Den3, \
+    double *Vxc0, double *Vxc1, double *Vxc2, double *Vxc3, \
+    double ***dEXC_dGD, double ***dDen_Grid
+extern void Set_XC_Grid(PORT_XC_GRID_ARGUMENTS);
 extern double __real_XC_Ceperly_Alder(double, int);
 extern void __real_XC_CA_LSDA(int, double, double, double *, double *, double *, int);
 extern void __real_XC_PW92C(int, double *, double *, double *);
 extern void __real_XC_PBE(int, double *, double [3][2], double *, double *, double *,
                          double [3][2], double [3][2]);
+
+#define PORT_XC_EACH_GRADIENT(kind, spin, axis) \
+    for (int kind = 0; kind < 2; kind++) \
+    for (int spin = 0; spin < 2; spin++) \
+    for (int axis = 0; axis < 3; axis++)
 
 enum { Port_xc_capacity = 125, Port_xc_storage = Port_xc_capacity + 2 };
 static int Port_xc_active, Port_xc_switch, Port_xc_points, Port_xc_threads;
@@ -213,11 +221,9 @@ static void Port_xc_cases(int myid, int numprocs, int Port_workers_expected) {
         Port_xc_v[Port_xc_spin][Port_xc_MN] = Port_xc_mark(0, Port_xc_spin, 0, Port_xc_MN);
         Port_xc_core[Port_xc_spin][Port_xc_MN] = (Port_xc_spin + 1.) / 64. + (Port_xc_MN + 1.) / 131072.;
       }
-      for (int Port_xc_kind = 0; Port_xc_kind < 2; Port_xc_kind++)
-        for (int Port_xc_spin = 0; Port_xc_spin < 2; Port_xc_spin++)
-          for (int Port_xc_axis = 0; Port_xc_axis < 3; Port_xc_axis++)
-            Port_xc_grad[Port_xc_kind][Port_xc_spin][Port_xc_axis][Port_xc_MN] =
-              Port_xc_mark(Port_xc_kind + 1, Port_xc_spin, Port_xc_axis, Port_xc_MN);
+      PORT_XC_EACH_GRADIENT(Port_xc_kind, Port_xc_spin, Port_xc_axis)
+        Port_xc_grad[Port_xc_kind][Port_xc_spin][Port_xc_axis][Port_xc_MN] =
+          Port_xc_mark(Port_xc_kind + 1, Port_xc_spin, Port_xc_axis, Port_xc_MN);
     }
     for (int Port_xc_spin = 0; Port_xc_spin < 4; Port_xc_spin++)
       memcpy(Port_xc_inputs[Port_xc_spin], Port_xc_den[Port_xc_spin], sizeof(Port_xc_inputs[0]));
@@ -302,23 +308,21 @@ static void Port_xc_cases(int myid, int numprocs, int Port_workers_expected) {
       Port_require(memcmp(Port_xc_inputs[Port_xc_spin + 4], Port_xc_core[Port_xc_spin], sizeof(Port_xc_inputs[0])) == 0);
       Port_xc_data("PCC", Port_xc_spin, -1, Port_xc_core[Port_xc_spin], Port_xc_points + 2);
     }
-    for (int Port_xc_kind = 0; Port_xc_kind < 2; Port_xc_kind++)
-      for (int Port_xc_spin = 0; Port_xc_spin < 2; Port_xc_spin++)
-        for (int Port_xc_axis = 0; Port_xc_axis < 3; Port_xc_axis++) {
-          double *Port_xc_values = Port_xc_grad[Port_xc_kind][Port_xc_spin][Port_xc_axis];
-          for (int Port_xc_MN = Port_xc_points; Port_xc_MN < Port_xc_storage; Port_xc_MN++)
-            Port_require(Port_xc_values[Port_xc_MN] == Port_xc_mark(Port_xc_kind + 1, Port_xc_spin, Port_xc_axis, Port_xc_MN));
-          if (Port_xc_switch != 4 || (Port_xc_kind == 1 && Port_xc_P == 0) || Port_xc_internal[Port_xc_kind])
-            for (int Port_xc_MN = 0; Port_xc_MN < Port_xc_points; Port_xc_MN++)
-              Port_require(Port_xc_values[Port_xc_MN] == Port_xc_mark(Port_xc_kind + 1, Port_xc_spin, Port_xc_axis, Port_xc_MN));
-          Port_xc_data(Port_xc_kind == 0 ? "DDEN_EXTERNAL" : "DEXC_EXTERNAL",
-                        Port_xc_spin, Port_xc_axis, Port_xc_values, Port_xc_points + 2);
-          if (Port_xc_internal[Port_xc_kind]) {
-            Port_require(Port_xc_captured[Port_xc_kind][Port_xc_spin][Port_xc_axis] == 1);
-            Port_xc_data(Port_xc_kind == 0 ? "DDEN_INTERNAL" : "DEXC_INTERNAL", Port_xc_spin, Port_xc_axis,
-                          Port_xc_snapshot[Port_xc_kind][Port_xc_spin][Port_xc_axis], Port_xc_points);
-          }
-        }
+    PORT_XC_EACH_GRADIENT(Port_xc_kind, Port_xc_spin, Port_xc_axis) {
+      double *Port_xc_values = Port_xc_grad[Port_xc_kind][Port_xc_spin][Port_xc_axis];
+      for (int Port_xc_MN = Port_xc_points; Port_xc_MN < Port_xc_storage; Port_xc_MN++)
+        Port_require(Port_xc_values[Port_xc_MN] == Port_xc_mark(Port_xc_kind + 1, Port_xc_spin, Port_xc_axis, Port_xc_MN));
+      if (Port_xc_switch != 4 || (Port_xc_kind == 1 && Port_xc_P == 0) || Port_xc_internal[Port_xc_kind])
+        for (int Port_xc_MN = 0; Port_xc_MN < Port_xc_points; Port_xc_MN++)
+          Port_require(Port_xc_values[Port_xc_MN] == Port_xc_mark(Port_xc_kind + 1, Port_xc_spin, Port_xc_axis, Port_xc_MN));
+      Port_xc_data(Port_xc_kind == 0 ? "DDEN_EXTERNAL" : "DEXC_EXTERNAL",
+                    Port_xc_spin, Port_xc_axis, Port_xc_values, Port_xc_points + 2);
+      if (Port_xc_internal[Port_xc_kind]) {
+        Port_require(Port_xc_captured[Port_xc_kind][Port_xc_spin][Port_xc_axis] == 1);
+        Port_xc_data(Port_xc_kind == 0 ? "DDEN_INTERNAL" : "DEXC_INTERNAL", Port_xc_spin, Port_xc_axis,
+                      Port_xc_snapshot[Port_xc_kind][Port_xc_spin][Port_xc_axis], Port_xc_points);
+      }
+    }
     printf("XC_END %d\n", Port_xc_case);
   }
 

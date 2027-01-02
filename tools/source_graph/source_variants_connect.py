@@ -21,6 +21,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import openmp_regions
 import source_variants_openmp
+import xc_grid_arguments
 from cluster_matrices import VARIANT
 from kSpin_identifiers import restore as restore_kSpin
 from source_text import block_end, finish_declaration, forwarding_parameters, matches, substituted, tokens_pattern
@@ -189,6 +190,7 @@ def main():
             if row['original_omp_directives']:
                 text, specific['openmp'] = openmp_regions.restore(name, text, original, common, typed_tree(row),
                                                                   source_variants_openmp.restore)
+            text = xc_grid_arguments.connect(name, text, record)
             text, functions = connect_functions(text, row['original_functions'])
             assert '#[no_mangle]' not in text, name
             if folder == PROGRAM:
@@ -226,6 +228,7 @@ def main():
                     text = failing_boundary(text, marker, lines, reason)
                     specific.setdefault('failing_boundaries', []).append(marker)
             text = test_probe(text, name, functions)
+            text = xc_grid_arguments.formatted(name, crate.path(name), text, record)
             records[name] = dict(
                 generation_record(row), **record, **crate.finish(name, text), rust_path=f'{folder}/{name}.rs',
                 module=module_name(name), shared_globals=held['shared'],

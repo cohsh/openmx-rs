@@ -89,15 +89,28 @@ pub unsafe extern "C" fn port_free(pointer: *mut c_void) {
     unsafe { free(pointer) }
 }
 
+/// # Safety
+/// The requested extent fits the allocator. The caller initializes each
+/// element before reading it and releases the allocation with port_free.
+pub(crate) unsafe fn port_array<T>(len: usize) -> *mut T {
+    unsafe { port_malloc(len * size_of::<T>()).cast() }
+}
+
+/// # Safety
+/// The rank count is nonnegative. Each side owns a separate count array.
+pub(crate) unsafe fn port_counts(ranks: c_int) -> [*mut c_int; 2] {
+    unsafe { [(); 2].map(|_| port_array(ranks as usize)) }
+}
+
 /// Allocate a table of separately allocated rows using the C allocator.
 /// # Safety
 /// All extents are nonnegative and fit the allocator. The caller initializes
 /// each element before reading it and releases the table with port_free_matrix.
 pub(crate) unsafe fn port_matrix<T>(rows: c_int, cols: impl Fn(c_int) -> usize) -> *mut *mut T {
     unsafe {
-        let data = port_malloc(rows as usize * size_of::<*mut T>()).cast::<*mut T>();
+        let data: *mut *mut T = port_array(rows as usize);
         for i in 0..rows {
-            *data.offset(i as isize) = port_malloc(cols(i) * size_of::<T>()).cast();
+            *data.offset(i as isize) = port_array(cols(i));
         }
         data
     }
@@ -115,6 +128,15 @@ pub(crate) unsafe fn port_free_matrix<T>(data: *mut *mut T, rows: c_int) {
     }
 }
 
+/// Release the send and receive counts in that order.
+/// # Safety
+/// The arrays have separate C allocations and no pending MPI requests.
+pub(crate) unsafe fn port_free_counts(counts: [*mut c_int; 2]) {
+    for count in counts {
+        unsafe { port_free(count.cast()) }
+    }
+}
+
 /// # Safety
 /// The send and receive tables own one row per rank. The two counts and
 /// all four tables have separate allocations and no pending MPI requests.
@@ -125,9 +147,7 @@ pub(crate) unsafe fn port_free_exchange(
     values: [*mut *mut c_double; 2],
 ) {
     unsafe {
-        for count in counts {
-            port_free(count.cast());
-        }
+        port_free_counts(counts);
         for table in indices {
             port_free_matrix(table, numprocs);
         }
@@ -209,6 +229,17 @@ pub unsafe extern "C" fn port_MPI_Comm_size(comm: MPI_Comm, size: *mut c_int) ->
     unsafe { MPI_Comm_size(comm, size) }
 }
 /// # Safety
+/// MPI is live and comm is a valid process grid communicator.
+pub(crate) unsafe fn port_comm_info(comm: MPI_Comm) -> (c_int, c_int) {
+    let (mut size, mut rank) = (0, 0);
+    unsafe {
+        port_MPI_Comm_size(comm, &mut size);
+        port_MPI_Comm_rank(comm, &mut rank);
+    }
+    (size, rank)
+}
+
+/// # Safety
 /// MPI/handles, datatype, buffer, root, rank metadata and protocol all satisfy MPI_Bcast.
 #[no_mangle]
 pub unsafe extern "C" fn port_MPI_Bcast(
@@ -228,6 +259,18 @@ pub unsafe extern "C" fn port_MPI_Bcast(
 pub unsafe extern "C" fn port_dtime(t: *mut c_double) {
     unsafe { crate::src::dtime::dtime(t) }
 }
+/// Synchronize the ranks before reading the interval end in Force and Stress.
+/// # Safety
+/// All participants must enter the same barrier on the live communicator.
+pub(crate) unsafe fn port_elapsed_after_barrier(comm: MPI_Comm, start: c_double) -> c_double {
+    let mut end = 0.0;
+    unsafe {
+        port_MPI_Barrier(comm);
+        port_dtime(&mut end);
+    }
+    end - start
+}
+
 /// Native connection to the original Rust PrintMemory implementation.
 /// # Safety
 /// The crate raw-global contract and PrintMemory's reached string/FILE accesses hold.

@@ -2,6 +2,12 @@
 
 ## 2027-01-02
 
+The CPU force and stress paths share density buffers, orbital derivatives and the potential on each atom's grid. The generator checks the inlined derivative in `Force.c` against `Get_dOrbitals_work` before using that entry. The two paths keep their own constraint tests, accumulations and OpenMP synchronization. The stress code calls the existing spin-orbit, overlap and two-center routines. Potential mixing uses the same inverse as the exchange-correlation grid.
+
+The XC callers fetch the transverse density and potential pointers only for the noncollinear modes that use them. This avoids reading beyond a two-plane table. The two interpolation passes share the 27-point stencil and keep separate first-use flags. The CWF energy decomposition bounds the two unused sums by the allocated row length and retains the original output loops.
+
+The cube writers share the grid selection, filename construction and partial density calculation. The bulk-orbital writer assembles the complex grid only on the root that receives the reduced data. An error opening a LUMO file still reports the original diagnostic and skips the invalid close of a null stream.
+
 The CPU eigensolvers share their reflector kernels, block-cyclic index calculations, tridiagonal partitioning and column transfers. The two-stage drivers now share the forward and reverse transformations and keep their real and complex interfaces. The port checks the output bounds of packed eigenvector sections, reserves both reduction entries for narrow bands and stops before an order-one complex ELPA1 call could use a second reflector slot outside its array.
 
 Both API archive targets now use the Rust source library with the Python entry point confined to the extension. The PIC archive and extension request position-independent code. The API example uses the inherited compiler settings and emits the Fortran module from [its public declarations](include/openmx_api_f08.f90). The Fortran filename adapter shares the allocation and size checks of the translated Fortran routines.

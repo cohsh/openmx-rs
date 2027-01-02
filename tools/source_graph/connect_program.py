@@ -12,6 +12,7 @@ from textwrap import dedent, indent
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import openmp_regions
+import xc_grid_arguments
 import statement_numbers
 from source_text import (block_end, function_span, matches, operation_text, replaced, replacements, substituted, tokens,
                          tokens_pattern)
@@ -183,6 +184,7 @@ def main():
         connected_openmp = None
         if name in MULTIWORKER_UNITS:
             text, connected_openmp = openmp_regions.restore(name, text, original_text, common, typed_tree(row))
+        text = xc_grid_arguments.connect(name, text, record)
         if name in ('TRAN_Check_Region', 'CWF2W90', 'MD_pac', 'Calc_optical'):
             scopes = import_module(name + '_scopes')
             text, adaptation = statement_numbers.compounds(name, text, source.read_bytes(), typed_tree(row),
@@ -190,6 +192,7 @@ def main():
             path.write_text(text)
             connected_scopes = dict(adaptation=adaptation,
                 proof=scopes.verify(path, row['generated_path'], source, crate.binding_parser))
+        text = xc_grid_arguments.formatted(name, path, text, record)
         files[name] = bind_scalar_fermi(text)
         if files[name] != text:
             record['scalar_arguments'] = dict(original='FermiFunc', entry='port_FermiFunc_scalar',

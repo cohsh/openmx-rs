@@ -54,6 +54,7 @@ class UpdateProgress(unittest.TestCase):
         self.assertTrue(text.startswith(f'Before\n{START}'))
         self.assertTrue(text.endswith(f'{END}\nAfter\n'))
         self.assertIn('1 of 2 units implemented (50.00%)', text)
+        self.assertIn('This includes partial ports.', text)
         self.assertIn('0 have passed whole-unit comparisons', text)
         self.assertIn('(0 of 10)', text)
         self.assertIn(str(REVIEW), text)
@@ -75,6 +76,7 @@ class UpdateProgress(unittest.TestCase):
                                       partially_ported=[0, 0], unported=[0, 0]))
         self.assertIn('2 of 2 units implemented (100.00%)', self.readme.read_text())
         self.assertIn('30.00%', self.readme.read_text())
+        self.assertNotIn('This includes partial ports.', self.readme.read_text())
         update(self.root)
 
     def test_unported_units_keep_their_weight_and_zero_total_is_invalid(self):

@@ -173,6 +173,9 @@ unsafe extern "C" fn __uint64_identity(mut __x: __uint64_t) -> __uint64_t {
     return __x;
 }
 
+pub(super) mod Port_xc_grid {
+    include!("../port_xc_grid.rs");
+}
 #[no_mangle]
 pub unsafe extern "C" fn Set_XC_Grid(
     mut SCF_iter: ::core::ffi::c_int,
@@ -287,23 +290,21 @@ pub unsafe extern "C" fn Set_XC_Grid(
     let mut q: ::core::ffi::c_int = 0;
     let mut inv_calc_flag: ::core::ffi::c_int = 0;
     let mut dDen_Grid_calc_method: ::core::ffi::c_int = 0;
-    let mut numprocs: ::core::ffi::c_int = 0;
-    let mut myid: ::core::ffi::c_int = 0;
+
     let mut OMPID: ::core::ffi::c_int = 0;
     let mut Nthrds: ::core::ffi::c_int = 0;
-    MPI_Comm_size(CGlobals::mpi_comm_level1, &raw mut numprocs);
-    MPI_Comm_rank(CGlobals::mpi_comm_level1, &raw mut myid);
+    let (mut numprocs, mut myid) = crate::native::port_comm_info(CGlobals::mpi_comm_level1.cast());
     dDen_Grid_NULL_flag = 0 as ::core::ffi::c_int;
     if XC_switch == 4 as ::core::ffi::c_int {
-        'port_c_scope_19450: {
+        'port_c_scope_19374: {
             Mat = malloc(
                 (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
                     .wrapping_mul(30 as size_t),
             ) as *mut *mut ::core::ffi::c_double;
-            'port_c_scope_19452: {
+            'port_c_scope_19376: {
                 i = 0 as ::core::ffi::c_int;
                 while i < 30 as ::core::ffi::c_int {
-                    'port_c_scope_19494: {
+                    'port_c_scope_19418: {
                         let fresh0 = &raw mut *Mat.offset(i as isize);
                         *fresh0 = malloc(
                             (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -317,10 +318,10 @@ pub unsafe extern "C" fn Set_XC_Grid(
                 (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
                     .wrapping_mul(30 as size_t),
             ) as *mut *mut ::core::ffi::c_double;
-            'port_c_scope_19454: {
+            'port_c_scope_19378: {
                 i = 0 as ::core::ffi::c_int;
                 while i < 30 as ::core::ffi::c_int {
-                    'port_c_scope_19458: {
+                    'port_c_scope_19382: {
                         let fresh1 = &raw mut *InvMat.offset(i as isize);
                         *fresh1 = malloc(
                             (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -333,25 +334,25 @@ pub unsafe extern "C" fn Set_XC_Grid(
         }
     }
     if XC_switch == 4 as ::core::ffi::c_int && dDen_Grid == NULL.cast() {
-        'port_c_scope_19335: {
+        'port_c_scope_19259: {
             dDen_Grid_NULL_flag = 1 as ::core::ffi::c_int;
             dDen_Grid = malloc(
                 (::core::mem::size_of::<*mut *mut ::core::ffi::c_double>() as size_t)
                     .wrapping_mul(2 as size_t),
             ) as *mut *mut *mut ::core::ffi::c_double;
-            'port_c_scope_19338: {
+            'port_c_scope_19262: {
                 k = 0 as ::core::ffi::c_int;
                 while k <= 1 as ::core::ffi::c_int {
-                    'port_c_scope_19342: {
+                    'port_c_scope_19266: {
                         let fresh2 = &raw mut *dDen_Grid.offset(k as isize);
                         *fresh2 = malloc(
                             (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
                                 .wrapping_mul(3 as size_t),
                         ) as *mut *mut ::core::ffi::c_double;
-                        'port_c_scope_19344: {
+                        'port_c_scope_19268: {
                             i = 0 as ::core::ffi::c_int;
                             while i < 3 as ::core::ffi::c_int {
-                                'port_c_scope_19348: {
+                                'port_c_scope_19272: {
                                     let fresh3 = &raw mut *(*dDen_Grid.offset(k as isize))
                                         .offset(i as isize);
                                     *fresh3 = malloc(
@@ -359,7 +360,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                             .wrapping_mul(CGlobals::My_NumGridD as size_t),
                                     )
                                         as *mut ::core::ffi::c_double;
-                                    'port_c_scope_19350: {
+                                    'port_c_scope_19274: {
                                         j = 0 as ::core::ffi::c_int;
                                         while j < CGlobals::My_NumGridD {
                                             *(*(*dDen_Grid.offset(k as isize))
@@ -380,25 +381,25 @@ pub unsafe extern "C" fn Set_XC_Grid(
     }
     dEXC_dGD_NULL_flag = 0 as ::core::ffi::c_int;
     if XC_switch == 4 as ::core::ffi::c_int && dEXC_dGD == NULL.cast() {
-        'port_c_scope_19216: {
+        'port_c_scope_19140: {
             dEXC_dGD_NULL_flag = 1 as ::core::ffi::c_int;
             dEXC_dGD = malloc(
                 (::core::mem::size_of::<*mut *mut ::core::ffi::c_double>() as size_t)
                     .wrapping_mul(2 as size_t),
             ) as *mut *mut *mut ::core::ffi::c_double;
-            'port_c_scope_19219: {
+            'port_c_scope_19143: {
                 k = 0 as ::core::ffi::c_int;
                 while k <= 1 as ::core::ffi::c_int {
-                    'port_c_scope_19223: {
+                    'port_c_scope_19147: {
                         let fresh4 = &raw mut *dEXC_dGD.offset(k as isize);
                         *fresh4 = malloc(
                             (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
                                 .wrapping_mul(3 as size_t),
                         ) as *mut *mut ::core::ffi::c_double;
-                        'port_c_scope_19225: {
+                        'port_c_scope_19149: {
                             i = 0 as ::core::ffi::c_int;
                             while i < 3 as ::core::ffi::c_int {
-                                'port_c_scope_19229: {
+                                'port_c_scope_19153: {
                                     let fresh5 =
                                         &raw mut *(*dEXC_dGD.offset(k as isize)).offset(i as isize);
                                     *fresh5 = malloc(
@@ -406,7 +407,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                             .wrapping_mul(CGlobals::My_NumGridD as size_t),
                                     )
                                         as *mut ::core::ffi::c_double;
-                                    'port_c_scope_19231: {
+                                    'port_c_scope_19155: {
                                         j = 0 as ::core::ffi::c_int;
                                         while j < CGlobals::My_NumGridD {
                                             *(*(*dEXC_dGD.offset(k as isize)).offset(i as isize))
@@ -426,9 +427,9 @@ pub unsafe extern "C" fn Set_XC_Grid(
     }
     dDen_Grid_calc_method = 2 as ::core::ffi::c_int;
     if XC_switch == 4 as ::core::ffi::c_int {
-        'port_c_scope_16326: {
+        'port_c_scope_16250: {
             if dDen_Grid_calc_method == 1 as ::core::ffi::c_int {
-                'port_c_scope_16329: {
+                'port_c_scope_16253: {
                     detA = CGlobals::gtv[1 as ::core::ffi::c_int as usize]
                         [1 as ::core::ffi::c_int as usize]
                         * CGlobals::gtv[2 as ::core::ffi::c_int as usize]
@@ -584,7 +585,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                         let mut Ng1: ::core::ffi::c_int = 0;
                         let mut Ng2: ::core::ffi::c_int = 0;
                         let mut Ng3: ::core::ffi::c_int = 0;
-                        'port_c_scope_17434: {
+                        'port_c_scope_17358: {
                             OMPID = omp_get_thread_num();
                             Nthrds = omp_get_num_threads();
                             Ng1 = CGlobals::Max_Grid_Index_D[1 as ::core::ffi::c_int as usize]
@@ -596,10 +597,10 @@ pub unsafe extern "C" fn Set_XC_Grid(
                             Ng3 = CGlobals::Max_Grid_Index_D[3 as ::core::ffi::c_int as usize]
                                 - CGlobals::Min_Grid_Index_D[3 as ::core::ffi::c_int as usize]
                                 + 1 as ::core::ffi::c_int;
-                            'port_c_scope_17440: {
+                            'port_c_scope_17364: {
                                 MN = OMPID;
                                 while MN < CGlobals::My_NumGridD {
-                                    'port_c_scope_17444: {
+                                    'port_c_scope_17368: {
                                         i = MN / (Ng2 * Ng3);
                                         j = (MN - i * Ng2 * Ng3) / Ng3;
                                         k = MN - i * Ng2 * Ng3 - j * Ng3;
@@ -610,7 +611,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                             || k == 0 as ::core::ffi::c_int
                                             || k == Ng3 - 1 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_17450: {
+                                            'port_c_scope_17374: {
                                                 *(*(*dDen_Grid
                                                     .offset(0 as ::core::ffi::c_int as isize))
                                                 .offset(0 as ::core::ffi::c_int as isize))
@@ -637,7 +638,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                                 .offset(MN as isize) = 0.0f64;
                                             }
                                         } else {
-                                            'port_c_scope_17451: {
+                                            'port_c_scope_17375: {
                                                 i1 = i - 1 as ::core::ffi::c_int;
                                                 i2 = i + 1 as ::core::ffi::c_int;
                                                 j1 = j - 1 as ::core::ffi::c_int;
@@ -648,13 +649,13 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                                     < *Den0.offset(MN as isize)
                                                         + *Den1.offset(MN as isize)
                                                 {
-                                                    'port_c_scope_17460: {
+                                                    'port_c_scope_17384: {
                                                         MN1 = i1 * Ng2 * Ng3 + j * Ng3 + k;
                                                         MN2 = i2 * Ng2 * Ng3 + j * Ng3 + k;
                                                         if CGlobals::PCC_switch
                                                             == 0 as ::core::ffi::c_int
                                                         {
-                                                            'port_c_scope_18174: {
+                                                            'port_c_scope_18098: {
                                                                 up_a = *Den0.offset(MN2 as isize)
                                                                     - *Den0.offset(MN1 as isize);
                                                                 dn_a = *Den1.offset(MN2 as isize)
@@ -663,7 +664,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                                         } else if CGlobals::PCC_switch
                                                             == 1 as ::core::ffi::c_int
                                                         {
-                                                            'port_c_scope_18177: {
+                                                            'port_c_scope_18101: {
                                                                 up_a = *Den0.offset(MN2 as isize)
                                                                 + *(*CGlobals::PCCDensity_Grid_D.offset(
                                                                     0 as ::core::ffi::c_int
@@ -695,7 +696,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                                         if CGlobals::PCC_switch
                                                             == 0 as ::core::ffi::c_int
                                                         {
-                                                            'port_c_scope_18021: {
+                                                            'port_c_scope_17945: {
                                                                 up_b = *Den0.offset(MN2 as isize)
                                                                     - *Den0.offset(MN1 as isize);
                                                                 dn_b = *Den1.offset(MN2 as isize)
@@ -704,7 +705,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                                         } else if CGlobals::PCC_switch
                                                             == 1 as ::core::ffi::c_int
                                                         {
-                                                            'port_c_scope_18024: {
+                                                            'port_c_scope_17948: {
                                                                 up_b = *Den0.offset(MN2 as isize)
                                                                 + *(*CGlobals::PCCDensity_Grid_D.offset(
                                                                     0 as ::core::ffi::c_int
@@ -736,7 +737,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                                         if CGlobals::PCC_switch
                                                             == 0 as ::core::ffi::c_int
                                                         {
-                                                            'port_c_scope_17868: {
+                                                            'port_c_scope_17792: {
                                                                 up_c = *Den0.offset(MN2 as isize)
                                                                     - *Den0.offset(MN1 as isize);
                                                                 dn_c = *Den1.offset(MN2 as isize)
@@ -745,7 +746,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                                         } else if CGlobals::PCC_switch
                                                             == 1 as ::core::ffi::c_int
                                                         {
-                                                            'port_c_scope_17871: {
+                                                            'port_c_scope_17795: {
                                                                 up_c = *Den0.offset(MN2 as isize)
                                                                 + *(*CGlobals::PCCDensity_Grid_D.offset(
                                                                     0 as ::core::ffi::c_int
@@ -870,7 +871,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                                                 * dn_c);
                                                     }
                                                 } else {
-                                                    'port_c_scope_17461: {
+                                                    'port_c_scope_17385: {
                                                         *(*(*dDen_Grid.offset(
                                                         0 as ::core::ffi::c_int as isize,
                                                     ))
@@ -915,7 +916,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                     });
                 }
             } else if dDen_Grid_calc_method == 2 as ::core::ffi::c_int {
-                'port_c_scope_16332: {
+                'port_c_scope_16256: {
                     Ng1 = CGlobals::Max_Grid_Index_D[1 as ::core::ffi::c_int as usize]
                         - CGlobals::Min_Grid_Index_D[1 as ::core::ffi::c_int as usize]
                         + 1 as ::core::ffi::c_int;
@@ -926,12 +927,12 @@ pub unsafe extern "C" fn Set_XC_Grid(
                         - CGlobals::Min_Grid_Index_D[3 as ::core::ffi::c_int as usize]
                         + 1 as ::core::ffi::c_int;
                     inv_calc_flag = 0 as ::core::ffi::c_int;
-                    'port_c_scope_16337: {
+                    'port_c_scope_16261: {
                         MN = 0 as ::core::ffi::c_int;
                         while MN < CGlobals::My_NumGridD {
-                            'port_c_scope_16341: {
+                            'port_c_scope_16265: {
                                 if den_min < *Den0.offset(MN as isize) + *Den1.offset(MN as isize) {
-                                    'port_c_scope_16344: {
+                                    'port_c_scope_16268: {
                                         i = MN / (Ng2 * Ng3);
                                         j = (MN - i * Ng2 * Ng3) / Ng3;
                                         k = MN - i * Ng2 * Ng3 - j * Ng3;
@@ -942,7 +943,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                             || k == 0 as ::core::ffi::c_int
                                             || k == Ng3 - 1 as ::core::ffi::c_int
                                         {
-                                            'port_c_scope_16435: {
+                                            'port_c_scope_16359: {
                                                 *(*(*dDen_Grid
                                                     .offset(0 as ::core::ffi::c_int as isize))
                                                 .offset(0 as ::core::ffi::c_int as isize))
@@ -969,232 +970,47 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                                 .offset(MN as isize) = 0.0f64;
                                             }
                                         } else {
-                                            'port_c_scope_16436: {
-                                                if inv_calc_flag == 0 as ::core::ffi::c_int {
-                                                    'port_c_scope_16897: {
-                                                        p = 0 as ::core::ffi::c_int;
-                                                        'port_c_scope_16899: {
-                                                            i1 = -(1 as ::core::ffi::c_int);
-                                                            while i1 <= 1 as ::core::ffi::c_int {
-                                                                'port_c_scope_16916: {
-                                                                    'port_c_scope_16917: {
-                                                                        j1 = -(1
-                                                                            as ::core::ffi::c_int);
-                                                                        while j1 <= 1
-                                                                            as ::core::ffi::c_int
-                                                                        {
-                                                                            'port_c_scope_16921: {
-                                                                                'port_c_scope_16922: {
-                                                                                    k1 = -(1 as ::core::ffi::c_int);
-                                                                                    while k1 <= 1 as ::core::ffi::c_int {
-                                                                                        'port_c_scope_16926: {
-                                                                                            x = i1 as ::core::ffi::c_double
-                                                                                                * CGlobals::gtv[1 as ::core::ffi::c_int
-                                                                                                    as usize][1 as ::core::ffi::c_int as usize]
-                                                                                                + j1 as ::core::ffi::c_double
-                                                                                                    * CGlobals::gtv[2 as ::core::ffi::c_int
-                                                                                                        as usize][1 as ::core::ffi::c_int as usize]
-                                                                                                + k1 as ::core::ffi::c_double
-                                                                                                    * CGlobals::gtv[3 as ::core::ffi::c_int
-                                                                                                        as usize][1 as ::core::ffi::c_int as usize];
-                                                                                            y = i1 as ::core::ffi::c_double
-                                                                                                * CGlobals::gtv[1 as ::core::ffi::c_int
-                                                                                                    as usize][2 as ::core::ffi::c_int as usize]
-                                                                                                + j1 as ::core::ffi::c_double
-                                                                                                    * CGlobals::gtv[2 as ::core::ffi::c_int
-                                                                                                        as usize][2 as ::core::ffi::c_int as usize]
-                                                                                                + k1 as ::core::ffi::c_double
-                                                                                                    * CGlobals::gtv[3 as ::core::ffi::c_int
-                                                                                                        as usize][2 as ::core::ffi::c_int as usize];
-                                                                                            z = i1 as ::core::ffi::c_double
-                                                                                                * CGlobals::gtv[1 as ::core::ffi::c_int
-                                                                                                    as usize][3 as ::core::ffi::c_int as usize]
-                                                                                                + j1 as ::core::ffi::c_double
-                                                                                                    * CGlobals::gtv[2 as ::core::ffi::c_int
-                                                                                                        as usize][3 as ::core::ffi::c_int as usize]
-                                                                                                + k1 as ::core::ffi::c_double
-                                                                                                    * CGlobals::gtv[3 as ::core::ffi::c_int
-                                                                                                        as usize][3 as ::core::ffi::c_int as usize];
-                                                                                            q = 0 as ::core::ffi::c_int;
-                                                                                            'port_c_scope_16931: {
-                                                                                                i2 = 0 as ::core::ffi::c_int;
-                                                                                                while i2 <= 2 as ::core::ffi::c_int {
-                                                                                                    'port_c_scope_16938: {
-                                                                                                        x1 = pow(x, i2 as ::core::ffi::c_double);
-                                                                                                        'port_c_scope_16940: {
-                                                                                                            j2 = 0 as ::core::ffi::c_int;
-                                                                                                            while j2 <= 2 as ::core::ffi::c_int {
-                                                                                                                'port_c_scope_16944: {
-                                                                                                                    y1 = pow(y, j2 as ::core::ffi::c_double);
-                                                                                                                    'port_c_scope_16946: {
-                                                                                                                        k2 = 0 as ::core::ffi::c_int;
-                                                                                                                        while k2 <= 2 as ::core::ffi::c_int {
-                                                                                                                            'port_c_scope_16950: {
-                                                                                                                                z1 = pow(z, k2 as ::core::ffi::c_double);
-                                                                                                                                *(*Mat.offset(p as isize)).offset(q as isize) = x1 * y1
-                                                                                                                                    * z1;
-                                                                                                                                q += 1;
-                                                                                                                            }
-                                                                                                                            k2 += 1;
-                                                                                                                        }
-                                                                                                                    }
-                                                                                                                }
-                                                                                                                j2 += 1;
-                                                                                                            }
-                                                                                                        }
-                                                                                                    }
-                                                                                                    i2 += 1;
-                                                                                                }
-                                                                                            }
-                                                                                            p += 1;
-                                                                                        }
-                                                                                        k1 += 1;
-                                                                                    }
-                                                                                }
-                                                                            }
-                                                                            j1 += 1;
-                                                                        }
-                                                                    }
-                                                                }
-                                                                i1 += 1;
+                                            'port_c_scope_16360: {
+                                                Port_xc_interpolation::gather(
+                                                    &mut inv_calc_flag,
+                                                    Mat,
+                                                    InvMat,
+                                                    [i, j, k],
+                                                    [Ng2, Ng3],
+                                                    |p, MN2| {
+                                                        if CGlobals::PCC_switch
+                                                            == 0 as ::core::ffi::c_int
+                                                        {
+                                                            'port_c_scope_16671: {
+                                                                fden0[p as usize] =
+                                                                    *Den0.offset(MN2 as isize);
+                                                                fden1[p as usize] =
+                                                                    *Den1.offset(MN2 as isize);
                                                             }
-                                                        }
-                                                        Inverse(
-                                                            26 as ::core::ffi::c_int,
-                                                            Mat,
-                                                            InvMat,
-                                                        );
-                                                        inv_calc_flag = 1 as ::core::ffi::c_int;
-                                                    }
-                                                }
-                                                p = 0 as ::core::ffi::c_int;
-                                                'port_c_scope_16439: {
-                                                    i1 = -(1 as ::core::ffi::c_int);
-                                                    while i1 <= 1 as ::core::ffi::c_int {
-                                                        'port_c_scope_16727: {
-                                                            'port_c_scope_16728: {
-                                                                j1 = -(1 as ::core::ffi::c_int);
-                                                                while j1 <= 1 as ::core::ffi::c_int
-                                                                {
-                                                                    'port_c_scope_16732: {
-                                                                        'port_c_scope_16733: {
-                                                                            k1 = -(1 as ::core::ffi::c_int);
-                                                                            while k1 <= 1 as ::core::ffi::c_int {
-                                                                                'port_c_scope_16737: {
-                                                                                    i2 = i + i1;
-                                                                                    j2 = j + j1;
-                                                                                    k2 = k + k1;
-                                                                                    MN2 = i2 * Ng2 * Ng3 + j2 * Ng3 + k2;
-                                                                                    if CGlobals::PCC_switch == 0 as ::core::ffi::c_int {
-                                                                                        'port_c_scope_16747: {
-                                                                                            fden0[p as usize] = *Den0.offset(MN2 as isize);
-                                                                                            fden1[p as usize] = *Den1.offset(MN2 as isize);
-                                                                                        }
-                                                                                    } else if CGlobals::PCC_switch == 1 as ::core::ffi::c_int {
-                                                                                        'port_c_scope_16750: {
-                                                                                            fden0[p as usize] = *Den0.offset(MN2 as isize)
+                                                        } else if CGlobals::PCC_switch
+                                                            == 1 as ::core::ffi::c_int
+                                                        {
+                                                            'port_c_scope_16674: {
+                                                                fden0[p as usize] = *Den0.offset(MN2 as isize)
                                                                                                 + *(*CGlobals::PCCDensity_Grid_D
                                                                                                     .offset(0 as ::core::ffi::c_int as isize))
                                                                                                     .offset(MN2 as isize);
-                                                                                            fden1[p as usize] = *Den1.offset(MN2 as isize)
+                                                                fden1[p as usize] = *Den1.offset(MN2 as isize)
                                                                                                 + *(*CGlobals::PCCDensity_Grid_D
                                                                                                     .offset(1 as ::core::ffi::c_int as isize))
                                                                                                     .offset(MN2 as isize);
-                                                                                        }
-                                                                                    }
-                                                                                    p += 1;
-                                                                                }
-                                                                                k1 += 1;
-                                                                            }
-                                                                        }
-                                                                    }
-                                                                    j1 += 1;
-                                                                }
                                                             }
                                                         }
-                                                        i1 += 1;
-                                                    }
-                                                }
-                                                p = 9 as ::core::ffi::c_int;
-                                                sum0 = 0.0f64;
-                                                sum1 = 0.0f64;
-                                                'port_c_scope_16443: {
-                                                    q = 0 as ::core::ffi::c_int;
-                                                    while q < 27 as ::core::ffi::c_int {
-                                                        'port_c_scope_16667: {
-                                                            sum0 += *(*InvMat.offset(p as isize))
-                                                                .offset(q as isize)
-                                                                * fden0[q as usize];
-                                                            sum1 += *(*InvMat.offset(p as isize))
-                                                                .offset(q as isize)
-                                                                * fden1[q as usize];
-                                                        }
-                                                        q += 1;
-                                                    }
-                                                }
-                                                *(*(*dDen_Grid
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(MN as isize) = sum0;
-                                                *(*(*dDen_Grid
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(MN as isize) = sum1;
-                                                p = 3 as ::core::ffi::c_int;
-                                                sum0 = 0.0f64;
-                                                sum1 = 0.0f64;
-                                                'port_c_scope_16449: {
-                                                    q = 0 as ::core::ffi::c_int;
-                                                    while q < 27 as ::core::ffi::c_int {
-                                                        'port_c_scope_16579: {
-                                                            sum0 += *(*InvMat.offset(p as isize))
-                                                                .offset(q as isize)
-                                                                * fden0[q as usize];
-                                                            sum1 += *(*InvMat.offset(p as isize))
-                                                                .offset(q as isize)
-                                                                * fden1[q as usize];
-                                                        }
-                                                        q += 1;
-                                                    }
-                                                }
-                                                *(*(*dDen_Grid
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(MN as isize) = sum0;
-                                                *(*(*dDen_Grid
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(MN as isize) = sum1;
-                                                p = 1 as ::core::ffi::c_int;
-                                                sum0 = 0.0f64;
-                                                sum1 = 0.0f64;
-                                                'port_c_scope_16455: {
-                                                    q = 0 as ::core::ffi::c_int;
-                                                    while q < 27 as ::core::ffi::c_int {
-                                                        'port_c_scope_16489: {
-                                                            sum0 += *(*InvMat.offset(p as isize))
-                                                                .offset(q as isize)
-                                                                * fden0[q as usize];
-                                                            sum1 += *(*InvMat.offset(p as isize))
-                                                                .offset(q as isize)
-                                                                * fden1[q as usize];
-                                                        }
-                                                        q += 1;
-                                                    }
-                                                }
-                                                *(*(*dDen_Grid
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(2 as ::core::ffi::c_int as isize))
-                                                .offset(MN as isize) = sum0;
-                                                *(*(*dDen_Grid
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(2 as ::core::ffi::c_int as isize))
-                                                .offset(MN as isize) = sum1;
+                                                    },
+                                                );
+                                                Port_xc_interpolation::gradient(
+                                                    InvMat, &fden0, &fden1, dDen_Grid, MN,
+                                                );
                                             }
                                         }
                                     }
                                 } else {
-                                    'port_c_scope_16345: {
+                                    'port_c_scope_16269: {
                                         *(*(*dDen_Grid.offset(0 as ::core::ffi::c_int as isize))
                                             .offset(0 as ::core::ffi::c_int as isize))
                                         .offset(MN as isize) = 0.0f64;
@@ -1242,18 +1058,18 @@ pub unsafe extern "C" fn Set_XC_Grid(
         let mut DECDD: [::core::ffi::c_double; 2] = [0.; 2];
         let mut DEXDGD: [[::core::ffi::c_double; 2]; 3] = [[0.; 2]; 3];
         let mut DECDGD: [[::core::ffi::c_double; 2]; 3] = [[0.; 2]; 3];
-        'port_c_scope_10309: {
+        'port_c_scope_10233: {
             OMPID = omp_get_thread_num();
             Nthrds = omp_get_num_threads();
-            'port_c_scope_14309: {
+            'port_c_scope_14233: {
                 MN = OMPID;
                 while MN < CGlobals::My_NumGridD {
-                    'port_c_scope_14319: {
+                    'port_c_scope_14243: {
                         match XC_switch {
                             1 => {
                                 tot_den = *Den0.offset(MN as isize) + *Den1.offset(MN as isize);
                                 if CGlobals::PCC_switch == 1 as ::core::ffi::c_int {
-                                    'port_c_scope_16259: {
+                                    'port_c_scope_16183: {
                                         tot_den += *(*CGlobals::PCCDensity_Grid_D
                                             .offset(0 as ::core::ffi::c_int as isize))
                                         .offset(MN as isize)
@@ -1270,7 +1086,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                 ED[0 as ::core::ffi::c_int as usize] = *Den0.offset(MN as isize);
                                 ED[1 as ::core::ffi::c_int as usize] = *Den1.offset(MN as isize);
                                 if CGlobals::PCC_switch == 1 as ::core::ffi::c_int {
-                                    'port_c_scope_16169: {
+                                    'port_c_scope_16093: {
                                         ED[0 as ::core::ffi::c_int as usize] +=
                                             *(*CGlobals::PCCDensity_Grid_D
                                                 .offset(0 as ::core::ffi::c_int as isize))
@@ -1299,7 +1115,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                 ED[0 as ::core::ffi::c_int as usize] = *Den0.offset(MN as isize);
                                 ED[1 as ::core::ffi::c_int as usize] = *Den1.offset(MN as isize);
                                 if CGlobals::PCC_switch == 1 as ::core::ffi::c_int {
-                                    'port_c_scope_16051: {
+                                    'port_c_scope_15975: {
                                         ED[0 as ::core::ffi::c_int as usize] +=
                                             *(*CGlobals::PCCDensity_Grid_D
                                                 .offset(0 as ::core::ffi::c_int as isize))
@@ -1314,356 +1130,21 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                     + ED[1 as ::core::ffi::c_int as usize]
                                     < den_min
                                 {
-                                    'port_c_scope_15040: {
+                                    'port_c_scope_14964: {
                                         *Vxc0.offset(MN as isize) = 0.0f64;
                                         *Vxc1.offset(MN as isize) = 0.0f64;
                                     }
                                 } else {
-                                    'port_c_scope_15041: {
-                                        if XC_P_switch == 0 as ::core::ffi::c_int {
-                                            'port_c_scope_15044: {
-                                                XC_PW92C(
-                                                    SCF_iter,
-                                                    &raw mut ED as *mut ::core::ffi::c_double,
-                                                    &raw mut Ec_unif as *mut ::core::ffi::c_double,
-                                                    &raw mut Vc_unif as *mut ::core::ffi::c_double,
-                                                );
-                                                Vxc[0 as ::core::ffi::c_int as usize] =
-                                                    Vc_unif[0 as ::core::ffi::c_int as usize];
-                                                Vxc[1 as ::core::ffi::c_int as usize] =
-                                                    Vc_unif[1 as ::core::ffi::c_int as usize];
-                                                Exc[0 as ::core::ffi::c_int as usize] =
-                                                    Ec_unif[0 as ::core::ffi::c_int as usize];
-                                                if (CGlobals::dc_Type == 3 as ::core::ffi::c_int
-                                                    || CGlobals::dc_Type == 4 as ::core::ffi::c_int)
-                                                    && SCF_iter > 1 as ::core::ffi::c_int
-                                                {
-                                                    'port_c_scope_15728: {
-                                                        XC_EX(
-                                                            1 as ::core::ffi::c_int,
-                                                            ED[0 as ::core::ffi::c_int as usize]
-                                                                + ED[1 as ::core::ffi::c_int
-                                                                    as usize],
-                                                            &raw mut ED
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Ex_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Vx_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                        );
-                                                        Vxc[0 as ::core::ffi::c_int as usize] = Vxc
-                                                            [0 as ::core::ffi::c_int as usize]
-                                                            + Vx_unif
-                                                                [0 as ::core::ffi::c_int as usize];
-                                                        Exc[1 as ::core::ffi::c_int as usize] =
-                                                            2.0f64
-                                                                * ((ED[0 as ::core::ffi::c_int
-                                                                    as usize]
-                                                                    + ED[1 as ::core::ffi::c_int
-                                                                        as usize])
-                                                                    / 2.0f64)
-                                                                * Ex_unif[0 as ::core::ffi::c_int
-                                                                    as usize];
-                                                        XC_EX(
-                                                            1 as ::core::ffi::c_int,
-                                                            ED[0 as ::core::ffi::c_int as usize]
-                                                                + ED[1 as ::core::ffi::c_int
-                                                                    as usize],
-                                                            &raw mut ED
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Ex_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Vx_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                        );
-                                                        Vxc[1 as ::core::ffi::c_int as usize] +=
-                                                            Vx_unif
-                                                                [0 as ::core::ffi::c_int as usize];
-                                                        Exc[1 as ::core::ffi::c_int as usize] +=
-                                                            2.0f64
-                                                                * ((ED[0 as ::core::ffi::c_int
-                                                                    as usize]
-                                                                    + ED[1 as ::core::ffi::c_int
-                                                                        as usize])
-                                                                    / 2.0f64)
-                                                                * Ex_unif[0 as ::core::ffi::c_int
-                                                                    as usize];
-                                                    }
-                                                } else {
-                                                    'port_c_scope_15729: {
-                                                        XC_EX(
-                                                            1 as ::core::ffi::c_int,
-                                                            2.0f64
-                                                                * ED[0 as ::core::ffi::c_int
-                                                                    as usize],
-                                                            &raw mut ED
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Ex_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Vx_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                        );
-                                                        Vxc[0 as ::core::ffi::c_int as usize] = Vxc
-                                                            [0 as ::core::ffi::c_int as usize]
-                                                            + Vx_unif
-                                                                [0 as ::core::ffi::c_int as usize];
-                                                        Exc[1 as ::core::ffi::c_int as usize] =
-                                                            2.0f64
-                                                                * ED[0 as ::core::ffi::c_int
-                                                                    as usize]
-                                                                * Ex_unif[0 as ::core::ffi::c_int
-                                                                    as usize];
-                                                        XC_EX(
-                                                            1 as ::core::ffi::c_int,
-                                                            2.0f64
-                                                                * ED[1 as ::core::ffi::c_int
-                                                                    as usize],
-                                                            &raw mut ED
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Ex_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Vx_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                        );
-                                                        Vxc[1 as ::core::ffi::c_int as usize] +=
-                                                            Vx_unif
-                                                                [0 as ::core::ffi::c_int as usize];
-                                                        Exc[1 as ::core::ffi::c_int as usize] +=
-                                                            2.0f64
-                                                                * ED[1 as ::core::ffi::c_int
-                                                                    as usize]
-                                                                * Ex_unif[0 as ::core::ffi::c_int
-                                                                    as usize];
-                                                    }
-                                                }
-                                                Exc[1 as ::core::ffi::c_int as usize] = 0.5f64
-                                                    * Exc[1 as ::core::ffi::c_int as usize]
-                                                    / (ED[0 as ::core::ffi::c_int as usize]
-                                                        + ED[1 as ::core::ffi::c_int as usize]);
-                                                *Vxc0.offset(MN as isize) = Exc
-                                                    [0 as ::core::ffi::c_int as usize]
-                                                    + Exc[1 as ::core::ffi::c_int as usize];
-                                                *Vxc1.offset(MN as isize) = Exc
-                                                    [0 as ::core::ffi::c_int as usize]
-                                                    + Exc[1 as ::core::ffi::c_int as usize];
-                                            }
-                                        } else if XC_P_switch == 1 as ::core::ffi::c_int {
-                                            'port_c_scope_15047: {
-                                                XC_PW92C(
-                                                    SCF_iter,
-                                                    &raw mut ED as *mut ::core::ffi::c_double,
-                                                    &raw mut Ec_unif as *mut ::core::ffi::c_double,
-                                                    &raw mut Vc_unif as *mut ::core::ffi::c_double,
-                                                );
-                                                *Vxc0.offset(MN as isize) =
-                                                    Vc_unif[0 as ::core::ffi::c_int as usize];
-                                                *Vxc1.offset(MN as isize) =
-                                                    Vc_unif[1 as ::core::ffi::c_int as usize];
-                                                if (CGlobals::dc_Type == 3 as ::core::ffi::c_int
-                                                    || CGlobals::dc_Type == 4 as ::core::ffi::c_int)
-                                                    && SCF_iter > 1 as ::core::ffi::c_int
-                                                {
-                                                    'port_c_scope_15452: {
-                                                        XC_EX(
-                                                            1 as ::core::ffi::c_int,
-                                                            ED[0 as ::core::ffi::c_int as usize]
-                                                                + ED[1 as ::core::ffi::c_int
-                                                                    as usize],
-                                                            &raw mut ED
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Ex_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Vx_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                        );
-                                                        *Vxc0.offset(MN as isize) = *Vxc0
-                                                            .offset(MN as isize)
-                                                            + Vx_unif
-                                                                [0 as ::core::ffi::c_int as usize];
-                                                        XC_EX(
-                                                            1 as ::core::ffi::c_int,
-                                                            ED[0 as ::core::ffi::c_int as usize]
-                                                                + ED[1 as ::core::ffi::c_int
-                                                                    as usize],
-                                                            &raw mut ED
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Ex_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Vx_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                        );
-                                                        *Vxc1.offset(MN as isize) = *Vxc1
-                                                            .offset(MN as isize)
-                                                            + Vx_unif
-                                                                [0 as ::core::ffi::c_int as usize];
-                                                    }
-                                                } else {
-                                                    'port_c_scope_15453: {
-                                                        XC_EX(
-                                                            1 as ::core::ffi::c_int,
-                                                            2.0f64
-                                                                * ED[0 as ::core::ffi::c_int
-                                                                    as usize],
-                                                            &raw mut ED
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Ex_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Vx_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                        );
-                                                        *Vxc0.offset(MN as isize) = *Vxc0
-                                                            .offset(MN as isize)
-                                                            + Vx_unif
-                                                                [0 as ::core::ffi::c_int as usize];
-                                                        XC_EX(
-                                                            1 as ::core::ffi::c_int,
-                                                            2.0f64
-                                                                * ED[1 as ::core::ffi::c_int
-                                                                    as usize],
-                                                            &raw mut ED
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Ex_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Vx_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                        );
-                                                        *Vxc1.offset(MN as isize) = *Vxc1
-                                                            .offset(MN as isize)
-                                                            + Vx_unif
-                                                                [0 as ::core::ffi::c_int as usize];
-                                                    }
-                                                }
-                                            }
-                                        } else if XC_P_switch == 2 as ::core::ffi::c_int {
-                                            'port_c_scope_15050: {
-                                                XC_PW92C(
-                                                    SCF_iter,
-                                                    &raw mut ED as *mut ::core::ffi::c_double,
-                                                    &raw mut Ec_unif as *mut ::core::ffi::c_double,
-                                                    &raw mut Vc_unif as *mut ::core::ffi::c_double,
-                                                );
-                                                Vxc[0 as ::core::ffi::c_int as usize] =
-                                                    Vc_unif[0 as ::core::ffi::c_int as usize];
-                                                Vxc[1 as ::core::ffi::c_int as usize] =
-                                                    Vc_unif[1 as ::core::ffi::c_int as usize];
-                                                Exc[0 as ::core::ffi::c_int as usize] =
-                                                    Ec_unif[0 as ::core::ffi::c_int as usize];
-                                                if (CGlobals::dc_Type == 3 as ::core::ffi::c_int
-                                                    || CGlobals::dc_Type == 4 as ::core::ffi::c_int)
-                                                    && SCF_iter > 1 as ::core::ffi::c_int
-                                                {
-                                                    'port_c_scope_15132: {
-                                                        XC_EX(
-                                                            1 as ::core::ffi::c_int,
-                                                            ED[0 as ::core::ffi::c_int as usize]
-                                                                + ED[1 as ::core::ffi::c_int
-                                                                    as usize],
-                                                            &raw mut ED
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Ex_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Vx_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                        );
-                                                        Vxc[0 as ::core::ffi::c_int as usize] = Vxc
-                                                            [0 as ::core::ffi::c_int as usize]
-                                                            + Vx_unif
-                                                                [0 as ::core::ffi::c_int as usize];
-                                                        Exc[1 as ::core::ffi::c_int as usize] =
-                                                            2.0f64
-                                                                * ((ED[0 as ::core::ffi::c_int
-                                                                    as usize]
-                                                                    + ED[1 as ::core::ffi::c_int
-                                                                        as usize])
-                                                                    / 2.0f64)
-                                                                * Ex_unif[0 as ::core::ffi::c_int
-                                                                    as usize];
-                                                        XC_EX(
-                                                            1 as ::core::ffi::c_int,
-                                                            ED[0 as ::core::ffi::c_int as usize]
-                                                                + ED[1 as ::core::ffi::c_int
-                                                                    as usize],
-                                                            &raw mut ED
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Ex_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Vx_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                        );
-                                                        Vxc[1 as ::core::ffi::c_int as usize] +=
-                                                            Vx_unif
-                                                                [0 as ::core::ffi::c_int as usize];
-                                                        Exc[1 as ::core::ffi::c_int as usize] +=
-                                                            2.0f64
-                                                                * ((ED[0 as ::core::ffi::c_int
-                                                                    as usize]
-                                                                    + ED[1 as ::core::ffi::c_int
-                                                                        as usize])
-                                                                    / 2.0f64)
-                                                                * Ex_unif[0 as ::core::ffi::c_int
-                                                                    as usize];
-                                                    }
-                                                } else {
-                                                    'port_c_scope_15133: {
-                                                        XC_EX(
-                                                            1 as ::core::ffi::c_int,
-                                                            2.0f64
-                                                                * ED[0 as ::core::ffi::c_int
-                                                                    as usize],
-                                                            &raw mut ED
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Ex_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Vx_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                        );
-                                                        Vxc[0 as ::core::ffi::c_int as usize] = Vxc
-                                                            [0 as ::core::ffi::c_int as usize]
-                                                            + Vx_unif
-                                                                [0 as ::core::ffi::c_int as usize];
-                                                        Exc[1 as ::core::ffi::c_int as usize] =
-                                                            2.0f64
-                                                                * ED[0 as ::core::ffi::c_int
-                                                                    as usize]
-                                                                * Ex_unif[0 as ::core::ffi::c_int
-                                                                    as usize];
-                                                        XC_EX(
-                                                            1 as ::core::ffi::c_int,
-                                                            2.0f64
-                                                                * ED[1 as ::core::ffi::c_int
-                                                                    as usize],
-                                                            &raw mut ED
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Ex_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                            &raw mut Vx_unif
-                                                                as *mut ::core::ffi::c_double,
-                                                        );
-                                                        Vxc[1 as ::core::ffi::c_int as usize] +=
-                                                            Vx_unif
-                                                                [0 as ::core::ffi::c_int as usize];
-                                                        Exc[1 as ::core::ffi::c_int as usize] +=
-                                                            2.0f64
-                                                                * ED[1 as ::core::ffi::c_int
-                                                                    as usize]
-                                                                * Ex_unif[0 as ::core::ffi::c_int
-                                                                    as usize];
-                                                    }
-                                                }
-                                                Exc[1 as ::core::ffi::c_int as usize] = 0.5f64
-                                                    * Exc[1 as ::core::ffi::c_int as usize]
-                                                    / (ED[0 as ::core::ffi::c_int as usize]
-                                                        + ED[1 as ::core::ffi::c_int as usize]);
-                                                *Vxc0.offset(MN as isize) = Exc
-                                                    [0 as ::core::ffi::c_int as usize]
-                                                    + Exc[1 as ::core::ffi::c_int as usize]
-                                                    - Vxc[0 as ::core::ffi::c_int as usize];
-                                                *Vxc1.offset(MN as isize) = Exc
-                                                    [0 as ::core::ffi::c_int as usize]
-                                                    + Exc[1 as ::core::ffi::c_int as usize]
-                                                    - Vxc[1 as ::core::ffi::c_int as usize];
-                                            }
-                                        }
+                                    'port_c_scope_14965: {
+                                        Port_xc_interpolation::lsda_pw(
+                                            SCF_iter,
+                                            XC_P_switch,
+                                            &mut ED,
+                                            (&mut Ec_unif, &mut Vc_unif),
+                                            (&mut Ex_unif, &mut Vx_unif),
+                                            (&mut Exc, &mut Vxc),
+                                            (Vxc0, Vxc1, MN),
+                                        );
                                     }
                                 }
                             }
@@ -1674,15 +1155,15 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                     + ED[1 as ::core::ffi::c_int as usize]
                                     < den_min
                                 {
-                                    'port_c_scope_14346: {
+                                    'port_c_scope_14270: {
                                         if XC_P_switch != 3 as ::core::ffi::c_int {
-                                            'port_c_scope_14980: {
+                                            'port_c_scope_14904: {
                                                 *Vxc0.offset(MN as isize) = 0.0f64;
                                                 *Vxc1.offset(MN as isize) = 0.0f64;
                                             }
                                         }
                                         if XC_P_switch != 0 as ::core::ffi::c_int {
-                                            'port_c_scope_14891: {
+                                            'port_c_scope_14815: {
                                                 *(*(*dEXC_dGD
                                                     .offset(0 as ::core::ffi::c_int as isize))
                                                 .offset(0 as ::core::ffi::c_int as isize))
@@ -1711,7 +1192,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                         }
                                     }
                                 } else {
-                                    'port_c_scope_14347: {
+                                    'port_c_scope_14271: {
                                         GDENS[0 as ::core::ffi::c_int as usize]
                                             [0 as ::core::ffi::c_int as usize] = *(*(*dDen_Grid
                                             .offset(0 as ::core::ffi::c_int as isize))
@@ -1743,7 +1224,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                         .offset(2 as ::core::ffi::c_int as isize))
                                         .offset(MN as isize);
                                         if CGlobals::PCC_switch == 1 as ::core::ffi::c_int {
-                                            'port_c_scope_14734: {
+                                            'port_c_scope_14658: {
                                                 ED[0 as ::core::ffi::c_int as usize] +=
                                                     *(*CGlobals::PCCDensity_Grid_D
                                                         .offset(0 as ::core::ffi::c_int as isize))
@@ -1765,7 +1246,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                             &raw mut DECDGD as *mut [::core::ffi::c_double; 2],
                                         );
                                         if XC_P_switch == 0 as ::core::ffi::c_int {
-                                            'port_c_scope_14548: {
+                                            'port_c_scope_14472: {
                                                 *Vxc0.offset(MN as isize) = Exc
                                                     [0 as ::core::ffi::c_int as usize]
                                                     + Exc[1 as ::core::ffi::c_int as usize];
@@ -1774,7 +1255,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                                     + Exc[1 as ::core::ffi::c_int as usize];
                                             }
                                         } else if XC_P_switch == 1 as ::core::ffi::c_int {
-                                            'port_c_scope_14551: {
+                                            'port_c_scope_14475: {
                                                 *Vxc0.offset(MN as isize) = DEXDD
                                                     [0 as ::core::ffi::c_int as usize]
                                                     + DECDD[0 as ::core::ffi::c_int as usize];
@@ -1783,7 +1264,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                                     + DECDD[1 as ::core::ffi::c_int as usize];
                                             }
                                         } else if XC_P_switch == 2 as ::core::ffi::c_int {
-                                            'port_c_scope_14554: {
+                                            'port_c_scope_14478: {
                                                 *Vxc0.offset(MN as isize) = Exc
                                                     [0 as ::core::ffi::c_int as usize]
                                                     + Exc[1 as ::core::ffi::c_int as usize]
@@ -1797,7 +1278,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                             }
                                         }
                                         if XC_P_switch != 0 as ::core::ffi::c_int {
-                                            'port_c_scope_14359: {
+                                            'port_c_scope_14283: {
                                                 *(*(*dEXC_dGD
                                                     .offset(0 as ::core::ffi::c_int as isize))
                                                 .offset(0 as ::core::ffi::c_int as isize))
@@ -1858,7 +1339,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                 }
             }
             if XC_switch == 4 as ::core::ffi::c_int {
-                'port_c_scope_14312: {}
+                'port_c_scope_14236: {}
             }
 
             if XC_switch == 4 {
@@ -1869,9 +1350,9 @@ pub unsafe extern "C" fn Set_XC_Grid(
     if XC_switch == 4 as ::core::ffi::c_int
         && (XC_P_switch == 1 as ::core::ffi::c_int || XC_P_switch == 2 as ::core::ffi::c_int)
     {
-        'port_c_scope_10722: {
+        'port_c_scope_10646: {
             if dDen_Grid_calc_method == 1 as ::core::ffi::c_int {
-                'port_c_scope_10725: {
+                'port_c_scope_10649: {
                     crate::port_openmp::parallel(&|| {
                         let mut OMPID: ::core::ffi::c_int = 0;
                         let mut Nthrds: ::core::ffi::c_int = 0;
@@ -1914,7 +1395,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                         let mut Ng1: ::core::ffi::c_int = 0;
                         let mut Ng2: ::core::ffi::c_int = 0;
                         let mut Ng3: ::core::ffi::c_int = 0;
-                        'port_c_scope_13116: {
+                        'port_c_scope_13040: {
                             OMPID = omp_get_thread_num();
                             Nthrds = omp_get_num_threads();
                             Ng1 = CGlobals::Max_Grid_Index_D[1 as ::core::ffi::c_int as usize]
@@ -1926,10 +1407,10 @@ pub unsafe extern "C" fn Set_XC_Grid(
                             Ng3 = CGlobals::Max_Grid_Index_D[3 as ::core::ffi::c_int as usize]
                                 - CGlobals::Min_Grid_Index_D[3 as ::core::ffi::c_int as usize]
                                 + 1 as ::core::ffi::c_int;
-                            'port_c_scope_13122: {
+                            'port_c_scope_13046: {
                                 MN = OMPID;
                                 while MN < CGlobals::My_NumGridD {
-                                    'port_c_scope_13126: {
+                                    'port_c_scope_13050: {
                                         i = MN / (Ng2 * Ng3);
                                         j = (MN - i * Ng2 * Ng3) / Ng3;
                                         k = MN - i * Ng2 * Ng3 - j * Ng3;
@@ -1940,12 +1421,12 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                             || k <= 1 as ::core::ffi::c_int
                                             || Ng3 - 2 as ::core::ffi::c_int <= k
                                         {
-                                            'port_c_scope_13132: {
+                                            'port_c_scope_13056: {
                                                 *Vxc0.offset(MN as isize) = 0.0f64;
                                                 *Vxc1.offset(MN as isize) = 0.0f64;
                                             }
                                         } else {
-                                            'port_c_scope_13133: {
+                                            'port_c_scope_13057: {
                                                 i1 = i - 1 as ::core::ffi::c_int;
                                                 i2 = i + 1 as ::core::ffi::c_int;
                                                 j1 = j - 1 as ::core::ffi::c_int;
@@ -1956,7 +1437,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                                     < *Den0.offset(MN as isize)
                                                         + *Den1.offset(MN as isize)
                                                 {
-                                                    'port_c_scope_13142: {
+                                                    'port_c_scope_13066: {
                                                         MN1 = i1 * Ng2 * Ng3 + j * Ng3 + k;
                                                         MN2 = i2 * Ng2 * Ng3 + j * Ng3 + k;
                                                         up_x_a = *(*(*dEXC_dGD.offset(
@@ -2254,14 +1735,14 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                                                 * dn_z_c;
                                                         tmp1 = 0.5f64 * tmp1;
                                                         if XC_P_switch == 1 as ::core::ffi::c_int {
-                                                            'port_c_scope_13173: {
+                                                            'port_c_scope_13097: {
                                                                 *Vxc0.offset(MN as isize) -= tmp0;
                                                                 *Vxc1.offset(MN as isize) -= tmp1;
                                                             }
                                                         } else if XC_P_switch
                                                             == 2 as ::core::ffi::c_int
                                                         {
-                                                            'port_c_scope_13176: {
+                                                            'port_c_scope_13100: {
                                                                 *Vxc0.offset(MN as isize) += tmp0;
                                                                 *Vxc1.offset(MN as isize) += tmp1;
                                                             }
@@ -2280,7 +1761,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                     });
                 }
             } else if dDen_Grid_calc_method == 2 as ::core::ffi::c_int {
-                'port_c_scope_10728: {
+                'port_c_scope_10652: {
                     Ng1 = CGlobals::Max_Grid_Index_D[1 as ::core::ffi::c_int as usize]
                         - CGlobals::Min_Grid_Index_D[1 as ::core::ffi::c_int as usize]
                         + 1 as ::core::ffi::c_int;
@@ -2291,12 +1772,12 @@ pub unsafe extern "C" fn Set_XC_Grid(
                         - CGlobals::Min_Grid_Index_D[3 as ::core::ffi::c_int as usize]
                         + 1 as ::core::ffi::c_int;
                     inv_calc_flag = 0 as ::core::ffi::c_int;
-                    'port_c_scope_10733: {
+                    'port_c_scope_10657: {
                         MN = 0 as ::core::ffi::c_int;
                         while MN < CGlobals::My_NumGridD {
-                            'port_c_scope_10737: {
+                            'port_c_scope_10661: {
                                 if den_min < *Den0.offset(MN as isize) + *Den1.offset(MN as isize) {
-                                    'port_c_scope_10740: {
+                                    'port_c_scope_10664: {
                                         i = MN / (Ng2 * Ng3);
                                         j = (MN - i * Ng2 * Ng3) / Ng3;
                                         k = MN - i * Ng2 * Ng3 - j * Ng3;
@@ -2307,218 +1788,31 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                             || k <= 1 as ::core::ffi::c_int
                                             || Ng3 - 2 as ::core::ffi::c_int <= k
                                         {
-                                            'port_c_scope_10831: {
+                                            'port_c_scope_10755: {
                                                 *Vxc0.offset(MN as isize) = 0.0f64;
                                                 *Vxc1.offset(MN as isize) = 0.0f64;
                                             }
                                         } else {
-                                            'port_c_scope_10832: {
-                                                if inv_calc_flag == 0 as ::core::ffi::c_int {
-                                                    'port_c_scope_11283: {
-                                                        p = 0 as ::core::ffi::c_int;
-                                                        'port_c_scope_11285: {
-                                                            i1 = -(1 as ::core::ffi::c_int);
-                                                            while i1 <= 1 as ::core::ffi::c_int {
-                                                                'port_c_scope_12664: {
-                                                                    'port_c_scope_12665: {
-                                                                        j1 = -(1
-                                                                            as ::core::ffi::c_int);
-                                                                        while j1 <= 1
-                                                                            as ::core::ffi::c_int
-                                                                        {
-                                                                            'port_c_scope_12669: {
-                                                                                'port_c_scope_12670: {
-                                                                                    k1 = -(1 as ::core::ffi::c_int);
-                                                                                    while k1 <= 1 as ::core::ffi::c_int {
-                                                                                        'port_c_scope_12674: {
-                                                                                            x = i1 as ::core::ffi::c_double
-                                                                                                * CGlobals::gtv[1 as ::core::ffi::c_int
-                                                                                                    as usize][1 as ::core::ffi::c_int as usize]
-                                                                                                + j1 as ::core::ffi::c_double
-                                                                                                    * CGlobals::gtv[2 as ::core::ffi::c_int
-                                                                                                        as usize][1 as ::core::ffi::c_int as usize]
-                                                                                                + k1 as ::core::ffi::c_double
-                                                                                                    * CGlobals::gtv[3 as ::core::ffi::c_int
-                                                                                                        as usize][1 as ::core::ffi::c_int as usize];
-                                                                                            y = i1 as ::core::ffi::c_double
-                                                                                                * CGlobals::gtv[1 as ::core::ffi::c_int
-                                                                                                    as usize][2 as ::core::ffi::c_int as usize]
-                                                                                                + j1 as ::core::ffi::c_double
-                                                                                                    * CGlobals::gtv[2 as ::core::ffi::c_int
-                                                                                                        as usize][2 as ::core::ffi::c_int as usize]
-                                                                                                + k1 as ::core::ffi::c_double
-                                                                                                    * CGlobals::gtv[3 as ::core::ffi::c_int
-                                                                                                        as usize][2 as ::core::ffi::c_int as usize];
-                                                                                            z = i1 as ::core::ffi::c_double
-                                                                                                * CGlobals::gtv[1 as ::core::ffi::c_int
-                                                                                                    as usize][3 as ::core::ffi::c_int as usize]
-                                                                                                + j1 as ::core::ffi::c_double
-                                                                                                    * CGlobals::gtv[2 as ::core::ffi::c_int
-                                                                                                        as usize][3 as ::core::ffi::c_int as usize]
-                                                                                                + k1 as ::core::ffi::c_double
-                                                                                                    * CGlobals::gtv[3 as ::core::ffi::c_int
-                                                                                                        as usize][3 as ::core::ffi::c_int as usize];
-                                                                                            q = 0 as ::core::ffi::c_int;
-                                                                                            'port_c_scope_12679: {
-                                                                                                i2 = 0 as ::core::ffi::c_int;
-                                                                                                while i2 <= 2 as ::core::ffi::c_int {
-                                                                                                    'port_c_scope_12686: {
-                                                                                                        x1 = pow(x, i2 as ::core::ffi::c_double);
-                                                                                                        'port_c_scope_12688: {
-                                                                                                            j2 = 0 as ::core::ffi::c_int;
-                                                                                                            while j2 <= 2 as ::core::ffi::c_int {
-                                                                                                                'port_c_scope_12692: {
-                                                                                                                    y1 = pow(y, j2 as ::core::ffi::c_double);
-                                                                                                                    'port_c_scope_12694: {
-                                                                                                                        k2 = 0 as ::core::ffi::c_int;
-                                                                                                                        while k2 <= 2 as ::core::ffi::c_int {
-                                                                                                                            'port_c_scope_12698: {
-                                                                                                                                z1 = pow(z, k2 as ::core::ffi::c_double);
-                                                                                                                                *(*Mat.offset(p as isize)).offset(q as isize) = x1 * y1
-                                                                                                                                    * z1;
-                                                                                                                                q += 1;
-                                                                                                                            }
-                                                                                                                            k2 += 1;
-                                                                                                                        }
-                                                                                                                    }
-                                                                                                                }
-                                                                                                                j2 += 1;
-                                                                                                            }
-                                                                                                        }
-                                                                                                    }
-                                                                                                    i2 += 1;
-                                                                                                }
-                                                                                            }
-                                                                                            p += 1;
-                                                                                        }
-                                                                                        k1 += 1;
-                                                                                    }
-                                                                                }
-                                                                            }
-                                                                            j1 += 1;
-                                                                        }
-                                                                    }
-                                                                }
-                                                                i1 += 1;
-                                                            }
-                                                        }
-                                                        Inverse(
-                                                            26 as ::core::ffi::c_int,
-                                                            Mat,
-                                                            InvMat,
-                                                        );
-                                                        inv_calc_flag = 1 as ::core::ffi::c_int;
-                                                    }
-                                                }
-                                                p = 0 as ::core::ffi::c_int;
-                                                'port_c_scope_10835: {
-                                                    i1 = -(1 as ::core::ffi::c_int);
-                                                    while i1 <= 1 as ::core::ffi::c_int {
-                                                        'port_c_scope_11073: {
-                                                            'port_c_scope_11074: {
-                                                                j1 = -(1 as ::core::ffi::c_int);
-                                                                while j1 <= 1 as ::core::ffi::c_int
-                                                                {
-                                                                    'port_c_scope_11078: {
-                                                                        'port_c_scope_11079: {
-                                                                            k1 = -(1 as ::core::ffi::c_int);
-                                                                            while k1 <= 1 as ::core::ffi::c_int {
-                                                                                'port_c_scope_11083: {
-                                                                                    i2 = i + i1;
-                                                                                    j2 = j + j1;
-                                                                                    k2 = k + k1;
-                                                                                    MN2 = i2 * Ng2 * Ng3 + j2 * Ng3 + k2;
-                                                                                    up_x[p as usize] = *(*(*dEXC_dGD
-                                                                                        .offset(0 as ::core::ffi::c_int as isize))
-                                                                                        .offset(0 as ::core::ffi::c_int as isize))
-                                                                                        .offset(MN2 as isize);
-                                                                                    up_y[p as usize] = *(*(*dEXC_dGD
-                                                                                        .offset(0 as ::core::ffi::c_int as isize))
-                                                                                        .offset(1 as ::core::ffi::c_int as isize))
-                                                                                        .offset(MN2 as isize);
-                                                                                    up_z[p as usize] = *(*(*dEXC_dGD
-                                                                                        .offset(0 as ::core::ffi::c_int as isize))
-                                                                                        .offset(2 as ::core::ffi::c_int as isize))
-                                                                                        .offset(MN2 as isize);
-                                                                                    dn_x[p as usize] = *(*(*dEXC_dGD
-                                                                                        .offset(1 as ::core::ffi::c_int as isize))
-                                                                                        .offset(0 as ::core::ffi::c_int as isize))
-                                                                                        .offset(MN2 as isize);
-                                                                                    dn_y[p as usize] = *(*(*dEXC_dGD
-                                                                                        .offset(1 as ::core::ffi::c_int as isize))
-                                                                                        .offset(1 as ::core::ffi::c_int as isize))
-                                                                                        .offset(MN2 as isize);
-                                                                                    dn_z[p as usize] = *(*(*dEXC_dGD
-                                                                                        .offset(1 as ::core::ffi::c_int as isize))
-                                                                                        .offset(2 as ::core::ffi::c_int as isize))
-                                                                                        .offset(MN2 as isize);
-                                                                                    p += 1;
-                                                                                }
-                                                                                k1 += 1;
-                                                                            }
-                                                                        }
-                                                                    }
-                                                                    j1 += 1;
-                                                                }
-                                                            }
-                                                        }
-                                                        i1 += 1;
-                                                    }
-                                                }
-                                                sum0 = 0.0f64;
-                                                sum1 = 0.0f64;
-                                                p = 9 as ::core::ffi::c_int;
-                                                'port_c_scope_10839: {
-                                                    q = 0 as ::core::ffi::c_int;
-                                                    while q < 27 as ::core::ffi::c_int {
-                                                        'port_c_scope_11011: {
-                                                            sum0 += *(*InvMat.offset(p as isize))
-                                                                .offset(q as isize)
-                                                                * up_x[q as usize];
-                                                            sum1 += *(*InvMat.offset(p as isize))
-                                                                .offset(q as isize)
-                                                                * dn_x[q as usize];
-                                                        }
-                                                        q += 1;
-                                                    }
-                                                }
-                                                p = 3 as ::core::ffi::c_int;
-                                                'port_c_scope_10841: {
-                                                    q = 0 as ::core::ffi::c_int;
-                                                    while q < 27 as ::core::ffi::c_int {
-                                                        'port_c_scope_10955: {
-                                                            sum0 += *(*InvMat.offset(p as isize))
-                                                                .offset(q as isize)
-                                                                * up_y[q as usize];
-                                                            sum1 += *(*InvMat.offset(p as isize))
-                                                                .offset(q as isize)
-                                                                * dn_y[q as usize];
-                                                        }
-                                                        q += 1;
-                                                    }
-                                                }
-                                                p = 1 as ::core::ffi::c_int;
-                                                'port_c_scope_10843: {
-                                                    q = 0 as ::core::ffi::c_int;
-                                                    while q < 27 as ::core::ffi::c_int {
-                                                        'port_c_scope_10897: {
-                                                            sum0 += *(*InvMat.offset(p as isize))
-                                                                .offset(q as isize)
-                                                                * up_z[q as usize];
-                                                            sum1 += *(*InvMat.offset(p as isize))
-                                                                .offset(q as isize)
-                                                                * dn_z[q as usize];
-                                                        }
-                                                        q += 1;
-                                                    }
-                                                }
+                                            'port_c_scope_10756: {
+                                                (sum0, sum1) = Port_xc_interpolation::divergence(
+                                                    &mut inv_calc_flag,
+                                                    Mat,
+                                                    InvMat,
+                                                    [i, j, k],
+                                                    [Ng2, Ng3],
+                                                    dEXC_dGD,
+                                                    [
+                                                        [&mut up_x, &mut up_y, &mut up_z],
+                                                        [&mut dn_x, &mut dn_y, &mut dn_z],
+                                                    ],
+                                                );
                                                 if XC_P_switch == 1 as ::core::ffi::c_int {
-                                                    'port_c_scope_10846: {
+                                                    'port_c_scope_10770: {
                                                         *Vxc0.offset(MN as isize) -= sum0;
                                                         *Vxc1.offset(MN as isize) -= sum1;
                                                     }
                                                 } else if XC_P_switch == 2 as ::core::ffi::c_int {
-                                                    'port_c_scope_10849: {
+                                                    'port_c_scope_10773: {
                                                         *Vxc0.offset(MN as isize) += sum0;
                                                         *Vxc1.offset(MN as isize) += sum1;
                                                     }
@@ -2527,7 +1821,7 @@ pub unsafe extern "C" fn Set_XC_Grid(
                                         }
                                     }
                                 } else {
-                                    'port_c_scope_10741: {
+                                    'port_c_scope_10665: {
                                         *(*(*dDen_Grid.offset(0 as ::core::ffi::c_int as isize))
                                             .offset(0 as ::core::ffi::c_int as isize))
                                         .offset(MN as isize) = 0.0f64;
@@ -2556,10 +1850,8 @@ pub unsafe extern "C" fn Set_XC_Grid(
             }
         }
     }
-    if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int
-        && (XC_P_switch == 1 as ::core::ffi::c_int || XC_P_switch == 2 as ::core::ffi::c_int)
-    {
-        'port_c_scope_10512: {
+    if Port_xc_grid::components(CGlobals::SpinP_switch, XC_P_switch).transverse {
+        'port_c_scope_10436: {
             crate::port_openmp::parallel(&|| {
                 let mut OMPID: ::core::ffi::c_int = 0;
                 let mut Nthrds: ::core::ffi::c_int = 0;
@@ -2572,13 +1864,13 @@ pub unsafe extern "C" fn Set_XC_Grid(
                 let mut cot: ::core::ffi::c_double = 0.;
                 let mut sip: ::core::ffi::c_double = 0.;
                 let mut cop: ::core::ffi::c_double = 0.;
-                'port_c_scope_10513: {
+                'port_c_scope_10437: {
                     OMPID = omp_get_thread_num();
                     Nthrds = omp_get_num_threads();
-                    'port_c_scope_10516: {
+                    'port_c_scope_10440: {
                         MN = OMPID;
                         while MN < CGlobals::My_NumGridD {
-                            'port_c_scope_10520: {
+                            'port_c_scope_10444: {
                                 tmp0 = 0.5f64
                                     * (*Vxc0.offset(MN as isize) + *Vxc1.offset(MN as isize));
                                 tmp1 = 0.5f64
@@ -2604,21 +1896,21 @@ pub unsafe extern "C" fn Set_XC_Grid(
         }
     }
     if XC_switch == 4 as ::core::ffi::c_int {
-        'port_c_scope_10445: {
-            'port_c_scope_10446: {
+        'port_c_scope_10369: {
+            'port_c_scope_10370: {
                 i = 0 as ::core::ffi::c_int;
                 while i < 30 as ::core::ffi::c_int {
-                    'port_c_scope_10489: {
+                    'port_c_scope_10413: {
                         free(*Mat.offset(i as isize) as *mut ::core::ffi::c_void);
                     }
                     i += 1;
                 }
             }
             free(Mat as *mut ::core::ffi::c_void);
-            'port_c_scope_10448: {
+            'port_c_scope_10372: {
                 i = 0 as ::core::ffi::c_int;
                 while i < 30 as ::core::ffi::c_int {
-                    'port_c_scope_10460: {
+                    'port_c_scope_10384: {
                         free(*InvMat.offset(i as isize) as *mut ::core::ffi::c_void);
                     }
                     i += 1;
@@ -2628,15 +1920,15 @@ pub unsafe extern "C" fn Set_XC_Grid(
         }
     }
     if dDen_Grid_NULL_flag == 1 as ::core::ffi::c_int {
-        'port_c_scope_10382: {
-            'port_c_scope_10383: {
+        'port_c_scope_10306: {
+            'port_c_scope_10307: {
                 k = 0 as ::core::ffi::c_int;
                 while k <= 1 as ::core::ffi::c_int {
-                    'port_c_scope_10394: {
-                        'port_c_scope_10395: {
+                    'port_c_scope_10318: {
+                        'port_c_scope_10319: {
                             i = 0 as ::core::ffi::c_int;
                             while i < 3 as ::core::ffi::c_int {
-                                'port_c_scope_10410: {
+                                'port_c_scope_10334: {
                                     free(*(*dDen_Grid.offset(k as isize)).offset(i as isize)
                                         as *mut ::core::ffi::c_void);
                                 }
@@ -2652,15 +1944,15 @@ pub unsafe extern "C" fn Set_XC_Grid(
         }
     }
     if dEXC_dGD_NULL_flag == 1 as ::core::ffi::c_int {
-        'port_c_scope_10316: {
-            'port_c_scope_10317: {
+        'port_c_scope_10240: {
+            'port_c_scope_10241: {
                 k = 0 as ::core::ffi::c_int;
                 while k <= 1 as ::core::ffi::c_int {
-                    'port_c_scope_10329: {
-                        'port_c_scope_10330: {
+                    'port_c_scope_10253: {
+                        'port_c_scope_10254: {
                             i = 0 as ::core::ffi::c_int;
                             while i < 3 as ::core::ffi::c_int {
-                                'port_c_scope_10346: {
+                                'port_c_scope_10270: {
                                     free(*(*dEXC_dGD.offset(k as isize)).offset(i as isize)
                                         as *mut ::core::ffi::c_void);
                                 }
@@ -2684,7 +1976,7 @@ pub unsafe extern "C" fn Inverse(
 ) {
     let mut method_flag: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
     if method_flag == 0 as ::core::ffi::c_int {
-        'port_c_scope_11311: {
+        'port_c_scope_11235: {
             let mut i: ::core::ffi::c_int = 0;
             let mut j: ::core::ffi::c_int = 0;
             let mut k: ::core::ffi::c_int = 0;
@@ -2705,10 +1997,10 @@ pub unsafe extern "C" fn Inverse(
                     CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t,
                 ),
             ) as *mut ::core::ffi::c_double;
-            'port_c_scope_11981: {
+            'port_c_scope_11905: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-                    'port_c_scope_12602: {
+                    'port_c_scope_12526: {
                         *x.offset(i as isize) = 0.0f64;
                         *y.offset(i as isize) = 0.0f64;
                     }
@@ -2720,10 +2012,10 @@ pub unsafe extern "C" fn Inverse(
                     CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] as size_t,
                 ),
             ) as *mut *mut ::core::ffi::c_double;
-            'port_c_scope_11983: {
+            'port_c_scope_11907: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-                    'port_c_scope_12526: {
+                    'port_c_scope_12450: {
                         let fresh6 = &raw mut *da.offset(i as isize);
                         *fresh6 = malloc(
                             (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -2732,10 +2024,10 @@ pub unsafe extern "C" fn Inverse(
                                         as size_t,
                                 ),
                         ) as *mut ::core::ffi::c_double;
-                        'port_c_scope_12528: {
+                        'port_c_scope_12452: {
                             j = 0 as ::core::ffi::c_int;
                             while j < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-                                'port_c_scope_12532: {
+                                'port_c_scope_12456: {
                                     *(*da.offset(i as isize)).offset(j as isize) = 0.0f64;
                                 }
                                 j += 1;
@@ -2746,17 +2038,17 @@ pub unsafe extern "C" fn Inverse(
                 }
             }
             if n == -(1 as ::core::ffi::c_int) {
-                'port_c_scope_12038: {
-                    'port_c_scope_12475: {
+                'port_c_scope_11962: {
+                    'port_c_scope_12399: {
                         i = 0 as ::core::ffi::c_int;
                         while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-                            'port_c_scope_12479: {
-                                'port_c_scope_12480: {
+                            'port_c_scope_12403: {
+                                'port_c_scope_12404: {
                                     j = 0 as ::core::ffi::c_int;
                                     while j < CGlobals::List_YOUSO
                                         [38 as ::core::ffi::c_int as usize]
                                     {
-                                        'port_c_scope_12484: {
+                                        'port_c_scope_12408: {
                                             *(*a.offset(i as isize)).offset(j as isize) = 0.0f64;
                                         }
                                         j += 1;
@@ -2768,15 +2060,15 @@ pub unsafe extern "C" fn Inverse(
                     }
                 }
             } else {
-                'port_c_scope_12039: {
-                    'port_c_scope_12040: {
+                'port_c_scope_11963: {
+                    'port_c_scope_11964: {
                         i = 0 as ::core::ffi::c_int;
                         while i <= n {
-                            'port_c_scope_12432: {
-                                'port_c_scope_12433: {
+                            'port_c_scope_12356: {
+                                'port_c_scope_12357: {
                                     j = 0 as ::core::ffi::c_int;
                                     while j <= n {
-                                        'port_c_scope_12437: {
+                                        'port_c_scope_12361: {
                                             *(*da.offset(i as isize)).offset(j as isize) =
                                                 *(*a.offset(i as isize)).offset(j as isize);
                                         }
@@ -2787,21 +2079,21 @@ pub unsafe extern "C" fn Inverse(
                             i += 1;
                         }
                     }
-                    'port_c_scope_12041: {
+                    'port_c_scope_11965: {
                         k = 0 as ::core::ffi::c_int;
                         while k <= n - 1 as ::core::ffi::c_int {
-                            'port_c_scope_12303: {
+                            'port_c_scope_12227: {
                                 w = 1.0f64 / *(*a.offset(k as isize)).offset(k as isize);
-                                'port_c_scope_12305: {
+                                'port_c_scope_12229: {
                                     i = k + 1 as ::core::ffi::c_int;
                                     while i <= n {
-                                        'port_c_scope_12309: {
+                                        'port_c_scope_12233: {
                                             *(*a.offset(i as isize)).offset(k as isize) =
                                                 w * *(*a.offset(i as isize)).offset(k as isize);
-                                            'port_c_scope_12311: {
+                                            'port_c_scope_12235: {
                                                 j = k + 1 as ::core::ffi::c_int;
                                                 while j <= n {
-                                                    'port_c_scope_12315: {
+                                                    'port_c_scope_12239: {
                                                         *(*a.offset(i as isize))
                                                             .offset(j as isize) = *(*a
                                                             .offset(i as isize))
@@ -2822,23 +2114,23 @@ pub unsafe extern "C" fn Inverse(
                             k += 1;
                         }
                     }
-                    'port_c_scope_12042: {
+                    'port_c_scope_11966: {
                         k = 0 as ::core::ffi::c_int;
                         while k <= n {
-                            'port_c_scope_12094: {
-                                'port_c_scope_12095: {
+                            'port_c_scope_12018: {
+                                'port_c_scope_12019: {
                                     i = 0 as ::core::ffi::c_int;
                                     while i <= n {
-                                        'port_c_scope_12215: {
+                                        'port_c_scope_12139: {
                                             if i == k {
                                                 *y.offset(i as isize) = 1.0f64;
                                             } else {
                                                 *y.offset(i as isize) = 0.0f64;
                                             }
-                                            'port_c_scope_12217: {
+                                            'port_c_scope_12141: {
                                                 j = 0 as ::core::ffi::c_int;
                                                 while j <= i - 1 as ::core::ffi::c_int {
-                                                    'port_c_scope_12221: {
+                                                    'port_c_scope_12145: {
                                                         *y.offset(i as isize) = *y
                                                             .offset(i as isize)
                                                             - *(*a.offset(i as isize))
@@ -2852,15 +2144,15 @@ pub unsafe extern "C" fn Inverse(
                                         i += 1;
                                     }
                                 }
-                                'port_c_scope_12096: {
+                                'port_c_scope_12020: {
                                     i = n;
                                     while 0 as ::core::ffi::c_int <= i {
-                                        'port_c_scope_12100: {
+                                        'port_c_scope_12024: {
                                             *x.offset(i as isize) = *y.offset(i as isize);
-                                            'port_c_scope_12102: {
+                                            'port_c_scope_12026: {
                                                 j = n;
                                                 while i + 1 as ::core::ffi::c_int <= j {
-                                                    'port_c_scope_12148: {
+                                                    'port_c_scope_12072: {
                                                         *x.offset(i as isize) = *x
                                                             .offset(i as isize)
                                                             - *(*a.offset(i as isize))
@@ -2882,14 +2174,14 @@ pub unsafe extern "C" fn Inverse(
                             k += 1;
                         }
                     }
-                    'port_c_scope_12043: {
+                    'port_c_scope_11967: {
                         i = 0 as ::core::ffi::c_int;
                         while i <= n {
-                            'port_c_scope_12047: {
-                                'port_c_scope_12048: {
+                            'port_c_scope_11971: {
+                                'port_c_scope_11972: {
                                     j = 0 as ::core::ffi::c_int;
                                     while j <= n {
-                                        'port_c_scope_12052: {
+                                        'port_c_scope_11976: {
                                             *(*a.offset(i as isize)).offset(j as isize) =
                                                 *(*da.offset(i as isize)).offset(j as isize);
                                         }
@@ -2904,10 +2196,10 @@ pub unsafe extern "C" fn Inverse(
             }
             free(x as *mut ::core::ffi::c_void);
             free(y as *mut ::core::ffi::c_void);
-            'port_c_scope_11987: {
+            'port_c_scope_11911: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::List_YOUSO[38 as ::core::ffi::c_int as usize] {
-                    'port_c_scope_11999: {
+                    'port_c_scope_11923: {
                         free(*da.offset(i as isize) as *mut ::core::ffi::c_void);
                     }
                     i += 1;
@@ -2916,7 +2208,7 @@ pub unsafe extern "C" fn Inverse(
             free(da as *mut ::core::ffi::c_void);
         }
     } else if method_flag == 1 as ::core::ffi::c_int {
-        'port_c_scope_11314: {
+        'port_c_scope_11238: {
             let mut i: ::core::ffi::c_int = 0;
             let mut j: ::core::ffi::c_int = 0;
             let mut M: ::core::ffi::c_int = 0;
@@ -2942,14 +2234,14 @@ pub unsafe extern "C" fn Inverse(
                 (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
                     .wrapping_mul((n + 2 as ::core::ffi::c_int) as size_t),
             ) as *mut ::core::ffi::c_int;
-            'port_c_scope_11708: {
+            'port_c_scope_11632: {
                 i = 0 as ::core::ffi::c_int;
                 while i <= n {
-                    'port_c_scope_11875: {
-                        'port_c_scope_11876: {
+                    'port_c_scope_11799: {
+                        'port_c_scope_11800: {
                             j = 0 as ::core::ffi::c_int;
                             while j <= n {
-                                'port_c_scope_11880: {
+                                'port_c_scope_11804: {
                                     *A.offset((i * (n + 1 as ::core::ffi::c_int) + j) as isize) =
                                         *(*a.offset(i as isize)).offset(j as isize);
                                 }
@@ -2981,14 +2273,14 @@ pub unsafe extern "C" fn Inverse(
                 &raw mut LWORK,
                 &raw mut INFO,
             );
-            'port_c_scope_11715: {
+            'port_c_scope_11639: {
                 i = 0 as ::core::ffi::c_int;
                 while i <= n {
-                    'port_c_scope_11743: {
-                        'port_c_scope_11744: {
+                    'port_c_scope_11667: {
+                        'port_c_scope_11668: {
                             j = 0 as ::core::ffi::c_int;
                             while j <= n {
-                                'port_c_scope_11748: {
+                                'port_c_scope_11672: {
                                     *(*ia.offset(i as isize)).offset(j as isize) =
                                         *A.offset((i * (n + 1 as ::core::ffi::c_int) + j) as isize);
                                 }
@@ -3004,7 +2296,7 @@ pub unsafe extern "C" fn Inverse(
             free(IPIV as *mut ::core::ffi::c_void);
         }
     } else if method_flag == 2 as ::core::ffi::c_int {
-        'port_c_scope_11317: {
+        'port_c_scope_11241: {
             let mut N: ::core::ffi::c_int = 0;
             let mut i: ::core::ffi::c_int = 0;
             let mut j: ::core::ffi::c_int = 0;
@@ -3031,14 +2323,14 @@ pub unsafe extern "C" fn Inverse(
                 (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
                     .wrapping_mul((N + 2 as ::core::ffi::c_int) as size_t),
             ) as *mut ::core::ffi::c_double;
-            'port_c_scope_11325: {
+            'port_c_scope_11249: {
                 i = 0 as ::core::ffi::c_int;
                 while i < N {
-                    'port_c_scope_11589: {
-                        'port_c_scope_11590: {
+                    'port_c_scope_11513: {
+                        'port_c_scope_11514: {
                             j = 0 as ::core::ffi::c_int;
                             while j < N {
-                                'port_c_scope_11594: {
+                                'port_c_scope_11518: {
                                     *A.offset((j * N + i) as isize) =
                                         *(*a.offset(i as isize)).offset(j as isize);
                                 }
@@ -3050,23 +2342,23 @@ pub unsafe extern "C" fn Inverse(
                 }
             }
             Eigen_lapack3(A, ko, N, N);
-            'port_c_scope_11327: {
+            'port_c_scope_11251: {
                 i = 0 as ::core::ffi::c_int;
                 while i < N {
-                    'port_c_scope_11540: {
+                    'port_c_scope_11464: {
                         *ko.offset(i as isize) = 1.0f64 / (*ko.offset(i as isize) + 1.0e-13f64);
                     }
                     i += 1;
                 }
             }
-            'port_c_scope_11328: {
+            'port_c_scope_11252: {
                 i = 0 as ::core::ffi::c_int;
                 while i < N {
-                    'port_c_scope_11483: {
-                        'port_c_scope_11484: {
+                    'port_c_scope_11407: {
+                        'port_c_scope_11408: {
                             j = 0 as ::core::ffi::c_int;
                             while j < N {
-                                'port_c_scope_11488: {
+                                'port_c_scope_11412: {
                                     *B.offset((i * N + j) as isize) =
                                         *A.offset((i * N + j) as isize) * *ko.offset(i as isize);
                                 }
@@ -3077,14 +2369,14 @@ pub unsafe extern "C" fn Inverse(
                     i += 1;
                 }
             }
-            'port_c_scope_11329: {
+            'port_c_scope_11253: {
                 i = 0 as ::core::ffi::c_int;
                 while i < N {
-                    'port_c_scope_11446: {
-                        'port_c_scope_11447: {
+                    'port_c_scope_11370: {
+                        'port_c_scope_11371: {
                             j = 0 as ::core::ffi::c_int;
                             while j < N {
-                                'port_c_scope_11451: {
+                                'port_c_scope_11375: {
                                     *(*ia.offset(i as isize)).offset(j as isize) = 0.0f64;
                                 }
                                 j += 1;
@@ -3094,19 +2386,19 @@ pub unsafe extern "C" fn Inverse(
                     i += 1;
                 }
             }
-            'port_c_scope_11330: {
+            'port_c_scope_11254: {
                 i = 0 as ::core::ffi::c_int;
                 while i < N {
-                    'port_c_scope_11358: {
-                        'port_c_scope_11359: {
+                    'port_c_scope_11282: {
+                        'port_c_scope_11283: {
                             j = 0 as ::core::ffi::c_int;
                             while j < N {
-                                'port_c_scope_11363: {
+                                'port_c_scope_11287: {
                                     sum = 0.0f64;
-                                    'port_c_scope_11365: {
+                                    'port_c_scope_11289: {
                                         k = 0 as ::core::ffi::c_int;
                                         while k < N {
-                                            'port_c_scope_11385: {
+                                            'port_c_scope_11309: {
                                                 sum += *A.offset((k * N + i) as isize)
                                                     * *B.offset((k * N + j) as isize);
                                             }
@@ -6714,4 +6006,8 @@ pub struct ompi_communicator_t {
 #[repr(C)]
 pub struct EXX_Struct {
     _private: [u8; 0],
+}
+
+mod Port_xc_interpolation {
+    include!("../port_xc_interpolation.rs");
 }

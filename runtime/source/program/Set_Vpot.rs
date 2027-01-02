@@ -207,6 +207,9 @@ unsafe extern "C" fn __uint64_identity(mut __x: __uint64_t) -> __uint64_t {
 }
 
 pub const MPI_DOUBLE: MPI_Datatype = (&raw mut CGlobals::ompi_mpi_double).cast();
+pub(super) mod Port_potential_sum {
+    include!("../port_potential_sum.rs");
+}
 #[no_mangle]
 pub unsafe extern "C" fn Set_Vpot(
     mut MD_iter: ::core::ffi::c_int,
@@ -267,88 +270,25 @@ pub unsafe extern "C" fn Set_Vpot(
     let mut xc: ::core::ffi::c_double = 0.;
     let mut yc: ::core::ffi::c_double = 0.;
     let mut zc: ::core::ffi::c_double = 0.;
-    let mut numprocs: ::core::ffi::c_int = 0;
-    let mut myid: ::core::ffi::c_int = 0;
+
     let mut Stime_atom: ::core::ffi::c_double = 0.;
     let mut Etime_atom: ::core::ffi::c_double = 0.;
     let mut time15: ::core::ffi::c_double = 0.;
     let mut time16: ::core::ffi::c_double = 0.;
-    let mut OMPID: ::core::ffi::c_int = 0;
-    let mut Nthrds: ::core::ffi::c_int = 0;
-    let mut Nprocs: ::core::ffi::c_int = 0;
-    MPI_Comm_size(CGlobals::mpi_comm_level1, &raw mut numprocs);
-    MPI_Comm_rank(CGlobals::mpi_comm_level1, &raw mut myid);
-    Set_XC_Grid(
-        SCF_iter,
-        XC_P_switch,
-        CGlobals::XC_switch,
-        *CGlobals::Density_Grid_D.offset(0 as ::core::ffi::c_int as isize),
-        *CGlobals::Density_Grid_D.offset(1 as ::core::ffi::c_int as isize),
-        *CGlobals::Density_Grid_D.offset(2 as ::core::ffi::c_int as isize),
-        *CGlobals::Density_Grid_D.offset(3 as ::core::ffi::c_int as isize),
-        *CGlobals::Vxc_Grid_D.offset(0 as ::core::ffi::c_int as isize),
-        *CGlobals::Vxc_Grid_D.offset(1 as ::core::ffi::c_int as isize),
-        *CGlobals::Vxc_Grid_D.offset(2 as ::core::ffi::c_int as isize),
-        *CGlobals::Vxc_Grid_D.offset(3 as ::core::ffi::c_int as isize),
-        NULL.cast(),
-        NULL.cast(),
-    );
-    Ng1 = CGlobals::Max_Grid_Index_D[1 as ::core::ffi::c_int as usize]
-        - CGlobals::Min_Grid_Index_D[1 as ::core::ffi::c_int as usize]
-        + 1 as ::core::ffi::c_int;
-    Ng2 = CGlobals::Max_Grid_Index_D[2 as ::core::ffi::c_int as usize]
-        - CGlobals::Min_Grid_Index_D[2 as ::core::ffi::c_int as usize]
-        + 1 as ::core::ffi::c_int;
-    Ng3 = CGlobals::Max_Grid_Index_D[3 as ::core::ffi::c_int as usize]
-        - CGlobals::Min_Grid_Index_D[3 as ::core::ffi::c_int as usize]
-        + 1 as ::core::ffi::c_int;
-    'port_c_scope_10270: {
-        n = 0 as ::core::ffi::c_int;
-        while n < *CGlobals::Num_Rcv_Grid_B2D.offset(myid as isize) {
-            'port_c_scope_12884: {
-                DN = *(*CGlobals::Index_Rcv_Grid_B2D.offset(myid as isize)).offset(n as isize);
-                BN = *(*CGlobals::Index_Snd_Grid_B2D.offset(myid as isize)).offset(n as isize);
-                i = DN / (Ng2 * Ng3);
-                j = (DN - i * Ng2 * Ng3) / Ng3;
-                k = DN - i * Ng2 * Ng3 - j * Ng3;
-                if !(i <= 1 as ::core::ffi::c_int
-                    || Ng1 - 2 as ::core::ffi::c_int <= i
-                    || j <= 1 as ::core::ffi::c_int
-                    || Ng2 - 2 as ::core::ffi::c_int <= j
-                    || k <= 1 as ::core::ffi::c_int
-                    || Ng3 - 2 as ::core::ffi::c_int <= k)
-                {
-                    'port_c_scope_12892: {
-                        'port_c_scope_12893: {
-                            spin = 0 as ::core::ffi::c_int;
-                            while spin <= CGlobals::SpinP_switch {
-                                'port_c_scope_12897: {
-                                    *(*CGlobals::Vxc_Grid_B.offset(spin as isize))
-                                        .offset(BN as isize) = *(*CGlobals::Vxc_Grid_D
-                                        .offset(spin as isize))
-                                    .offset(DN as isize);
-                                }
-                                spin += 1;
-                            }
-                        }
-                    }
-                }
-            }
-            n += 1;
-        }
-    }
+    let (mut numprocs, mut myid) = crate::native::port_comm_info(CGlobals::mpi_comm_level1.cast());
+    super::Set_XC_Grid::Port_xc_grid::potential(SCF_iter, XC_P_switch, myid);
     if SCF_iter <= 2 as ::core::ffi::c_int && CGlobals::ProExpn_VNA == 0 as ::core::ffi::c_int {
         Make_VNA_Grid();
     }
     if SCF_iter <= 2 as ::core::ffi::c_int && CGlobals::E_Field_switch == 1 as ::core::ffi::c_int {
-        'port_c_scope_11147: {
+        'port_c_scope_11071: {
             xc = 0.0f64;
             yc = 0.0f64;
             zc = 0.0f64;
-            'port_c_scope_11151: {
+            'port_c_scope_11075: {
                 ct_AN = 1 as ::core::ffi::c_int;
                 while ct_AN <= CGlobals::atomnum {
-                    'port_c_scope_11481: {
+                    'port_c_scope_11405: {
                         xc += *(*CGlobals::Gxyz.offset(ct_AN as isize))
                             .offset(1 as ::core::ffi::c_int as isize);
                         yc += *(*CGlobals::Gxyz.offset(ct_AN as isize))
@@ -367,10 +307,10 @@ pub unsafe extern "C" fn Set_Vpot(
             hNgrid3 = CGlobals::Ngrid3 / 2 as ::core::ffi::c_int;
             N2D = CGlobals::Ngrid1 * CGlobals::Ngrid2;
             GNs = (myid * N2D + numprocs - 1 as ::core::ffi::c_int) / numprocs * CGlobals::Ngrid3;
-            'port_c_scope_11160: {
+            'port_c_scope_11084: {
                 BN_AB = 0 as ::core::ffi::c_int;
                 while BN_AB < CGlobals::My_NumGridB_AB {
-                    'port_c_scope_11173: {
+                    'port_c_scope_11097: {
                         GN_AB = BN_AB + GNs;
                         i = GN_AB / (CGlobals::Ngrid2 * CGlobals::Ngrid3);
                         j = (GN_AB - i * (CGlobals::Ngrid2 * CGlobals::Ngrid3)) / CGlobals::Ngrid3;
@@ -411,161 +351,17 @@ pub unsafe extern "C" fn Set_Vpot(
             Data_Grid_Copy_B2C_1(CGlobals::VEF_Grid_B, CGlobals::VEF_Grid);
         }
     }
+    Port_potential_sum::diagonal();
     if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_10466: {
-            if CGlobals::E_Field_switch == 1 as ::core::ffi::c_int {
-                'port_c_scope_10836: {
-                    if CGlobals::ProExpn_VNA == 0 as ::core::ffi::c_int {
-                        'port_c_scope_10980: {
-                            'port_c_scope_11054: {
-                                spin = 0 as ::core::ffi::c_int;
-                                while spin <= 1 as ::core::ffi::c_int {
-                                    'port_c_scope_11058: {
-                                        'port_c_scope_11059: {
-                                            MN = 0 as ::core::ffi::c_int;
-                                            while MN < CGlobals::My_NumGridB_AB {
-                                                'port_c_scope_11063: {
-                                                    *(*CGlobals::Vpot_Grid_B
-                                                        .offset(spin as isize))
-                                                    .offset(MN as isize) = CGlobals::F_dVHart_flag
-                                                        as ::core::ffi::c_double
-                                                        * *CGlobals::dVHart_Grid_B
-                                                            .offset(MN as isize)
-                                                        + CGlobals::F_Vxc_flag
-                                                            as ::core::ffi::c_double
-                                                            * *(*CGlobals::Vxc_Grid_B
-                                                                .offset(spin as isize))
-                                                            .offset(MN as isize)
-                                                        + CGlobals::F_VNA_flag
-                                                            as ::core::ffi::c_double
-                                                            * *CGlobals::VNA_Grid_B
-                                                                .offset(MN as isize)
-                                                        + CGlobals::F_VEF_flag
-                                                            as ::core::ffi::c_double
-                                                            * *CGlobals::VEF_Grid_B
-                                                                .offset(MN as isize);
-                                                }
-                                                MN += 1;
-                                            }
-                                        }
-                                    }
-                                    spin += 1;
-                                }
-                            }
-                        }
-                    } else {
-                        'port_c_scope_10981: {
-                            'port_c_scope_10982: {
-                                spin = 0 as ::core::ffi::c_int;
-                                while spin <= 1 as ::core::ffi::c_int {
-                                    'port_c_scope_10986: {
-                                        'port_c_scope_10987: {
-                                            MN = 0 as ::core::ffi::c_int;
-                                            while MN < CGlobals::My_NumGridB_AB {
-                                                'port_c_scope_10991: {
-                                                    *(*CGlobals::Vpot_Grid_B
-                                                        .offset(spin as isize))
-                                                    .offset(MN as isize) = CGlobals::F_dVHart_flag
-                                                        as ::core::ffi::c_double
-                                                        * *CGlobals::dVHart_Grid_B
-                                                            .offset(MN as isize)
-                                                        + CGlobals::F_Vxc_flag
-                                                            as ::core::ffi::c_double
-                                                            * *(*CGlobals::Vxc_Grid_B
-                                                                .offset(spin as isize))
-                                                            .offset(MN as isize)
-                                                        + CGlobals::F_VEF_flag
-                                                            as ::core::ffi::c_double
-                                                            * *CGlobals::VEF_Grid_B
-                                                                .offset(MN as isize);
-                                                }
-                                                MN += 1;
-                                            }
-                                        }
-                                    }
-                                    spin += 1;
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                'port_c_scope_10837: {
-                    if CGlobals::ProExpn_VNA == 0 as ::core::ffi::c_int {
-                        'port_c_scope_10840: {
-                            'port_c_scope_10903: {
-                                spin = 0 as ::core::ffi::c_int;
-                                while spin <= 1 as ::core::ffi::c_int {
-                                    'port_c_scope_10907: {
-                                        'port_c_scope_10908: {
-                                            MN = 0 as ::core::ffi::c_int;
-                                            while MN < CGlobals::My_NumGridB_AB {
-                                                'port_c_scope_10912: {
-                                                    *(*CGlobals::Vpot_Grid_B
-                                                        .offset(spin as isize))
-                                                    .offset(MN as isize) = CGlobals::F_dVHart_flag
-                                                        as ::core::ffi::c_double
-                                                        * *CGlobals::dVHart_Grid_B
-                                                            .offset(MN as isize)
-                                                        + CGlobals::F_Vxc_flag
-                                                            as ::core::ffi::c_double
-                                                            * *(*CGlobals::Vxc_Grid_B
-                                                                .offset(spin as isize))
-                                                            .offset(MN as isize)
-                                                        + CGlobals::F_VNA_flag
-                                                            as ::core::ffi::c_double
-                                                            * *CGlobals::VNA_Grid_B
-                                                                .offset(MN as isize);
-                                                }
-                                                MN += 1;
-                                            }
-                                        }
-                                    }
-                                    spin += 1;
-                                }
-                            }
-                        }
-                    } else {
-                        'port_c_scope_10841: {
-                            'port_c_scope_10842: {
-                                spin = 0 as ::core::ffi::c_int;
-                                while spin <= 1 as ::core::ffi::c_int {
-                                    'port_c_scope_10846: {
-                                        'port_c_scope_10847: {
-                                            MN = 0 as ::core::ffi::c_int;
-                                            while MN < CGlobals::My_NumGridB_AB {
-                                                'port_c_scope_10851: {
-                                                    *(*CGlobals::Vpot_Grid_B
-                                                        .offset(spin as isize))
-                                                    .offset(MN as isize) = CGlobals::F_dVHart_flag
-                                                        as ::core::ffi::c_double
-                                                        * *CGlobals::dVHart_Grid_B
-                                                            .offset(MN as isize)
-                                                        + CGlobals::F_Vxc_flag
-                                                            as ::core::ffi::c_double
-                                                            * *(*CGlobals::Vxc_Grid_B
-                                                                .offset(spin as isize))
-                                                            .offset(MN as isize);
-                                                }
-                                                MN += 1;
-                                            }
-                                        }
-                                    }
-                                    spin += 1;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            'port_c_scope_10785: {
+        'port_c_scope_10390: {
+            'port_c_scope_10709: {
                 spin = 2 as ::core::ffi::c_int;
                 while spin <= 3 as ::core::ffi::c_int {
-                    'port_c_scope_10789: {
-                        'port_c_scope_10790: {
+                    'port_c_scope_10713: {
+                        'port_c_scope_10714: {
                             MN = 0 as ::core::ffi::c_int;
                             while MN < CGlobals::My_NumGridB_AB {
-                                'port_c_scope_10794: {
+                                'port_c_scope_10718: {
                                     *(*CGlobals::Vpot_Grid_B.offset(spin as isize))
                                         .offset(MN as isize) = CGlobals::F_Vxc_flag
                                         as ::core::ffi::c_double
@@ -580,160 +376,12 @@ pub unsafe extern "C" fn Set_Vpot(
                 }
             }
         }
-    } else {
-        'port_c_scope_10467: {
-            if CGlobals::E_Field_switch == 1 as ::core::ffi::c_int {
-                'port_c_scope_10470: {
-                    if CGlobals::ProExpn_VNA == 0 as ::core::ffi::c_int {
-                        'port_c_scope_10619: {
-                            'port_c_scope_10694: {
-                                spin = 0 as ::core::ffi::c_int;
-                                while spin <= CGlobals::SpinP_switch {
-                                    'port_c_scope_10698: {
-                                        'port_c_scope_10699: {
-                                            MN = 0 as ::core::ffi::c_int;
-                                            while MN < CGlobals::My_NumGridB_AB {
-                                                'port_c_scope_10703: {
-                                                    *(*CGlobals::Vpot_Grid_B
-                                                        .offset(spin as isize))
-                                                    .offset(MN as isize) = CGlobals::F_dVHart_flag
-                                                        as ::core::ffi::c_double
-                                                        * *CGlobals::dVHart_Grid_B
-                                                            .offset(MN as isize)
-                                                        + CGlobals::F_Vxc_flag
-                                                            as ::core::ffi::c_double
-                                                            * *(*CGlobals::Vxc_Grid_B
-                                                                .offset(spin as isize))
-                                                            .offset(MN as isize)
-                                                        + CGlobals::F_VNA_flag
-                                                            as ::core::ffi::c_double
-                                                            * *CGlobals::VNA_Grid_B
-                                                                .offset(MN as isize)
-                                                        + CGlobals::F_VEF_flag
-                                                            as ::core::ffi::c_double
-                                                            * *CGlobals::VEF_Grid_B
-                                                                .offset(MN as isize);
-                                                }
-                                                MN += 1;
-                                            }
-                                        }
-                                    }
-                                    spin += 1;
-                                }
-                            }
-                        }
-                    } else {
-                        'port_c_scope_10620: {
-                            'port_c_scope_10621: {
-                                spin = 0 as ::core::ffi::c_int;
-                                while spin <= CGlobals::SpinP_switch {
-                                    'port_c_scope_10625: {
-                                        'port_c_scope_10626: {
-                                            MN = 0 as ::core::ffi::c_int;
-                                            while MN < CGlobals::My_NumGridB_AB {
-                                                'port_c_scope_10630: {
-                                                    *(*CGlobals::Vpot_Grid_B
-                                                        .offset(spin as isize))
-                                                    .offset(MN as isize) = CGlobals::F_dVHart_flag
-                                                        as ::core::ffi::c_double
-                                                        * *CGlobals::dVHart_Grid_B
-                                                            .offset(MN as isize)
-                                                        + CGlobals::F_Vxc_flag
-                                                            as ::core::ffi::c_double
-                                                            * *(*CGlobals::Vxc_Grid_B
-                                                                .offset(spin as isize))
-                                                            .offset(MN as isize)
-                                                        + CGlobals::F_VEF_flag
-                                                            as ::core::ffi::c_double
-                                                            * *CGlobals::VEF_Grid_B
-                                                                .offset(MN as isize);
-                                                }
-                                                MN += 1;
-                                            }
-                                        }
-                                    }
-                                    spin += 1;
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                'port_c_scope_10471: {
-                    if CGlobals::ProExpn_VNA == 0 as ::core::ffi::c_int {
-                        'port_c_scope_10474: {
-                            'port_c_scope_10541: {
-                                spin = 0 as ::core::ffi::c_int;
-                                while spin <= CGlobals::SpinP_switch {
-                                    'port_c_scope_10545: {
-                                        'port_c_scope_10546: {
-                                            MN = 0 as ::core::ffi::c_int;
-                                            while MN < CGlobals::My_NumGridB_AB {
-                                                'port_c_scope_10550: {
-                                                    *(*CGlobals::Vpot_Grid_B
-                                                        .offset(spin as isize))
-                                                    .offset(MN as isize) = CGlobals::F_dVHart_flag
-                                                        as ::core::ffi::c_double
-                                                        * *CGlobals::dVHart_Grid_B
-                                                            .offset(MN as isize)
-                                                        + CGlobals::F_Vxc_flag
-                                                            as ::core::ffi::c_double
-                                                            * *(*CGlobals::Vxc_Grid_B
-                                                                .offset(spin as isize))
-                                                            .offset(MN as isize)
-                                                        + CGlobals::F_VNA_flag
-                                                            as ::core::ffi::c_double
-                                                            * *CGlobals::VNA_Grid_B
-                                                                .offset(MN as isize);
-                                                }
-                                                MN += 1;
-                                            }
-                                        }
-                                    }
-                                    spin += 1;
-                                }
-                            }
-                        }
-                    } else {
-                        'port_c_scope_10475: {
-                            'port_c_scope_10476: {
-                                spin = 0 as ::core::ffi::c_int;
-                                while spin <= CGlobals::SpinP_switch {
-                                    'port_c_scope_10480: {
-                                        'port_c_scope_10481: {
-                                            MN = 0 as ::core::ffi::c_int;
-                                            while MN < CGlobals::My_NumGridB_AB {
-                                                'port_c_scope_10485: {
-                                                    *(*CGlobals::Vpot_Grid_B
-                                                        .offset(spin as isize))
-                                                    .offset(MN as isize) = CGlobals::F_dVHart_flag
-                                                        as ::core::ffi::c_double
-                                                        * *CGlobals::dVHart_Grid_B
-                                                            .offset(MN as isize)
-                                                        + CGlobals::F_Vxc_flag
-                                                            as ::core::ffi::c_double
-                                                            * *(*CGlobals::Vxc_Grid_B
-                                                                .offset(spin as isize))
-                                                            .offset(MN as isize);
-                                                }
-                                                MN += 1;
-                                            }
-                                        }
-                                    }
-                                    spin += 1;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
     if CGlobals::Mixing_switch == 7 as ::core::ffi::c_int {
-        'port_c_scope_10285: {
+        'port_c_scope_10209: {
             time15 = 0.0f64;
             if CGlobals::SpinP_switch == 0 as ::core::ffi::c_int {
-                'port_c_scope_10303: {
+                'port_c_scope_10227: {
                     time15 += FFT_Density(
                         6 as ::core::ffi::c_int,
                         *(*CGlobals::ReVKSk.offset(0 as ::core::ffi::c_int as isize))
@@ -743,7 +391,7 @@ pub unsafe extern "C" fn Set_Vpot(
                     );
                 }
             } else if CGlobals::SpinP_switch == 1 as ::core::ffi::c_int {
-                'port_c_scope_10306: {
+                'port_c_scope_10230: {
                     time15 += FFT_Density(
                         6 as ::core::ffi::c_int,
                         *(*CGlobals::ReVKSk.offset(0 as ::core::ffi::c_int as isize))
@@ -760,7 +408,7 @@ pub unsafe extern "C" fn Set_Vpot(
                     );
                 }
             } else if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-                'port_c_scope_10309: {
+                'port_c_scope_10233: {
                     time15 += FFT_Density(
                         6 as ::core::ffi::c_int,
                         *(*CGlobals::ReVKSk.offset(0 as ::core::ffi::c_int as isize))
@@ -857,10 +505,10 @@ unsafe extern "C" fn Make_VNA_Grid() {
     *fresh0 = malloc(
         (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(1 as size_t),
     ) as *mut ::core::ffi::c_double;
-    'port_c_scope_11578: {
+    'port_c_scope_11502: {
         Mc_AN = 1 as ::core::ffi::c_int;
         while Mc_AN <= CGlobals::Matomnum {
-            'port_c_scope_12778: {
+            'port_c_scope_12702: {
                 Gc_AN = *CGlobals::F_M2G.offset(Mc_AN as isize);
                 let fresh1 = &raw mut *AtomVNA_Grid.offset(Mc_AN as isize);
                 *fresh1 = malloc(
@@ -877,10 +525,10 @@ unsafe extern "C" fn Make_VNA_Grid() {
         (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul(numprocs as size_t),
     ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_11581: {
+    'port_c_scope_11505: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_12723: {
+            'port_c_scope_12647: {
                 let fresh2 = &raw mut *AtomVNA_Snd_Grid_A2B.offset(ID as isize);
                 *fresh2 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -896,10 +544,10 @@ unsafe extern "C" fn Make_VNA_Grid() {
         (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul(numprocs as size_t),
     ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_11584: {
+    'port_c_scope_11508: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_12668: {
+            'port_c_scope_12592: {
                 let fresh3 = &raw mut *AtomVNA_Rcv_Grid_A2B.offset(ID as isize);
                 *fresh3 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -911,7 +559,7 @@ unsafe extern "C" fn Make_VNA_Grid() {
         }
     }
     if firsttime != 0 {
-        'port_c_scope_12597: {
+        'port_c_scope_12521: {
             PrintMemory(
                 b"Set_Vpot: AtomVNA_Grid\0" as *const u8 as *const ::core::ffi::c_char
                     as *mut ::core::ffi::c_char,
@@ -938,17 +586,17 @@ unsafe extern "C" fn Make_VNA_Grid() {
             );
         }
     }
-    'port_c_scope_11586: {
+    'port_c_scope_11510: {
         MN = 0 as ::core::ffi::c_int;
         while MN < CGlobals::My_NumGridC {
             *CGlobals::VNA_Grid.offset(MN as isize) = 0.0f64;
             MN += 1;
         }
     }
-    'port_c_scope_11587: {
+    'port_c_scope_11511: {
         Mc_AN = 1 as ::core::ffi::c_int;
         while Mc_AN <= CGlobals::Matomnum {
-            'port_c_scope_12275: {
+            'port_c_scope_12199: {
                 dtime(&raw mut Stime_atom);
                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                 Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
@@ -964,18 +612,18 @@ unsafe extern "C" fn Make_VNA_Grid() {
                     let mut dy: ::core::ffi::c_double = 0.;
                     let mut dz: ::core::ffi::c_double = 0.;
                     let mut r: ::core::ffi::c_double = 0.;
-                    'port_c_scope_12279: {
+                    'port_c_scope_12203: {
                         OMPID = omp_get_thread_num();
                         Nthrds = omp_get_num_threads();
                         Nprocs = omp_get_num_procs();
-                        'port_c_scope_12309: {
+                        'port_c_scope_12233: {
                             Nc = OMPID * *CGlobals::GridN_Atom.offset(Gc_AN as isize) / Nthrds;
                             while Nc
                                 < (OMPID + 1 as ::core::ffi::c_int)
                                     * *CGlobals::GridN_Atom.offset(Gc_AN as isize)
                                     / Nthrds
                             {
-                                'port_c_scope_12313: {
+                                'port_c_scope_12237: {
                                     GNc = *(*CGlobals::GridListAtom.offset(Mc_AN as isize))
                                         .offset(Nc as isize)
                                         as ::core::ffi::c_ulonglong;
@@ -1017,7 +665,7 @@ unsafe extern "C" fn Make_VNA_Grid() {
             Mc_AN += 1;
         }
     }
-    'port_c_scope_11588: {
+    'port_c_scope_11512: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
             *CGlobals::Num_Snd_Grid_A2B.offset(ID as isize) = 0 as ::core::ffi::c_int;
@@ -1025,15 +673,15 @@ unsafe extern "C" fn Make_VNA_Grid() {
         }
     }
     N2D = (CGlobals::Ngrid1 * CGlobals::Ngrid2) as ::core::ffi::c_ulonglong;
-    'port_c_scope_11590: {
+    'port_c_scope_11514: {
         Mc_AN = 1 as ::core::ffi::c_int;
         while Mc_AN <= CGlobals::Matomnum {
-            'port_c_scope_12111: {
+            'port_c_scope_12035: {
                 Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
-                'port_c_scope_12113: {
+                'port_c_scope_12037: {
                     AN = 0 as ::core::ffi::c_int;
                     while AN < *CGlobals::GridN_Atom.offset(Gc_AN as isize) {
-                        'port_c_scope_12117: {
+                        'port_c_scope_12041: {
                             GN = *(*CGlobals::GridListAtom.offset(Mc_AN as isize))
                                 .offset(AN as isize)
                                 as ::core::ffi::c_ulonglong;
@@ -1078,14 +726,14 @@ unsafe extern "C" fn Make_VNA_Grid() {
     NN_S = 0 as ::core::ffi::c_int;
     NN_R = 0 as ::core::ffi::c_int;
     tag = 999 as ::core::ffi::c_int;
-    'port_c_scope_11598: {
+    'port_c_scope_11522: {
         ID = 1 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_11904: {
+            'port_c_scope_11828: {
                 IDS = (myid + ID) % numprocs;
                 IDR = (myid - ID + numprocs) % numprocs;
                 if *CGlobals::Num_Snd_Grid_A2B.offset(IDS as isize) != 0 as ::core::ffi::c_int {
-                    'port_c_scope_11968: {
+                    'port_c_scope_11892: {
                         MPI_Isend(
                             (*AtomVNA_Snd_Grid_A2B.offset(IDS as isize))
                                 .offset(0 as ::core::ffi::c_int as isize)
@@ -1102,7 +750,7 @@ unsafe extern "C" fn Make_VNA_Grid() {
                     }
                 }
                 if *CGlobals::Num_Rcv_Grid_A2B.offset(IDR as isize) != 0 as ::core::ffi::c_int {
-                    'port_c_scope_11910: {
+                    'port_c_scope_11834: {
                         MPI_Irecv(
                             (*AtomVNA_Rcv_Grid_A2B.offset(IDR as isize))
                                 .offset(0 as ::core::ffi::c_int as isize)
@@ -1132,31 +780,31 @@ unsafe extern "C" fn Make_VNA_Grid() {
     free(request_recv as *mut ::core::ffi::c_void);
     free(stat_send as *mut ::core::ffi::c_void);
     free(stat_recv as *mut ::core::ffi::c_void);
-    'port_c_scope_11605: {
+    'port_c_scope_11529: {
         i = 0 as ::core::ffi::c_int;
         while i < *CGlobals::Num_Rcv_Grid_A2B.offset(myid as isize) {
-            'port_c_scope_11806: {
+            'port_c_scope_11730: {
                 *(*AtomVNA_Rcv_Grid_A2B.offset(myid as isize)).offset(i as isize) =
                     *(*AtomVNA_Snd_Grid_A2B.offset(myid as isize)).offset(i as isize);
             }
             i += 1;
         }
     }
-    'port_c_scope_11606: {
+    'port_c_scope_11530: {
         BN = 0 as ::core::ffi::c_int;
         while BN < CGlobals::My_NumGridB_AB {
             *CGlobals::VNA_Grid_B.offset(BN as isize) = 0.0f64;
             BN += 1;
         }
     }
-    'port_c_scope_11607: {
+    'port_c_scope_11531: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_11720: {
-                'port_c_scope_11721: {
+            'port_c_scope_11644: {
+                'port_c_scope_11645: {
                     LN = 0 as ::core::ffi::c_int;
                     while LN < *CGlobals::Num_Rcv_Grid_A2B.offset(ID as isize) {
-                        'port_c_scope_11725: {
+                        'port_c_scope_11649: {
                             BN = *(*CGlobals::Index_Rcv_Grid_A2B.offset(ID as isize)).offset(
                                 (3 as ::core::ffi::c_int * LN + 0 as ::core::ffi::c_int) as isize,
                             );
@@ -1171,30 +819,30 @@ unsafe extern "C" fn Make_VNA_Grid() {
         }
     }
     Data_Grid_Copy_B2C_1(CGlobals::VNA_Grid_B, CGlobals::VNA_Grid);
-    'port_c_scope_11609: {
+    'port_c_scope_11533: {
         Mc_AN = 0 as ::core::ffi::c_int;
         while Mc_AN <= CGlobals::Matomnum {
-            'port_c_scope_11688: {
+            'port_c_scope_11612: {
                 free(*AtomVNA_Grid.offset(Mc_AN as isize) as *mut ::core::ffi::c_void);
             }
             Mc_AN += 1;
         }
     }
     free(AtomVNA_Grid as *mut ::core::ffi::c_void);
-    'port_c_scope_11611: {
+    'port_c_scope_11535: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_11658: {
+            'port_c_scope_11582: {
                 free(*AtomVNA_Snd_Grid_A2B.offset(ID as isize) as *mut ::core::ffi::c_void);
             }
             ID += 1;
         }
     }
     free(AtomVNA_Snd_Grid_A2B as *mut ::core::ffi::c_void);
-    'port_c_scope_11613: {
+    'port_c_scope_11537: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_11626: {
+            'port_c_scope_11550: {
                 free(*AtomVNA_Rcv_Grid_A2B.offset(ID as isize) as *mut ::core::ffi::c_void);
             }
             ID += 1;

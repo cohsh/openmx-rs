@@ -116,6 +116,7 @@ def update(root, write_date=None, reviews=()):
     partial = totals['partially_ported'][0]
     pending, untouched = totals['unported']
     mapped = f'all {count:,}' if not pending else f'{count - pending:,} of {count:,}'
+    qualifier = ' This includes partial ports.' if partial else ''
     block = f'''
 
 **{complete:,} of {count:,} units implemented ({complete / count:.2%}).** Of these, {checked:,} have passed whole-unit comparisons with OpenMX. {partial:,} units are partially ported.
@@ -124,7 +125,7 @@ def update(root, write_date=None, reviews=()):
 
 {progress_table(totals, total)}
 
-A Rust counterpart exists for {mapped} tracked units ({(total - untouched) / total:.2%} by upstream line count). This includes partial ports.
+A Rust counterpart exists for {mapped} tracked units ({(total - untouched) / total:.2%} by upstream line count).{qualifier}
 
 Inventory as of {as_of}.
 

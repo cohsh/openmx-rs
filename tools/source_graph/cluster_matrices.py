@@ -12,7 +12,7 @@ INDEX_DIGEST = '2b07941b6cb4da2420df72543c96707a65ebf216b6c05a733fe2e26fdaf5eea8
 # The scalar overlap always writes the local block. The Hamiltonian writes it for spin == myworld1.
 # The two noncollinear cluster Hamiltonians differ only in clearing Hs2 before unpacking it.
 EXCHANGE = 'runtime/source/port_matrix.rs'
-EXCHANGE_SHA256 = 'e4b74c1246dc599d0c21dd4c1d75e65ebd487697d1750bd5cdd7c26ef44ab6d8'
+EXCHANGE_SHA256 = 'de835bd98ad099e22723d286808753f8485e2ac9a4b8a30046354db41ba5ee84'
 ASSEMBLY = {
     'Hamiltonian_Band_NC_Hs2': '90297282978d898fdaef714dc8d45ca6d5d3611fdf742f69c0246afa4f02a2cb',
     'Overlap_Band_NC_Ss2': '891b1bb4c8cfe0d31472161f393ae3b9fb80f8f2db6c6837a7c30df64b557c9f',
