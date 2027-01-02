@@ -10973,78 +10973,39 @@ pub(super) unsafe fn Port_spinors(ECE: *mut f64, profile: Port_occupation::Profi
     }
     exchange.spinors([My_Ucs, My_Uzs, My_Uzo], ECE);
 }
-unsafe extern "C" fn Output_Collinear_OcpN() {
-    let mut Gc_AN: ::core::ffi::c_int = 0;
-    let mut l: ::core::ffi::c_int = 0;
-    let mut m: ::core::ffi::c_int = 0;
-    let mut mul: ::core::ffi::c_int = 0;
-    let mut spin: ::core::ffi::c_int = 0;
-    let mut wan1: ::core::ffi::c_int = 0;
-    let mut i: ::core::ffi::c_int = 0;
-    let mut j: ::core::ffi::c_int = 0;
-    let mut k: ::core::ffi::c_int = 0;
-    let mut base: ::core::ffi::c_int = 0;
-    let mut tno0: ::core::ffi::c_int = 0;
-    let mut Mc_AN: ::core::ffi::c_int = 0;
-    let mut num: ::core::ffi::c_int = 0;
-    let mut l1: ::core::ffi::c_int = 0;
-    let mut mul1: ::core::ffi::c_int = 0;
-    let mut m1: ::core::ffi::c_int = 0;
-    let mut to1: ::core::ffi::c_int = 0;
-    let mut Ns: ::core::ffi::c_int = 0;
-    let mut numprocs: ::core::ffi::c_int = 0;
-    let mut myid: ::core::ffi::c_int = 0;
-    let mut ID: ::core::ffi::c_int = 0;
-    let mut tag: ::core::ffi::c_int = 999 as ::core::ffi::c_int;
-    let mut tmp_vec: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut sum: ::core::ffi::c_double = 0.;
-    let mut ele_max: ::core::ffi::c_double = 0.;
-    let mut fp_DM_onsite: *mut FILE = ::core::ptr::null_mut::<FILE>();
-    let mut Name_Angular: [[*mut ::core::ffi::c_char; 10]; 20] =
-        [[::core::ptr::null_mut::<::core::ffi::c_char>(); 10]; 20];
-    let mut Name_Multiple: [*mut ::core::ffi::c_char; 20] =
-        [::core::ptr::null_mut::<::core::ffi::c_char>(); 20];
-    let mut file_DM_onsite: [::core::ffi::c_char; 500] = [0; 500];
-    let mut a: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut ko: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut buf: [::core::ffi::c_char; 2097152] = [0; 2097152];
-    let mut stat: MPI_Status = ompi_status_public_t {
-        MPI_SOURCE: 0,
-        MPI_TAG: 0,
-        MPI_ERROR: 0,
-        _cancelled: 0,
-        _ucount: 0,
+unsafe fn Port_write_onsite<T, const Port_rows: usize, const Port_width: usize>(
+    spinors: bool,
+    mut visit: impl FnMut(
+        *mut FILE,
+        i32,
+        i32,
+        &[[*mut ::core::ffi::c_char; Port_width]],
+        &[*mut ::core::ffi::c_char],
+        *mut *mut T,
+        *mut f64,
+        *mut f64,
+    ),
+) {
+    use crate::native::{port_array, port_comm_info, port_free, port_free_matrix, port_matrix};
+    let (_, myid) = port_comm_info(CGlobals::mpi_comm_level1.cast());
+    let basis = CGlobals::List_YOUSO[7];
+    let Ns = if spinors { 2 * basis } else { basis } + 2;
+    let planes = if spinors {
+        8
+    } else {
+        CGlobals::SpinP_switch + 1
     };
-    let mut request: MPI_Request = ::core::ptr::null_mut::<ompi_request_t>();
-    MPI_Comm_size(CGlobals::mpi_comm_level1, &raw mut numprocs);
-    MPI_Comm_rank(CGlobals::mpi_comm_level1, &raw mut myid);
-    Ns = CGlobals::List_YOUSO[7 as ::core::ffi::c_int as usize] + 2 as ::core::ffi::c_int;
-    a = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t).wrapping_mul(Ns as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_12189: {
-        i = 0 as ::core::ffi::c_int;
-        while i < Ns {
-            'port_c_scope_13700: {
-                let fresh1 = &raw mut *a.offset(i as isize);
-                *fresh1 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(Ns as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    ko = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(Ns as size_t),
-    ) as *mut ::core::ffi::c_double;
-    tmp_vec = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(Ns as size_t)
-            .wrapping_mul(Ns as size_t)
-            .wrapping_mul((CGlobals::SpinP_switch + 1 as ::core::ffi::c_int) as size_t),
-    ) as *mut ::core::ffi::c_double;
+    let a = port_matrix(Ns, |_| Ns as usize);
+    let ko = port_array(Ns as usize);
+    let tmp_vec: *mut f64 = port_array(Ns as usize * Ns as usize * planes as usize);
+    let mut Name_Angular = [[::core::ptr::null_mut(); Port_width]; Port_rows];
+    let mut Name_Multiple = [::core::ptr::null_mut(); 20];
+    let mut file_DM_onsite = [0 as ::core::ffi::c_char; 500];
+    let mut buf = [0 as ::core::ffi::c_char; fp_bsize as usize];
+    let mut fp_DM_onsite: *mut FILE = ::core::ptr::null_mut();
+    let [mut Gc_AN, mut wan1, mut ID, mut Mc_AN, mut i, mut j, mut num, mut spin]: [::core::ffi::c_int; 8] = [0; 8];
+
+    let tag = 999;
     if myid == Host_ID {
         'port_c_scope_13191: {
             sprintf(
@@ -11240,22 +11201,131 @@ unsafe extern "C" fn Output_Collinear_OcpN() {
                 Mc_AN = *CGlobals::F_G2M.offset(Gc_AN as isize);
                 if myid == ID {
                     'port_c_scope_12939: {
-                        num = 0 as ::core::ffi::c_int;
-                        'port_c_scope_13001: {
-                            spin = 0 as ::core::ffi::c_int;
-                            while spin <= CGlobals::SpinP_switch {
-                                'port_c_scope_13076: {
-                                    'port_c_scope_13077: {
-                                        i = 0 as ::core::ffi::c_int;
-                                        while i < *CGlobals::Spe_Total_NO.offset(wan1 as isize) {
-                                            'port_c_scope_13081: {
-                                                'port_c_scope_13082: {
-                                                    j = 0 as ::core::ffi::c_int;
-                                                    while j < *CGlobals::Spe_Total_NO
-                                                        .offset(wan1 as isize)
-                                                    {
-                                                        'port_c_scope_13086: {
-                                                            *tmp_vec.offset(num as isize) =
+                        if spinors {
+                            num = 0 as ::core::ffi::c_int;
+                            'port_c_scope_11159: {
+                                i = 0 as ::core::ffi::c_int;
+                                while i < *CGlobals::Spe_Total_NO.offset(wan1 as isize) {
+                                    'port_c_scope_11236: {
+                                        'port_c_scope_11237: {
+                                            j = 0 as ::core::ffi::c_int;
+                                            while j < *CGlobals::Spe_Total_NO.offset(wan1 as isize)
+                                            {
+                                                'port_c_scope_11241: {
+                                                    *tmp_vec.offset(num as isize) =
+                                                    (*(*(*(*(*(*CGlobals::NC_OcpN.offset(
+                                                        0 as ::core::ffi::c_int as isize,
+                                                    ))
+                                                    .offset(0 as ::core::ffi::c_int as isize))
+                                                    .offset(0 as ::core::ffi::c_int as isize))
+                                                    .offset(Mc_AN as isize))
+                                                    .offset(i as isize))
+                                                    .offset(j as isize))
+                                                    .r;
+                                                    num += 1;
+                                                    *tmp_vec.offset(num as isize) =
+                                                    (*(*(*(*(*(*CGlobals::NC_OcpN.offset(
+                                                        0 as ::core::ffi::c_int as isize,
+                                                    ))
+                                                    .offset(0 as ::core::ffi::c_int as isize))
+                                                    .offset(0 as ::core::ffi::c_int as isize))
+                                                    .offset(Mc_AN as isize))
+                                                    .offset(i as isize))
+                                                    .offset(j as isize))
+                                                    .i;
+                                                    num += 1;
+                                                    *tmp_vec.offset(num as isize) =
+                                                    (*(*(*(*(*(*CGlobals::NC_OcpN.offset(
+                                                        0 as ::core::ffi::c_int as isize,
+                                                    ))
+                                                    .offset(1 as ::core::ffi::c_int as isize))
+                                                    .offset(1 as ::core::ffi::c_int as isize))
+                                                    .offset(Mc_AN as isize))
+                                                    .offset(i as isize))
+                                                    .offset(j as isize))
+                                                    .r;
+                                                    num += 1;
+                                                    *tmp_vec.offset(num as isize) =
+                                                    (*(*(*(*(*(*CGlobals::NC_OcpN.offset(
+                                                        0 as ::core::ffi::c_int as isize,
+                                                    ))
+                                                    .offset(1 as ::core::ffi::c_int as isize))
+                                                    .offset(1 as ::core::ffi::c_int as isize))
+                                                    .offset(Mc_AN as isize))
+                                                    .offset(i as isize))
+                                                    .offset(j as isize))
+                                                    .i;
+                                                    num += 1;
+                                                    *tmp_vec.offset(num as isize) =
+                                                    (*(*(*(*(*(*CGlobals::NC_OcpN.offset(
+                                                        0 as ::core::ffi::c_int as isize,
+                                                    ))
+                                                    .offset(0 as ::core::ffi::c_int as isize))
+                                                    .offset(1 as ::core::ffi::c_int as isize))
+                                                    .offset(Mc_AN as isize))
+                                                    .offset(i as isize))
+                                                    .offset(j as isize))
+                                                    .r;
+                                                    num += 1;
+                                                    *tmp_vec.offset(num as isize) =
+                                                    (*(*(*(*(*(*CGlobals::NC_OcpN.offset(
+                                                        0 as ::core::ffi::c_int as isize,
+                                                    ))
+                                                    .offset(0 as ::core::ffi::c_int as isize))
+                                                    .offset(1 as ::core::ffi::c_int as isize))
+                                                    .offset(Mc_AN as isize))
+                                                    .offset(i as isize))
+                                                    .offset(j as isize))
+                                                    .i;
+                                                    num += 1;
+                                                    *tmp_vec.offset(num as isize) =
+                                                    (*(*(*(*(*(*CGlobals::NC_OcpN.offset(
+                                                        0 as ::core::ffi::c_int as isize,
+                                                    ))
+                                                    .offset(1 as ::core::ffi::c_int as isize))
+                                                    .offset(0 as ::core::ffi::c_int as isize))
+                                                    .offset(Mc_AN as isize))
+                                                    .offset(i as isize))
+                                                    .offset(j as isize))
+                                                    .r;
+                                                    num += 1;
+                                                    *tmp_vec.offset(num as isize) =
+                                                    (*(*(*(*(*(*CGlobals::NC_OcpN.offset(
+                                                        0 as ::core::ffi::c_int as isize,
+                                                    ))
+                                                    .offset(1 as ::core::ffi::c_int as isize))
+                                                    .offset(0 as ::core::ffi::c_int as isize))
+                                                    .offset(Mc_AN as isize))
+                                                    .offset(i as isize))
+                                                    .offset(j as isize))
+                                                    .i;
+                                                    num += 1;
+                                                }
+                                                j += 1;
+                                            }
+                                        }
+                                    }
+                                    i += 1;
+                                }
+                            }
+                        } else {
+                            num = 0 as ::core::ffi::c_int;
+                            'port_c_scope_13001: {
+                                spin = 0 as ::core::ffi::c_int;
+                                while spin <= CGlobals::SpinP_switch {
+                                    'port_c_scope_13076: {
+                                        'port_c_scope_13077: {
+                                            i = 0 as ::core::ffi::c_int;
+                                            while i < *CGlobals::Spe_Total_NO.offset(wan1 as isize)
+                                            {
+                                                'port_c_scope_13081: {
+                                                    'port_c_scope_13082: {
+                                                        j = 0 as ::core::ffi::c_int;
+                                                        while j < *CGlobals::Spe_Total_NO
+                                                            .offset(wan1 as isize)
+                                                        {
+                                                            'port_c_scope_13086: {
+                                                                *tmp_vec.offset(num as isize) =
                                                                 *(*(*(*(*CGlobals::DM_onsite
                                                                     .offset(
                                                                         0 as ::core::ffi::c_int
@@ -11265,7 +11335,171 @@ unsafe extern "C" fn Output_Collinear_OcpN() {
                                                                 .offset(Mc_AN as isize))
                                                                 .offset(i as isize))
                                                                 .offset(j as isize);
-                                                            num += 1;
+                                                                num += 1;
+                                                            }
+                                                            j += 1;
+                                                        }
+                                                    }
+                                                }
+                                                i += 1;
+                                            }
+                                        }
+                                    }
+                                    spin += 1;
+                                }
+                            }
+                        }
+                        if myid != Host_ID {
+                            'port_c_scope_13004: {
+                                crate::native::port_transfer_doubles(
+                                    CGlobals::mpi_comm_level1.cast(),
+                                    Host_ID,
+                                    tag,
+                                    true,
+                                    &mut num,
+                                    tmp_vec,
+                                );
+                            }
+                        }
+                    }
+                } else if myid == Host_ID {
+                    'port_c_scope_12942: {
+                        crate::native::port_transfer_doubles(
+                            CGlobals::mpi_comm_level1.cast(),
+                            ID,
+                            tag,
+                            false,
+                            &mut num,
+                            tmp_vec,
+                        );
+                    }
+                }
+                if !fp_DM_onsite.is_null() {
+                    visit(
+                        fp_DM_onsite,
+                        Gc_AN,
+                        wan1,
+                        &Name_Angular,
+                        &Name_Multiple,
+                        a,
+                        ko,
+                        tmp_vec,
+                    );
+                }
+            }
+            Gc_AN += 1;
+        }
+    }
+    if !fp_DM_onsite.is_null() {
+        'port_c_scope_12246: {
+            fclose(fp_DM_onsite);
+        }
+    }
+    port_free_matrix(a, Ns);
+    port_free(ko.cast());
+    port_free(tmp_vec.cast());
+}
+unsafe extern "C" fn Output_Collinear_OcpN() {
+    Port_write_onsite::<f64, 20, 10>(
+        false,
+        |fp_DM_onsite, Gc_AN, wan1, Name_Angular, Name_Multiple, a, ko, tmp_vec| {
+            let [mut i, mut j, mut k, mut l, mut m, mut mul, mut num, mut spin, mut base]: [::core::ffi::c_int; 9] = [0; 9];
+            let [mut sum, mut ele_max]: [::core::ffi::c_double; 2] = [0.; 2];
+
+            'port_c_scope_12268: {
+                fprintf(
+                    fp_DM_onsite,
+                    b"\n %4d %4s\n\0" as *const u8 as *const ::core::ffi::c_char,
+                    Gc_AN,
+                    *CGlobals::SpeName.offset(wan1 as isize),
+                );
+                num = 0 as ::core::ffi::c_int;
+                'port_c_scope_12271: {
+                    spin = 0 as ::core::ffi::c_int;
+                    while spin <= CGlobals::SpinP_switch {
+                        'port_c_scope_12275: {
+                            fprintf(
+                                fp_DM_onsite,
+                                b"\n     spin=%2d\n\n\0" as *const u8 as *const ::core::ffi::c_char,
+                                spin,
+                            );
+                            ele_max = 0.0f64;
+                            'port_c_scope_12278: {
+                                i = 0 as ::core::ffi::c_int;
+                                while i < *CGlobals::Spe_Total_NO.offset(wan1 as isize) {
+                                    'port_c_scope_12799: {
+                                        'port_c_scope_12800: {
+                                            j = 0 as ::core::ffi::c_int;
+                                            while j < *CGlobals::Spe_Total_NO.offset(wan1 as isize)
+                                            {
+                                                'port_c_scope_12804: {
+                                                    *(*a.offset(
+                                                                (i + 1 as ::core::ffi::c_int)
+                                                                    as isize,
+                                                            ))
+                                                            .offset(
+                                                                (j + 1 as ::core::ffi::c_int)
+                                                                    as isize,
+                                                            ) = *tmp_vec.offset(num as isize);
+                                                    num += 1;
+                                                    if ele_max
+                                                        < fabs(
+                                                            *(*a.offset(
+                                                                (i + 1 as ::core::ffi::c_int)
+                                                                    as isize,
+                                                            ))
+                                                            .offset(
+                                                                (j + 1 as ::core::ffi::c_int)
+                                                                    as isize,
+                                                            ),
+                                                        )
+                                                    {
+                                                        ele_max = fabs(
+                                                            *(*a.offset(
+                                                                (i + 1 as ::core::ffi::c_int)
+                                                                    as isize,
+                                                            ))
+                                                            .offset(
+                                                                (j + 1 as ::core::ffi::c_int)
+                                                                    as isize,
+                                                            ),
+                                                        );
+                                                    }
+                                                }
+                                                j += 1;
+                                            }
+                                        }
+                                    }
+                                    i += 1;
+                                }
+                            }
+                            if 1.0e-13f64 < ele_max {
+                                'port_c_scope_12726: {
+                                    'port_c_scope_12727: {
+                                        i = 0 as ::core::ffi::c_int;
+                                        while i < *CGlobals::Spe_Total_NO.offset(wan1 as isize) {
+                                            'port_c_scope_12731: {
+                                                'port_c_scope_12732: {
+                                                    j = 0 as ::core::ffi::c_int;
+                                                    while j < *CGlobals::Spe_Total_NO
+                                                        .offset(wan1 as isize)
+                                                    {
+                                                        'port_c_scope_12736: {
+                                                            *(*a.offset(
+                                                                (i + 1 as ::core::ffi::c_int)
+                                                                    as isize,
+                                                            ))
+                                                            .offset(
+                                                                (j + 1 as ::core::ffi::c_int)
+                                                                    as isize,
+                                                            ) = *(*a.offset(
+                                                                (i + 1 as ::core::ffi::c_int)
+                                                                    as isize,
+                                                            ))
+                                                            .offset(
+                                                                (j + 1 as ::core::ffi::c_int)
+                                                                    as isize,
+                                                            ) / ele_max;
                                                         }
                                                         j += 1;
                                                     }
@@ -11275,326 +11509,150 @@ unsafe extern "C" fn Output_Collinear_OcpN() {
                                         }
                                     }
                                 }
-                                spin += 1;
                             }
-                        }
-                        if myid != Host_ID {
-                            'port_c_scope_13004: {
-                                MPI_Isend(
-                                    &raw mut num as *const ::core::ffi::c_void,
-                                    1 as ::core::ffi::c_int,
-                                    &raw mut CGlobals::ompi_mpi_int as *mut ::core::ffi::c_void
-                                        as MPI_Datatype,
-                                    Host_ID,
-                                    tag,
-                                    CGlobals::mpi_comm_level1,
-                                    &raw mut request,
-                                );
-                                MPI_Wait(&raw mut request, &raw mut stat);
-                                MPI_Isend(
-                                    tmp_vec.offset(0 as ::core::ffi::c_int as isize)
-                                        as *mut ::core::ffi::c_double
-                                        as *const ::core::ffi::c_void,
-                                    num,
-                                    &raw mut CGlobals::ompi_mpi_double as *mut ::core::ffi::c_void
-                                        as MPI_Datatype,
-                                    Host_ID,
-                                    tag,
-                                    CGlobals::mpi_comm_level1,
-                                    &raw mut request,
-                                );
-                                MPI_Wait(&raw mut request, &raw mut stat);
-                            }
-                        }
-                    }
-                } else if myid == Host_ID {
-                    'port_c_scope_12942: {
-                        MPI_Recv(
-                            &raw mut num as *mut ::core::ffi::c_void,
-                            1 as ::core::ffi::c_int,
-                            &raw mut CGlobals::ompi_mpi_int as *mut ::core::ffi::c_void
-                                as MPI_Datatype,
-                            ID,
-                            tag,
-                            CGlobals::mpi_comm_level1,
-                            &raw mut stat,
-                        );
-                        MPI_Recv(
-                            tmp_vec.offset(0 as ::core::ffi::c_int as isize)
-                                as *mut ::core::ffi::c_double
-                                as *mut ::core::ffi::c_void,
-                            num,
-                            &raw mut CGlobals::ompi_mpi_double as *mut ::core::ffi::c_void
-                                as MPI_Datatype,
-                            ID,
-                            tag,
-                            CGlobals::mpi_comm_level1,
-                            &raw mut stat,
-                        );
-                    }
-                }
-                if myid == Host_ID {
-                    'port_c_scope_12268: {
-                        fprintf(
-                            fp_DM_onsite,
-                            b"\n %4d %4s\n\0" as *const u8 as *const ::core::ffi::c_char,
-                            Gc_AN,
-                            *CGlobals::SpeName.offset(wan1 as isize),
-                        );
-                        num = 0 as ::core::ffi::c_int;
-                        'port_c_scope_12271: {
-                            spin = 0 as ::core::ffi::c_int;
-                            while spin <= CGlobals::SpinP_switch {
-                                'port_c_scope_12275: {
-                                    fprintf(
-                                        fp_DM_onsite,
-                                        b"\n     spin=%2d\n\n\0" as *const u8
-                                            as *const ::core::ffi::c_char,
-                                        spin,
-                                    );
-                                    ele_max = 0.0f64;
-                                    'port_c_scope_12278: {
+                            Eigen_lapack(
+                                a,
+                                ko,
+                                *CGlobals::Spe_Total_NO.offset(wan1 as isize),
+                                *CGlobals::Spe_Total_NO.offset(wan1 as isize),
+                            );
+                            if 1.0e-13f64 < ele_max {
+                                'port_c_scope_12656: {
+                                    'port_c_scope_12657: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < *CGlobals::Spe_Total_NO.offset(wan1 as isize) {
-                                            'port_c_scope_12799: {
-                                                'port_c_scope_12800: {
-                                                    j = 0 as ::core::ffi::c_int;
-                                                    while j < *CGlobals::Spe_Total_NO
+                                            'port_c_scope_12661: {
+                                                *ko.offset(
+                                                    (i + 1 as ::core::ffi::c_int) as isize,
+                                                ) = *ko
+                                                    .offset((i + 1 as ::core::ffi::c_int) as isize)
+                                                    * ele_max;
+                                            }
+                                            i += 1;
+                                        }
+                                    }
+                                }
+                            }
+                            sum = 0.0f64;
+                            'port_c_scope_12283: {
+                                i = 0 as ::core::ffi::c_int;
+                                while i < *CGlobals::Spe_Total_NO.offset(wan1 as isize) {
+                                    'port_c_scope_12628: {
+                                        sum += *ko.offset((i + 1 as ::core::ffi::c_int) as isize);
+                                    }
+                                    i += 1;
+                                }
+                            }
+                            Port_occupation::write_sum(fp_DM_onsite, c"  Sum", 15, 12, sum);
+                            base = 8 as ::core::ffi::c_int;
+                            'port_c_scope_12286: {
+                                k = 0 as ::core::ffi::c_int;
+                                while k
+                                    < (*CGlobals::Spe_Total_NO.offset(wan1 as isize)
+                                        - 1 as ::core::ffi::c_int)
+                                        / base
+                                        + 1 as ::core::ffi::c_int
+                                {
+                                    'port_c_scope_12290: {
+                                        fprintf(
+                                            fp_DM_onsite,
+                                            b"\n\0" as *const u8 as *const ::core::ffi::c_char,
+                                        );
+                                        fprintf(
+                                            fp_DM_onsite,
+                                            b"                 \0" as *const u8
+                                                as *const ::core::ffi::c_char,
+                                        );
+                                        'port_c_scope_12293: {
+                                            i = k * base;
+                                            while i < k * base + base {
+                                                'port_c_scope_12533: {
+                                                    if i < *CGlobals::Spe_Total_NO
                                                         .offset(wan1 as isize)
                                                     {
-                                                        'port_c_scope_12804: {
-                                                            *(*a.offset(
-                                                                (i + 1 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ))
-                                                            .offset(
-                                                                (j + 1 as ::core::ffi::c_int)
-                                                                    as isize,
-                                                            ) = *tmp_vec.offset(num as isize);
-                                                            num += 1;
-                                                            if ele_max
-                                                                < fabs(
-                                                                    *(*a.offset(
-                                                                        (i + 1
-                                                                            as ::core::ffi::c_int)
-                                                                            as isize,
-                                                                    ))
-                                                                    .offset(
-                                                                        (j + 1
-                                                                            as ::core::ffi::c_int)
-                                                                            as isize,
-                                                                    ),
-                                                                )
-                                                            {
-                                                                ele_max = fabs(
-                                                                    *(*a.offset(
-                                                                        (i + 1
-                                                                            as ::core::ffi::c_int)
-                                                                            as isize,
-                                                                    ))
-                                                                    .offset(
-                                                                        (j + 1
-                                                                            as ::core::ffi::c_int)
-                                                                            as isize,
-                                                                    ),
-                                                                );
-                                                            }
-                                                        }
-                                                        j += 1;
-                                                    }
-                                                }
-                                            }
-                                            i += 1;
-                                        }
-                                    }
-                                    if 1.0e-13f64 < ele_max {
-                                        'port_c_scope_12726: {
-                                            'port_c_scope_12727: {
-                                                i = 0 as ::core::ffi::c_int;
-                                                while i < *CGlobals::Spe_Total_NO
-                                                    .offset(wan1 as isize)
-                                                {
-                                                    'port_c_scope_12731: {
-                                                        'port_c_scope_12732: {
-                                                            j = 0 as ::core::ffi::c_int;
-                                                            while j < *CGlobals::Spe_Total_NO
-                                                                .offset(wan1 as isize)
-                                                            {
-                                                                'port_c_scope_12736: {
-                                                                    *(*a.offset(
-                                                                        (i + 1
-                                                                            as ::core::ffi::c_int)
-                                                                            as isize,
-                                                                    ))
-                                                                    .offset(
-                                                                        (j + 1
-                                                                            as ::core::ffi::c_int)
-                                                                            as isize,
-                                                                    ) = *(*a.offset(
-                                                                        (i + 1
-                                                                            as ::core::ffi::c_int)
-                                                                            as isize,
-                                                                    ))
-                                                                    .offset(
-                                                                        (j + 1
-                                                                            as ::core::ffi::c_int)
-                                                                            as isize,
-                                                                    ) / ele_max;
-                                                                }
-                                                                j += 1;
-                                                            }
+                                                        'port_c_scope_12536: {
+                                                            fprintf(
+                                                                fp_DM_onsite,
+                                                                b" %3d    \0" as *const u8
+                                                                    as *const ::core::ffi::c_char,
+                                                                i + 1 as ::core::ffi::c_int,
+                                                            );
                                                         }
                                                     }
-                                                    i += 1;
                                                 }
+                                                i += 1;
                                             }
                                         }
-                                    }
-                                    Eigen_lapack(
-                                        a,
-                                        ko,
-                                        *CGlobals::Spe_Total_NO.offset(wan1 as isize),
-                                        *CGlobals::Spe_Total_NO.offset(wan1 as isize),
-                                    );
-                                    if 1.0e-13f64 < ele_max {
-                                        'port_c_scope_12656: {
-                                            'port_c_scope_12657: {
-                                                i = 0 as ::core::ffi::c_int;
-                                                while i < *CGlobals::Spe_Total_NO
-                                                    .offset(wan1 as isize)
-                                                {
-                                                    'port_c_scope_12661: {
-                                                        *ko.offset(
-                                                            (i + 1 as ::core::ffi::c_int) as isize,
-                                                        ) = *ko.offset(
-                                                            (i + 1 as ::core::ffi::c_int) as isize,
-                                                        ) * ele_max;
+                                        fprintf(
+                                            fp_DM_onsite,
+                                            b"\n\0" as *const u8 as *const ::core::ffi::c_char,
+                                        );
+                                        fprintf(
+                                            fp_DM_onsite,
+                                            b"  Individual     \0" as *const u8
+                                                as *const ::core::ffi::c_char,
+                                        );
+                                        'port_c_scope_12296: {
+                                            i = k * base;
+                                            while i < k * base + base {
+                                                'port_c_scope_12468: {
+                                                    if i < *CGlobals::Spe_Total_NO
+                                                        .offset(wan1 as isize)
+                                                    {
+                                                        'port_c_scope_12471: {
+                                                            fprintf(
+                                                                fp_DM_onsite,
+                                                                b"%7.4f \0" as *const u8
+                                                                    as *const ::core::ffi::c_char,
+                                                                *ko.offset(
+                                                                    (i + 1 as ::core::ffi::c_int)
+                                                                        as isize,
+                                                                ),
+                                                            );
+                                                        }
                                                     }
-                                                    i += 1;
                                                 }
+                                                i += 1;
                                             }
                                         }
-                                    }
-                                    sum = 0.0f64;
-                                    'port_c_scope_12283: {
+                                        fprintf(
+                                            fp_DM_onsite,
+                                            b"\n\n\0" as *const u8 as *const ::core::ffi::c_char,
+                                        );
                                         i = 0 as ::core::ffi::c_int;
-                                        while i < *CGlobals::Spe_Total_NO.offset(wan1 as isize) {
-                                            'port_c_scope_12628: {
-                                                sum += *ko
-                                                    .offset((i + 1 as ::core::ffi::c_int) as isize);
-                                            }
-                                            i += 1;
-                                        }
-                                    }
-                                    fprintf(
-                                        fp_DM_onsite,
-                                        b"  Sum = %15.12f\n\0" as *const u8
-                                            as *const ::core::ffi::c_char,
-                                        sum,
-                                    );
-                                    base = 8 as ::core::ffi::c_int;
-                                    'port_c_scope_12286: {
-                                        k = 0 as ::core::ffi::c_int;
-                                        while k
-                                            < (*CGlobals::Spe_Total_NO.offset(wan1 as isize)
-                                                - 1 as ::core::ffi::c_int)
-                                                / base
-                                                + 1 as ::core::ffi::c_int
-                                        {
-                                            'port_c_scope_12290: {
-                                                fprintf(
-                                                    fp_DM_onsite,
-                                                    b"\n\0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                );
-                                                fprintf(
-                                                    fp_DM_onsite,
-                                                    b"                 \0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                );
-                                                'port_c_scope_12293: {
-                                                    i = k * base;
-                                                    while i < k * base + base {
-                                                        'port_c_scope_12533: {
-                                                            if i < *CGlobals::Spe_Total_NO
-                                                                .offset(wan1 as isize)
-                                                            {
-                                                                'port_c_scope_12536: {
-                                                                    fprintf(
-                                                                        fp_DM_onsite,
-                                                                        b" %3d    \0" as *const u8 as *const ::core::ffi::c_char,
-                                                                        i + 1 as ::core::ffi::c_int,
-                                                                    );
-                                                                }
-                                                            }
-                                                        }
-                                                        i += 1;
-                                                    }
-                                                }
-                                                fprintf(
-                                                    fp_DM_onsite,
-                                                    b"\n\0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                );
-                                                fprintf(
-                                                    fp_DM_onsite,
-                                                    b"  Individual     \0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                );
-                                                'port_c_scope_12296: {
-                                                    i = k * base;
-                                                    while i < k * base + base {
-                                                        'port_c_scope_12468: {
-                                                            if i < *CGlobals::Spe_Total_NO
-                                                                .offset(wan1 as isize)
-                                                            {
-                                                                'port_c_scope_12471: {
-                                                                    fprintf(
-                                                                        fp_DM_onsite,
-                                                                        b"%7.4f \0" as *const u8 as *const ::core::ffi::c_char,
-                                                                        *ko.offset((i + 1 as ::core::ffi::c_int) as isize),
-                                                                    );
-                                                                }
-                                                            }
-                                                        }
-                                                        i += 1;
-                                                    }
-                                                }
-                                                fprintf(
-                                                    fp_DM_onsite,
-                                                    b"\n\n\0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                );
-                                                i = 0 as ::core::ffi::c_int;
-                                                'port_c_scope_12299: {
-                                                    l = 0 as ::core::ffi::c_int;
-                                                    while l <= Supported_MaxL {
-                                                        'port_c_scope_12303: {
-                                                            'port_c_scope_12304: {
-                                                                mul = 0 as ::core::ffi::c_int;
-                                                                while mul
-                                                                    < *(*CGlobals::Spe_Num_Basis
-                                                                        .offset(wan1 as isize))
-                                                                    .offset(l as isize)
-                                                                {
-                                                                    'port_c_scope_12308: {
-                                                                        'port_c_scope_12309: {
-                                                                            m = 0 as ::core::ffi::c_int;
-                                                                            while m
-                                                                                < 2 as ::core::ffi::c_int * l + 1 as ::core::ffi::c_int
-                                                                            {
-                                                                                'port_c_scope_12313: {
-                                                                                    fprintf(
+                                        'port_c_scope_12299: {
+                                            l = 0 as ::core::ffi::c_int;
+                                            while l <= Supported_MaxL {
+                                                'port_c_scope_12303: {
+                                                    'port_c_scope_12304: {
+                                                        mul = 0 as ::core::ffi::c_int;
+                                                        while mul
+                                                            < *(*CGlobals::Spe_Num_Basis
+                                                                .offset(wan1 as isize))
+                                                            .offset(l as isize)
+                                                        {
+                                                            'port_c_scope_12308: {
+                                                                'port_c_scope_12309: {
+                                                                    m = 0 as ::core::ffi::c_int;
+                                                                    while m < 2
+                                                                        as ::core::ffi::c_int
+                                                                        * l
+                                                                        + 1 as ::core::ffi::c_int
+                                                                    {
+                                                                        'port_c_scope_12313: {
+                                                                            fprintf(
                                                                                         fp_DM_onsite,
                                                                                         b"  %s%s  \0" as *const u8 as *const ::core::ffi::c_char,
                                                                                         Name_Angular[l as usize][m as usize],
                                                                                         Name_Multiple[mul as usize],
                                                                                     );
-                                                                                    'port_c_scope_12315: {
-                                                                                        j = k * base;
-                                                                                        while j < k * base + base {
-                                                                                            'port_c_scope_12330: {
-                                                                                                if j < *CGlobals::Spe_Total_NO.offset(wan1 as isize) {
+                                                                            'port_c_scope_12315: {
+                                                                                j = k * base;
+                                                                                while j < k * base
+                                                                                    + base
+                                                                                {
+                                                                                    'port_c_scope_12330: {
+                                                                                        if j < *CGlobals::Spe_Total_NO.offset(wan1 as isize) {
                                                                                                     'port_c_scope_12333: {
                                                                                                         fprintf(
                                                                                                             fp_DM_onsite,
@@ -11604,737 +11662,230 @@ unsafe extern "C" fn Output_Collinear_OcpN() {
                                                                                                         );
                                                                                                     }
                                                                                                 }
-                                                                                            }
-                                                                                            j += 1;
-                                                                                        }
                                                                                     }
-                                                                                    fprintf(
+                                                                                    j += 1;
+                                                                                }
+                                                                            }
+                                                                            fprintf(
                                                                                         fp_DM_onsite,
                                                                                         b"\n\0" as *const u8 as *const ::core::ffi::c_char,
                                                                                     );
-                                                                                    i += 1;
-                                                                                }
-                                                                                m += 1;
-                                                                            }
+                                                                            i += 1;
                                                                         }
+                                                                        m += 1;
                                                                     }
-                                                                    mul += 1;
                                                                 }
                                                             }
+                                                            mul += 1;
                                                         }
-                                                        l += 1;
                                                     }
                                                 }
+                                                l += 1;
                                             }
-                                            k += 1;
                                         }
                                     }
+                                    k += 1;
                                 }
-                                spin += 1;
                             }
                         }
+                        spin += 1;
                     }
                 }
             }
-            Gc_AN += 1;
-        }
-    }
-    if myid == Host_ID {
-        'port_c_scope_12246: {
-            fclose(fp_DM_onsite);
-        }
-    }
-    'port_c_scope_12195: {
-        i = 0 as ::core::ffi::c_int;
-        while i < Ns {
-            'port_c_scope_12223: {
-                free(*a.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(a as *mut ::core::ffi::c_void);
-    free(ko as *mut ::core::ffi::c_void);
-    free(tmp_vec as *mut ::core::ffi::c_void);
+        },
+    );
 }
 unsafe extern "C" fn Output_NonCollinear_OcpN() {
-    let mut Gc_AN: ::core::ffi::c_int = 0;
-    let mut l: ::core::ffi::c_int = 0;
-    let mut m: ::core::ffi::c_int = 0;
-    let mut mul: ::core::ffi::c_int = 0;
-    let mut spin: ::core::ffi::c_int = 0;
-    let mut wan1: ::core::ffi::c_int = 0;
-    let mut i: ::core::ffi::c_int = 0;
-    let mut j: ::core::ffi::c_int = 0;
-    let mut k: ::core::ffi::c_int = 0;
-    let mut tno0: ::core::ffi::c_int = 0;
-    let mut Mc_AN: ::core::ffi::c_int = 0;
-    let mut num: ::core::ffi::c_int = 0;
-    let mut l1: ::core::ffi::c_int = 0;
-    let mut mul1: ::core::ffi::c_int = 0;
-    let mut m1: ::core::ffi::c_int = 0;
-    let mut to1: ::core::ffi::c_int = 0;
-    let mut Ns: ::core::ffi::c_int = 0;
-    let mut i1: ::core::ffi::c_int = 0;
-    let mut j1: ::core::ffi::c_int = 0;
-    let mut num0: ::core::ffi::c_int = 0;
-    let mut num1: ::core::ffi::c_int = 0;
-    let mut numprocs: ::core::ffi::c_int = 0;
-    let mut myid: ::core::ffi::c_int = 0;
-    let mut ID: ::core::ffi::c_int = 0;
-    let mut tag: ::core::ffi::c_int = 999 as ::core::ffi::c_int;
-    let mut tmp_vec: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut sum: ::core::ffi::c_double = 0.;
-    let mut fp_DM_onsite: *mut FILE = ::core::ptr::null_mut::<FILE>();
-    let mut Name_Angular: [[*mut ::core::ffi::c_char; 11]; 5] =
-        [[::core::ptr::null_mut::<::core::ffi::c_char>(); 11]; 5];
-    let mut Name_Multiple: [*mut ::core::ffi::c_char; 20] =
-        [::core::ptr::null_mut::<::core::ffi::c_char>(); 20];
-    let mut file_DM_onsite: [::core::ffi::c_char; 500] = [0; 500];
-    let mut a: *mut *mut dcomplex = ::core::ptr::null_mut::<*mut dcomplex>();
-    let mut ko: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut buf: [::core::ffi::c_char; 2097152] = [0; 2097152];
-    let mut stat: MPI_Status = ompi_status_public_t {
-        MPI_SOURCE: 0,
-        MPI_TAG: 0,
-        MPI_ERROR: 0,
-        _cancelled: 0,
-        _ucount: 0,
-    };
-    let mut request: MPI_Request = ::core::ptr::null_mut::<ompi_request_t>();
-    MPI_Comm_size(CGlobals::mpi_comm_level1, &raw mut numprocs);
-    MPI_Comm_rank(CGlobals::mpi_comm_level1, &raw mut myid);
-    Ns = 2 as ::core::ffi::c_int * CGlobals::List_YOUSO[7 as ::core::ffi::c_int as usize]
-        + 2 as ::core::ffi::c_int;
-    a = malloc((::core::mem::size_of::<*mut dcomplex>() as size_t).wrapping_mul(Ns as size_t))
-        as *mut *mut dcomplex;
-    'port_c_scope_10060: {
-        i = 0 as ::core::ffi::c_int;
-        while i < Ns {
-            'port_c_scope_12098: {
-                let fresh0 = &raw mut *a.offset(i as isize);
-                *fresh0 = malloc(
-                    (::core::mem::size_of::<dcomplex>() as size_t).wrapping_mul(Ns as size_t),
-                ) as *mut dcomplex;
-            }
-            i += 1;
-        }
-    }
-    ko = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(Ns as size_t),
-    ) as *mut ::core::ffi::c_double;
-    tmp_vec = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul(Ns as size_t)
-            .wrapping_mul(Ns as size_t)
-            .wrapping_mul(8 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    if myid == Host_ID {
-        'port_c_scope_11581: {
-            sprintf(
-                &raw mut file_DM_onsite as *mut ::core::ffi::c_char,
-                b"%s%s.DM_onsite\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut CGlobals::filepath as *mut ::core::ffi::c_char,
-                &raw mut CGlobals::filename as *mut ::core::ffi::c_char,
-            );
-            fp_DM_onsite = fopen(
-                &raw mut file_DM_onsite as *mut ::core::ffi::c_char,
-                b"w\0" as *const u8 as *const ::core::ffi::c_char,
-            ) as *mut FILE;
-            if !fp_DM_onsite.is_null() {
-                'port_c_scope_11585: {
-                    setvbuf(
-                        fp_DM_onsite,
-                        &raw mut buf as *mut ::core::ffi::c_char,
-                        _IOFBF,
-                        fp_bsize as size_t,
-                    );
-                    fprintf(
-                        fp_DM_onsite,
-                        b"\n\n\n\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    );
-                    fprintf(
-                        fp_DM_onsite,
-                        b"***********************************************************\n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                    );
-                    fprintf(
-                        fp_DM_onsite,
-                        b"***********************************************************\n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                    );
-                    fprintf(
-                        fp_DM_onsite,
-                        b"       Occupation Number in LDA+U and Constraint DFT       \n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                    );
-                    fprintf(
-                        fp_DM_onsite,
-                        b"                                                           \n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                    );
-                    fprintf(
-                        fp_DM_onsite,
-                        b"    Eigenvalues and eigenvectors for a matrix consisting   \n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                    );
-                    fprintf(
-                        fp_DM_onsite,
-                        b"           of occupation numbers on each site              \n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                    );
-                    fprintf(
-                        fp_DM_onsite,
-                        b"***********************************************************\n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                    );
-                    fprintf(
-                        fp_DM_onsite,
-                        b"***********************************************************\n\n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                    );
-                    Name_Angular[0 as ::core::ffi::c_int as usize]
-                        [0 as ::core::ffi::c_int as usize] = b"s          \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[1 as ::core::ffi::c_int as usize]
-                        [0 as ::core::ffi::c_int as usize] = b"px         \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[1 as ::core::ffi::c_int as usize]
-                        [1 as ::core::ffi::c_int as usize] = b"py         \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[1 as ::core::ffi::c_int as usize]
-                        [2 as ::core::ffi::c_int as usize] = b"pz         \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[2 as ::core::ffi::c_int as usize]
-                        [0 as ::core::ffi::c_int as usize] = b"d3z^2-r^2  \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[2 as ::core::ffi::c_int as usize]
-                        [1 as ::core::ffi::c_int as usize] = b"dx^2-y^2   \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[2 as ::core::ffi::c_int as usize]
-                        [2 as ::core::ffi::c_int as usize] = b"dxy        \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[2 as ::core::ffi::c_int as usize]
-                        [3 as ::core::ffi::c_int as usize] = b"dxz        \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[2 as ::core::ffi::c_int as usize]
-                        [4 as ::core::ffi::c_int as usize] = b"dyz        \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[3 as ::core::ffi::c_int as usize]
-                        [0 as ::core::ffi::c_int as usize] = b"f5z^2-3r^2 \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[3 as ::core::ffi::c_int as usize]
-                        [1 as ::core::ffi::c_int as usize] = b"f5xz^2-xr^2\0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[3 as ::core::ffi::c_int as usize]
-                        [2 as ::core::ffi::c_int as usize] = b"f5yz^2-yr^2\0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[3 as ::core::ffi::c_int as usize]
-                        [3 as ::core::ffi::c_int as usize] = b"fzx^2-zy^2 \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[3 as ::core::ffi::c_int as usize]
-                        [4 as ::core::ffi::c_int as usize] = b"fxyz       \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[3 as ::core::ffi::c_int as usize]
-                        [5 as ::core::ffi::c_int as usize] = b"fx^3-3*xy^2\0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[3 as ::core::ffi::c_int as usize]
-                        [6 as ::core::ffi::c_int as usize] = b"f3yx^2-y^3 \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[4 as ::core::ffi::c_int as usize]
-                        [0 as ::core::ffi::c_int as usize] = b"g1         \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[4 as ::core::ffi::c_int as usize]
-                        [1 as ::core::ffi::c_int as usize] = b"g2         \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[4 as ::core::ffi::c_int as usize]
-                        [2 as ::core::ffi::c_int as usize] = b"g3         \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[4 as ::core::ffi::c_int as usize]
-                        [3 as ::core::ffi::c_int as usize] = b"g4         \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[4 as ::core::ffi::c_int as usize]
-                        [4 as ::core::ffi::c_int as usize] = b"g5         \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[4 as ::core::ffi::c_int as usize]
-                        [5 as ::core::ffi::c_int as usize] = b"g6         \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[4 as ::core::ffi::c_int as usize]
-                        [6 as ::core::ffi::c_int as usize] = b"g7         \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[4 as ::core::ffi::c_int as usize]
-                        [7 as ::core::ffi::c_int as usize] = b"g8         \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Angular[4 as ::core::ffi::c_int as usize]
-                        [8 as ::core::ffi::c_int as usize] = b"g9         \0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Multiple[0 as ::core::ffi::c_int as usize] = b" 0\0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Multiple[1 as ::core::ffi::c_int as usize] = b" 1\0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Multiple[2 as ::core::ffi::c_int as usize] = b" 2\0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Multiple[3 as ::core::ffi::c_int as usize] = b" 3\0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Multiple[4 as ::core::ffi::c_int as usize] = b" 4\0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                    Name_Multiple[5 as ::core::ffi::c_int as usize] = b" 5\0" as *const u8
-                        as *const ::core::ffi::c_char
-                        as *mut ::core::ffi::c_char;
-                }
-            }
-        }
-    }
-    'port_c_scope_10064: {
-        Gc_AN = 1 as ::core::ffi::c_int;
-        while Gc_AN <= CGlobals::atomnum {
-            'port_c_scope_10135: {
-                wan1 = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
-                ID = *CGlobals::G2ID.offset(Gc_AN as isize);
-                Mc_AN = *CGlobals::F_G2M.offset(Gc_AN as isize);
-                if myid == ID {
-                    'port_c_scope_11092: {
-                        num = 0 as ::core::ffi::c_int;
-                        'port_c_scope_11159: {
-                            i = 0 as ::core::ffi::c_int;
-                            while i < *CGlobals::Spe_Total_NO.offset(wan1 as isize) {
-                                'port_c_scope_11236: {
-                                    'port_c_scope_11237: {
-                                        j = 0 as ::core::ffi::c_int;
-                                        while j < *CGlobals::Spe_Total_NO.offset(wan1 as isize) {
-                                            'port_c_scope_11241: {
-                                                *tmp_vec.offset(num as isize) =
-                                                    (*(*(*(*(*(*CGlobals::NC_OcpN.offset(
-                                                        0 as ::core::ffi::c_int as isize,
-                                                    ))
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                    .offset(Mc_AN as isize))
-                                                    .offset(i as isize))
-                                                    .offset(j as isize))
-                                                    .r;
-                                                num += 1;
-                                                *tmp_vec.offset(num as isize) =
-                                                    (*(*(*(*(*(*CGlobals::NC_OcpN.offset(
-                                                        0 as ::core::ffi::c_int as isize,
-                                                    ))
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                    .offset(Mc_AN as isize))
-                                                    .offset(i as isize))
-                                                    .offset(j as isize))
-                                                    .i;
-                                                num += 1;
-                                                *tmp_vec.offset(num as isize) =
-                                                    (*(*(*(*(*(*CGlobals::NC_OcpN.offset(
-                                                        0 as ::core::ffi::c_int as isize,
-                                                    ))
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                    .offset(Mc_AN as isize))
-                                                    .offset(i as isize))
-                                                    .offset(j as isize))
-                                                    .r;
-                                                num += 1;
-                                                *tmp_vec.offset(num as isize) =
-                                                    (*(*(*(*(*(*CGlobals::NC_OcpN.offset(
-                                                        0 as ::core::ffi::c_int as isize,
-                                                    ))
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                    .offset(Mc_AN as isize))
-                                                    .offset(i as isize))
-                                                    .offset(j as isize))
-                                                    .i;
-                                                num += 1;
-                                                *tmp_vec.offset(num as isize) =
-                                                    (*(*(*(*(*(*CGlobals::NC_OcpN.offset(
-                                                        0 as ::core::ffi::c_int as isize,
-                                                    ))
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                    .offset(Mc_AN as isize))
-                                                    .offset(i as isize))
-                                                    .offset(j as isize))
-                                                    .r;
-                                                num += 1;
-                                                *tmp_vec.offset(num as isize) =
-                                                    (*(*(*(*(*(*CGlobals::NC_OcpN.offset(
-                                                        0 as ::core::ffi::c_int as isize,
-                                                    ))
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                    .offset(Mc_AN as isize))
-                                                    .offset(i as isize))
-                                                    .offset(j as isize))
-                                                    .i;
-                                                num += 1;
-                                                *tmp_vec.offset(num as isize) =
-                                                    (*(*(*(*(*(*CGlobals::NC_OcpN.offset(
-                                                        0 as ::core::ffi::c_int as isize,
-                                                    ))
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                    .offset(Mc_AN as isize))
-                                                    .offset(i as isize))
-                                                    .offset(j as isize))
-                                                    .r;
-                                                num += 1;
-                                                *tmp_vec.offset(num as isize) =
-                                                    (*(*(*(*(*(*CGlobals::NC_OcpN.offset(
-                                                        0 as ::core::ffi::c_int as isize,
-                                                    ))
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                    .offset(Mc_AN as isize))
-                                                    .offset(i as isize))
-                                                    .offset(j as isize))
-                                                    .i;
-                                                num += 1;
-                                            }
-                                            j += 1;
+    Port_write_onsite::<dcomplex, 5, 11>(
+        true,
+        |fp_DM_onsite, Gc_AN, wan1, Name_Angular, Name_Multiple, a, ko, tmp_vec| {
+            let [mut i, mut j, mut k, mut l, mut m, mut mul, mut num, mut i1, mut j1, mut num0, mut num1]: [::core::ffi::c_int; 11] = [0; 11];
+            let mut sum: ::core::ffi::c_double = 0.;
+
+            'port_c_scope_10142: {
+                fprintf(
+                    fp_DM_onsite,
+                    b"\n%4d %4s\n\0" as *const u8 as *const ::core::ffi::c_char,
+                    Gc_AN,
+                    *CGlobals::SpeName.offset(wan1 as isize),
+                );
+                k = *CGlobals::Spe_Total_NO.offset(wan1 as isize);
+                num = 0 as ::core::ffi::c_int;
+                'port_c_scope_10146: {
+                    i = 0 as ::core::ffi::c_int;
+                    while i < *CGlobals::Spe_Total_NO.offset(wan1 as isize) {
+                        'port_c_scope_10763: {
+                            'port_c_scope_10764: {
+                                j = 0 as ::core::ffi::c_int;
+                                while j < *CGlobals::Spe_Total_NO.offset(wan1 as isize) {
+                                    'port_c_scope_10768: {
+                                        for (s, t) in Port_occupation::SPINOR {
+                                            let z = (*a.offset((i + 1) as isize + s * k as isize))
+                                                .offset((j + 1) as isize + t * k as isize);
+                                            (*z).r = *tmp_vec.offset(num as isize) + rnd(1.0e-14);
+                                            num += 1;
+                                            (*z).i = *tmp_vec.offset(num as isize) + rnd(1.0e-14);
+                                            num += 1;
                                         }
                                     }
+                                    j += 1;
                                 }
-                                i += 1;
                             }
                         }
-                        if myid != Host_ID {
-                            'port_c_scope_11162: {
-                                MPI_Isend(
-                                    &raw mut num as *const ::core::ffi::c_void,
-                                    1 as ::core::ffi::c_int,
-                                    &raw mut CGlobals::ompi_mpi_int as *mut ::core::ffi::c_void
-                                        as MPI_Datatype,
-                                    Host_ID,
-                                    tag,
-                                    CGlobals::mpi_comm_level1,
-                                    &raw mut request,
-                                );
-                                MPI_Wait(&raw mut request, &raw mut stat);
-                                MPI_Isend(
-                                    tmp_vec.offset(0 as ::core::ffi::c_int as isize)
-                                        as *mut ::core::ffi::c_double
-                                        as *const ::core::ffi::c_void,
-                                    num,
-                                    &raw mut CGlobals::ompi_mpi_double as *mut ::core::ffi::c_void
-                                        as MPI_Datatype,
-                                    Host_ID,
-                                    tag,
-                                    CGlobals::mpi_comm_level1,
-                                    &raw mut request,
-                                );
-                                MPI_Wait(&raw mut request, &raw mut stat);
-                            }
-                        }
-                    }
-                } else if myid == Host_ID {
-                    'port_c_scope_11095: {
-                        MPI_Recv(
-                            &raw mut num as *mut ::core::ffi::c_void,
-                            1 as ::core::ffi::c_int,
-                            &raw mut CGlobals::ompi_mpi_int as *mut ::core::ffi::c_void
-                                as MPI_Datatype,
-                            ID,
-                            tag,
-                            CGlobals::mpi_comm_level1,
-                            &raw mut stat,
-                        );
-                        MPI_Recv(
-                            tmp_vec.offset(0 as ::core::ffi::c_int as isize)
-                                as *mut ::core::ffi::c_double
-                                as *mut ::core::ffi::c_void,
-                            num,
-                            &raw mut CGlobals::ompi_mpi_double as *mut ::core::ffi::c_void
-                                as MPI_Datatype,
-                            ID,
-                            tag,
-                            CGlobals::mpi_comm_level1,
-                            &raw mut stat,
-                        );
+                        i += 1;
                     }
                 }
-                if myid == Host_ID {
-                    'port_c_scope_10142: {
-                        fprintf(
-                            fp_DM_onsite,
-                            b"\n%4d %4s\n\0" as *const u8 as *const ::core::ffi::c_char,
-                            Gc_AN,
-                            *CGlobals::SpeName.offset(wan1 as isize),
-                        );
-                        k = *CGlobals::Spe_Total_NO.offset(wan1 as isize);
-                        num = 0 as ::core::ffi::c_int;
-                        'port_c_scope_10146: {
-                            i = 0 as ::core::ffi::c_int;
-                            while i < *CGlobals::Spe_Total_NO.offset(wan1 as isize) {
-                                'port_c_scope_10763: {
-                                    'port_c_scope_10764: {
-                                        j = 0 as ::core::ffi::c_int;
-                                        while j < *CGlobals::Spe_Total_NO.offset(wan1 as isize) {
-                                            'port_c_scope_10768: {
-                                                (*(*a.offset(
-                                                    (i + 1 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .offset((j + 1 as ::core::ffi::c_int) as isize))
-                                                .r =
-                                                    *tmp_vec.offset(num as isize) + rnd(1.0e-14f64);
-                                                num += 1;
-                                                (*(*a.offset(
-                                                    (i + 1 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .offset((j + 1 as ::core::ffi::c_int) as isize))
-                                                .i =
-                                                    *tmp_vec.offset(num as isize) + rnd(1.0e-14f64);
-                                                num += 1;
-                                                (*(*a.offset(
-                                                    (i + k + 1 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .offset(
-                                                    (j + k + 1 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .r =
-                                                    *tmp_vec.offset(num as isize) + rnd(1.0e-14f64);
-                                                num += 1;
-                                                (*(*a.offset(
-                                                    (i + k + 1 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .offset(
-                                                    (j + k + 1 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .i =
-                                                    *tmp_vec.offset(num as isize) + rnd(1.0e-14f64);
-                                                num += 1;
-                                                (*(*a.offset(
-                                                    (i + 1 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .offset(
-                                                    (j + k + 1 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .r =
-                                                    *tmp_vec.offset(num as isize) + rnd(1.0e-14f64);
-                                                num += 1;
-                                                (*(*a.offset(
-                                                    (i + 1 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .offset(
-                                                    (j + k + 1 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .i =
-                                                    *tmp_vec.offset(num as isize) + rnd(1.0e-14f64);
-                                                num += 1;
-                                                (*(*a.offset(
-                                                    (i + k + 1 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .offset((j + 1 as ::core::ffi::c_int) as isize))
-                                                .r =
-                                                    *tmp_vec.offset(num as isize) + rnd(1.0e-14f64);
-                                                num += 1;
-                                                (*(*a.offset(
-                                                    (i + k + 1 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .offset((j + 1 as ::core::ffi::c_int) as isize))
-                                                .i =
-                                                    *tmp_vec.offset(num as isize) + rnd(1.0e-14f64);
-                                                num += 1;
-                                            }
-                                            j += 1;
-                                        }
-                                    }
-                                }
-                                i += 1;
-                            }
+                EigenBand_lapack(
+                    a,
+                    ko,
+                    2 as ::core::ffi::c_int * k,
+                    2 as ::core::ffi::c_int * k,
+                    1 as ::core::ffi::c_int,
+                );
+                sum = 0.0f64;
+                'port_c_scope_10149: {
+                    i = 0 as ::core::ffi::c_int;
+                    while i < 2 as ::core::ffi::c_int * k {
+                        'port_c_scope_10710: {
+                            sum += *ko.offset((i + 1 as ::core::ffi::c_int) as isize);
                         }
-                        EigenBand_lapack(
-                            a,
-                            ko,
-                            2 as ::core::ffi::c_int * k,
-                            2 as ::core::ffi::c_int * k,
-                            1 as ::core::ffi::c_int,
-                        );
-                        sum = 0.0f64;
-                        'port_c_scope_10149: {
-                            i = 0 as ::core::ffi::c_int;
-                            while i < 2 as ::core::ffi::c_int * k {
-                                'port_c_scope_10710: {
-                                    sum += *ko.offset((i + 1 as ::core::ffi::c_int) as isize);
-                                }
-                                i += 1;
-                            }
-                        }
-                        fprintf(
-                            fp_DM_onsite,
-                            b"    Sum of occupancy numbers = %15.12f\n\0" as *const u8
-                                as *const ::core::ffi::c_char,
-                            sum,
-                        );
-                        num0 = 2 as ::core::ffi::c_int;
-                        num1 = 2 as ::core::ffi::c_int * k / num0
-                            + 1 as ::core::ffi::c_int
-                                * (2 as ::core::ffi::c_int * k % num0 != 0 as ::core::ffi::c_int)
-                                    as ::core::ffi::c_int;
-                        'port_c_scope_10153: {
-                            i = 1 as ::core::ffi::c_int;
-                            while i <= num1 {
-                                'port_c_scope_10157: {
-                                    fprintf(
-                                        fp_DM_onsite,
-                                        b"\n\0" as *const u8 as *const ::core::ffi::c_char,
-                                    );
-                                    'port_c_scope_10159: {
-                                        i1 = -(2 as ::core::ffi::c_int);
-                                        while i1 <= 0 as ::core::ffi::c_int {
-                                            'port_c_scope_10468: {
-                                                fprintf(
-                                                    fp_DM_onsite,
-                                                    b"                     \0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                );
-                                                'port_c_scope_10470: {
-                                                    j = 1 as ::core::ffi::c_int;
-                                                    while j <= num0 {
-                                                        'port_c_scope_10509: {
-                                                            j1 = num0
-                                                                * (i - 1 as ::core::ffi::c_int)
-                                                                + j;
-                                                            if j1 <= 2 as ::core::ffi::c_int * k {
-                                                                'port_c_scope_10513: {
-                                                                    if i1
-                                                                        == -(2
-                                                                            as ::core::ffi::c_int)
-                                                                    {
-                                                                        'port_c_scope_10516: {
-                                                                            fprintf(
+                        i += 1;
+                    }
+                }
+                Port_occupation::write_sum(
+                    fp_DM_onsite,
+                    c"    Sum of occupancy numbers",
+                    15,
+                    12,
+                    sum,
+                );
+                num0 = 2 as ::core::ffi::c_int;
+                num1 = 2 as ::core::ffi::c_int * k / num0
+                    + 1 as ::core::ffi::c_int
+                        * (2 as ::core::ffi::c_int * k % num0 != 0 as ::core::ffi::c_int)
+                            as ::core::ffi::c_int;
+                'port_c_scope_10153: {
+                    i = 1 as ::core::ffi::c_int;
+                    while i <= num1 {
+                        'port_c_scope_10157: {
+                            fprintf(
+                                fp_DM_onsite,
+                                b"\n\0" as *const u8 as *const ::core::ffi::c_char,
+                            );
+                            'port_c_scope_10159: {
+                                i1 = -(2 as ::core::ffi::c_int);
+                                while i1 <= 0 as ::core::ffi::c_int {
+                                    'port_c_scope_10468: {
+                                        fprintf(
+                                            fp_DM_onsite,
+                                            b"                     \0" as *const u8
+                                                as *const ::core::ffi::c_char,
+                                        );
+                                        'port_c_scope_10470: {
+                                            j = 1 as ::core::ffi::c_int;
+                                            while j <= num0 {
+                                                'port_c_scope_10509: {
+                                                    j1 = num0 * (i - 1 as ::core::ffi::c_int) + j;
+                                                    if j1 <= 2 as ::core::ffi::c_int * k {
+                                                        'port_c_scope_10513: {
+                                                            if i1 == -(2 as ::core::ffi::c_int) {
+                                                                'port_c_scope_10516: {
+                                                                    fprintf(
                                                                                 fp_DM_onsite,
                                                                                 b" %4d\0" as *const u8 as *const ::core::ffi::c_char,
                                                                                 j1,
                                                                             );
-                                                                            fprintf(
+                                                                    fprintf(
                                                                                 fp_DM_onsite,
                                                                                 b"                                   \0" as *const u8
                                                                                     as *const ::core::ffi::c_char,
                                                                             );
-                                                                        }
-                                                                    } else if i1
-                                                                        == -(1
-                                                                            as ::core::ffi::c_int)
-                                                                    {
-                                                                        'port_c_scope_10519: {
-                                                                            fprintf(
+                                                                }
+                                                            } else if i1
+                                                                == -(1 as ::core::ffi::c_int)
+                                                            {
+                                                                'port_c_scope_10519: {
+                                                                    fprintf(
                                                                                 fp_DM_onsite,
                                                                                 b"   %8.5f\0" as *const u8 as *const ::core::ffi::c_char,
                                                                                 *ko.offset(j1 as isize),
                                                                             );
-                                                                            fprintf(
+                                                                    fprintf(
                                                                                 fp_DM_onsite,
                                                                                 b"                             \0" as *const u8
                                                                                     as *const ::core::ffi::c_char,
                                                                             );
-                                                                        }
-                                                                    } else if i1
-                                                                        == 0 as ::core::ffi::c_int
-                                                                    {
-                                                                        'port_c_scope_10522: {
-                                                                            fprintf(
+                                                                }
+                                                            } else if i1 == 0 as ::core::ffi::c_int
+                                                            {
+                                                                'port_c_scope_10522: {
+                                                                    fprintf(
                                                                                 fp_DM_onsite,
                                                                                 b"     Re(U)\0" as *const u8 as *const ::core::ffi::c_char,
                                                                             );
-                                                                            fprintf(
+                                                                    fprintf(
                                                                                 fp_DM_onsite,
                                                                                 b"     Im(U)\0" as *const u8 as *const ::core::ffi::c_char,
                                                                             );
-                                                                            fprintf(
+                                                                    fprintf(
                                                                                 fp_DM_onsite,
                                                                                 b"     Re(D)\0" as *const u8 as *const ::core::ffi::c_char,
                                                                             );
-                                                                            fprintf(
+                                                                    fprintf(
                                                                                 fp_DM_onsite,
                                                                                 b"     Im(D)\0" as *const u8 as *const ::core::ffi::c_char,
                                                                             );
-                                                                        }
-                                                                    }
                                                                 }
                                                             }
                                                         }
-                                                        j += 1;
                                                     }
                                                 }
-                                                fprintf(
-                                                    fp_DM_onsite,
-                                                    b"\n\0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                );
-                                                if i1 == -(1 as ::core::ffi::c_int) {
-                                                    fprintf(
-                                                        fp_DM_onsite,
-                                                        b"\n\0" as *const u8
-                                                            as *const ::core::ffi::c_char,
-                                                    );
-                                                }
-                                                if i1 == 0 as ::core::ffi::c_int {
-                                                    fprintf(
-                                                        fp_DM_onsite,
-                                                        b"\n\0" as *const u8
-                                                            as *const ::core::ffi::c_char,
-                                                    );
-                                                }
+                                                j += 1;
                                             }
-                                            i1 += 1;
+                                        }
+                                        fprintf(
+                                            fp_DM_onsite,
+                                            b"\n\0" as *const u8 as *const ::core::ffi::c_char,
+                                        );
+                                        if i1 == -(1 as ::core::ffi::c_int) {
+                                            fprintf(
+                                                fp_DM_onsite,
+                                                b"\n\0" as *const u8 as *const ::core::ffi::c_char,
+                                            );
+                                        }
+                                        if i1 == 0 as ::core::ffi::c_int {
+                                            fprintf(
+                                                fp_DM_onsite,
+                                                b"\n\0" as *const u8 as *const ::core::ffi::c_char,
+                                            );
                                         }
                                     }
-                                    'port_c_scope_10160: {
-                                        l = 0 as ::core::ffi::c_int;
-                                        while l <= Supported_MaxL {
-                                            'port_c_scope_10164: {
-                                                'port_c_scope_10165: {
-                                                    mul = 0 as ::core::ffi::c_int;
-                                                    while mul
-                                                        < *(*CGlobals::Spe_Num_Basis
-                                                            .offset(wan1 as isize))
-                                                        .offset(l as isize)
-                                                    {
-                                                        'port_c_scope_10169: {
-                                                            'port_c_scope_10170: {
-                                                                m = 0 as ::core::ffi::c_int;
-                                                                while m < 2 as ::core::ffi::c_int
-                                                                    * l
-                                                                    + 1 as ::core::ffi::c_int
+                                    i1 += 1;
+                                }
+                            }
+                            'port_c_scope_10160: {
+                                l = 0 as ::core::ffi::c_int;
+                                while l <= Supported_MaxL {
+                                    'port_c_scope_10164: {
+                                        'port_c_scope_10165: {
+                                            mul = 0 as ::core::ffi::c_int;
+                                            while mul
+                                                < *(*CGlobals::Spe_Num_Basis.offset(wan1 as isize))
+                                                    .offset(l as isize)
+                                            {
+                                                'port_c_scope_10169: {
+                                                    'port_c_scope_10170: {
+                                                        m = 0 as ::core::ffi::c_int;
+                                                        while m < 2 as ::core::ffi::c_int * l
+                                                            + 1 as ::core::ffi::c_int
+                                                        {
+                                                            'port_c_scope_10174: {
+                                                                if l == 0 as ::core::ffi::c_int
+                                                                    && mul
+                                                                        == 0 as ::core::ffi::c_int
+                                                                    && m == 0 as ::core::ffi::c_int
                                                                 {
-                                                                    'port_c_scope_10174: {
-                                                                        if l == 0 as ::core::ffi::c_int
-                                                                            && mul == 0 as ::core::ffi::c_int
-                                                                            && m == 0 as ::core::ffi::c_int
-                                                                        {
-                                                                            fprintf(
+                                                                    fprintf(
                                                                                 fp_DM_onsite,
                                                                                 b"%4d %3s %s %s\0" as *const u8
                                                                                     as *const ::core::ffi::c_char,
@@ -12343,21 +11894,21 @@ unsafe extern "C" fn Output_NonCollinear_OcpN() {
                                                                                 Name_Multiple[mul as usize],
                                                                                 Name_Angular[l as usize][m as usize],
                                                                             );
-                                                                        } else {
-                                                                            fprintf(
+                                                                } else {
+                                                                    fprintf(
                                                                                 fp_DM_onsite,
                                                                                 b"         %s %s\0" as *const u8
                                                                                     as *const ::core::ffi::c_char,
                                                                                 Name_Multiple[mul as usize],
                                                                                 Name_Angular[l as usize][m as usize],
                                                                             );
-                                                                        }
-                                                                        'port_c_scope_10176: {
-                                                                            j = 1 as ::core::ffi::c_int;
-                                                                            while j <= num0 {
-                                                                                'port_c_scope_10221: {
-                                                                                    j1 = num0 * (i - 1 as ::core::ffi::c_int) + j;
-                                                                                    if (0 as ::core::ffi::c_int) < i1
+                                                                }
+                                                                'port_c_scope_10176: {
+                                                                    j = 1 as ::core::ffi::c_int;
+                                                                    while j <= num0 {
+                                                                        'port_c_scope_10221: {
+                                                                            j1 = num0 * (i - 1 as ::core::ffi::c_int) + j;
+                                                                            if (0 as ::core::ffi::c_int) < i1
                                                                                         && j1 <= 2 as ::core::ffi::c_int * k
                                                                                     {
                                                                                         'port_c_scope_10225: {
@@ -12383,70 +11934,47 @@ unsafe extern "C" fn Output_NonCollinear_OcpN() {
                                                                                             );
                                                                                         }
                                                                                     }
-                                                                                }
-                                                                                j += 1;
-                                                                            }
                                                                         }
-                                                                        fprintf(
+                                                                        j += 1;
+                                                                    }
+                                                                }
+                                                                fprintf(
                                                                             fp_DM_onsite,
                                                                             b"\n\0" as *const u8 as *const ::core::ffi::c_char,
                                                                         );
-                                                                        if i1 == -(1
-                                                                            as ::core::ffi::c_int)
-                                                                        {
-                                                                            fprintf(
+                                                                if i1 == -(1 as ::core::ffi::c_int)
+                                                                {
+                                                                    fprintf(
                                                                                 fp_DM_onsite,
                                                                                 b"\n\0" as *const u8 as *const ::core::ffi::c_char,
                                                                             );
-                                                                        }
-                                                                        if i1 == 0
-                                                                            as ::core::ffi::c_int
-                                                                        {
-                                                                            fprintf(
-                                                                                fp_DM_onsite,
-                                                                                b"\n\0" as *const u8 as *const ::core::ffi::c_char,
-                                                                            );
-                                                                        }
-                                                                        i1 += 1;
-                                                                    }
-                                                                    m += 1;
                                                                 }
+                                                                if i1 == 0 as ::core::ffi::c_int {
+                                                                    fprintf(
+                                                                                fp_DM_onsite,
+                                                                                b"\n\0" as *const u8 as *const ::core::ffi::c_char,
+                                                                            );
+                                                                }
+                                                                i1 += 1;
                                                             }
+                                                            m += 1;
                                                         }
-                                                        mul += 1;
                                                     }
                                                 }
+                                                mul += 1;
                                             }
-                                            l += 1;
                                         }
                                     }
+                                    l += 1;
                                 }
-                                i += 1;
                             }
                         }
+                        i += 1;
                     }
                 }
             }
-            Gc_AN += 1;
-        }
-    }
-    if myid == Host_ID {
-        'port_c_scope_10118: {
-            fclose(fp_DM_onsite);
-        }
-    }
-    'port_c_scope_10066: {
-        i = 0 as ::core::ffi::c_int;
-        while i < Ns {
-            'port_c_scope_10095: {
-                free(*a.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(a as *mut ::core::ffi::c_void);
-    free(ko as *mut ::core::ffi::c_void);
-    free(tmp_vec as *mut ::core::ffi::c_void);
+        },
+    );
 }
 pub(super) unsafe extern "C" fn Calc_dTN(
     mut constraint_flag: ::core::ffi::c_int,

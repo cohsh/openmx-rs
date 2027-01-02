@@ -567,9 +567,31 @@ def connect_mpi_start(text):
     return link_name(text, 'MPI_Init', 'port_MPI_Init') if calls else text
 
 
+def counted_doubles(text, buffer):
+    """Connect the matching size and data messages in the two per-atom writers."""
+    for sending, peer in ((True, 'Host_ID'), (False, 'ID')):
+        cast = '*const' if sending else '*mut'
+        calls = []
+        for address, count, datatype in (('&raw mut num', '1 as ::core::ffi::c_int', 'int'),
+                                         (buffer, 'num', 'double')):
+            args = (f'{address} as {cast} ::core::ffi::c_void, {count}, '
+                    f'&raw mut CGlobals::ompi_mpi_{datatype} as *mut ::core::ffi::c_void as MPI_Datatype, '
+                    f'{peer}, tag, CGlobals::mpi_comm_level1')
+            if sending:
+                calls.append(f'MPI_Isend({args}, &raw mut request); MPI_Wait(&raw mut request, &raw mut stat);')
+            else:
+                calls.append(f'MPI_Recv({args}, &raw mut stat);')
+        call = (f'crate::native::port_transfer_doubles(CGlobals::mpi_comm_level1.cast(), '
+                f'{peer}, tag, {str(sending).lower()}, &mut num, {buffer});')
+        text = substituted(tokens_pattern(' '.join(calls)), call, text)
+    return text
+
+
 def connect_native(text, unit):
     """Let the unit call the functions that the program crate serves itself. A unit that other crates compile too
     does so only where the build script of the program crate sets the cfg port_system_boundary."""
+    if unit == 'Calc_OLPexp':
+        text = counted_doubles(text, 'Tmp_Vec')
     condition = 'cfg_attr(port_system_boundary, {})' if unit in PORT_SHARED_PROGRAM_UNITS else '{}'
     for name, alias in {**NATIVE_ALIASES, **UNIT_ALIASES.get(unit, {})}.items():
         text = link_name(text, name, alias, condition)

@@ -7,7 +7,7 @@ from command_archive import file_sha, require_assertions, sha
 from identifier_audit import rust_tokens
 from source_text import (block_end, finish_declaration, function_span, matches, operation_text, replaced,
                          replacements, scope_ids, substituted, tokens_pattern)
-from unit_connection import PACKAGE, rustfmt
+from unit_connection import PACKAGE, counted_doubles, rustfmt
 
 OWNER = 'Occupation_Number_LDA_U'
 VARIANTS = (OWNER + '-0', OWNER + '-2')
@@ -28,19 +28,142 @@ def components(text):
     return {f: text[slice(*function_span(text, f))] for f in (OWNER, *COMMON)}
 
 
-def verify(text, definitions):
+WRITERS = ('Output_Collinear_OcpN', 'Output_NonCollinear_OcpN')
+OUTPUT = 'Port_write_onsite'
+CONNECTED = '95757c5814178692613318d44f342375eee565f4888d3c627ff85851e6c74180'
+
+
+def output_scalars(body, names):
+    """Keep the original types and initial values in each part of the writer."""
+    declarations = []
+    for name in names.split():
+        declaration, = matches(rf'let mut {name}: ::core::ffi::c_(?:int|double) = 0\.?;', body)
+        declarations.append(declaration[0])
+    return grouped_scalars('\n'.join(declarations))
+
+
+def share_output(text):
+    """Bind both verified writers to one allocation, file and communication sequence."""
+    common = None
+    pack = []
+    edits = []
+    scalars = None
+    for index, function in enumerate(WRITERS):
+        a, b = function_span(text, function)
+        body = text[a:b]
+        flag = 'if myid == Host_ID {'
+        opening, receive, write, close = matches(re.escape(flag), body, 4)
+        assert body[receive.start()-5:receive.start()] == 'else '
+        assert 'MPI_Recv(' in body[receive.end():write.start()]
+        start = opening.start()
+        stop = block_end(body, close.end()-1)
+        first = body.index('num = 0 as', body.index('if myid == ID {', start))
+        send = body.index('if myid != Host_ID {', first)
+        pack.append(body[first:send])
+        printed = block_end(body, write.end()-1)
+        render = body[write.end():printed-1]
+        assert 'fprintf(' in render and 'fclose(fp_DM_onsite);' in body[close.end():stop]
+        shared = body[start:first] + 'PACK' + body[send:write.start()]
+        shared += '''if !fp_DM_onsite.is_null() {
+            visit(fp_DM_onsite, Gc_AN, wan1, &Name_Angular, &Name_Multiple, a, ko, tmp_vec);
+        }'''
+        shared += body[printed:close.start()] + 'if !fp_DM_onsite.is_null() {' + body[close.end():stop]
+        if common is None:
+            common = shared
+        assert operation_text(shared) == operation_text(common)
+        args = 'fp_DM_onsite, Gc_AN, wan1, Name_Angular, Name_Multiple, a, ko, tmp_vec'
+        if index:
+            # The eight random perturbations must stay in 00, 11, 01, 10 order.
+            begin = render.index('(*(*a.offset(')
+            end = render.index('num += 1;', render.rindex('rnd(')) + len('num += 1;')
+            assert render[begin:end].count('rnd(') == 8
+            render = render[:begin]+'''for (s, t) in Port_occupation::SPINOR {
+                let z = (*a.offset((i + 1) as isize + s * k as isize))
+                    .offset((j + 1) as isize + t * k as isize);
+                (*z).r = *tmp_vec.offset(num as isize) + rnd(1.0e-14);
+                num += 1;
+                (*z).i = *tmp_vec.offset(num as isize) + rnd(1.0e-14);
+                num += 1;
+            }''' + render[end:]
+            dims = 'dcomplex, 5, 11'
+            indices = 'i1 j1 num0 num1'
+        else:
+            dims = 'f64, 20, 10'
+            indices = 'spin base'
+        # Bind each report label and the numeric layout from its verified format.
+        total = (r'fprintf\(\s*fp_DM_onsite,\s*b"( +Sum[^"]*?) = %(\d+)\.(\d+)f\\n\\0"\s*'
+                 + tokens_pattern('as *const u8 as *const ::core::ffi::c_char, sum);'))
+        fmt, = matches(total, render)
+        call = f'Port_occupation::write_sum(fp_DM_onsite, c"{fmt[1]}", {fmt[2]}, {fmt[3]}, sum);'
+        render = replaced(render, fmt[0], call)
+        names = 'i j k l m mul num ' + indices + ' sum'
+        if not index:
+            names += ' ele_max'
+        work = output_scalars(body[:start], names)
+        setup = output_scalars(body[:start], 'Gc_AN wan1 ID Mc_AN i j num spin')
+        if scalars is None:
+            scalars = setup
+        assert setup == scalars
+        call = f"""{OUTPUT}::<{dims}>({str(bool(index)).lower()}, |{args}| {{
+            {work}
+            {render}
+        }});"""
+        edits.append((a, b, body, body[:body.index('{')+1] + call + '}'))
+    common = replaced(common, 'PACK', f'if spinors {{ {pack[1]} }} else {{ {pack[0]} }}')
+    common = substituted(tokens_pattern('tmp_vec.offset(0 as ::core::ffi::c_int as isize) '
+                                        'as *mut ::core::ffi::c_double'),
+                         'tmp_vec', common, 2)
+    common = counted_doubles(common, 'tmp_vec')
+    helper = '''unsafe fn Port_write_onsite<T, const Port_rows: usize, const Port_width: usize>(
+        spinors: bool,
+        mut visit: impl FnMut(*mut FILE, i32, i32, &[[*mut ::core::ffi::c_char; Port_width]],
+                              &[*mut ::core::ffi::c_char], *mut *mut T, *mut f64, *mut f64),
+    ) {
+        use crate::native::{port_array, port_comm_info, port_free, port_free_matrix, port_matrix};
+        let (_, myid) = port_comm_info(CGlobals::mpi_comm_level1.cast());
+        let basis = CGlobals::List_YOUSO[7];
+        let Ns = if spinors { 2 * basis } else { basis } + 2;
+        let planes = if spinors { 8 } else { CGlobals::SpinP_switch + 1 };
+        let a = port_matrix(Ns, |_| Ns as usize);
+        let ko = port_array(Ns as usize);
+        let tmp_vec: *mut f64 = port_array(Ns as usize * Ns as usize * planes as usize);
+        let mut Name_Angular = [[::core::ptr::null_mut(); Port_width]; Port_rows];
+        let mut Name_Multiple = [::core::ptr::null_mut(); 20];
+        let mut file_DM_onsite = [0 as ::core::ffi::c_char; 500];
+        let mut buf = [0 as ::core::ffi::c_char; fp_bsize as usize];
+        let mut fp_DM_onsite: *mut FILE = ::core::ptr::null_mut();
+    ''' + scalars + '''
+        let tag = 999;
+    ''' + common + '''
+        port_free_matrix(a, Ns);
+        port_free(ko.cast());
+        port_free(tmp_vec.cast());
+    }
+    '''
+    start, _ = function_span(text, WRITERS[0])
+    edits.append((start, start, '', helper))
+    return replacements(text, edits)
+
+
+def verify(text, definitions, *, connected=False):
     """Check all operations and all reachable ABI declarations on every fresh translation."""
     from stress_providers import bindings, declarations
 
     source = '\n'.join(definitions.values())
+    if connected:
+        head, = matches(rf'unsafe fn {OUTPUT}<', text)
+        end = block_end(text, text.index('{', head.start()))
+        source += '\n' + text[head.start():end]
     scope_ids(source)
-    assert sha(operation_text(source).encode()) == OPERATIONS, 'review occupation statements'
+    digest = CONNECTED if connected else OPERATIONS
+    actual = sha(operation_text(source).encode())
+    assert actual == digest, ('review occupation statements', actual)
     context = declarations(text, entry=f'pub unsafe extern "C" fn {OWNER}(')
     words = rust_tokens(source, literals=True)
     assert 'static' not in words, 'shared code must not merge independent static state'
     linked = bindings(context, words)
     assert sha(json.dumps(linked, sort_keys=True).encode()) == ABI, 'review occupation bindings'
-    return dict(owner=OWNER, shared=COMMON, operations=OPERATIONS, bindings=ABI)
+    return dict(owner=OWNER, shared=COMMON, operations=digest, bindings=ABI)
 
 
 def forward(body):
@@ -305,7 +428,8 @@ def connect(name, path, text, record):
             edits.append((start, end, functions[f], ''))
     edits.append((*function_span(text, OWNER), body, entry))
     record['occupation_providers'] = details
-    return replacements(text, edits)
+    text = replacements(text, edits)
+    return share_output(text) if name == OWNER else text
 
 
 def definitions(path):
@@ -333,7 +457,7 @@ def definitions(path):
         initial = head[head.index('(') + 1:]
         dispatch = signature[:signature.index('(')+1] + initial + ') ' + apply[apply.index('{'):]
         parts[OWNER] = dispatch
-        verify(owner, parts)
+        verify(owner, parts, connected=True)
     except (AssertionError, IndexError, ValueError) as error:
         raise ValueError(f'Invalid shared occupation path in {path.name}') from error
     return text + '\n' + '\n'.join(parts[f] for f in COMMON)

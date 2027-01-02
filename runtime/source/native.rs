@@ -116,6 +116,47 @@ pub(crate) unsafe fn port_counts(ranks: c_int) -> [*mut c_int; 2] {
     unsafe { port_arrays(ranks as usize) }
 }
 
+/// Transfer the length first, then exactly that many doubles on the same tag.
+///
+/// # Safety
+/// Both ranks use the same communicator and tag. The outgoing count must
+/// fit the readable source and the writable destination on the peer.
+pub(crate) unsafe fn port_transfer_doubles(
+    comm: crate::port_elpa::MPI_Comm,
+    peer: c_int,
+    tag: c_int,
+    sending: bool,
+    count: &mut c_int,
+    data: *mut f64,
+) {
+    use crate::port_elpa::{MPI_Isend, MPI_Recv, MPI_Wait};
+    unsafe extern "C" {
+        static mut ompi_mpi_int: c_void;
+        static mut ompi_mpi_double: c_void;
+    }
+    unsafe {
+        let mut status = core::mem::zeroed();
+        for payload in [false, true] {
+            let (address, length, datatype) = if payload {
+                (
+                    data.cast::<c_void>(),
+                    *count,
+                    (&raw mut ompi_mpi_double).cast(),
+                )
+            } else {
+                ((&raw mut *count).cast(), 1, (&raw mut ompi_mpi_int).cast())
+            };
+            if sending {
+                let mut request = core::ptr::null_mut();
+                MPI_Isend(address, length, datatype, peer, tag, comm, &raw mut request);
+                MPI_Wait(&raw mut request, &raw mut status);
+            } else {
+                MPI_Recv(address, length, datatype, peer, tag, comm, &raw mut status);
+            }
+        }
+    }
+}
+
 /// Allocate a table of separately allocated rows using the C allocator.
 /// # Safety
 /// All extents are nonnegative and fit the allocator. The caller initializes

@@ -723,30 +723,14 @@ pub unsafe extern "C" fn Calc_OLPexp(mut fp: *mut FILE) {
                                     }
                                     if myid != Host_ID {
                                         'port_c_scope_12931: {
-                                            MPI_Isend(
-                                                &raw mut num as *const ::core::ffi::c_void,
-                                                1 as ::core::ffi::c_int,
-                                                &raw mut CGlobals::ompi_mpi_int
-                                                    as *mut ::core::ffi::c_void
-                                                    as MPI_Datatype,
+                                            crate::native::port_transfer_doubles(
+                                                CGlobals::mpi_comm_level1.cast(),
                                                 Host_ID,
                                                 tag,
-                                                CGlobals::mpi_comm_level1,
-                                                &raw mut request,
+                                                true,
+                                                &mut num,
+                                                Tmp_Vec,
                                             );
-                                            MPI_Wait(&raw mut request, &raw mut stat);
-                                            MPI_Isend(
-                                                Tmp_Vec as *const ::core::ffi::c_void,
-                                                num,
-                                                &raw mut CGlobals::ompi_mpi_double
-                                                    as *mut ::core::ffi::c_void
-                                                    as MPI_Datatype,
-                                                Host_ID,
-                                                tag,
-                                                CGlobals::mpi_comm_level1,
-                                                &raw mut request,
-                                            );
-                                            MPI_Wait(&raw mut request, &raw mut stat);
                                         }
                                     } else {
                                         'port_c_scope_12932: {
@@ -762,26 +746,13 @@ pub unsafe extern "C" fn Calc_OLPexp(mut fp: *mut FILE) {
                                 }
                             } else if ID != myid && myid == Host_ID {
                                 'port_c_scope_12841: {
-                                    MPI_Recv(
-                                        &raw mut num as *mut ::core::ffi::c_void,
-                                        1 as ::core::ffi::c_int,
-                                        &raw mut CGlobals::ompi_mpi_int as *mut ::core::ffi::c_void
-                                            as MPI_Datatype,
+                                    crate::native::port_transfer_doubles(
+                                        CGlobals::mpi_comm_level1.cast(),
                                         ID,
                                         tag,
-                                        CGlobals::mpi_comm_level1,
-                                        &raw mut stat,
-                                    );
-                                    MPI_Recv(
-                                        Tmp_Vec as *mut ::core::ffi::c_void,
-                                        num,
-                                        &raw mut CGlobals::ompi_mpi_double
-                                            as *mut ::core::ffi::c_void
-                                            as MPI_Datatype,
-                                        ID,
-                                        tag,
-                                        CGlobals::mpi_comm_level1,
-                                        &raw mut stat,
+                                        false,
+                                        &mut num,
+                                        Tmp_Vec,
                                     );
                                     fwrite(
                                         Tmp_Vec as *const ::core::ffi::c_void,

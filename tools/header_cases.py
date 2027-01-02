@@ -172,6 +172,10 @@ def rust_items(text):
 def rust_item(tokens, i, end, shared):
     word, name = tokens[i], plain(tokens[i + 1])
     if word == 'fn':        # also a definition that no other unit calls
+        if tokens[i + 2] == '<':
+            # A Rust generic has no single C signature. Its name may still
+            # collide with a required declaration or an exported symbol.
+            return Item('generic', name, (bool(shared),))
         parameters, result, _ = parse_signature(tokens, i + 2)
         return Item('function', name, (parameters, result))
     if word == 'static':
@@ -428,8 +432,15 @@ def compare_unit(folder, source, compiler, task):
     spelled.update((name, f'struct {name}') for header in headers.values() for name in header.names['record'])
     spelled.update((name, name) for header in headers.values() for name in header.names['type'])
     lines, origin, compared, unrendered, private = [], [], defaultdict(set), [], []
+    conflicts = set()
     for path in files:
         for item in rust_items(path.read_text(encoding='utf-8')):
+            if item.kind == 'generic':
+                if item.parts[0] or item.name in names['function']:
+                    conflicts.add(('function', item.name))
+                else:
+                    private.append(item.name)
+                continue
             if item.kind in ('unrendered', 'private'):
                 (unrendered if item.kind == 'unrendered' else private).append(item.name)
                 continue
@@ -451,6 +462,7 @@ def compare_unit(folder, source, compiler, task):
     failed = sorted({origin[int(line) - 1] for line in errors})
     if result.returncode and not failed:
         failed = [('compiler', result.stdout[:200])]
+    failed.extend(sorted(conflicts))
     defined = None
     try:
         defined = definitions(source.parent / name, files, [

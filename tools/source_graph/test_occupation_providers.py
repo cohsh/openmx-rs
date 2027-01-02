@@ -43,6 +43,27 @@ class OccupationProviders(unittest.TestCase):
         self.assertNotIn('MPI_Finalize', legacy)
         self.assertLess(diagnostic.index('MPI_Finalize()'), diagnostic.index('exit(0)'))
 
+    def test_output_failure_does_not_skip_receives_or_use_a_null_stream(self):
+        a = self.owner.index('unsafe fn ' + rules.OUTPUT + '<')
+        b, _ = function_span(self.owner, rules.WRITERS[0])
+        kernel = operation_text(self.owner[a:b])
+        self.assertEqual(kernel.count('fopen('), 1)
+        self.assertEqual(kernel.count('port_transfer_doubles('), 2)
+        self.assertIn('Host_ID,tag,true,&mutnum,tmp_vec', kernel)
+        self.assertIn('ID,tag,false,&mutnum,tmp_vec', kernel)
+        check = 'if!fp_DM_onsite.is_null()'
+        self.assertEqual(kernel.count(check), 3)
+        self.assertLess(kernel.index('setvbuf('), kernel.index('port_transfer_doubles('))
+        self.assertLess(kernel.rindex('port_transfer_doubles('), kernel.index('visit('))
+        self.assertIn(check + '{visit(', kernel)
+        self.assertIn(check + '{{fclose(fp_DM_onsite);', kernel)
+        self.assertLess(kernel.index('fclose('), kernel.index('port_free_matrix('))
+        for name in rules.WRITERS:
+            body = self.owner[slice(*function_span(self.owner, name))]
+            self.assertEqual(body.count(rules.OUTPUT + '::'), 1)
+            self.assertNotIn('fopen(', body)
+            self.assertNotIn('MPI_Recv(', body)
+
     def test_diagnostic_only_prints_for_an_owned_atom(self):
         entry = rules.profile(rules.VARIANTS[1])
         start, end = function_span(entry, 'Port_stop')

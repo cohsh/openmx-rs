@@ -4,7 +4,7 @@ use crate::native::{port_array, port_comm_info, port_counts, port_free, port_fre
 use core::ptr::null_mut;
 
 const TAG: i32 = 999;
-const SPINOR: [(isize, isize); 4] = [(0, 0), (1, 1), (0, 1), (1, 0)];
+pub(super) const SPINOR: [(isize, isize); 4] = [(0, 0), (1, 1), (0, 1), (1, 0)];
 
 #[derive(Clone, Copy)]
 pub(crate) enum Profile {
@@ -50,6 +50,24 @@ pub(crate) unsafe fn now() -> f64 {
     let mut stamp = 0.0;
     crate::native::port_dtime(&mut stamp);
     stamp
+}
+
+// Print a trace with the label and field layout of its source declaration.
+pub(super) unsafe fn write_sum(
+    file: *mut super::FILE,
+    label: &core::ffi::CStr,
+    width: i32,
+    precision: i32,
+    sum: f64,
+) {
+    super::fprintf(
+        file,
+        c"%s = %*.*f\n".as_ptr(),
+        label.as_ptr(),
+        width,
+        precision,
+        sum,
+    );
 }
 
 pub(crate) struct Exchange {

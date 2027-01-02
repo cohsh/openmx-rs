@@ -119,6 +119,18 @@ class HeaderCases(unittest.TestCase):
         return json.loads((output / 'summary.json').read_text()), \
             json.loads((output / 'results.jsonl').read_text()), error
 
+    def test_private_generic_does_not_hide_a_c_function(self):
+        helper = 'unsafe fn Port_write<T, const N: usize>(data: *mut T) {}\n'
+        _, row, error = self.compared(rust=helper + RUST)
+        self.assertIsNone(error)
+        self.assertIn('Port_write', row['private'])
+        self.assertIn('Fill', row['compared']['function'])
+        for label, prefix in (('collision', helper.replace('Port_write', 'Unused')),
+                              ('export', '#[no_mangle]\n' + helper)):
+            _, row, error = self.compared(name=label, rust=prefix + RUST)
+            self.assertIsNotNone(error)
+            self.assertIn(['function', 'Unused' if label == 'collision' else 'Port_write'], row['failed'])
+
     def test_every_item_reaches_the_compiler(self):
         summary, row, error = self.compared()
         self.assertIsNone(error)
