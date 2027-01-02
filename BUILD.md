@@ -211,6 +211,12 @@ The transport grid writer ran with three and six MPI ranks and one worker per ra
 
 The energy decomposition writer ran on one, two and three ranks with one worker per rank. The inputs supplied five energy terms per orbital and both spin channels. The checks compared the complete files for spin codes 0, 1 and 3, repeated the writes with reversed rank order, and compared the failed-open diagnostic on one rank. The original reached all 237 executable lines and 140 of 152 branch outcomes of `Output_Energy_Decomposition.c`. The 12 remaining outcomes would each require a spin code other than 0, 1 and 3. All remain in the denominator.
 
+### Primitive and contracted orbital grids
+
+On 2027-01-02 the [orbital grid driver](tests/Port_Set_Orbitals_Grid.c) compared `Set_Orbitals_Grid.c` on two MPI ranks with one worker per rank. Nine profiles included local and remote centers, points inside and beyond the radial mesh, and empty ranges. The rank files matched bit for bit for written orbitals and untouched slots. The driver checked finite values, grid visits, allocations, releases and per-atom timing with a fixed clock.
+
+GCC 11.2.0 recorded all three functions including the two parallel regions, 407 of 429 executable lines with no partial lines and 164 of 180 branch outcomes. In each region the lengths computed from these dyadic coordinates cannot fall below the absolute component. The near-origin path fixes the index at 4 on an eleven-point mesh. The other interpolation path reads indices `m-2` and `m+1` before testing the two end bins, which would already require out-of-bounds reads. After degrees 0 through 3 the remaining angular momenta start at 4. These exclusions remain in the totals.
+
 ### Orbital derivatives, potential grids and D2 initialization
 
 The following CPU comparisons used GCC 11.2.0, Rust 1.98.1, Open MPI 4.1.8 and one OpenMP worker per rank. The tests compared the complete streams and products of each selected call. Measurements refer to the instrumented original with the 4.0.1 patch.
