@@ -137,6 +137,12 @@ For `elpa_utilities.F90`, the local index test compared 264 combinations with th
 
 The other ELPA comparisons exercised the one- and two-stage drivers, tridiagonal solves, merging, band reductions, back transformations and allocation diagnostics. Their incomplete coverage remains outside the verified count. The linker reported differing common-symbol alignments between the C driver and Rust.
 
+### Generating reference output
+
+The CPU comparisons for `Maketest.c` used one OpenMP worker and Port2Rust 0.3.7. The single-rank driver at `d25cfda` exercised all eleven directory choices, failures at each of the two directory opens and a reduced methane example. The two-rank program ran a reduced hydrogen example alone and together with methane. Each comparison matched the exit status, output streams and files. The copied output of each calculation matched the file in its working directory. These short runs check command behavior and file contents. They do not establish SCF convergence.
+
+With GCC 8.5.0 and Open MPI 4.1.1, the single-rank comparisons reached the function, all 97 executable lines and 42 of 50 branch outcomes. The two-rank runs with GCC 11.2.0 and Open MPI 4.1.8 exercised the nonhost paths at lines 56, 115, 173, 183, 195, 209 and 213. The remaining outcome at line 108 would require a mode outside the eleven dispatched by `openmx.c` and leave the original directory pointer unset. It remains in the count. The directory failures were tested only on one rank. The declaration check matched the function name and all three parameter positions.
+
 ### Density mixing
 
 Four paired one-rank tests made 34 dispatcher calls with one OpenMP worker. The original objects and the Rust static library were unchanged across the two batches. The checks covered the first iteration, restart and later steps, real and imaginary density histories, reciprocal-space mixing, the transitions to Pulay iterations and an unsupported selector. The inputs included prepared internal states outside the SCF input grammar. The original and Rust agreed on the complete streams, including updated weights, residuals, saved densities, the 18-point reciprocal grid and the terminal diagnostic.
