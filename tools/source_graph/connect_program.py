@@ -56,15 +56,178 @@ def bind_scalar_fermi(text):
     return replacements(text, [(at, at + len(name), name, 'port_FermiFunc_scalar') for at in declarations + calls])
 
 
-def initialize_restart_padding(text):
-    """Eigen_lapack backs up row and column zero of the one-based restart matrix."""
-    start, end = function_span(text, 'Inverse')
-    row = tokens_pattern('&raw mut *a0.offset(i as isize);')
-    element = tokens_pattern('as *mut ::core::ffi::c_double;')
-    allocation = rf'let\s+(fresh[0-9]+)\s*=\s*{row}\s*\*\1\s*=\s*malloc\([^;]+?\)\s*{element}'
-    body = substituted(allocation, r'\g<0> (*\1).write_bytes(0, if i == 0 { (n + 2) as usize } else { 1 });',
-                       text[start:end])
-    return text[:start] + body + text[end:]
+def eigen_active_block(text):
+    """Share the save and restore of the one-based symmetric solver's working matrix."""
+    start, end = function_span(text, 'Eigen_lapack')
+    body = text[start:end]
+    edits = []
+    for src, dest in (('a', 'b'), ('b', 'a')):
+        assignment = tokens_pattern(f'*(*{dest}.offset(i as isize)).offset(j as isize) = '
+                                    f'*(*{src}.offset(i as isize)).offset(j as isize);')
+        copy, = matches(assignment, body)
+        pattern = r"'port_c_scope_\d+:\s*\{\s*" + tokens_pattern('i = 0 as ::core::ffi::c_int; while i < n + 1 as ::core::ffi::c_int {')
+        loop = list(re.finditer(pattern, body[:copy.start()]))[-1]
+        i = loop.start()
+        j = block_end(body, body.index('{', i))
+        assert i < copy.start() < j
+        compact = operation_text(body[i:j])
+        expected = """{ i = 0 as ::core::ffi::c_int; while i < n + 1 as ::core::ffi::c_int {
+            { { j = 0 as ::core::ffi::c_int; while j < n + 1 as ::core::ffi::c_int {
+                { COPY } j += 1;
+            } } } i += 1;
+        } }"""
+        assert compact == operation_text(replaced(expected, 'COPY', copy[0]))
+        call = f'crate::native::port_copy_square({src}, {dest}, n);'
+        edits.append((start+i, start+j, body[i:j], call))
+    return replacements(text, edits)
+
+
+HOUSEHOLDER_STORAGE = '29396e0c8d06bd88dfd1a6772b066bcd923c066b04dd5ee340c945a580fb89dc'
+WORK_MATRICES = {
+    'RestartFileDFT': (
+        ('Inverse', 'a0', 'CGlobals::Extrapolated_Charge_History + 3',
+         'c5379f9d8b527a36b0632bde517bb3d701ad488d4219882684e689b56996164c'),
+    ),
+    'Eigen_lapack': (
+        ('Eigen_lapack', 'b', 'n + 1', '936bf59c981d86893060aa844179e4dca4536de5f8d34408e86d1ab3454fd8e1'),
+        ('Eigen_HH', 'ad', 'n2', HOUSEHOLDER_STORAGE),
+        ('Eigen_HHQR', 'ad', 'n2', HOUSEHOLDER_STORAGE),
+        ('Eigen_HHQR', 'aq', 'n2', HOUSEHOLDER_STORAGE),
+        ('Eigen_HHQR', 'b', 'n2', HOUSEHOLDER_STORAGE),
+    ),
+}
+
+
+def householder_vectors(text):
+    """Group contiguous equal-size allocations without reordering any release."""
+    common = ('b1', 'u', 'uu', 'p', 'q', 's', 'c')
+    groups = (('Eigen_HH', 'double', (*common, 'D', 'E')),
+              ('Eigen_HHQR', 'int', ('jun', 'shuku', 'po')),
+              ('Eigen_HHQR', 'double', (*common, 'ko1')))
+    edits = []
+    for function, kind, names in groups:
+        a, b = function_span(text, function)
+        ty = f'::core::ffi::c_{kind}'
+        order = names[::-1] if function == 'Eigen_HH' else names
+        alloc = ''.join(f'{var} = malloc((::core::mem::size_of::<{ty}>() as size_t)'
+                        f'.wrapping_mul(n2 as size_t)) as *mut {ty};' for var in names)
+        release = ''.join(f'free({var} as *mut ::core::ffi::c_void);' for var in order)
+        calls = ((alloc, f"[{', '.join(names)}] = crate::native::port_arrays::<_, {len(names)}>(n2 as usize);"),
+                 (release, f"crate::native::port_free_arrays([{', '.join(order)}]);"))
+        for expected, call in calls:
+            first, = matches(r'\b' + tokens_pattern(expected), text[a:b])
+            edits.append((a + first.start(), a + first.end(), first[0], call))
+    text = replacements(text, edits)
+    # Split off the common zero fill. The QR path also initializes the eigenvalue work vector.
+    scope = r"'port_c_scope_\d+:\s*"
+    init = scope + tokens_pattern('{ i = 1 as ::core::ffi::c_int; while i <= n + 2 as ::core::ffi::c_int {')
+    init += r'\s*' + scope + tokens_pattern('{ *uu.offset(i as isize) = 0.0f64;')
+    for extra in ('', '*ko1.offset(i as isize) = 1.0e+10f64;'):
+        loop = init + r'\s*' + tokens_pattern(extra + ' } i += 1; } }')
+        fill = 'for port_work in [uu, b1] { port_work.add(1).write_bytes(0, (n + 2) as usize); }'
+        if extra:
+            fill += ' for i in 1..=n + 2 { ' + extra + ' }'
+        text = substituted(loop, fill, text)
+    # The last two temporary values are dead after the in-place transpose.
+    left = '(*ac.offset(i as isize)).offset(j as isize)'
+    right = '(*ac.offset(j as isize)).offset(i as isize)'
+    swap = tokens_pattern(f'tmp1 = *{left}; tmp2 = *{right}; *{left} = tmp2; *{right} = tmp1;')
+    return substituted(swap, f'::core::ptr::swap({left}, {right});', text)
+
+
+def householder_copies(text):
+    """Both solvers save the reduced matrix before constructing eigenvectors."""
+    start = r"'port_c_scope_\d+:\s*" + tokens_pattern('{ i = 1 as ::core::ffi::c_int; while i <= n {')
+    prefix = '{ i = 1 as ::core::ffi::c_int; while i <= n { { { j = 1 as ::core::ffi::c_int; while j <= n { {'
+    suffix = '} j += 1; } } } i += 1; } }'
+    reduced = '*(*port_reflectors.offset(i as isize)).offset(j as isize)'
+    input_cell = '*(*ac.offset(i as isize)).offset(j as isize)'
+    save = f'{reduced} = {input_cell};'
+    backup = f'*(*aq.offset(i as isize)).offset(j as isize) = {input_cell};'
+    cases = ((save, 'port_reflectors', None), (f'{reduced} = 0.0f64; {backup}', 'aq', 'port_reflectors'),
+             (f'{save} {input_cell} = 0.0f64;', 'port_reflectors', 'ac'))
+    expected = {operation_text(prefix + body + suffix): (dest, clear) for body, dest, clear in cases}
+    edits = []
+    for loop in re.finditer(start, text):
+        a = loop.start()
+        b = block_end(text, text.index('{', a))
+        key = operation_text(text[a:b])
+        if key in expected:
+            dest, clear = expected.pop(key)
+            call = f'crate::native::port_copy_square(ac, {dest}, n);'
+            if clear:
+                call += f' for i in 1..=n {{ (*{clear}.offset(i as isize)).add(1).write_bytes(0, n as usize); }}'
+            edits.append((a, b, text[a:b], call))
+    assert not expected
+    return replacements(text, edits)
+
+
+HOUSEHOLDER_HELPER = 'runtime/source/port_householder.rs'
+
+
+def householder_rows(text):
+    """Keep the distinct sums for r. Share the vector and symmetric matrix updates."""
+    edits = []
+    for scale, rows, digest in (
+            ('r = (r0 + r1 + r2 + r3) / u2;', 4, 'a01fbb1b4df1b274b39cc070e1b5c63c71b28f6b24a8b5167085463a727bb2cd'),
+            ('r = r / u2;', 1, '21d4988829d85351b1b08f994afe86f8acbb775ec94fe4ad77842fe1af47cdb0')):
+        match, = matches(tokens_pattern(scale), text)
+        a = match.end()
+        row = text.index('tmp1 = *u.offset(i1 as isize);', a)
+        outer = text.rindex("'port_c_scope_", a, text.rindex("'port_c_scope_", a, row))
+        b = block_end(text, text.index('{', outer))
+        assert sha(operation_text(text[a:b]).encode()) == digest
+        edits.append((a, b, text[a:b], f'\nPort_householder::port_reduce::<{rows}>(ac, u, p, q, r, i, n);'))
+    text = replacements(text, edits)
+    restore = 'Port_householder::port_{}_band(port_reflectors, ac, n);'
+    blocks = {
+        '723c94f15137382371d8cc01ccf105dd35bb32645b9c962578dba6c63fb0a9e7': (1, restore.format('initialize')),
+        '0c969d3a3c9571264e1a26ed2a1fb368128b8ae8348c88f1ef4bd7df357cb7d6': (1, restore.format('restore')),
+    }
+    edits = []
+    for match in re.finditer(r"'port_c_scope_\d+:\s*\{\s*i = 1 as ", text):
+        a = match.start()
+        b = block_end(text, text.index('{', a))
+        key = sha(operation_text(text[a:b]).encode())
+        if key in blocks:
+            left, call = blocks[key]
+            blocks[key] = (left - 1, call)
+            edits.append((a, b, text[a:b], call))
+    assert all(left == 0 for left, _ in blocks.values())
+    text = replacements(text, edits)
+    offdiag = tokens_pattern('*(*port_reflectors.offset(i as isize)).offset((i + 1 as ::core::ffi::c_int) as isize);')
+    text = substituted(offdiag, 'if i < n { (*port_reflectors.offset(i as isize)).add(i as usize + 1).read() }'
+                               ' else { 0.0 };', text)
+    pos, _ = function_span(text, 'Eigen_HH')
+    return text[:pos] + 'mod Port_householder { include!("../port_householder.rs"); }\n' + text[pos:]
+
+
+def solver_storage(name, text):
+    """Preserve each scratch extent and the original row allocation and release order."""
+    edits = []
+    for function, matrix, extent, digest in WORK_MATRICES.get(name, ()):
+        a, b = function_span(text, function)
+        start = text.index(f'{matrix} = malloc(', a, b)
+        end = block_end(text, text.index('{', start, b))
+        outer = text.index(f'free({matrix} as', end, b)
+        first = text.rindex("'port_c_scope_", end, text.rindex('i = 0 as', end, outer))
+        last = text.index(';', outer, b) + 1
+        source = text[start:end] + text[first:last]
+        temporary, = matches(r'let (fresh\d+) = ', source)
+        source = replaced(source, temporary[1], 'fresh', 2)
+        source = substituted(rf'\b{matrix}\b', 'matrix', source, 4)
+        assert sha(operation_text(source).encode()) == digest, (function, matrix)
+        cols = extent if extent.isidentifier() else f'({extent})'
+        allocate = f'{matrix} = crate::native::port_matrix({extent}, |_| {cols} as usize);'
+        release = f'crate::native::port_free_matrix({matrix}, {extent});'
+        edits.extend([(start, end, text[start:end], allocate), (first, last, text[first:last], release)])
+    text = replacements(text, edits)
+    if name == 'Eigen_lapack':
+        # Both Householder routines retain the reflector matrix for back transformation.
+        text = substituted(r'\bad\b', 'port_reflectors', text, 27)
+        text = householder_copies(householder_vectors(text))
+        text = householder_rows(text)
+    return text
 
 
 def lno_rows(loop):
@@ -147,8 +310,10 @@ def main():
         original_text = source.read_text()
         text, held, record = crate.join(row, original_text, first_owner(owners, 'program/' + path.name))
         text = connect_native(text, name)
-        if name == 'RestartFileDFT':
-            text = initialize_restart_padding(text)
+        if name == 'Eigen_lapack':
+            text = eigen_active_block(text)
+            record.update(helper_source=HOUSEHOLDER_HELPER, helper_sha256=sha((PACKAGE / HOUSEHOLDER_HELPER).read_bytes()))
+        text = solver_storage(name, text)
         if name == 'SetPara_DFT':
             text, count = re.subn(r'(?m)^unsafe extern "C" fn Set_Comp2Real\b', 'pub unsafe extern "C" fn Set_Comp2Real', text)
             assert count == 1

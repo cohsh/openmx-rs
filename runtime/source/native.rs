@@ -97,9 +97,23 @@ pub(crate) unsafe fn port_array<T>(len: usize) -> *mut T {
 }
 
 /// # Safety
+/// The extent satisfies port_array for each allocation.
+pub(crate) unsafe fn port_arrays<T, const N: usize>(len: usize) -> [*mut T; N] {
+    [(); N].map(|_| unsafe { port_array(len) })
+}
+
+/// # Safety
+/// All non-null pointers are distinct allocations releasable by port_free.
+pub(crate) unsafe fn port_free_arrays<T, const N: usize>(arrays: [*mut T; N]) {
+    for array in arrays {
+        unsafe { port_free(array.cast()) }
+    }
+}
+
+/// # Safety
 /// The rank count is nonnegative. Each side owns a separate count array.
 pub(crate) unsafe fn port_counts(ranks: c_int) -> [*mut c_int; 2] {
-    unsafe { [(); 2].map(|_| port_array(ranks as usize)) }
+    unsafe { port_arrays(ranks as usize) }
 }
 
 /// Allocate a table of separately allocated rows using the C allocator.
@@ -114,6 +128,38 @@ pub(crate) unsafe fn port_matrix<T>(rows: c_int, cols: impl Fn(c_int) -> usize) 
         }
         data
     }
+}
+
+/// Copy the active block of a one-based matrix without reading either
+/// padding axis. A caller need not even provide a pointer in slot zero.
+///
+/// # Safety
+/// For indices 1 through n, the two tables contain valid, disjoint rows
+/// with readable source and writable destination elements 1 through n.
+pub(crate) unsafe fn port_copy_square<T: Copy>(src: *mut *mut T, dest: *mut *mut T, n: c_int) {
+    for row in 1..=n {
+        let row = row as usize;
+        unsafe {
+            let from = (*src.add(row)).add(1);
+            let to = (*dest.add(row)).add(1);
+            core::ptr::copy_nonoverlapping(from, to, n as usize);
+        }
+    }
+}
+
+#[test]
+fn one_based_copy_preserves_the_padding() {
+    use core::ptr::null_mut;
+
+    let mut input = [[-1.0, 3.0, 4.0], [-2.0, 5.0, 6.0]];
+    let mut output = [[7.0, 0.0, 0.0], [8.0, 0.0, 0.0]];
+    let mut src = [null_mut(), input[1].as_mut_ptr(), input[0].as_mut_ptr()];
+    let mut dest = [null_mut(), output[0].as_mut_ptr(), output[1].as_mut_ptr()];
+    unsafe {
+        port_copy_square(src.as_mut_ptr(), dest.as_mut_ptr(), 2);
+        port_copy_square::<f64>(null_mut(), null_mut(), 0);
+    }
+    assert_eq!(output, [[7.0, 5.0, 6.0], [8.0, 3.0, 4.0]]);
 }
 
 /// Release the separately allocated rows in order, followed by their table.
@@ -132,9 +178,7 @@ pub(crate) unsafe fn port_free_matrix<T>(data: *mut *mut T, rows: c_int) {
 /// # Safety
 /// The arrays have separate C allocations and no pending MPI requests.
 pub(crate) unsafe fn port_free_counts(counts: [*mut c_int; 2]) {
-    for count in counts {
-        unsafe { port_free(count.cast()) }
-    }
+    unsafe { port_free_arrays(counts) }
 }
 
 /// # Safety

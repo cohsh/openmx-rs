@@ -622,26 +622,9 @@ unsafe extern "C" fn Inverse(
         ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
     let mut ko: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
     let mut iko: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    a0 = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t).wrapping_mul(
-            (CGlobals::Extrapolated_Charge_History + 3 as ::core::ffi::c_int) as size_t,
-        ),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_15019: {
-        i = 0 as ::core::ffi::c_int;
-        while i < CGlobals::Extrapolated_Charge_History + 3 as ::core::ffi::c_int {
-            'port_c_scope_15334: {
-                let fresh2 = &raw mut *a0.offset(i as isize);
-                *fresh2 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
-                        (CGlobals::Extrapolated_Charge_History + 3 as ::core::ffi::c_int) as size_t,
-                    ),
-                ) as *mut ::core::ffi::c_double;
-                (*fresh2).write_bytes(0, if i == 0 { (n + 2) as usize } else { 1 });
-            }
-            i += 1;
-        }
-    }
+    a0 = crate::native::port_matrix(CGlobals::Extrapolated_Charge_History + 3, |_| {
+        (CGlobals::Extrapolated_Charge_History + 3) as usize
+    });
     ko = malloc(
         (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(
             (CGlobals::Extrapolated_Charge_History + 3 as ::core::ffi::c_int) as size_t,
@@ -720,16 +703,7 @@ unsafe extern "C" fn Inverse(
             i += 1;
         }
     }
-    'port_c_scope_15026: {
-        i = 0 as ::core::ffi::c_int;
-        while i < CGlobals::Extrapolated_Charge_History + 3 as ::core::ffi::c_int {
-            'port_c_scope_15054: {
-                free(*a0.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(a0 as *mut ::core::ffi::c_void);
+    crate::native::port_free_matrix(a0, CGlobals::Extrapolated_Charge_History + 3);
     free(ko as *mut ::core::ffi::c_void);
     free(iko as *mut ::core::ffi::c_void);
 }

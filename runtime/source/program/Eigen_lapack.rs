@@ -221,63 +221,13 @@ pub unsafe extern "C" fn Eigen_lapack(
     let mut sum: ::core::ffi::c_double = 0.;
     let mut b: *mut *mut ::core::ffi::c_double =
         ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    b = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-            .wrapping_mul((n + 1 as ::core::ffi::c_int) as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_10968: {
-        i = 0 as ::core::ffi::c_int;
-        while i < n + 1 as ::core::ffi::c_int {
-            'port_c_scope_15209: {
-                let fresh0 = &raw mut *b.offset(i as isize);
-                *fresh0 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul((n + 1 as ::core::ffi::c_int) as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    'port_c_scope_10969: {
-        i = 0 as ::core::ffi::c_int;
-        while i < n + 1 as ::core::ffi::c_int {
-            'port_c_scope_15157: {
-                'port_c_scope_15158: {
-                    j = 0 as ::core::ffi::c_int;
-                    while j < n + 1 as ::core::ffi::c_int {
-                        'port_c_scope_15162: {
-                            *(*b.offset(i as isize)).offset(j as isize) =
-                                *(*a.offset(i as isize)).offset(j as isize);
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
+    b = crate::native::port_matrix(n + 1, |_| (n + 1) as usize);
+    crate::native::port_copy_square(a, b, n);
     iterN = 1 as ::core::ffi::c_int;
     okay_flag = 0 as ::core::ffi::c_int;
     loop {
         'port_c_scope_11010: {
-            'port_c_scope_11022: {
-                i = 0 as ::core::ffi::c_int;
-                while i < n + 1 as ::core::ffi::c_int {
-                    'port_c_scope_15099: {
-                        'port_c_scope_15100: {
-                            j = 0 as ::core::ffi::c_int;
-                            while j < n + 1 as ::core::ffi::c_int {
-                                'port_c_scope_15104: {
-                                    *(*a.offset(i as isize)).offset(j as isize) =
-                                        *(*b.offset(i as isize)).offset(j as isize);
-                                }
-                                j += 1;
-                            }
-                        }
-                    }
-                    i += 1;
-                }
-            }
+            crate::native::port_copy_square(b, a, n);
             if solver_flag == 0 as ::core::ffi::c_int {
                 Eigen_lapack_x(a, ko, n, EVmax);
             } else if solver_flag == 1 as ::core::ffi::c_int {
@@ -340,16 +290,7 @@ pub unsafe extern "C" fn Eigen_lapack(
             break;
         }
     }
-    'port_c_scope_10973: {
-        i = 0 as ::core::ffi::c_int;
-        while i < n + 1 as ::core::ffi::c_int {
-            'port_c_scope_10986: {
-                free(*b.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(b as *mut ::core::ffi::c_void);
+    crate::native::port_free_matrix(b, n + 1);
 }
 unsafe extern "C" fn Eigen_lapack_x(
     mut a: *mut *mut ::core::ffi::c_double,
@@ -752,6 +693,9 @@ unsafe extern "C" fn Eigen_lapack_r(
     free(Z as *mut ::core::ffi::c_void);
     free(A as *mut ::core::ffi::c_void);
 }
+mod Port_householder {
+    include!("../port_householder.rs");
+}
 unsafe extern "C" fn Eigen_HH(
     mut ac: *mut *mut ::core::ffi::c_double,
     mut ko: *mut ::core::ffi::c_double,
@@ -759,7 +703,7 @@ unsafe extern "C" fn Eigen_HH(
     mut EVmax: ::core::ffi::c_int,
 ) {
     let mut ABSTOL: ::core::ffi::c_double = LAPACK_ABSTOL;
-    let mut ad: *mut *mut ::core::ffi::c_double =
+    let mut port_reflectors: *mut *mut ::core::ffi::c_double =
         ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
     let mut D: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
     let mut E: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
@@ -855,57 +799,10 @@ unsafe extern "C" fn Eigen_HH(
     let mut time1: ::core::ffi::c_double = 0.;
     let mut time2: ::core::ffi::c_double = 0.;
     n2 = n + 5 as ::core::ffi::c_int;
-    ad = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_11600: {
-        i = 0 as ::core::ffi::c_int;
-        while i < n2 {
-            'port_c_scope_14590: {
-                let fresh1 = &raw mut *ad.offset(i as isize);
-                *fresh1 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(n2 as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    b1 = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    u = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    uu = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    p = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    q = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    s = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    c = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    D = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    E = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    'port_c_scope_11610: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= n + 2 as ::core::ffi::c_int {
-            'port_c_scope_14468: {
-                *uu.offset(i as isize) = 0.0f64;
-            }
-            i += 1;
-        }
+    port_reflectors = crate::native::port_matrix(n2, |_| n2 as usize);
+    [b1, u, uu, p, q, s, c, D, E] = crate::native::port_arrays::<_, 9>(n2 as usize);
+    for port_work in [uu, b1] {
+        port_work.add(1).write_bytes(0, (n + 2) as usize);
     }
     if measure_time == 1 as ::core::ffi::c_int {
         printf(
@@ -1093,135 +990,14 @@ unsafe extern "C" fn Eigen_HH(
                             }
                         }
                         r = (r0 + r1 + r2 + r3) / u2;
-                        'port_c_scope_12885: {
-                            i1 = i + 1 as ::core::ffi::c_int;
-                            while i1 <= n - 3 as ::core::ffi::c_int {
-                                'port_c_scope_13330: {
-                                    *q.offset((i1 + 0 as ::core::ffi::c_int) as isize) = *p
-                                        .offset((i1 + 0 as ::core::ffi::c_int) as isize)
-                                        - r * *u.offset((i1 + 0 as ::core::ffi::c_int) as isize);
-                                    *q.offset((i1 + 1 as ::core::ffi::c_int) as isize) = *p
-                                        .offset((i1 + 1 as ::core::ffi::c_int) as isize)
-                                        - r * *u.offset((i1 + 1 as ::core::ffi::c_int) as isize);
-                                    *q.offset((i1 + 2 as ::core::ffi::c_int) as isize) = *p
-                                        .offset((i1 + 2 as ::core::ffi::c_int) as isize)
-                                        - r * *u.offset((i1 + 2 as ::core::ffi::c_int) as isize);
-                                    *q.offset((i1 + 3 as ::core::ffi::c_int) as isize) = *p
-                                        .offset((i1 + 3 as ::core::ffi::c_int) as isize)
-                                        - r * *u.offset((i1 + 3 as ::core::ffi::c_int) as isize);
-                                }
-                                i1 += 4 as ::core::ffi::c_int;
-                            }
-                        }
-                        i1s = n + 1 as ::core::ffi::c_int
-                            - (n + 1 as ::core::ffi::c_int - (i + 1 as ::core::ffi::c_int))
-                                % 4 as ::core::ffi::c_int;
-                        'port_c_scope_12887: {
-                            i1 = i1s;
-                            while i + 1 as ::core::ffi::c_int <= i1 && i1 <= n {
-                                'port_c_scope_13263: {
-                                    *q.offset(i1 as isize) =
-                                        *p.offset(i1 as isize) - r * *u.offset(i1 as isize);
-                                }
-                                i1 += 1;
-                            }
-                        }
-                        'port_c_scope_12888: {
-                            i1 = i + 1 as ::core::ffi::c_int;
-                            while i1 <= n - 3 as ::core::ffi::c_int {
-                                'port_c_scope_13004: {
-                                    tmp10 = *u.offset((i1 + 0 as ::core::ffi::c_int) as isize);
-                                    tmp11 = *u.offset((i1 + 1 as ::core::ffi::c_int) as isize);
-                                    tmp12 = *u.offset((i1 + 2 as ::core::ffi::c_int) as isize);
-                                    tmp13 = *u.offset((i1 + 3 as ::core::ffi::c_int) as isize);
-                                    tmp20 = *q.offset((i1 + 0 as ::core::ffi::c_int) as isize);
-                                    tmp21 = *q.offset((i1 + 1 as ::core::ffi::c_int) as isize);
-                                    tmp22 = *q.offset((i1 + 2 as ::core::ffi::c_int) as isize);
-                                    tmp23 = *q.offset((i1 + 3 as ::core::ffi::c_int) as isize);
-                                    'port_c_scope_13013: {
-                                        j1 = i + 1 as ::core::ffi::c_int;
-                                        while j1 <= n {
-                                            'port_c_scope_13017: {
-                                                *(*ac.offset(
-                                                    (i1 + 0 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .offset(j1 as isize) -= tmp10
-                                                    * *q.offset(j1 as isize)
-                                                    + tmp20 * *u.offset(j1 as isize);
-                                                *(*ac.offset(
-                                                    (i1 + 1 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .offset(j1 as isize) -= tmp11
-                                                    * *q.offset(j1 as isize)
-                                                    + tmp21 * *u.offset(j1 as isize);
-                                                *(*ac.offset(
-                                                    (i1 + 2 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .offset(j1 as isize) -= tmp12
-                                                    * *q.offset(j1 as isize)
-                                                    + tmp22 * *u.offset(j1 as isize);
-                                                *(*ac.offset(
-                                                    (i1 + 3 as ::core::ffi::c_int) as isize,
-                                                ))
-                                                .offset(j1 as isize) -= tmp13
-                                                    * *q.offset(j1 as isize)
-                                                    + tmp23 * *u.offset(j1 as isize);
-                                            }
-                                            j1 += 1;
-                                        }
-                                    }
-                                }
-                                i1 += 4 as ::core::ffi::c_int;
-                            }
-                        }
-                        i1s = n + 1 as ::core::ffi::c_int
-                            - (n + 1 as ::core::ffi::c_int - (i + 1 as ::core::ffi::c_int))
-                                % 4 as ::core::ffi::c_int;
-                        'port_c_scope_12890: {
-                            i1 = i1s;
-                            while i + 1 as ::core::ffi::c_int <= i1 && i1 <= n {
-                                'port_c_scope_12894: {
-                                    tmp1 = *u.offset(i1 as isize);
-                                    tmp2 = *q.offset(i1 as isize);
-                                    'port_c_scope_12897: {
-                                        j1 = i + 1 as ::core::ffi::c_int;
-                                        while j1 <= n {
-                                            'port_c_scope_12901: {
-                                                *(*ac.offset(i1 as isize)).offset(j1 as isize) -=
-                                                    tmp1 * *q.offset(j1 as isize)
-                                                        + tmp2 * *u.offset(j1 as isize);
-                                            }
-                                            j1 += 1;
-                                        }
-                                    }
-                                }
-                                i1 += 1;
-                            }
-                        }
+                        Port_householder::port_reduce::<4>(ac, u, p, q, r, i, n);
                     }
                 }
             }
             i += 1;
         }
     }
-    'port_c_scope_11614: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= n {
-            'port_c_scope_12807: {
-                'port_c_scope_12808: {
-                    j = 1 as ::core::ffi::c_int;
-                    while j <= n {
-                        'port_c_scope_12812: {
-                            *(*ad.offset(i as isize)).offset(j as isize) =
-                                *(*ac.offset(i as isize)).offset(j as isize);
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
+    crate::native::port_copy_square(ac, port_reflectors, n);
     if measure_time == 1 as ::core::ffi::c_int {
         'port_c_scope_12784: {
             dtime(&raw mut Etime);
@@ -1239,9 +1015,14 @@ unsafe extern "C" fn Eigen_HH(
         while i <= n {
             'port_c_scope_12725: {
                 *D.offset((i - 1 as ::core::ffi::c_int) as isize) =
-                    *(*ad.offset(i as isize)).offset(i as isize);
-                *E.offset((i - 1 as ::core::ffi::c_int) as isize) =
-                    *(*ad.offset(i as isize)).offset((i + 1 as ::core::ffi::c_int) as isize);
+                    *(*port_reflectors.offset(i as isize)).offset(i as isize);
+                *E.offset((i - 1 as ::core::ffi::c_int) as isize) = if i < n {
+                    (*port_reflectors.offset(i as isize))
+                        .add(i as usize + 1)
+                        .read()
+                } else {
+                    0.0
+                };
             }
             i += 1;
         }
@@ -1269,8 +1050,8 @@ unsafe extern "C" fn Eigen_HH(
         i = 2 as ::core::ffi::c_int;
         while i <= n - 1 as ::core::ffi::c_int {
             'port_c_scope_12574: {
-                *(*ad.offset((i - 1 as ::core::ffi::c_int) as isize)).offset(i as isize) =
-                    *b1.offset((i - 1 as ::core::ffi::c_int) as isize);
+                *(*port_reflectors.offset((i - 1 as ::core::ffi::c_int) as isize))
+                    .offset(i as isize) = *b1.offset((i - 1 as ::core::ffi::c_int) as isize);
             }
             i += 1;
         }
@@ -1293,26 +1074,30 @@ unsafe extern "C" fn Eigen_HH(
                                         i = n - nn + 1 as ::core::ffi::c_int;
                                         while i <= n {
                                             'port_c_scope_12389: {
-                                                ss0 += *(*ad.offset((n - nn) as isize))
-                                                    .offset(i as isize)
+                                                ss0 += *(*port_reflectors
+                                                    .offset((n - nn) as isize))
+                                                .offset(i as isize)
                                                     * *(*ac.offset(
                                                         (k + 0 as ::core::ffi::c_int) as isize,
                                                     ))
                                                     .offset(i as isize);
-                                                ss1 += *(*ad.offset((n - nn) as isize))
-                                                    .offset(i as isize)
+                                                ss1 += *(*port_reflectors
+                                                    .offset((n - nn) as isize))
+                                                .offset(i as isize)
                                                     * *(*ac.offset(
                                                         (k + 1 as ::core::ffi::c_int) as isize,
                                                     ))
                                                     .offset(i as isize);
-                                                ss2 += *(*ad.offset((n - nn) as isize))
-                                                    .offset(i as isize)
+                                                ss2 += *(*port_reflectors
+                                                    .offset((n - nn) as isize))
+                                                .offset(i as isize)
                                                     * *(*ac.offset(
                                                         (k + 2 as ::core::ffi::c_int) as isize,
                                                     ))
                                                     .offset(i as isize);
-                                                ss3 += *(*ad.offset((n - nn) as isize))
-                                                    .offset(i as isize)
+                                                ss3 += *(*port_reflectors
+                                                    .offset((n - nn) as isize))
+                                                .offset(i as isize)
                                                     * *(*ac.offset(
                                                         (k + 3 as ::core::ffi::c_int) as isize,
                                                     ))
@@ -1333,25 +1118,25 @@ unsafe extern "C" fn Eigen_HH(
                                                     (k + 0 as ::core::ffi::c_int) as isize,
                                                 ))
                                                 .offset(i as isize) -= ss0
-                                                    * *(*ad.offset((n - nn) as isize))
+                                                    * *(*port_reflectors.offset((n - nn) as isize))
                                                         .offset(i as isize);
                                                 *(*ac.offset(
                                                     (k + 1 as ::core::ffi::c_int) as isize,
                                                 ))
                                                 .offset(i as isize) -= ss1
-                                                    * *(*ad.offset((n - nn) as isize))
+                                                    * *(*port_reflectors.offset((n - nn) as isize))
                                                         .offset(i as isize);
                                                 *(*ac.offset(
                                                     (k + 2 as ::core::ffi::c_int) as isize,
                                                 ))
                                                 .offset(i as isize) -= ss2
-                                                    * *(*ad.offset((n - nn) as isize))
+                                                    * *(*port_reflectors.offset((n - nn) as isize))
                                                         .offset(i as isize);
                                                 *(*ac.offset(
                                                     (k + 3 as ::core::ffi::c_int) as isize,
                                                 ))
                                                 .offset(i as isize) -= ss3
-                                                    * *(*ad.offset((n - nn) as isize))
+                                                    * *(*port_reflectors.offset((n - nn) as isize))
                                                         .offset(i as isize);
                                             }
                                             i += 1;
@@ -1383,7 +1168,7 @@ unsafe extern "C" fn Eigen_HH(
                                         i = n - nn + 1 as ::core::ffi::c_int;
                                         while i <= n {
                                             'port_c_scope_12067: {
-                                                ss += *(*ad.offset((n - nn) as isize))
+                                                ss += *(*port_reflectors.offset((n - nn) as isize))
                                                     .offset(i as isize)
                                                     * *(*ac.offset(k as isize)).offset(i as isize);
                                             }
@@ -1396,7 +1181,7 @@ unsafe extern "C" fn Eigen_HH(
                                         while i <= n {
                                             'port_c_scope_12003: {
                                                 *(*ac.offset(k as isize)).offset(i as isize) -= ss
-                                                    * *(*ad.offset((n - nn) as isize))
+                                                    * *(*port_reflectors.offset((n - nn) as isize))
                                                         .offset(i as isize);
                                             }
                                             i += 1;
@@ -1472,10 +1257,10 @@ unsafe extern "C" fn Eigen_HH(
                     j = i + 1 as ::core::ffi::c_int;
                     while j <= n {
                         'port_c_scope_11744: {
-                            tmp1 = *(*ac.offset(i as isize)).offset(j as isize);
-                            tmp2 = *(*ac.offset(j as isize)).offset(i as isize);
-                            *(*ac.offset(i as isize)).offset(j as isize) = tmp2;
-                            *(*ac.offset(j as isize)).offset(i as isize) = tmp1;
+                            ::core::ptr::swap(
+                                (*ac.offset(i as isize)).offset(j as isize),
+                                (*ac.offset(j as isize)).offset(i as isize),
+                            );
                         }
                         j += 1;
                     }
@@ -1484,25 +1269,8 @@ unsafe extern "C" fn Eigen_HH(
             i += 1;
         }
     }
-    free(E as *mut ::core::ffi::c_void);
-    free(D as *mut ::core::ffi::c_void);
-    free(c as *mut ::core::ffi::c_void);
-    free(s as *mut ::core::ffi::c_void);
-    free(q as *mut ::core::ffi::c_void);
-    free(p as *mut ::core::ffi::c_void);
-    free(uu as *mut ::core::ffi::c_void);
-    free(u as *mut ::core::ffi::c_void);
-    free(b1 as *mut ::core::ffi::c_void);
-    'port_c_scope_11639: {
-        i = 0 as ::core::ffi::c_int;
-        while i < n2 {
-            'port_c_scope_11651: {
-                free(*ad.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(ad as *mut ::core::ffi::c_void);
+    crate::native::port_free_arrays([E, D, c, s, q, p, uu, u, b1]);
+    crate::native::port_free_matrix(port_reflectors, n2);
 }
 unsafe extern "C" fn Eigen_HHQR(
     mut ac: *mut *mut ::core::ffi::c_double,
@@ -1511,7 +1279,7 @@ unsafe extern "C" fn Eigen_HHQR(
     mut EVmax: ::core::ffi::c_int,
 ) {
     let mut ABSTOL: ::core::ffi::c_double = LAPACK_ABSTOL;
-    let mut ad: *mut *mut ::core::ffi::c_double =
+    let mut port_reflectors: *mut *mut ::core::ffi::c_double =
         ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
     let mut aq: *mut *mut ::core::ffi::c_double =
         ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
@@ -1590,114 +1358,22 @@ unsafe extern "C" fn Eigen_HHQR(
     let mut time1: ::core::ffi::c_double = 0.;
     let mut time2: ::core::ffi::c_double = 0.;
     n2 = n + 5 as ::core::ffi::c_int;
-    jun =
-        malloc((::core::mem::size_of::<::core::ffi::c_int>() as size_t).wrapping_mul(n2 as size_t))
-            as *mut ::core::ffi::c_int;
-    shuku =
-        malloc((::core::mem::size_of::<::core::ffi::c_int>() as size_t).wrapping_mul(n2 as size_t))
-            as *mut ::core::ffi::c_int;
-    po = malloc((::core::mem::size_of::<::core::ffi::c_int>() as size_t).wrapping_mul(n2 as size_t))
-        as *mut ::core::ffi::c_int;
-    ad = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_17325: {
-        i = 0 as ::core::ffi::c_int;
-        while i < n2 {
-            'port_c_scope_22214: {
-                let fresh2 = &raw mut *ad.offset(i as isize);
-                *fresh2 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(n2 as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
+    [jun, shuku, po] = crate::native::port_arrays::<_, 3>(n2 as usize);
+    port_reflectors = crate::native::port_matrix(n2, |_| n2 as usize);
+    aq = crate::native::port_matrix(n2, |_| n2 as usize);
+    b = crate::native::port_matrix(n2, |_| n2 as usize);
+    [b1, u, uu, p, q, s, c, ko1] = crate::native::port_arrays::<_, 8>(n2 as usize);
+    for port_work in [uu, b1] {
+        port_work.add(1).write_bytes(0, (n + 2) as usize);
     }
-    aq = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_17327: {
-        i = 0 as ::core::ffi::c_int;
-        while i < n2 {
-            'port_c_scope_22175: {
-                let fresh3 = &raw mut *aq.offset(i as isize);
-                *fresh3 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(n2 as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
+    for i in 1..=n + 2 {
+        *ko1.offset(i as isize) = 1.0e+10f64;
     }
-    b = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_17329: {
-        i = 0 as ::core::ffi::c_int;
-        while i < n2 {
-            'port_c_scope_22136: {
-                let fresh4 = &raw mut *b.offset(i as isize);
-                *fresh4 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                        .wrapping_mul(n2 as size_t),
-                ) as *mut ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    b1 = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    u = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    uu = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    p = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    q = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    s = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    c = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    ko1 = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(n2 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    'port_c_scope_17338: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= n + 2 as ::core::ffi::c_int {
-            'port_c_scope_22017: {
-                *uu.offset(i as isize) = 0.0f64;
-                *ko1.offset(i as isize) = 1.0e+10f64;
-            }
-            i += 1;
-        }
-    }
-    'port_c_scope_17339: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= n {
-            'port_c_scope_21959: {
-                'port_c_scope_21960: {
-                    j = 1 as ::core::ffi::c_int;
-                    while j <= n {
-                        'port_c_scope_21964: {
-                            *(*ad.offset(i as isize)).offset(j as isize) = 0.0f64;
-                            *(*aq.offset(i as isize)).offset(j as isize) =
-                                *(*ac.offset(i as isize)).offset(j as isize);
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
+    crate::native::port_copy_square(ac, aq, n);
+    for i in 1..=n {
+        (*port_reflectors.offset(i as isize))
+            .add(1)
+            .write_bytes(0, n as usize);
     }
     dtime(&raw mut Stime);
     'port_c_scope_17341: {
@@ -1775,80 +1451,18 @@ unsafe extern "C" fn Eigen_HHQR(
                             }
                         }
                         r = r / u2;
-                        'port_c_scope_21449: {
-                            i1 = i + 1 as ::core::ffi::c_int;
-                            while i1 <= n {
-                                'port_c_scope_21535: {
-                                    *q.offset(i1 as isize) =
-                                        *p.offset(i1 as isize) - r * *u.offset(i1 as isize);
-                                }
-                                i1 += 1;
-                            }
-                        }
-                        'port_c_scope_21450: {
-                            i1 = i + 1 as ::core::ffi::c_int;
-                            while i1 <= n {
-                                'port_c_scope_21454: {
-                                    tmp1 = *u.offset(i1 as isize);
-                                    tmp2 = *q.offset(i1 as isize);
-                                    'port_c_scope_21457: {
-                                        j1 = i + 1 as ::core::ffi::c_int;
-                                        while j1 <= n {
-                                            'port_c_scope_21461: {
-                                                *(*ac.offset(i1 as isize)).offset(j1 as isize) -=
-                                                    tmp1 * *q.offset(j1 as isize)
-                                                        + tmp2 * *u.offset(j1 as isize);
-                                            }
-                                            j1 += 1;
-                                        }
-                                    }
-                                }
-                                i1 += 1;
-                            }
-                        }
+                        Port_householder::port_reduce::<1>(ac, u, p, q, r, i, n);
                     }
                 }
             }
             i += 1;
         }
     }
-    'port_c_scope_17342: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= n {
-            'port_c_scope_21370: {
-                'port_c_scope_21371: {
-                    j = 1 as ::core::ffi::c_int;
-                    while j <= n {
-                        'port_c_scope_21375: {
-                            *(*ad.offset(i as isize)).offset(j as isize) =
-                                *(*ac.offset(i as isize)).offset(j as isize);
-                            *(*ac.offset(i as isize)).offset(j as isize) = 0.0f64;
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
+    crate::native::port_copy_square(ac, port_reflectors, n);
+    for i in 1..=n {
+        (*ac.offset(i as isize)).add(1).write_bytes(0, n as usize);
     }
-    'port_c_scope_17343: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= n {
-            'port_c_scope_21319: {
-                'port_c_scope_21320: {
-                    j = i - 1 as ::core::ffi::c_int;
-                    while j <= i + 1 as ::core::ffi::c_int {
-                        'port_c_scope_21324: {
-                            *(*ac.offset(i as isize)).offset(j as isize) =
-                                *(*ad.offset(i as isize)).offset(j as isize);
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
+    Port_householder::port_initialize_band(port_reflectors, ac, n);
     dtime(&raw mut Etime);
     printf(
         b"T1 %15.12f\n\0" as *const u8 as *const ::core::ffi::c_char,
@@ -2132,32 +1746,7 @@ unsafe extern "C" fn Eigen_HHQR(
                         ll = 1 as ::core::ffi::c_int;
                         while ll <= 2 as ::core::ffi::c_int {
                             'port_c_scope_19491: {
-                                'port_c_scope_19492: {
-                                    i = 1 as ::core::ffi::c_int;
-                                    while i <= n {
-                                        'port_c_scope_19973: {
-                                            'port_c_scope_19974: {
-                                                j = i - 1 as ::core::ffi::c_int;
-                                                while j <= i + 1 as ::core::ffi::c_int {
-                                                    'port_c_scope_19978: {
-                                                        if j > 0 as ::core::ffi::c_int
-                                                            && j < n + 1 as ::core::ffi::c_int
-                                                        {
-                                                            'port_c_scope_19981: {
-                                                                *(*ac.offset(i as isize))
-                                                                    .offset(j as isize) = *(*ad
-                                                                    .offset(i as isize))
-                                                                .offset(j as isize);
-                                                            }
-                                                        }
-                                                    }
-                                                    j += 1;
-                                                }
-                                            }
-                                        }
-                                        i += 1;
-                                    }
-                                }
+                                Port_householder::port_restore_band(port_reflectors, ac, n);
                                 'port_c_scope_19493: {
                                     i = 1 as ::core::ffi::c_int;
                                     while i <= n {
@@ -2668,8 +2257,8 @@ unsafe extern "C" fn Eigen_HHQR(
         i = 2 as ::core::ffi::c_int;
         while i <= n - 1 as ::core::ffi::c_int {
             'port_c_scope_18270: {
-                *(*ad.offset((i - 1 as ::core::ffi::c_int) as isize)).offset(i as isize) =
-                    *b1.offset((i - 1 as ::core::ffi::c_int) as isize);
+                *(*port_reflectors.offset((i - 1 as ::core::ffi::c_int) as isize))
+                    .offset(i as isize) = *b1.offset((i - 1 as ::core::ffi::c_int) as isize);
             }
             i += 1;
         }
@@ -2691,8 +2280,9 @@ unsafe extern "C" fn Eigen_HHQR(
                                                 i = n - nn + 1 as ::core::ffi::c_int;
                                                 while i <= n {
                                                     'port_c_scope_18178: {
-                                                        ss += *(*ad.offset((n - nn) as isize))
-                                                            .offset(i as isize)
+                                                        ss += *(*port_reflectors
+                                                            .offset((n - nn) as isize))
+                                                        .offset(i as isize)
                                                             * *(*b.offset(k as isize))
                                                                 .offset(i as isize);
                                                     }
@@ -2706,8 +2296,9 @@ unsafe extern "C" fn Eigen_HHQR(
                                                     'port_c_scope_18114: {
                                                         *(*b.offset(k as isize))
                                                             .offset(i as isize) -= ss
-                                                            * *(*ad.offset((n - nn) as isize))
-                                                                .offset(i as isize);
+                                                            * *(*port_reflectors
+                                                                .offset((n - nn) as isize))
+                                                            .offset(i as isize);
                                                     }
                                                     i += 1;
                                                 }
@@ -2895,47 +2486,11 @@ unsafe extern "C" fn Eigen_HHQR(
             j += 1;
         }
     }
-    free(jun as *mut ::core::ffi::c_void);
-    free(shuku as *mut ::core::ffi::c_void);
-    free(po as *mut ::core::ffi::c_void);
-    'port_c_scope_17385: {
-        i = 0 as ::core::ffi::c_int;
-        while i < n2 {
-            'port_c_scope_17527: {
-                free(*ad.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(ad as *mut ::core::ffi::c_void);
-    'port_c_scope_17387: {
-        i = 0 as ::core::ffi::c_int;
-        while i < n2 {
-            'port_c_scope_17497: {
-                free(*aq.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(aq as *mut ::core::ffi::c_void);
-    'port_c_scope_17389: {
-        i = 0 as ::core::ffi::c_int;
-        while i < n2 {
-            'port_c_scope_17465: {
-                free(*b.offset(i as isize) as *mut ::core::ffi::c_void);
-            }
-            i += 1;
-        }
-    }
-    free(b as *mut ::core::ffi::c_void);
-    free(b1 as *mut ::core::ffi::c_void);
-    free(u as *mut ::core::ffi::c_void);
-    free(uu as *mut ::core::ffi::c_void);
-    free(p as *mut ::core::ffi::c_void);
-    free(q as *mut ::core::ffi::c_void);
-    free(s as *mut ::core::ffi::c_void);
-    free(c as *mut ::core::ffi::c_void);
-    free(ko1 as *mut ::core::ffi::c_void);
+    crate::native::port_free_arrays([jun, shuku, po]);
+    crate::native::port_free_matrix(port_reflectors, n2);
+    crate::native::port_free_matrix(aq, n2);
+    crate::native::port_free_matrix(b, n2);
+    crate::native::port_free_arrays([b1, u, uu, p, q, s, c, ko1]);
 }
 
 // Additional Rust storage namespace; original C variable names/symbols unchanged.

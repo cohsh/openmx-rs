@@ -196,18 +196,31 @@ class Steps(unittest.TestCase):
         self.assertEqual(shared, '    #[cfg_attr(port_system_boundary, link_name = "port_free")]\n'
                                  '    fn free(p: *mut c_void);\n    fn exit(n: c_int);\n')
 
-    def test_restart_initializes_the_unused_row_and_column(self):
-        from connect_program import initialize_restart_padding
+    def test_solver_copies_only_the_active_matrix(self):
+        from connect_program import eigen_active_block
 
-        row = ('let fresh17 = &raw mut *a0.offset(i as isize);\n'
-               '*fresh17 = malloc(size) as *mut ::core::ffi::c_double;')
-        other = f'unsafe fn other() {{ {row} }}'
-        original = f'unsafe extern "C" fn Inverse() {{ {row} }}\n{other}'
-        result = initialize_restart_padding(original)
-        self.assertIn('(*fresh17).write_bytes(0, if i == 0 { (n + 2) as usize } else { 1 });', result)
-        self.assertTrue(result.endswith(other))
+        def copy(src, dest, label):
+            return f"""'port_c_scope_{label}: {{
+                i = 0 as ::core::ffi::c_int;
+                while i < n + 1 as ::core::ffi::c_int {{
+                    {{ {{ j = 0 as ::core::ffi::c_int;
+                        while j < n + 1 as ::core::ffi::c_int {{
+                            {{ *(*{dest}.offset(i as isize)).offset(j as isize) =
+                                *(*{src}.offset(i as isize)).offset(j as isize); }}
+                            j += 1;
+                        }} }} }}
+                    i += 1;
+                }}
+            }}"""
+        src = 'unsafe extern "C" fn Eigen_lapack() {' + copy('a', 'b', 3)
+        src += 'loop {' + copy('b', 'a', 5) + ' solve(); } }'
+        result = eigen_active_block(src)
+        self.assertEqual(result.count('port_copy_square('), 2)
+        self.assertLess(result.index('(a, b, n)'), result.index('loop'))
+        self.assertLess(result.index('(b, a, n)'), result.index('solve()'))
+        self.assertNotIn('.offset(', result)
         with self.assertRaises(AssertionError):
-            initialize_restart_padding(original.replace('a0.offset', 'b.offset'))
+            eigen_active_block(src.replace('j += 1', 'j += 2', 1))
 
     def test_only_scalar_callers_bind_the_bounded_fermi_entry(self):
         from connect_program import bind_scalar_fermi
