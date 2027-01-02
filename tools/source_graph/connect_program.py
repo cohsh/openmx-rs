@@ -15,6 +15,7 @@ import openmp_regions
 import xc_grid_arguments
 import occupation_providers
 import mixing_weights
+import wannier_providers
 import statement_numbers
 from source_text import (block_end, function_span, matches, operation_text, replaced, replacements, substituted, tokens,
                          tokens_pattern)
@@ -431,7 +432,7 @@ def main():
                 proof=scopes.verify(path, row['generated_path'], source, crate.binding_parser))
         text = xc_grid_arguments.formatted(name, path, text, record)
         text = occupation_providers.connect(name, path, text, record)
-        if name in mixing_weights.FUNCTIONS:
+        if name in mixing_weights.FUNCTIONS or name in wannier_providers.UNITS:
             path.write_text(text)
             rustfmt(path)
             text = path.read_text()
@@ -446,6 +447,7 @@ def main():
                            restored_external_type_macros=external_type_macros,
                            connected_scope_restoration=connected_scopes,
                            connected_openmp=connected_openmp)
+    wannier_providers.connect(files, notes)
     original_names = program_functions(args.runs)
     provided = provided_functions([*(path.read_text() for path in existing), *files.values()], rows)
     unported = {}

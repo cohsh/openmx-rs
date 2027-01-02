@@ -314,7 +314,7 @@ pub unsafe extern "C" fn CWF2W90(
     if ::core::mem::size_of::<dcomplex>() as usize
         != (2 as usize).wrapping_mul(::core::mem::size_of::<::core::ffi::c_double>() as usize)
     {
-        'port_c_scope_31358: {
+        'port_c_scope_31280: {
             printf(
                 b"Error 1: 'CWF2W90' does not work properly in your computational environment.\n\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -325,7 +325,7 @@ pub unsafe extern "C" fn CWF2W90(
         }
     }
     if myid == Host_ID {
-        'port_c_scope_31329: {
+        'port_c_scope_31251: {
             printf(b"\n\0" as *const u8 as *const ::core::ffi::c_char);
             fflush(CGlobals::stdout);
             printf(b"CWF2W90 starts.\n\0" as *const u8 as *const ::core::ffi::c_char);
@@ -342,27 +342,27 @@ pub unsafe extern "C" fn CWF2W90(
         (::core::mem::size_of::<*mut *mut *mut *mut dcomplex>() as size_t)
             .wrapping_mul(CGlobals::tot_bvector as size_t),
     ) as *mut *mut *mut *mut *mut dcomplex;
-    'port_c_scope_11366: {
+    'port_c_scope_11288: {
         b = 0 as ::core::ffi::c_int;
         while b < CGlobals::tot_bvector {
-            'port_c_scope_21814: {
+            'port_c_scope_21736: {
                 let fresh0 = &raw mut *OLPexp.offset(b as isize);
                 *fresh0 = malloc(
                     (::core::mem::size_of::<*mut *mut *mut dcomplex>() as size_t)
                         .wrapping_mul((CGlobals::Matomnum + 1 as ::core::ffi::c_int) as size_t),
                 ) as *mut *mut *mut *mut dcomplex;
                 *CGlobals::FNAN.offset(0 as ::core::ffi::c_int as isize) = 0 as ::core::ffi::c_int;
-                'port_c_scope_21817: {
+                'port_c_scope_21739: {
                     Mc_AN = 0 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_21821: {
+                        'port_c_scope_21743: {
                             if Mc_AN == 0 as ::core::ffi::c_int {
-                                'port_c_scope_21975: {
+                                'port_c_scope_21897: {
                                     Gc_AN = 0 as ::core::ffi::c_int;
                                     tno0 = 1 as ::core::ffi::c_int;
                                 }
                             } else {
-                                'port_c_scope_21976: {
+                                'port_c_scope_21898: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                                     tno0 = *CGlobals::Spe_Total_CNO.offset(Cwan as isize);
@@ -378,16 +378,16 @@ pub unsafe extern "C" fn CWF2W90(
                                             as size_t,
                                     ),
                             ) as *mut *mut *mut dcomplex;
-                            'port_c_scope_21824: {
+                            'port_c_scope_21746: {
                                 h_AN = 0 as ::core::ffi::c_int;
                                 while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                    'port_c_scope_21828: {
+                                    'port_c_scope_21750: {
                                         if Mc_AN == 0 as ::core::ffi::c_int {
-                                            'port_c_scope_21896: {
+                                            'port_c_scope_21818: {
                                                 tno1 = 1 as ::core::ffi::c_int;
                                             }
                                         } else {
-                                            'port_c_scope_21897: {
+                                            'port_c_scope_21819: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
@@ -404,10 +404,10 @@ pub unsafe extern "C" fn CWF2W90(
                                                 .wrapping_mul(tno0 as size_t),
                                         )
                                             as *mut *mut dcomplex;
-                                        'port_c_scope_21831: {
+                                        'port_c_scope_21753: {
                                             i = 0 as ::core::ffi::c_int;
                                             while i < tno0 {
-                                                'port_c_scope_21835: {
+                                                'port_c_scope_21757: {
                                                     let fresh3 = &raw mut *(*(*(*OLPexp
                                                         .offset(b as isize))
                                                     .offset(Mc_AN as isize))
@@ -458,10 +458,10 @@ pub unsafe extern "C" fn CWF2W90(
         (::core::mem::size_of::<*mut dcomplex>() as size_t)
             .wrapping_mul(CGlobals::tot_bvector as size_t),
     ) as *mut *mut dcomplex;
-    'port_c_scope_11372: {
+    'port_c_scope_11294: {
         b = 0 as ::core::ffi::c_int;
         while b < CGlobals::tot_bvector {
-            'port_c_scope_21716: {
+            'port_c_scope_21638: {
                 let fresh4 = &raw mut *OLPexp_1D.offset(b as isize);
                 *fresh4 = malloc(
                     (::core::mem::size_of::<dcomplex>() as size_t)
@@ -475,19 +475,19 @@ pub unsafe extern "C" fn CWF2W90(
         (::core::mem::size_of::<*mut *mut ::core::ffi::c_int>() as size_t)
             .wrapping_mul(CGlobals::Kspace_grid1 as size_t),
     ) as *mut *mut *mut ::core::ffi::c_int;
-    'port_c_scope_11374: {
+    'port_c_scope_11296: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::Kspace_grid1 {
-            'port_c_scope_21644: {
+            'port_c_scope_21566: {
                 let fresh5 = &raw mut *k2k.offset(i as isize);
                 *fresh5 = malloc(
                     (::core::mem::size_of::<*mut ::core::ffi::c_int>() as size_t)
                         .wrapping_mul(CGlobals::Kspace_grid2 as size_t),
                 ) as *mut *mut ::core::ffi::c_int;
-                'port_c_scope_21646: {
+                'port_c_scope_21568: {
                     j = 0 as ::core::ffi::c_int;
                     while j < CGlobals::Kspace_grid2 {
-                        'port_c_scope_21650: {
+                        'port_c_scope_21572: {
                             let fresh6 = &raw mut *(*k2k.offset(i as isize)).offset(j as isize);
                             *fresh6 = malloc(
                                 (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
@@ -502,24 +502,24 @@ pub unsafe extern "C" fn CWF2W90(
         }
     }
     if CGlobals::Solver == 2 as ::core::ffi::c_int {
-        'port_c_scope_21496: {
+        'port_c_scope_21418: {
             k_op = malloc(
                 (::core::mem::size_of::<*mut *mut ::core::ffi::c_int>() as size_t)
                     .wrapping_mul(CGlobals::Kspace_grid1 as size_t),
             ) as *mut *mut *mut ::core::ffi::c_int;
-            'port_c_scope_21498: {
+            'port_c_scope_21420: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::Kspace_grid1 {
-                    'port_c_scope_21569: {
+                    'port_c_scope_21491: {
                         let fresh7 = &raw mut *k_op.offset(i as isize);
                         *fresh7 = malloc(
                             (::core::mem::size_of::<*mut ::core::ffi::c_int>() as size_t)
                                 .wrapping_mul(CGlobals::Kspace_grid2 as size_t),
                         ) as *mut *mut ::core::ffi::c_int;
-                        'port_c_scope_21571: {
+                        'port_c_scope_21493: {
                             j = 0 as ::core::ffi::c_int;
                             while j < CGlobals::Kspace_grid2 {
-                                'port_c_scope_21575: {
+                                'port_c_scope_21497: {
                                     let fresh8 =
                                         &raw mut *(*k_op.offset(i as isize)).offset(j as isize);
                                     *fresh8 = malloc(
@@ -556,23 +556,23 @@ pub unsafe extern "C" fn CWF2W90(
         }
     }
     T_knum = 0 as ::core::ffi::c_int;
-    'port_c_scope_11377: {
+    'port_c_scope_11299: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::Kspace_grid1 {
-            'port_c_scope_21417: {
-                'port_c_scope_21418: {
+            'port_c_scope_21339: {
+                'port_c_scope_21340: {
                     j = 0 as ::core::ffi::c_int;
                     while j < CGlobals::Kspace_grid2 {
-                        'port_c_scope_21422: {
-                            'port_c_scope_21423: {
+                        'port_c_scope_21344: {
+                            'port_c_scope_21345: {
                                 k = 0 as ::core::ffi::c_int;
                                 while k < CGlobals::Kspace_grid3 {
-                                    'port_c_scope_21427: {
+                                    'port_c_scope_21349: {
                                         if (0 as ::core::ffi::c_int)
                                             < *(*(*k_op.offset(i as isize)).offset(j as isize))
                                                 .offset(k as isize)
                                         {
-                                            'port_c_scope_21430: {
+                                            'port_c_scope_21352: {
                                                 *(*(*k2k.offset(i as isize)).offset(j as isize))
                                                     .offset(k as isize) = T_knum;
                                                 T_knum += 1;
@@ -591,13 +591,13 @@ pub unsafe extern "C" fn CWF2W90(
         }
     }
     if myid == Host_ID {
-        'port_c_scope_20563: {
+        'port_c_scope_20485: {
             if CGlobals::SpinP_switch <= 1 as ::core::ffi::c_int {
-                'port_c_scope_20566: {
+                'port_c_scope_20488: {
                     Generate_amn_Col(k_op, k2k);
                 }
             } else if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-                'port_c_scope_20569: {
+                'port_c_scope_20491: {
                     Generate_amn_NC(k_op, k2k);
                 }
             }
@@ -607,26 +607,26 @@ pub unsafe extern "C" fn CWF2W90(
         OLPexp, OLPexp_1D, MP, order_GA, My_NZeros, SP_NZeros, SP_Atoms,
     );
     if CGlobals::SpinP_switch <= 1 as ::core::ffi::c_int {
-        'port_c_scope_14616: {
+        'port_c_scope_14538: {
             Generate_mmn_Col(
                 OLPexp_1D, k_op, k2k, T_KGrids1, T_KGrids2, T_KGrids3, order_GA, MP,
             );
         }
     } else if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-        'port_c_scope_14619: {
+        'port_c_scope_14541: {
             Generate_mmn_NC(
                 OLPexp_1D, k_op, k2k, T_KGrids1, T_KGrids2, T_KGrids3, order_GA, MP,
             );
         }
     }
     if myid == Host_ID {
-        'port_c_scope_13972: {
+        'port_c_scope_13894: {
             if CGlobals::SpinP_switch <= 1 as ::core::ffi::c_int {
-                'port_c_scope_13975: {
+                'port_c_scope_13897: {
                     Generate_eig_Col(k_op, k2k);
                 }
             } else if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-                'port_c_scope_13978: {
+                'port_c_scope_13900: {
                     Generate_eig_NC(k_op, k2k);
                 }
             }
@@ -644,7 +644,7 @@ pub unsafe extern "C" fn CWF2W90(
         CGlobals::mpi_comm_level1,
     );
     if (0 as ::core::ffi::c_int) < CGlobals::error_counter && myid == Host_ID {
-        'port_c_scope_12056: {
+        'port_c_scope_11978: {
             printf(
                 b"\nCWF2W90 encountered error. Please check error messages.\n\n\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -652,14 +652,14 @@ pub unsafe extern "C" fn CWF2W90(
             fflush(CGlobals::stdout);
         }
     } else if myid == Host_ID {
-        'port_c_scope_12059: {
+        'port_c_scope_11981: {
             printf(
                 b"\nCWF2W90 was successfully performed.\n\n\0" as *const u8
                     as *const ::core::ffi::c_char,
             );
             fflush(CGlobals::stdout);
             if CGlobals::SpinP_switch == 0 as ::core::ffi::c_int {
-                'port_c_scope_12080: {
+                'port_c_scope_12002: {
                     printf(
                         b" %s_0.amn\n\0" as *const u8 as *const ::core::ffi::c_char,
                         &raw mut CGlobals::filename as *mut ::core::ffi::c_char,
@@ -682,7 +682,7 @@ pub unsafe extern "C" fn CWF2W90(
                     fflush(CGlobals::stdout);
                 }
             } else if CGlobals::SpinP_switch == 1 as ::core::ffi::c_int {
-                'port_c_scope_12083: {
+                'port_c_scope_12005: {
                     printf(
                         b" %s_0.amn\n\0" as *const u8 as *const ::core::ffi::c_char,
                         &raw mut CGlobals::filename as *mut ::core::ffi::c_char,
@@ -725,7 +725,7 @@ pub unsafe extern "C" fn CWF2W90(
                     fflush(CGlobals::stdout);
                 }
             } else if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-                'port_c_scope_12086: {
+                'port_c_scope_12008: {
                     printf(
                         b" %s.amn\n\0" as *const u8 as *const ::core::ffi::c_char,
                         &raw mut CGlobals::filename as *mut ::core::ffi::c_char,
@@ -754,7 +754,7 @@ pub unsafe extern "C" fn CWF2W90(
     }
     MPI_Barrier(CGlobals::mpi_comm_level1);
     if myid == Host_ID {
-        'port_c_scope_11923: {
+        'port_c_scope_11845: {
             let mut operate: [::core::ffi::c_char; 1000] = [0; 1000];
             sprintf(
                 &raw mut operate as *mut ::core::ffi::c_char,
@@ -764,14 +764,14 @@ pub unsafe extern "C" fn CWF2W90(
             );
             let mut dp: *mut DIR = opendir(&raw mut operate as *mut ::core::ffi::c_char);
             if !dp.is_null() {
-                'port_c_scope_11939: {
+                'port_c_scope_11861: {
                     let mut de: *mut dirent = ::core::ptr::null_mut::<dirent>();
                     'port_CWF2W90_directory_entries: loop {
                         de = readdir(dp);
                         if de.is_null() {
                             break;
                         }
-                        'port_c_scope_11958: {
+                        'port_c_scope_11880: {
                             if strcmp(
                                 &raw mut (*de).d_name as *mut ::core::ffi::c_char,
                                 b".\0" as *const u8 as *const ::core::ffi::c_char,
@@ -802,30 +802,30 @@ pub unsafe extern "C" fn CWF2W90(
             rmdir(&raw mut operate as *mut ::core::ffi::c_char);
         }
     }
-    'port_c_scope_11387: {
+    'port_c_scope_11309: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::tot_bvector {
-            'port_c_scope_11902: {
+            'port_c_scope_11824: {
                 free(*CGlobals::frac_bv.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
         }
     }
     free(CGlobals::frac_bv as *mut ::core::ffi::c_void);
-    'port_c_scope_11389: {
+    'port_c_scope_11311: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::tot_bvector {
-            'port_c_scope_11872: {
+            'port_c_scope_11794: {
                 free(*CGlobals::bvector.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
         }
     }
     free(CGlobals::bvector as *mut ::core::ffi::c_void);
-    'port_c_scope_11391: {
+    'port_c_scope_11313: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::tot_bvector {
-            'port_c_scope_11842: {
+            'port_c_scope_11764: {
                 free(*CGlobals::frac_bv_int.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
@@ -835,24 +835,24 @@ pub unsafe extern "C" fn CWF2W90(
     free(My_NZeros as *mut ::core::ffi::c_void);
     free(SP_NZeros as *mut ::core::ffi::c_void);
     free(SP_Atoms as *mut ::core::ffi::c_void);
-    'port_c_scope_11396: {
+    'port_c_scope_11318: {
         b = 0 as ::core::ffi::c_int;
         while b < CGlobals::tot_bvector {
-            'port_c_scope_11791: {
+            'port_c_scope_11713: {
                 free(*OLPexp_1D.offset(b as isize) as *mut ::core::ffi::c_void);
             }
             b += 1;
         }
     }
     free(OLPexp_1D as *mut ::core::ffi::c_void);
-    'port_c_scope_11398: {
+    'port_c_scope_11320: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::Kspace_grid1 {
-            'port_c_scope_11733: {
-                'port_c_scope_11734: {
+            'port_c_scope_11655: {
+                'port_c_scope_11656: {
                     j = 0 as ::core::ffi::c_int;
                     while j < CGlobals::Kspace_grid2 {
-                        'port_c_scope_11749: {
+                        'port_c_scope_11671: {
                             free(*(*k2k.offset(i as isize)).offset(j as isize)
                                 as *mut ::core::ffi::c_void);
                         }
@@ -865,37 +865,37 @@ pub unsafe extern "C" fn CWF2W90(
         }
     }
     free(k2k as *mut ::core::ffi::c_void);
-    'port_c_scope_11400: {
+    'port_c_scope_11322: {
         b = 0 as ::core::ffi::c_int;
         while b < CGlobals::tot_bvector {
-            'port_c_scope_11501: {
+            'port_c_scope_11423: {
                 *CGlobals::FNAN.offset(0 as ::core::ffi::c_int as isize) = 0 as ::core::ffi::c_int;
-                'port_c_scope_11503: {
+                'port_c_scope_11425: {
                     Mc_AN = 0 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_11519: {
+                        'port_c_scope_11441: {
                             if Mc_AN == 0 as ::core::ffi::c_int {
-                                'port_c_scope_11658: {
+                                'port_c_scope_11580: {
                                     Gc_AN = 0 as ::core::ffi::c_int;
                                     tno0 = 1 as ::core::ffi::c_int;
                                 }
                             } else {
-                                'port_c_scope_11659: {
+                                'port_c_scope_11581: {
                                     Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                                     Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                                     tno0 = *CGlobals::Spe_Total_CNO.offset(Cwan as isize);
                                 }
                             }
-                            'port_c_scope_11521: {
+                            'port_c_scope_11443: {
                                 h_AN = 0 as ::core::ffi::c_int;
                                 while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                    'port_c_scope_11541: {
+                                    'port_c_scope_11463: {
                                         if Mc_AN == 0 as ::core::ffi::c_int {
-                                            'port_c_scope_11601: {
+                                            'port_c_scope_11523: {
                                                 tno1 = 1 as ::core::ffi::c_int;
                                             }
                                         } else {
-                                            'port_c_scope_11602: {
+                                            'port_c_scope_11524: {
                                                 Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                                     .offset(h_AN as isize);
                                                 Hwan =
@@ -904,10 +904,10 @@ pub unsafe extern "C" fn CWF2W90(
                                                     *CGlobals::Spe_Total_CNO.offset(Hwan as isize);
                                             }
                                         }
-                                        'port_c_scope_11543: {
+                                        'port_c_scope_11465: {
                                             i = 0 as ::core::ffi::c_int;
                                             while i < tno0 {
-                                                'port_c_scope_11567: {
+                                                'port_c_scope_11489: {
                                                     free(
                                                         *(*(*(*OLPexp.offset(b as isize))
                                                             .offset(Mc_AN as isize))
@@ -941,15 +941,15 @@ pub unsafe extern "C" fn CWF2W90(
     }
     free(OLPexp as *mut ::core::ffi::c_void);
     if CGlobals::Solver == 2 as ::core::ffi::c_int {
-        'port_c_scope_11404: {
-            'port_c_scope_11405: {
+        'port_c_scope_11326: {
+            'port_c_scope_11327: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::Kspace_grid1 {
-                    'port_c_scope_11438: {
-                        'port_c_scope_11439: {
+                    'port_c_scope_11360: {
+                        'port_c_scope_11361: {
                             j = 0 as ::core::ffi::c_int;
                             while j < CGlobals::Kspace_grid2 {
-                                'port_c_scope_11455: {
+                                'port_c_scope_11377: {
                                     free(*(*k_op.offset(i as isize)).offset(j as isize)
                                         as *mut ::core::ffi::c_void);
                                 }
@@ -1002,12 +1002,12 @@ unsafe extern "C" fn Generate_win(
     } else if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
         spinsize = 1 as ::core::ffi::c_int;
     }
-    'port_c_scope_12425: {
+    'port_c_scope_12347: {
         spin = 0 as ::core::ffi::c_int;
         while spin < spinsize {
-            'port_c_scope_12429: {
+            'port_c_scope_12351: {
                 if CGlobals::SpinP_switch <= 1 as ::core::ffi::c_int {
-                    'port_c_scope_13896: {
+                    'port_c_scope_13818: {
                         sprintf(
                             &raw mut fname as *mut ::core::ffi::c_char,
                             b"%s%s_%d.win\0" as *const u8 as *const ::core::ffi::c_char,
@@ -1017,7 +1017,7 @@ unsafe extern "C" fn Generate_win(
                         );
                     }
                 } else if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-                    'port_c_scope_13899: {
+                    'port_c_scope_13821: {
                         sprintf(
                             &raw mut fname as *mut ::core::ffi::c_char,
                             b"%s%s.win\0" as *const u8 as *const ::core::ffi::c_char,
@@ -1031,7 +1031,7 @@ unsafe extern "C" fn Generate_win(
                     b"w\0" as *const u8 as *const ::core::ffi::c_char,
                 ) as *mut FILE;
                 if !fp.is_null() {
-                    'port_c_scope_12433: {
+                    'port_c_scope_12355: {
                         setvbuf(
                             fp,
                             &raw mut buf as *mut ::core::ffi::c_char,
@@ -1106,10 +1106,10 @@ unsafe extern "C" fn Generate_win(
                             fp,
                             b"begin kpoint_path\n\0" as *const u8 as *const ::core::ffi::c_char,
                         );
-                        'port_c_scope_12476: {
+                        'port_c_scope_12398: {
                             i = 1 as ::core::ffi::c_int;
                             while i <= CGlobals::Band_Nkpath {
-                                'port_c_scope_13601: {
+                                'port_c_scope_13523: {
                                     fprintf(
                                         fp,
                                         b"  %s %lf %lf %lf  %s %lf %lf %lf\n\0" as *const u8
@@ -1252,10 +1252,10 @@ unsafe extern "C" fn Generate_win(
                             b"begin unit_cell_cart\n\0" as *const u8 as *const ::core::ffi::c_char,
                         );
                         fprintf(fp, b"Ang\n\0" as *const u8 as *const ::core::ffi::c_char);
-                        'port_c_scope_12505: {
+                        'port_c_scope_12427: {
                             i = 1 as ::core::ffi::c_int;
                             while i <= 3 as ::core::ffi::c_int {
-                                'port_c_scope_13336: {
+                                'port_c_scope_13258: {
                                     fprintf(
                                         fp,
                                         b"  %18.12f %18.12f %18.12f\n\0" as *const u8
@@ -1280,10 +1280,10 @@ unsafe extern "C" fn Generate_win(
                             fp,
                             b"begin atoms_frac\n\0" as *const u8 as *const ::core::ffi::c_char,
                         );
-                        'port_c_scope_12509: {
+                        'port_c_scope_12431: {
                             Gc_AN = 1 as ::core::ffi::c_int;
                             while Gc_AN <= CGlobals::atomnum {
-                                'port_c_scope_13003: {
+                                'port_c_scope_12925: {
                                     Cxyz[1 as ::core::ffi::c_int as usize] = *(*CGlobals::Gxyz
                                         .offset(Gc_AN as isize))
                                     .offset(1 as ::core::ffi::c_int as isize);
@@ -1320,10 +1320,10 @@ unsafe extern "C" fn Generate_win(
                                             as *mut ::core::ffi::c_double,
                                     ) * 0.5f64
                                         / PI;
-                                    'port_c_scope_13010: {
+                                    'port_c_scope_12932: {
                                         i = 1 as ::core::ffi::c_int;
                                         while i <= 3 as ::core::ffi::c_int {
-                                            'port_c_scope_13066: {
+                                            'port_c_scope_12988: {
                                                 itmp = *(*CGlobals::Cell_Gxyz
                                                     .offset(Gc_AN as isize))
                                                 .offset(i as isize)
@@ -1332,7 +1332,7 @@ unsafe extern "C" fn Generate_win(
                                                     < *(*CGlobals::Cell_Gxyz.offset(Gc_AN as isize))
                                                         .offset(i as isize)
                                                 {
-                                                    'port_c_scope_13070: {
+                                                    'port_c_scope_12992: {
                                                         *(*CGlobals::Cell_Gxyz
                                                             .offset(Gc_AN as isize))
                                                         .offset(i as isize) = fabs(
@@ -1347,7 +1347,7 @@ unsafe extern "C" fn Generate_win(
                                                 .offset(i as isize)
                                                     < -1.0e-13f64
                                                 {
-                                                    'port_c_scope_13073: {
+                                                    'port_c_scope_12995: {
                                                         *(*CGlobals::Cell_Gxyz
                                                             .offset(Gc_AN as isize))
                                                         .offset(i as isize) = fabs(
@@ -1399,20 +1399,20 @@ unsafe extern "C" fn Generate_win(
                             b"begin_kpoints\n\0" as *const u8 as *const ::core::ffi::c_char,
                         );
                         if CGlobals::SpinP_switch <= 1 as ::core::ffi::c_int {
-                            'port_c_scope_12534: {
+                            'port_c_scope_12456: {
                                 ik = 0 as ::core::ffi::c_int;
-                                'port_c_scope_12637: {
+                                'port_c_scope_12559: {
                                     i = 0 as ::core::ffi::c_int;
                                     while i < CGlobals::Kspace_grid1 {
-                                        'port_c_scope_12641: {
-                                            'port_c_scope_12642: {
+                                        'port_c_scope_12563: {
+                                            'port_c_scope_12564: {
                                                 j = 0 as ::core::ffi::c_int;
                                                 while j < CGlobals::Kspace_grid2 {
-                                                    'port_c_scope_12646: {
-                                                        'port_c_scope_12647: {
+                                                    'port_c_scope_12568: {
+                                                        'port_c_scope_12569: {
                                                             k = 0 as ::core::ffi::c_int;
                                                             while k < CGlobals::Kspace_grid3 {
-                                                                'port_c_scope_12651: {
+                                                                'port_c_scope_12573: {
                                                                     representative_ijk(
                                                                         i,
                                                                         j,
@@ -1435,11 +1435,11 @@ unsafe extern "C" fn Generate_win(
                                                                     .offset(k as isize)
                                                                         == 0 as ::core::ffi::c_int
                                                                     {
-                                                                        'port_c_scope_12740: {
+                                                                        'port_c_scope_12662: {
                                                                             sign = -1.0f64;
                                                                         }
                                                                     } else {
-                                                                        'port_c_scope_12741: {
+                                                                        'port_c_scope_12663: {
                                                                             sign = 1.0f64;
                                                                         }
                                                                     }
@@ -1484,20 +1484,20 @@ unsafe extern "C" fn Generate_win(
                                 }
                             }
                         } else if CGlobals::SpinP_switch == 3 as ::core::ffi::c_int {
-                            'port_c_scope_12537: {
+                            'port_c_scope_12459: {
                                 ik = 0 as ::core::ffi::c_int;
-                                'port_c_scope_12539: {
+                                'port_c_scope_12461: {
                                     i = 0 as ::core::ffi::c_int;
                                     while i < CGlobals::Kspace_grid1 {
-                                        'port_c_scope_12543: {
-                                            'port_c_scope_12544: {
+                                        'port_c_scope_12465: {
+                                            'port_c_scope_12466: {
                                                 j = 0 as ::core::ffi::c_int;
                                                 while j < CGlobals::Kspace_grid2 {
-                                                    'port_c_scope_12548: {
-                                                        'port_c_scope_12549: {
+                                                    'port_c_scope_12470: {
+                                                        'port_c_scope_12471: {
                                                             k = 0 as ::core::ffi::c_int;
                                                             while k < CGlobals::Kspace_grid3 {
-                                                                'port_c_scope_12553: {
+                                                                'port_c_scope_12475: {
                                                                     ika = *(*(*k2k
                                                                         .offset(i as isize))
                                                                     .offset(j as isize))
@@ -1532,7 +1532,7 @@ unsafe extern "C" fn Generate_win(
                         fclose(fp);
                     }
                 } else {
-                    'port_c_scope_12434: {
+                    'port_c_scope_12356: {
                         printf(
                             b"Failure of saving %s\n\0" as *const u8 as *const ::core::ffi::c_char,
                             &raw mut fname as *mut ::core::ffi::c_char,
@@ -1570,10 +1570,10 @@ unsafe extern "C" fn Generate_eig_Col(
         (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
             .wrapping_mul(CGlobals::Num_KS_states_CWF as size_t),
     ) as *mut ::core::ffi::c_double;
-    'port_c_scope_14296: {
+    'port_c_scope_14218: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_14308: {
+            'port_c_scope_14230: {
                 sprintf(
                     &raw mut fname as *mut ::core::ffi::c_char,
                     b"%s%s_%d.eig\0" as *const u8 as *const ::core::ffi::c_char,
@@ -1586,7 +1586,7 @@ unsafe extern "C" fn Generate_eig_Col(
                     b"w\0" as *const u8 as *const ::core::ffi::c_char,
                 ) as *mut FILE;
                 if !fp.is_null() {
-                    'port_c_scope_14312: {
+                    'port_c_scope_14234: {
                         setvbuf(
                             fp,
                             &raw mut buf as *mut ::core::ffi::c_char,
@@ -1594,18 +1594,18 @@ unsafe extern "C" fn Generate_eig_Col(
                             fp_bsize as size_t,
                         );
                         ik = 0 as ::core::ffi::c_int;
-                        'port_c_scope_14334: {
+                        'port_c_scope_14256: {
                             i = 0 as ::core::ffi::c_int;
                             while i < CGlobals::Kspace_grid1 {
-                                'port_c_scope_14345: {
-                                    'port_c_scope_14346: {
+                                'port_c_scope_14267: {
+                                    'port_c_scope_14268: {
                                         j = 0 as ::core::ffi::c_int;
                                         while j < CGlobals::Kspace_grid2 {
-                                            'port_c_scope_14350: {
-                                                'port_c_scope_14351: {
+                                            'port_c_scope_14272: {
+                                                'port_c_scope_14273: {
                                                     k = 0 as ::core::ffi::c_int;
                                                     while k < CGlobals::Kspace_grid3 {
-                                                        'port_c_scope_14355: {
+                                                        'port_c_scope_14277: {
                                                             representative_ijk(
                                                                 i,
                                                                 j,
@@ -1643,18 +1643,18 @@ unsafe extern "C" fn Generate_eig_Col(
                                                             )
                                                                 as *mut FILE;
                                                             if !fp_eval.is_null() {
-                                                                'port_c_scope_14365: {
+                                                                'port_c_scope_14287: {
                                                                     fread(
                                                                         eval as *mut ::core::ffi::c_void,
                                                                         ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
                                                                         CGlobals::Num_KS_states_CWF as size_t,
                                                                         fp_eval,
                                                                     );
-                                                                    'port_c_scope_14386: {
+                                                                    'port_c_scope_14308: {
                                                                         m = 0 as ::core::ffi::c_int;
                                                                         while m < CGlobals::Num_KS_states_CWF
                                                                         {
-                                                                            'port_c_scope_14397: {
+                                                                            'port_c_scope_14319: {
                                                                                 fprintf(
                                                                                     fp,
                                                                                     b"%5d %5d %22.14f\n\0" as *const u8
@@ -1670,7 +1670,7 @@ unsafe extern "C" fn Generate_eig_Col(
                                                                     fclose(fp_eval);
                                                                 }
                                                             } else {
-                                                                'port_c_scope_14366: {
+                                                                'port_c_scope_14288: {
                                                                     printf(
                                                                         b"Failure of reading %s\n\0" as *const u8
                                                                             as *const ::core::ffi::c_char,
@@ -1696,7 +1696,7 @@ unsafe extern "C" fn Generate_eig_Col(
                         fclose(fp);
                     }
                 } else {
-                    'port_c_scope_14313: {
+                    'port_c_scope_14235: {
                         printf(
                             b"Failure of saving %s\n\0" as *const u8 as *const ::core::ffi::c_char,
                             &raw mut fname as *mut ::core::ffi::c_char,
@@ -1745,7 +1745,7 @@ unsafe extern "C" fn Generate_eig_NC(
         b"w\0" as *const u8 as *const ::core::ffi::c_char,
     ) as *mut FILE;
     if !fp.is_null() {
-        'port_c_scope_14011: {
+        'port_c_scope_13933: {
             setvbuf(
                 fp,
                 &raw mut buf as *mut ::core::ffi::c_char,
@@ -1753,18 +1753,18 @@ unsafe extern "C" fn Generate_eig_NC(
                 fp_bsize as size_t,
             );
             ik = 0 as ::core::ffi::c_int;
-            'port_c_scope_14033: {
+            'port_c_scope_13955: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::Kspace_grid1 {
-                    'port_c_scope_14044: {
-                        'port_c_scope_14045: {
+                    'port_c_scope_13966: {
+                        'port_c_scope_13967: {
                             j = 0 as ::core::ffi::c_int;
                             while j < CGlobals::Kspace_grid2 {
-                                'port_c_scope_14049: {
-                                    'port_c_scope_14050: {
+                                'port_c_scope_13971: {
+                                    'port_c_scope_13972: {
                                         k = 0 as ::core::ffi::c_int;
                                         while k < CGlobals::Kspace_grid3 {
-                                            'port_c_scope_14054: {
+                                            'port_c_scope_13976: {
                                                 ik_file = *(*(*k2k.offset(i as isize))
                                                     .offset(j as isize))
                                                 .offset(k as isize);
@@ -1785,7 +1785,7 @@ unsafe extern "C" fn Generate_eig_NC(
                                                 )
                                                     as *mut FILE;
                                                 if !fp_eval.is_null() {
-                                                    'port_c_scope_14063: {
+                                                    'port_c_scope_13985: {
                                                         fread(
                                                             eval as *mut ::core::ffi::c_void,
                                                             ::core::mem::size_of::<
@@ -1796,10 +1796,10 @@ unsafe extern "C" fn Generate_eig_NC(
                                                             CGlobals::Num_KS_states_CWF as size_t,
                                                             fp_eval,
                                                         );
-                                                        'port_c_scope_14085: {
+                                                        'port_c_scope_14007: {
                                                             m = 0 as ::core::ffi::c_int;
                                                             while m < CGlobals::Num_KS_states_CWF {
-                                                                'port_c_scope_14096: {
+                                                                'port_c_scope_14018: {
                                                                     fprintf(
                                                                         fp,
                                                                         b"%5d %5d %22.14f\n\0" as *const u8
@@ -1815,7 +1815,7 @@ unsafe extern "C" fn Generate_eig_NC(
                                                         fclose(fp_eval);
                                                     }
                                                 } else {
-                                                    'port_c_scope_14064: {
+                                                    'port_c_scope_13986: {
                                                         printf(
                                                             b"Failure of reading %s\n\0"
                                                                 as *const u8
@@ -1843,7 +1843,7 @@ unsafe extern "C" fn Generate_eig_NC(
             fclose(fp);
         }
     } else {
-        'port_c_scope_14012: {
+        'port_c_scope_13934: {
             printf(
                 b"Failure of saving %s\n\0" as *const u8 as *const ::core::ffi::c_char,
                 &raw mut fname as *mut ::core::ffi::c_char,
@@ -1975,22 +1975,22 @@ unsafe extern "C" fn Generate_mmn_Col(
     ik_e = ((myid + 1 as ::core::ffi::c_int) as ::core::ffi::c_longlong
         * Tknum as ::core::ffi::c_longlong
         / numprocs as ::core::ffi::c_longlong) as ::core::ffi::c_int;
-    'port_c_scope_16581: {
+    'port_c_scope_16503: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_17198: {
+            'port_c_scope_17120: {
                 if myid == Host_ID {
-                    'port_c_scope_18427: {
+                    'port_c_scope_18349: {
                         printf(b"\n\0" as *const u8 as *const ::core::ffi::c_char);
                         fflush(CGlobals::stdout);
                     }
                 }
-                'port_c_scope_17200: {
+                'port_c_scope_17122: {
                     ik = ik_s;
                     while ik < ik_e {
-                        'port_c_scope_17204: {
+                        'port_c_scope_17126: {
                             if myid == Host_ID {
-                                'port_c_scope_18387: {
+                                'port_c_scope_18309: {
                                     printf(
                                         b"  Calculating Mmnk spin=%2d %2d/%d\n\0" as *const u8
                                             as *const ::core::ffi::c_char,
@@ -2015,7 +2015,7 @@ unsafe extern "C" fn Generate_mmn_Col(
                                 b"wb\0" as *const u8 as *const ::core::ffi::c_char,
                             ) as *mut FILE;
                             if !fp_bin.is_null() {
-                                'port_c_scope_17209: {
+                                'port_c_scope_17131: {
                                     i = ik / (CGlobals::Kspace_grid2 * CGlobals::Kspace_grid3);
                                     j = (ik - i * CGlobals::Kspace_grid2 * CGlobals::Kspace_grid3)
                                         / CGlobals::Kspace_grid3;
@@ -2040,11 +2040,11 @@ unsafe extern "C" fn Generate_mmn_Col(
                                         .offset(k as isize)
                                         == 0 as ::core::ffi::c_int
                                     {
-                                        'port_c_scope_18241: {
+                                        'port_c_scope_18163: {
                                             sign1 = -(1 as ::core::ffi::c_int);
                                         }
                                     } else {
-                                        'port_c_scope_18242: {
+                                        'port_c_scope_18164: {
                                             sign1 = 1 as ::core::ffi::c_int;
                                         }
                                     }
@@ -2068,7 +2068,7 @@ unsafe extern "C" fn Generate_mmn_Col(
                                         b"rb\0" as *const u8 as *const ::core::ffi::c_char,
                                     ) as *mut FILE;
                                     if !fpa.is_null() {
-                                        'port_c_scope_17246: {
+                                        'port_c_scope_17168: {
                                             fread(
                                                 Ca as *mut ::core::ffi::c_void,
                                                 ::core::mem::size_of::<dcomplex>() as size_t,
@@ -2077,8 +2077,8 @@ unsafe extern "C" fn Generate_mmn_Col(
                                                 fpa,
                                             );
                                             if sign1 == 1 as ::core::ffi::c_int {
-                                                'port_c_scope_18122: {
-                                                    'port_c_scope_18123: {
+                                                'port_c_scope_18044: {
+                                                    'port_c_scope_18045: {
                                                         p = 0 as ::core::ffi::c_int;
                                                         while p < CGlobals::Num_KS_states_CWF
                                                             * CGlobals::TNum_PAOs
@@ -2090,10 +2090,10 @@ unsafe extern "C" fn Generate_mmn_Col(
                                                     }
                                                 }
                                             }
-                                            'port_c_scope_17268: {
+                                            'port_c_scope_17190: {
                                                 b = 0 as ::core::ffi::c_int;
                                                 while b < CGlobals::tot_bvector {
-                                                    'port_c_scope_17279: {
+                                                    'port_c_scope_17201: {
                                                         b1 = *(*CGlobals::frac_bv
                                                             .offset(b as isize))
                                                         .offset(0 as ::core::ffi::c_int as isize);
@@ -2141,11 +2141,11 @@ unsafe extern "C" fn Generate_mmn_Col(
                                                         .offset(kk as isize)
                                                             == 0 as ::core::ffi::c_int
                                                         {
-                                                            'port_c_scope_17937: {
+                                                            'port_c_scope_17859: {
                                                                 sign2 = -(1 as ::core::ffi::c_int);
                                                             }
                                                         } else {
-                                                            'port_c_scope_17938: {
+                                                            'port_c_scope_17860: {
                                                                 sign2 = 1 as ::core::ffi::c_int;
                                                             }
                                                         }
@@ -2169,7 +2169,7 @@ unsafe extern "C" fn Generate_mmn_Col(
                                                         )
                                                             as *mut FILE;
                                                         if !fpb.is_null() {
-                                                            'port_c_scope_17292: {
+                                                            'port_c_scope_17214: {
                                                                 fread(
                                                                     Cb as *mut ::core::ffi::c_void,
                                                                     ::core::mem::size_of::<dcomplex>(
@@ -2183,8 +2183,8 @@ unsafe extern "C" fn Generate_mmn_Col(
                                                                 if sign2
                                                                     == -(1 as ::core::ffi::c_int)
                                                                 {
-                                                                    'port_c_scope_17854: {
-                                                                        'port_c_scope_17855: {
+                                                                    'port_c_scope_17776: {
+                                                                        'port_c_scope_17777: {
                                                                             p = 0 as ::core::ffi::c_int;
                                                                             while p
                                                                                 < CGlobals::Num_KS_states_CWF
@@ -2202,7 +2202,7 @@ unsafe extern "C" fn Generate_mmn_Col(
                                                                         }
                                                                     }
                                                                 }
-                                                                'port_c_scope_17314: {
+                                                                'port_c_scope_17236: {
                                                                     p = 0 as ::core::ffi::c_int;
                                                                     while p < CGlobals::TNum_PAOs
                                                                         * CGlobals::TNum_PAOs
@@ -2213,10 +2213,10 @@ unsafe extern "C" fn Generate_mmn_Col(
                                                                     }
                                                                 }
                                                                 idx = 0 as ::core::ffi::c_int;
-                                                                'port_c_scope_17316: {
+                                                                'port_c_scope_17238: {
                                                                     AN = 1 as ::core::ffi::c_int;
                                                                     while AN <= CGlobals::atomnum {
-                                                                        'port_c_scope_17451: {
+                                                                        'port_c_scope_17373: {
                                                                             GA_AN = *order_GA
                                                                                 .offset(
                                                                                     AN as isize,
@@ -2230,10 +2230,10 @@ unsafe extern "C" fn Generate_mmn_Col(
                                                                                     wanA as isize,
                                                                                 );
                                                                             Anum = *MP.offset(GA_AN as isize) - 1 as ::core::ffi::c_int;
-                                                                            'port_c_scope_17456: {
+                                                                            'port_c_scope_17378: {
                                                                                 LB_AN = 0 as ::core::ffi::c_int;
                                                                                 while LB_AN <= *CGlobals::FNAN.offset(GA_AN as isize) {
-                                                                                    'port_c_scope_17460: {
+                                                                                    'port_c_scope_17382: {
                                                                                         GB_AN = *(*CGlobals::natn.offset(GA_AN as isize))
                                                                                             .offset(LB_AN as isize);
                                                                                         Rn = *(*CGlobals::ncn.offset(GA_AN as isize)).offset(LB_AN as isize);
@@ -2251,15 +2251,15 @@ unsafe extern "C" fn Generate_mmn_Col(
                                                                                             + (k3 + b3) * l3 as ::core::ffi::c_double;
                                                                                         si = sin(2.0f64 * PI * kRn);
                                                                                         co = cos(2.0f64 * PI * kRn);
-                                                                                        'port_c_scope_17472: {
+                                                                                        'port_c_scope_17394: {
                                                                                             iorb = 0 as ::core::ffi::c_int;
                                                                                             while iorb < tnoA {
-                                                                                                'port_c_scope_17476: {
+                                                                                                'port_c_scope_17398: {
                                                                                                     ig = Anum + iorb;
-                                                                                                    'port_c_scope_17478: {
+                                                                                                    'port_c_scope_17400: {
                                                                                                         jorb = 0 as ::core::ffi::c_int;
                                                                                                         while jorb < tnoB {
-                                                                                                            'port_c_scope_17482: {
+                                                                                                            'port_c_scope_17404: {
                                                                                                                 jg = Bnum + jorb;
                                                                                                                 (*S.offset((jg * CGlobals::TNum_PAOs + ig) as isize)).r
                                                                                                                     += (*(*OLPexp_1D.offset(b as isize)).offset(idx as isize)).r
@@ -2337,7 +2337,7 @@ unsafe extern "C" fn Generate_mmn_Col(
                                                                 fclose(fpb);
                                                             }
                                                         } else {
-                                                            'port_c_scope_17293: {
+                                                            'port_c_scope_17215: {
                                                                 printf(
                                                                     b"Failure of reading %s\n\0" as *const u8
                                                                         as *const ::core::ffi::c_char,
@@ -2354,7 +2354,7 @@ unsafe extern "C" fn Generate_mmn_Col(
                                             fclose(fpa);
                                         }
                                     } else {
-                                        'port_c_scope_17247: {
+                                        'port_c_scope_17169: {
                                             printf(
                                                 b"Failure of reading %s\n\0" as *const u8
                                                     as *const ::core::ffi::c_char,
@@ -2367,7 +2367,7 @@ unsafe extern "C" fn Generate_mmn_Col(
                                     fclose(fp_bin);
                                 }
                             } else {
-                                'port_c_scope_17210: {
+                                'port_c_scope_17132: {
                                     printf(
                                         b"Failure of saving %s\n\0" as *const u8
                                             as *const ::core::ffi::c_char,
@@ -2397,17 +2397,17 @@ unsafe extern "C" fn Generate_mmn_Col(
     ) as *mut dcomplex;
     MPI_Barrier(CGlobals::mpi_comm_level1);
     if myid == Host_ID {
-        'port_c_scope_16598: {
+        'port_c_scope_16520: {
             printf(b"\n\0" as *const u8 as *const ::core::ffi::c_char);
             printf(
                 b"  Merging all files to a single .mmn file.\n\0" as *const u8
                     as *const ::core::ffi::c_char,
             );
             fflush(CGlobals::stdout);
-            'port_c_scope_16602: {
+            'port_c_scope_16524: {
                 spin = 0 as ::core::ffi::c_int;
                 while spin <= CGlobals::SpinP_switch {
-                    'port_c_scope_16606: {
+                    'port_c_scope_16528: {
                         sprintf(
                             &raw mut fname as *mut ::core::ffi::c_char,
                             b"%s%s_%d.mmn\0" as *const u8 as *const ::core::ffi::c_char,
@@ -2420,7 +2420,7 @@ unsafe extern "C" fn Generate_mmn_Col(
                             b"w\0" as *const u8 as *const ::core::ffi::c_char,
                         ) as *mut FILE;
                         if !fp.is_null() {
-                            'port_c_scope_16610: {
+                            'port_c_scope_16532: {
                                 setvbuf(
                                     fp,
                                     &raw mut buf as *mut ::core::ffi::c_char,
@@ -2439,10 +2439,10 @@ unsafe extern "C" fn Generate_mmn_Col(
                                     Tknum,
                                     CGlobals::tot_bvector,
                                 );
-                                'port_c_scope_16633: {
+                                'port_c_scope_16555: {
                                     ik = 0 as ::core::ffi::c_int;
                                     while ik < Tknum {
-                                        'port_c_scope_16644: {
+                                        'port_c_scope_16566: {
                                             i = ik
                                                 / (CGlobals::Kspace_grid2 * CGlobals::Kspace_grid3);
                                             j = (ik
@@ -2470,7 +2470,7 @@ unsafe extern "C" fn Generate_mmn_Col(
                                             )
                                                 as *mut FILE;
                                             if !fp_bin.is_null() {
-                                                'port_c_scope_16651: {
+                                                'port_c_scope_16573: {
                                                     fread(
                                                         Mbin as *mut ::core::ffi::c_void,
                                                         ::core::mem::size_of::<dcomplex>()
@@ -2482,10 +2482,10 @@ unsafe extern "C" fn Generate_mmn_Col(
                                                         fp_bin,
                                                     );
                                                     p = 0 as ::core::ffi::c_int;
-                                                    'port_c_scope_16673: {
+                                                    'port_c_scope_16595: {
                                                         b = 0 as ::core::ffi::c_int;
                                                         while b < CGlobals::tot_bvector {
-                                                            'port_c_scope_16684: {
+                                                            'port_c_scope_16606: {
                                                                 ii = ((i
                                                                     + *(*CGlobals::frac_bv_int
                                                                         .offset(b as isize))
@@ -2555,14 +2555,14 @@ unsafe extern "C" fn Generate_mmn_Col(
                                                                     g2,
                                                                     g3,
                                                                 );
-                                                                'port_c_scope_16693: {
+                                                                'port_c_scope_16615: {
                                                                     n = 0 as ::core::ffi::c_int;
                                                                     while n < CGlobals::Num_KS_states_CWF {
-                                                                        'port_c_scope_16697: {
-                                                                            'port_c_scope_16698: {
+                                                                        'port_c_scope_16619: {
+                                                                            'port_c_scope_16620: {
                                                                                 m = 0 as ::core::ffi::c_int;
                                                                                 while m < CGlobals::Num_KS_states_CWF {
-                                                                                    'port_c_scope_16702: {
+                                                                                    'port_c_scope_16624: {
                                                                                         fprintf(
                                                                                             fp,
                                                                                             b" %22.14f %22.14f\n\0" as *const u8
@@ -2586,7 +2586,7 @@ unsafe extern "C" fn Generate_mmn_Col(
                                                     fclose(fp_bin);
                                                 }
                                             } else {
-                                                'port_c_scope_16652: {
+                                                'port_c_scope_16574: {
                                                     printf(
                                                         b"Failure of reading %s\n\0" as *const u8
                                                             as *const ::core::ffi::c_char,
@@ -2604,7 +2604,7 @@ unsafe extern "C" fn Generate_mmn_Col(
                                 fclose(fp);
                             }
                         } else {
-                            'port_c_scope_16611: {
+                            'port_c_scope_16533: {
                                 printf(
                                     b"Failure of saving %s\n\0" as *const u8
                                         as *const ::core::ffi::c_char,
@@ -2737,12 +2737,12 @@ unsafe extern "C" fn Generate_mmn_NC(
     ik_e = ((myid + 1 as ::core::ffi::c_int) as ::core::ffi::c_longlong
         * Tknum as ::core::ffi::c_longlong
         / numprocs as ::core::ffi::c_longlong) as ::core::ffi::c_int;
-    'port_c_scope_14674: {
+    'port_c_scope_14596: {
         ik = ik_s;
         while ik < ik_e {
-            'port_c_scope_15275: {
+            'port_c_scope_15197: {
                 if myid == Host_ID {
-                    'port_c_scope_16366: {
+                    'port_c_scope_16288: {
                         printf(
                             b"  Calculating Mmnk %2d/%d\n\0" as *const u8
                                 as *const ::core::ffi::c_char,
@@ -2764,7 +2764,7 @@ unsafe extern "C" fn Generate_mmn_NC(
                     b"wb\0" as *const u8 as *const ::core::ffi::c_char,
                 ) as *mut FILE;
                 if !fp_bin.is_null() {
-                    'port_c_scope_15280: {
+                    'port_c_scope_15202: {
                         i = ik / (CGlobals::Kspace_grid2 * CGlobals::Kspace_grid3);
                         j = (ik - i * CGlobals::Kspace_grid2 * CGlobals::Kspace_grid3)
                             / CGlobals::Kspace_grid3;
@@ -2787,24 +2787,24 @@ unsafe extern "C" fn Generate_mmn_NC(
                             b"rb\0" as *const u8 as *const ::core::ffi::c_char,
                         ) as *mut FILE;
                         if !fpa.is_null() {
-                            'port_c_scope_15315: {
+                            'port_c_scope_15237: {
                                 fread(
                                     Ca as *mut ::core::ffi::c_void,
                                     ::core::mem::size_of::<dcomplex>() as size_t,
                                     (CGlobals::Num_KS_states_CWF * CGlobals::TNum_PAOs2) as size_t,
                                     fpa,
                                 );
-                                'port_c_scope_15336: {
+                                'port_c_scope_15258: {
                                     p = 0 as ::core::ffi::c_int;
                                     while p < CGlobals::Num_KS_states_CWF * CGlobals::TNum_PAOs2 {
                                         (*Ca.offset(p as isize)).i = -(*Ca.offset(p as isize)).i;
                                         p += 1;
                                     }
                                 }
-                                'port_c_scope_15337: {
+                                'port_c_scope_15259: {
                                     b = 0 as ::core::ffi::c_int;
                                     while b < CGlobals::tot_bvector {
-                                        'port_c_scope_15348: {
+                                        'port_c_scope_15270: {
                                             b1 = *(*CGlobals::frac_bv.offset(b as isize))
                                                 .offset(0 as ::core::ffi::c_int as isize);
                                             b2 = *(*CGlobals::frac_bv.offset(b as isize))
@@ -2848,7 +2848,7 @@ unsafe extern "C" fn Generate_mmn_NC(
                                             )
                                                 as *mut FILE;
                                             if !fpb.is_null() {
-                                                'port_c_scope_15359: {
+                                                'port_c_scope_15281: {
                                                     fread(
                                                         Cb as *mut ::core::ffi::c_void,
                                                         ::core::mem::size_of::<dcomplex>()
@@ -2858,7 +2858,7 @@ unsafe extern "C" fn Generate_mmn_NC(
                                                             as size_t,
                                                         fpb,
                                                     );
-                                                    'port_c_scope_15380: {
+                                                    'port_c_scope_15302: {
                                                         p = 0 as ::core::ffi::c_int;
                                                         while p < CGlobals::TNum_PAOs2
                                                             * CGlobals::TNum_PAOs2
@@ -2869,10 +2869,10 @@ unsafe extern "C" fn Generate_mmn_NC(
                                                         }
                                                     }
                                                     idx = 0 as ::core::ffi::c_int;
-                                                    'port_c_scope_15382: {
+                                                    'port_c_scope_15304: {
                                                         AN = 1 as ::core::ffi::c_int;
                                                         while AN <= CGlobals::atomnum {
-                                                            'port_c_scope_15595: {
+                                                            'port_c_scope_15517: {
                                                                 GA_AN =
                                                                     *order_GA.offset(AN as isize);
                                                                 wanA = *CGlobals::WhatSpecies
@@ -2881,13 +2881,13 @@ unsafe extern "C" fn Generate_mmn_NC(
                                                                     .offset(wanA as isize);
                                                                 Anum = *MP.offset(GA_AN as isize)
                                                                     - 1 as ::core::ffi::c_int;
-                                                                'port_c_scope_15600: {
+                                                                'port_c_scope_15522: {
                                                                     LB_AN = 0 as ::core::ffi::c_int;
                                                                     while LB_AN
                                                                         <= *CGlobals::FNAN
                                                                             .offset(GA_AN as isize)
                                                                     {
-                                                                        'port_c_scope_15604: {
+                                                                        'port_c_scope_15526: {
                                                                             GB_AN =
                                                                                 *(*CGlobals::natn
                                                                                     .offset(
@@ -2925,16 +2925,16 @@ unsafe extern "C" fn Generate_mmn_NC(
                                                                             co = cos(2.0f64
                                                                                 * PI
                                                                                 * kRn);
-                                                                            'port_c_scope_15616: {
+                                                                            'port_c_scope_15538: {
                                                                                 iorb = 0 as ::core::ffi::c_int;
                                                                                 while iorb < tnoA {
-                                                                                    'port_c_scope_15620: {
+                                                                                    'port_c_scope_15542: {
                                                                                         ig = Anum
                                                                                             + iorb;
-                                                                                        'port_c_scope_15622: {
+                                                                                        'port_c_scope_15544: {
                                                                                             jorb = 0 as ::core::ffi::c_int;
                                                                                             while jorb < tnoB {
-                                                                                                'port_c_scope_15626: {
+                                                                                                'port_c_scope_15548: {
                                                                                                     jg = Bnum + jorb;
                                                                                                     (*S.offset((jg * CGlobals::TNum_PAOs2 + ig) as isize)).r
                                                                                                         += (*(*OLPexp_1D.offset(b as isize)).offset(idx as isize)).r
@@ -2963,15 +2963,15 @@ unsafe extern "C" fn Generate_mmn_NC(
                                                             AN += 1;
                                                         }
                                                     }
-                                                    'port_c_scope_15383: {
+                                                    'port_c_scope_15305: {
                                                         jorb = 0 as ::core::ffi::c_int;
                                                         while jorb < CGlobals::TNum_PAOs {
-                                                            'port_c_scope_15536: {
-                                                                'port_c_scope_15537: {
+                                                            'port_c_scope_15458: {
+                                                                'port_c_scope_15459: {
                                                                     iorb = 0 as ::core::ffi::c_int;
                                                                     while iorb < CGlobals::TNum_PAOs
                                                                     {
-                                                                        'port_c_scope_15541: {
+                                                                        'port_c_scope_15463: {
                                                                             *S.offset(
                                                                                 ((jorb + CGlobals::TNum_PAOs)
                                                                                     * CGlobals::TNum_PAOs2
@@ -3047,7 +3047,7 @@ unsafe extern "C" fn Generate_mmn_NC(
                                                     fclose(fpb);
                                                 }
                                             } else {
-                                                'port_c_scope_15360: {
+                                                'port_c_scope_15282: {
                                                     printf(
                                                         b"Failure of reading %s\n\0" as *const u8
                                                             as *const ::core::ffi::c_char,
@@ -3064,7 +3064,7 @@ unsafe extern "C" fn Generate_mmn_NC(
                                 fclose(fpa);
                             }
                         } else {
-                            'port_c_scope_15316: {
+                            'port_c_scope_15238: {
                                 printf(
                                     b"Failure of reading %s\n\0" as *const u8
                                         as *const ::core::ffi::c_char,
@@ -3077,7 +3077,7 @@ unsafe extern "C" fn Generate_mmn_NC(
                         fclose(fp_bin);
                     }
                 } else {
-                    'port_c_scope_15281: {
+                    'port_c_scope_15203: {
                         printf(
                             b"Failure of saving %s\n\0" as *const u8 as *const ::core::ffi::c_char,
                             &raw mut fname_bin as *mut ::core::ffi::c_char,
@@ -3102,7 +3102,7 @@ unsafe extern "C" fn Generate_mmn_NC(
     ) as *mut dcomplex;
     MPI_Barrier(CGlobals::mpi_comm_level1);
     if myid == Host_ID {
-        'port_c_scope_14691: {
+        'port_c_scope_14613: {
             printf(b"\n\0" as *const u8 as *const ::core::ffi::c_char);
             printf(
                 b"  Merging all files to a single .mmn file.\n\0" as *const u8
@@ -3120,7 +3120,7 @@ unsafe extern "C" fn Generate_mmn_NC(
                 b"w\0" as *const u8 as *const ::core::ffi::c_char,
             ) as *mut FILE;
             if !fp.is_null() {
-                'port_c_scope_14698: {
+                'port_c_scope_14620: {
                     setvbuf(
                         fp,
                         &raw mut buf as *mut ::core::ffi::c_char,
@@ -3139,10 +3139,10 @@ unsafe extern "C" fn Generate_mmn_NC(
                         Tknum,
                         CGlobals::tot_bvector,
                     );
-                    'port_c_scope_14721: {
+                    'port_c_scope_14643: {
                         ik = 0 as ::core::ffi::c_int;
                         while ik < Tknum {
-                            'port_c_scope_14732: {
+                            'port_c_scope_14654: {
                                 i = ik / (CGlobals::Kspace_grid2 * CGlobals::Kspace_grid3);
                                 j = (ik - i * CGlobals::Kspace_grid2 * CGlobals::Kspace_grid3)
                                     / CGlobals::Kspace_grid3;
@@ -3162,7 +3162,7 @@ unsafe extern "C" fn Generate_mmn_NC(
                                     b"rb\0" as *const u8 as *const ::core::ffi::c_char,
                                 ) as *mut FILE;
                                 if !fp_bin.is_null() {
-                                    'port_c_scope_14739: {
+                                    'port_c_scope_14661: {
                                         fread(
                                             Mbin as *mut ::core::ffi::c_void,
                                             ::core::mem::size_of::<dcomplex>() as size_t,
@@ -3173,10 +3173,10 @@ unsafe extern "C" fn Generate_mmn_NC(
                                             fp_bin,
                                         );
                                         p = 0 as ::core::ffi::c_int;
-                                        'port_c_scope_14761: {
+                                        'port_c_scope_14683: {
                                             b = 0 as ::core::ffi::c_int;
                                             while b < CGlobals::tot_bvector {
-                                                'port_c_scope_14772: {
+                                                'port_c_scope_14694: {
                                                     ii = ((i + *(*CGlobals::frac_bv_int
                                                         .offset(b as isize))
                                                     .offset(0 as ::core::ffi::c_int as isize))
@@ -3225,14 +3225,14 @@ unsafe extern "C" fn Generate_mmn_NC(
                                                         g2,
                                                         g3,
                                                     );
-                                                    'port_c_scope_14781: {
+                                                    'port_c_scope_14703: {
                                                         n = 0 as ::core::ffi::c_int;
                                                         while n < CGlobals::Num_KS_states_CWF {
-                                                            'port_c_scope_14785: {
-                                                                'port_c_scope_14786: {
+                                                            'port_c_scope_14707: {
+                                                                'port_c_scope_14708: {
                                                                     m = 0 as ::core::ffi::c_int;
                                                                     while m < CGlobals::Num_KS_states_CWF {
-                                                                        'port_c_scope_14790: {
+                                                                        'port_c_scope_14712: {
                                                                             fprintf(
                                                                                 fp,
                                                                                 b" %22.14f %22.14f\n\0" as *const u8
@@ -3256,7 +3256,7 @@ unsafe extern "C" fn Generate_mmn_NC(
                                         fclose(fp_bin);
                                     }
                                 } else {
-                                    'port_c_scope_14740: {
+                                    'port_c_scope_14662: {
                                         printf(
                                             b"Failure of reading %s\n\0" as *const u8
                                                 as *const ::core::ffi::c_char,
@@ -3273,7 +3273,7 @@ unsafe extern "C" fn Generate_mmn_NC(
                     fclose(fp);
                 }
             } else {
-                'port_c_scope_14699: {
+                'port_c_scope_14621: {
                     printf(
                         b"Failure of saving %s\n\0" as *const u8 as *const ::core::ffi::c_char,
                         &raw mut fname as *mut ::core::ffi::c_char,
@@ -3314,7 +3314,7 @@ unsafe extern "C" fn Generate_amn_Col(
     MPI_Comm_size(CGlobals::mpi_comm_level1, &raw mut numprocs);
     MPI_Comm_rank(CGlobals::mpi_comm_level1, &raw mut myid);
     if myid == Host_ID {
-        'port_c_scope_21375: {
+        'port_c_scope_21297: {
             printf(b"  Making the .amn file\n\0" as *const u8 as *const ::core::ffi::c_char);
             fflush(CGlobals::stdout);
         }
@@ -3325,10 +3325,10 @@ unsafe extern "C" fn Generate_amn_Col(
             .wrapping_mul(CGlobals::Num_KS_states_CWF as size_t)
             .wrapping_mul(CGlobals::TNum_CWFs as size_t),
     ) as *mut dcomplex;
-    'port_c_scope_20957: {
+    'port_c_scope_20879: {
         spin = 0 as ::core::ffi::c_int;
         while spin <= CGlobals::SpinP_switch {
-            'port_c_scope_20969: {
+            'port_c_scope_20891: {
                 sprintf(
                     &raw mut fname as *mut ::core::ffi::c_char,
                     b"%s%s_%d.amn\0" as *const u8 as *const ::core::ffi::c_char,
@@ -3341,7 +3341,7 @@ unsafe extern "C" fn Generate_amn_Col(
                     b"w\0" as *const u8 as *const ::core::ffi::c_char,
                 ) as *mut FILE;
                 if !fp.is_null() {
-                    'port_c_scope_20973: {
+                    'port_c_scope_20895: {
                         setvbuf(
                             fp,
                             &raw mut buf as *mut ::core::ffi::c_char,
@@ -3361,18 +3361,18 @@ unsafe extern "C" fn Generate_amn_Col(
                             CGlobals::TNum_CWFs,
                         );
                         ik = 0 as ::core::ffi::c_int;
-                        'port_c_scope_20997: {
+                        'port_c_scope_20919: {
                             i = 0 as ::core::ffi::c_int;
                             while i < CGlobals::Kspace_grid1 {
-                                'port_c_scope_21008: {
-                                    'port_c_scope_21009: {
+                                'port_c_scope_20930: {
+                                    'port_c_scope_20931: {
                                         j = 0 as ::core::ffi::c_int;
                                         while j < CGlobals::Kspace_grid2 {
-                                            'port_c_scope_21013: {
-                                                'port_c_scope_21014: {
+                                            'port_c_scope_20935: {
+                                                'port_c_scope_20936: {
                                                     k = 0 as ::core::ffi::c_int;
                                                     while k < CGlobals::Kspace_grid3 {
-                                                        'port_c_scope_21018: {
+                                                        'port_c_scope_20940: {
                                                             representative_ijk(
                                                                 i,
                                                                 j,
@@ -3394,11 +3394,11 @@ unsafe extern "C" fn Generate_amn_Col(
                                                             .offset(k as isize)
                                                                 == 0 as ::core::ffi::c_int
                                                             {
-                                                                'port_c_scope_21183: {
+                                                                'port_c_scope_21105: {
                                                                     sign = -1.0f64;
                                                                 }
                                                             } else {
-                                                                'port_c_scope_21184: {
+                                                                'port_c_scope_21106: {
                                                                     sign = 1.0f64;
                                                                 }
                                                             }
@@ -3422,23 +3422,23 @@ unsafe extern "C" fn Generate_amn_Col(
                                                             )
                                                                 as *mut FILE;
                                                             if !fp_pm.is_null() {
-                                                                'port_c_scope_21029: {
+                                                                'port_c_scope_20951: {
                                                                     fread(
                                                                         Amnk as *mut ::core::ffi::c_void,
                                                                         ::core::mem::size_of::<dcomplex>() as size_t,
                                                                         (CGlobals::Num_KS_states_CWF * CGlobals::TNum_CWFs) as size_t,
                                                                         fp_pm,
                                                                     );
-                                                                    'port_c_scope_21050: {
+                                                                    'port_c_scope_20972: {
                                                                         n = 0 as ::core::ffi::c_int;
                                                                         while n
                                                                             < CGlobals::TNum_CWFs
                                                                         {
-                                                                            'port_c_scope_21061: {
-                                                                                'port_c_scope_21062: {
+                                                                            'port_c_scope_20983: {
+                                                                                'port_c_scope_20984: {
                                                                                     m = 0 as ::core::ffi::c_int;
                                                                                     while m < CGlobals::Num_KS_states_CWF {
-                                                                                        'port_c_scope_21066: {
+                                                                                        'port_c_scope_20988: {
                                                                                             fprintf(
                                                                                                 fp,
                                                                                                 b"%5d %5d %5d %22.14f %22.14f\n\0" as *const u8
@@ -3460,7 +3460,7 @@ unsafe extern "C" fn Generate_amn_Col(
                                                                     fclose(fp_pm);
                                                                 }
                                                             } else {
-                                                                'port_c_scope_21030: {
+                                                                'port_c_scope_20952: {
                                                                     printf(
                                                                         b"Failure of reading %s\n\0" as *const u8
                                                                             as *const ::core::ffi::c_char,
@@ -3486,7 +3486,7 @@ unsafe extern "C" fn Generate_amn_Col(
                         fclose(fp);
                     }
                 } else {
-                    'port_c_scope_20974: {
+                    'port_c_scope_20896: {
                         printf(
                             b"Failure of saving %s\n\0" as *const u8 as *const ::core::ffi::c_char,
                             &raw mut fname as *mut ::core::ffi::c_char,
@@ -3536,7 +3536,7 @@ unsafe extern "C" fn Generate_amn_NC(
         b"w\0" as *const u8 as *const ::core::ffi::c_char,
     ) as *mut FILE;
     if !fp.is_null() {
-        'port_c_scope_20600: {
+        'port_c_scope_20522: {
             setvbuf(
                 fp,
                 &raw mut buf as *mut ::core::ffi::c_char,
@@ -3556,18 +3556,18 @@ unsafe extern "C" fn Generate_amn_NC(
                 CGlobals::TNum_CWFs,
             );
             ik = 0 as ::core::ffi::c_int;
-            'port_c_scope_20624: {
+            'port_c_scope_20546: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::Kspace_grid1 {
-                    'port_c_scope_20635: {
-                        'port_c_scope_20636: {
+                    'port_c_scope_20557: {
+                        'port_c_scope_20558: {
                             j = 0 as ::core::ffi::c_int;
                             while j < CGlobals::Kspace_grid2 {
-                                'port_c_scope_20640: {
-                                    'port_c_scope_20641: {
+                                'port_c_scope_20562: {
+                                    'port_c_scope_20563: {
                                         k = 0 as ::core::ffi::c_int;
                                         while k < CGlobals::Kspace_grid3 {
-                                            'port_c_scope_20645: {
+                                            'port_c_scope_20567: {
                                                 ik_file = *(*(*k2k.offset(i as isize))
                                                     .offset(j as isize))
                                                 .offset(k as isize);
@@ -3588,7 +3588,7 @@ unsafe extern "C" fn Generate_amn_NC(
                                                 )
                                                     as *mut FILE;
                                                 if !fp_pm.is_null() {
-                                                    'port_c_scope_20654: {
+                                                    'port_c_scope_20576: {
                                                         fread(
                                                             Amnk as *mut ::core::ffi::c_void,
                                                             ::core::mem::size_of::<dcomplex>()
@@ -3598,15 +3598,15 @@ unsafe extern "C" fn Generate_amn_NC(
                                                                 as size_t,
                                                             fp_pm,
                                                         );
-                                                        'port_c_scope_20675: {
+                                                        'port_c_scope_20597: {
                                                             n = 0 as ::core::ffi::c_int;
                                                             while n < CGlobals::TNum_CWFs {
-                                                                'port_c_scope_20686: {
-                                                                    'port_c_scope_20687: {
+                                                                'port_c_scope_20608: {
+                                                                    'port_c_scope_20609: {
                                                                         m = 0 as ::core::ffi::c_int;
                                                                         while m < CGlobals::Num_KS_states_CWF
                                                                         {
-                                                                            'port_c_scope_20691: {
+                                                                            'port_c_scope_20613: {
                                                                                 fprintf(
                                                                                     fp,
                                                                                     b"%5d %5d %5d %22.14f %22.14f\n\0" as *const u8
@@ -3628,7 +3628,7 @@ unsafe extern "C" fn Generate_amn_NC(
                                                         fclose(fp_pm);
                                                     }
                                                 } else {
-                                                    'port_c_scope_20655: {
+                                                    'port_c_scope_20577: {
                                                         printf(
                                                             b"Failure of reading %s\n\0"
                                                                 as *const u8
@@ -3656,7 +3656,7 @@ unsafe extern "C" fn Generate_amn_NC(
             fclose(fp);
         }
     } else {
-        'port_c_scope_20601: {
+        'port_c_scope_20523: {
             printf(
                 b"Failure of saving %s\n\0" as *const u8 as *const ::core::ffi::c_char,
                 &raw mut fname as *mut ::core::ffi::c_char,
@@ -3682,13 +3682,13 @@ unsafe extern "C" fn representative_ijk(
     if *(*(*k_op.offset(i0 as isize)).offset(j0 as isize)).offset(k0 as isize)
         == 0 as ::core::ffi::c_int
     {
-        'port_c_scope_12825: {
+        'port_c_scope_12747: {
             *i = mirror_index(i0, Ni);
             *j = mirror_index(j0, Nj);
             *k = mirror_index(k0, Nk);
         }
     } else {
-        'port_c_scope_12826: {
+        'port_c_scope_12748: {
             *i = i0;
             *j = j0;
             *k = k0;
@@ -3785,10 +3785,10 @@ unsafe extern "C" fn Calc_OLPexp(
         (::core::mem::size_of::<*mut dcomplex>() as size_t)
             .wrapping_mul(CGlobals::List_YOUSO[7 as ::core::ffi::c_int as usize] as size_t),
     ) as *mut *mut dcomplex;
-    'port_c_scope_18623: {
+    'port_c_scope_18545: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[7 as ::core::ffi::c_int as usize] {
-            'port_c_scope_20453: {
+            'port_c_scope_20375: {
                 let fresh9 = &raw mut *ChiV.offset(i as isize);
                 *fresh9 = malloc((::core::mem::size_of::<dcomplex>() as size_t).wrapping_mul(
                     CGlobals::List_YOUSO[11 as ::core::ffi::c_int as usize] as size_t,
@@ -3809,10 +3809,10 @@ unsafe extern "C" fn Calc_OLPexp(
         (::core::mem::size_of::<*mut dcomplex>() as size_t)
             .wrapping_mul(CGlobals::List_YOUSO[7 as ::core::ffi::c_int as usize] as size_t),
     ) as *mut *mut dcomplex;
-    'port_c_scope_18627: {
+    'port_c_scope_18549: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[7 as ::core::ffi::c_int as usize] {
-            'port_c_scope_20377: {
+            'port_c_scope_20299: {
                 let fresh10 = &raw mut *tmp_OLPexp.offset(i as isize);
                 *fresh10 =
                     malloc((::core::mem::size_of::<dcomplex>() as size_t).wrapping_mul(
@@ -3822,26 +3822,26 @@ unsafe extern "C" fn Calc_OLPexp(
             i += 1;
         }
     }
-    'port_c_scope_18628: {
+    'port_c_scope_18550: {
         b = 0 as ::core::ffi::c_int;
         while b < CGlobals::tot_bvector {
-            'port_c_scope_19591: {
-                'port_c_scope_19592: {
+            'port_c_scope_19513: {
+                'port_c_scope_19514: {
                     Mc_AN = 1 as ::core::ffi::c_int;
                     while Mc_AN <= CGlobals::Matomnum {
-                        'port_c_scope_19596: {
+                        'port_c_scope_19518: {
                             Gc_AN = *CGlobals::M2G.offset(Mc_AN as isize);
                             Cwan = *CGlobals::WhatSpecies.offset(Gc_AN as isize);
                             NO0 = *CGlobals::Spe_Total_CNO.offset(Cwan as isize);
-                            'port_c_scope_19600: {
+                            'port_c_scope_19522: {
                                 i = 0 as ::core::ffi::c_int;
                                 while i < NO0 {
-                                    'port_c_scope_20085: {
-                                        'port_c_scope_20086: {
+                                    'port_c_scope_20007: {
+                                        'port_c_scope_20008: {
                                             Nc = 0 as ::core::ffi::c_int;
                                             while Nc < *CGlobals::GridN_Atom.offset(Gc_AN as isize)
                                             {
-                                                'port_c_scope_20090: {
+                                                'port_c_scope_20012: {
                                                     GNc = *(*CGlobals::GridListAtom
                                                         .offset(Mc_AN as isize))
                                                     .offset(Nc as isize);
@@ -3907,10 +3907,10 @@ unsafe extern "C" fn Calc_OLPexp(
                                     i += 1;
                                 }
                             }
-                            'port_c_scope_19601: {
+                            'port_c_scope_19523: {
                                 h_AN = 0 as ::core::ffi::c_int;
                                 while h_AN <= *CGlobals::FNAN.offset(Gc_AN as isize) {
-                                    'port_c_scope_19605: {
+                                    'port_c_scope_19527: {
                                         Gh_AN = *(*CGlobals::natn.offset(Gc_AN as isize))
                                             .offset(h_AN as isize);
                                         Mh_AN = *CGlobals::F_G2M.offset(Gh_AN as isize);
@@ -3918,14 +3918,14 @@ unsafe extern "C" fn Calc_OLPexp(
                                             .offset(h_AN as isize);
                                         Hwan = *CGlobals::WhatSpecies.offset(Gh_AN as isize);
                                         NO1 = *CGlobals::Spe_Total_CNO.offset(Hwan as isize);
-                                        'port_c_scope_19611: {
+                                        'port_c_scope_19533: {
                                             i = 0 as ::core::ffi::c_int;
                                             while i < NO0 {
-                                                'port_c_scope_19980: {
-                                                    'port_c_scope_19981: {
+                                                'port_c_scope_19902: {
+                                                    'port_c_scope_19903: {
                                                         j = 0 as ::core::ffi::c_int;
                                                         while j < NO1 {
-                                                            'port_c_scope_19985: {
+                                                            'port_c_scope_19907: {
                                                                 *(*tmp_OLPexp.offset(i as isize))
                                                                     .offset(j as isize) =
                                                                     Complex(0.0f64, 0.0f64);
@@ -3937,13 +3937,13 @@ unsafe extern "C" fn Calc_OLPexp(
                                                 i += 1;
                                             }
                                         }
-                                        'port_c_scope_19612: {
+                                        'port_c_scope_19534: {
                                             Nog = 0 as ::core::ffi::c_int;
                                             while Nog
                                                 < *(*CGlobals::NumOLG.offset(Mc_AN as isize))
                                                     .offset(h_AN as isize)
                                             {
-                                                'port_c_scope_19723: {
+                                                'port_c_scope_19645: {
                                                     Nc = *(*(*CGlobals::GListTAtoms1
                                                         .offset(Mc_AN as isize))
                                                     .offset(h_AN as isize))
@@ -3952,10 +3952,10 @@ unsafe extern "C" fn Calc_OLPexp(
                                                         .offset(Mc_AN as isize))
                                                     .offset(h_AN as isize))
                                                     .offset(Nog as isize);
-                                                    'port_c_scope_19726: {
+                                                    'port_c_scope_19648: {
                                                         i = 0 as ::core::ffi::c_int;
                                                         while i < NO0 {
-                                                            'port_c_scope_19902: {
+                                                            'port_c_scope_19824: {
                                                                 *tmp_ChiV.offset(i as isize) =
                                                                     *(*ChiV.offset(i as isize))
                                                                         .offset(Nc as isize);
@@ -3966,11 +3966,11 @@ unsafe extern "C" fn Calc_OLPexp(
                                                     if *CGlobals::G2ID.offset(Gh_AN as isize)
                                                         == myid
                                                     {
-                                                        'port_c_scope_19809: {
-                                                            'port_c_scope_19851: {
+                                                        'port_c_scope_19731: {
+                                                            'port_c_scope_19773: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < NO1 {
-                                                                    'port_c_scope_19855: {
+                                                                    'port_c_scope_19777: {
                                                                         *tmp_Orbs_Grid.offset(j as isize) = *(*(*CGlobals::Orbs_Grid
                                                                             .offset(Mh_AN as isize))
                                                                             .offset(Nh as isize))
@@ -3981,11 +3981,11 @@ unsafe extern "C" fn Calc_OLPexp(
                                                             }
                                                         }
                                                     } else {
-                                                        'port_c_scope_19810: {
-                                                            'port_c_scope_19811: {
+                                                        'port_c_scope_19732: {
+                                                            'port_c_scope_19733: {
                                                                 j = 0 as ::core::ffi::c_int;
                                                                 while j < NO1 {
-                                                                    'port_c_scope_19815: {
+                                                                    'port_c_scope_19737: {
                                                                         *tmp_Orbs_Grid.offset(j as isize) = *(*(*(*CGlobals::Orbs_Grid_FNAN
                                                                             .offset(Mc_AN as isize))
                                                                             .offset(h_AN as isize))
@@ -3997,15 +3997,15 @@ unsafe extern "C" fn Calc_OLPexp(
                                                             }
                                                         }
                                                     }
-                                                    'port_c_scope_19728: {
+                                                    'port_c_scope_19650: {
                                                         i = 0 as ::core::ffi::c_int;
                                                         while i < NO0 {
-                                                            'port_c_scope_19732: {
+                                                            'port_c_scope_19654: {
                                                                 ctmp = *tmp_ChiV.offset(i as isize);
-                                                                'port_c_scope_19734: {
+                                                                'port_c_scope_19656: {
                                                                     j = 0 as ::core::ffi::c_int;
                                                                     while j < NO1 {
-                                                                        'port_c_scope_19738: {
+                                                                        'port_c_scope_19660: {
                                                                             (*(*tmp_OLPexp
                                                                                 .offset(
                                                                                     i as isize,
@@ -4038,14 +4038,14 @@ unsafe extern "C" fn Calc_OLPexp(
                                                 Nog += 1;
                                             }
                                         }
-                                        'port_c_scope_19613: {
+                                        'port_c_scope_19535: {
                                             i = 0 as ::core::ffi::c_int;
                                             while i < NO0 {
-                                                'port_c_scope_19617: {
-                                                    'port_c_scope_19618: {
+                                                'port_c_scope_19539: {
+                                                    'port_c_scope_19540: {
                                                         j = 0 as ::core::ffi::c_int;
                                                         while j < NO1 {
-                                                            'port_c_scope_19622: {
+                                                            'port_c_scope_19544: {
                                                                 (*(*(*(*(*OLPexp
                                                                     .offset(b as isize))
                                                                 .offset(Mc_AN as isize))
@@ -4086,10 +4086,10 @@ unsafe extern "C" fn Calc_OLPexp(
             b += 1;
         }
     }
-    'port_c_scope_18629: {
+    'port_c_scope_18551: {
         b = 0 as ::core::ffi::c_int;
         while b < CGlobals::tot_bvector {
-            'port_c_scope_18728: {
+            'port_c_scope_18650: {
                 size_OLPexp = Get_OneD_OLPexp_Col(
                     1 as ::core::ffi::c_int,
                     *OLPexp.offset(b as isize),
@@ -4105,10 +4105,10 @@ unsafe extern "C" fn Calc_OLPexp(
         }
     }
     free(Tmp_Vec as *mut ::core::ffi::c_void);
-    'port_c_scope_18631: {
+    'port_c_scope_18553: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[7 as ::core::ffi::c_int as usize] {
-            'port_c_scope_18695: {
+            'port_c_scope_18617: {
                 free(*ChiV.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
@@ -4117,10 +4117,10 @@ unsafe extern "C" fn Calc_OLPexp(
     free(ChiV as *mut ::core::ffi::c_void);
     free(tmp_ChiV as *mut ::core::ffi::c_void);
     free(tmp_Orbs_Grid as *mut ::core::ffi::c_void);
-    'port_c_scope_18635: {
+    'port_c_scope_18557: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::List_YOUSO[7 as ::core::ffi::c_int as usize] {
-            'port_c_scope_18647: {
+            'port_c_scope_18569: {
                 free(*tmp_OLPexp.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
@@ -4183,18 +4183,18 @@ unsafe extern "C" fn Get_OneD_OLPexp_Col(
         (::core::mem::size_of::<::core::ffi::c_int>() as size_t).wrapping_mul(numprocs as size_t),
     ) as *mut ::core::ffi::c_int;
     *My_NZeros.offset(myid as isize) = 0 as ::core::ffi::c_int;
-    'port_c_scope_18789: {
+    'port_c_scope_18711: {
         MA_AN = 1 as ::core::ffi::c_int;
         while MA_AN <= CGlobals::Matomnum {
-            'port_c_scope_19417: {
+            'port_c_scope_19339: {
                 GA_AN = *CGlobals::M2G.offset(MA_AN as isize);
                 wanA = *CGlobals::WhatSpecies.offset(GA_AN as isize);
                 tnoA = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
                 num = 0 as ::core::ffi::c_int;
-                'port_c_scope_19422: {
+                'port_c_scope_19344: {
                     LB_AN = 0 as ::core::ffi::c_int;
                     while LB_AN <= *CGlobals::FNAN.offset(GA_AN as isize) {
-                        'port_c_scope_19439: {
+                        'port_c_scope_19361: {
                             GB_AN =
                                 *(*CGlobals::natn.offset(GA_AN as isize)).offset(LB_AN as isize);
                             wanB = *CGlobals::WhatSpecies.offset(GB_AN as isize);
@@ -4209,10 +4209,10 @@ unsafe extern "C" fn Get_OneD_OLPexp_Col(
             MA_AN += 1;
         }
     }
-    'port_c_scope_18790: {
+    'port_c_scope_18712: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_19382: {
+            'port_c_scope_19304: {
                 MPI_Bcast(
                     My_NZeros.offset(ID as isize) as *mut ::core::ffi::c_int
                         as *mut ::core::ffi::c_void,
@@ -4226,10 +4226,10 @@ unsafe extern "C" fn Get_OneD_OLPexp_Col(
         }
     }
     tnum = 0 as ::core::ffi::c_int;
-    'port_c_scope_18792: {
+    'port_c_scope_18714: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_19358: {
+            'port_c_scope_19280: {
                 tnum += *My_NZeros.offset(ID as isize);
             }
             ID += 1;
@@ -4238,10 +4238,10 @@ unsafe extern "C" fn Get_OneD_OLPexp_Col(
     *is1.offset(0 as ::core::ffi::c_int as isize) = 0 as ::core::ffi::c_int;
     *ie1.offset(0 as ::core::ffi::c_int as isize) =
         *My_NZeros.offset(0 as ::core::ffi::c_int as isize) - 1 as ::core::ffi::c_int;
-    'port_c_scope_18795: {
+    'port_c_scope_18717: {
         ID = 1 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_19289: {
+            'port_c_scope_19211: {
                 *is1.offset(ID as isize) =
                     *ie1.offset((ID - 1 as ::core::ffi::c_int) as isize) + 1 as ::core::ffi::c_int;
                 *ie1.offset(ID as isize) = *is1.offset(ID as isize)
@@ -4252,10 +4252,10 @@ unsafe extern "C" fn Get_OneD_OLPexp_Col(
         }
     }
     *My_Matomnum.offset(myid as isize) = CGlobals::Matomnum;
-    'port_c_scope_18797: {
+    'port_c_scope_18719: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_19246: {
+            'port_c_scope_19168: {
                 MPI_Bcast(
                     My_Matomnum.offset(ID as isize) as *mut ::core::ffi::c_int
                         as *mut ::core::ffi::c_void,
@@ -4269,20 +4269,20 @@ unsafe extern "C" fn Get_OneD_OLPexp_Col(
         }
     }
     *is2.offset(0 as ::core::ffi::c_int as isize) = 1 as ::core::ffi::c_int;
-    'port_c_scope_18799: {
+    'port_c_scope_18721: {
         ID = 1 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_19204: {
+            'port_c_scope_19126: {
                 *is2.offset(ID as isize) = *is2.offset((ID - 1 as ::core::ffi::c_int) as isize)
                     + *My_Matomnum.offset((ID - 1 as ::core::ffi::c_int) as isize);
             }
             ID += 1;
         }
     }
-    'port_c_scope_18800: {
+    'port_c_scope_18722: {
         MA_AN = 1 as ::core::ffi::c_int;
         while MA_AN <= CGlobals::Matomnum {
-            'port_c_scope_19170: {
+            'port_c_scope_19092: {
                 *order_GA.offset(
                     (*is2.offset(myid as isize) + MA_AN - 1 as ::core::ffi::c_int) as isize,
                 ) = *CGlobals::M2G.offset(MA_AN as isize);
@@ -4290,10 +4290,10 @@ unsafe extern "C" fn Get_OneD_OLPexp_Col(
             MA_AN += 1;
         }
     }
-    'port_c_scope_18801: {
+    'port_c_scope_18723: {
         ID = 0 as ::core::ffi::c_int;
         while ID < numprocs {
-            'port_c_scope_19123: {
+            'port_c_scope_19045: {
                 MPI_Bcast(
                     order_GA.offset(*is2.offset(ID as isize) as isize) as *mut ::core::ffi::c_int
                         as *mut ::core::ffi::c_void,
@@ -4307,10 +4307,10 @@ unsafe extern "C" fn Get_OneD_OLPexp_Col(
         }
     }
     Anum = 1 as ::core::ffi::c_int;
-    'port_c_scope_18803: {
+    'port_c_scope_18725: {
         i = 1 as ::core::ffi::c_int;
         while i <= CGlobals::atomnum {
-            'port_c_scope_19081: {
+            'port_c_scope_19003: {
                 *MP.offset(i as isize) = Anum;
                 wanA = *CGlobals::WhatSpecies.offset(i as isize);
                 Anum += *CGlobals::Spe_Total_CNO.offset(wanA as isize);
@@ -4320,8 +4320,8 @@ unsafe extern "C" fn Get_OneD_OLPexp_Col(
     }
     NUM = Anum - 1 as ::core::ffi::c_int;
     if set_flag != 0 {
-        'port_c_scope_18827: {
-            'port_c_scope_18828: {
+        'port_c_scope_18749: {
+            'port_c_scope_18750: {
                 i = 0 as ::core::ffi::c_int;
                 while i < tnum {
                     *H1.offset(i as isize) = Complex(0.0f64, 0.0f64);
@@ -4329,29 +4329,29 @@ unsafe extern "C" fn Get_OneD_OLPexp_Col(
                 }
             }
             k = *is1.offset(myid as isize);
-            'port_c_scope_18830: {
+            'port_c_scope_18752: {
                 MA_AN = 1 as ::core::ffi::c_int;
                 while MA_AN <= CGlobals::Matomnum {
-                    'port_c_scope_18888: {
+                    'port_c_scope_18810: {
                         GA_AN = *CGlobals::M2G.offset(MA_AN as isize);
                         wanA = *CGlobals::WhatSpecies.offset(GA_AN as isize);
                         tnoA = *CGlobals::Spe_Total_CNO.offset(wanA as isize);
-                        'port_c_scope_18892: {
+                        'port_c_scope_18814: {
                             LB_AN = 0 as ::core::ffi::c_int;
                             while LB_AN <= *CGlobals::FNAN.offset(GA_AN as isize) {
-                                'port_c_scope_18896: {
+                                'port_c_scope_18818: {
                                     GB_AN = *(*CGlobals::natn.offset(GA_AN as isize))
                                         .offset(LB_AN as isize);
                                     wanB = *CGlobals::WhatSpecies.offset(GB_AN as isize);
                                     tnoB = *CGlobals::Spe_Total_CNO.offset(wanB as isize);
-                                    'port_c_scope_18900: {
+                                    'port_c_scope_18822: {
                                         i = 0 as ::core::ffi::c_int;
                                         while i < tnoA {
-                                            'port_c_scope_18904: {
-                                                'port_c_scope_18905: {
+                                            'port_c_scope_18826: {
+                                                'port_c_scope_18827: {
                                                     j = 0 as ::core::ffi::c_int;
                                                     while j < tnoB {
-                                                        'port_c_scope_18909: {
+                                                        'port_c_scope_18831: {
                                                             *H1.offset(k as isize) = *(*(*(*RH
                                                                 .offset(MA_AN as isize))
                                                             .offset(LB_AN as isize))
@@ -4392,1570 +4392,27 @@ unsafe extern "C" fn Get_OneD_OLPexp_Col(
     return tnum;
 }
 unsafe extern "C" fn Cal_Weight_of_Shell(
-    mut klatt: *mut *mut ::core::ffi::c_double,
-    mut M_s: *mut ::core::ffi::c_int,
-    mut bvector: *mut *mut ::core::ffi::c_int,
-    mut num_shell: *mut ::core::ffi::c_int,
-    mut wb: *mut ::core::ffi::c_double,
-    mut Reject_Shell: *mut ::core::ffi::c_int,
-    mut searched_shell: *mut ::core::ffi::c_int,
-) -> ::core::ffi::c_int {
-    let mut find_w: ::core::ffi::c_int = 0;
-    let mut qvector: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut Amatrix: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut copy_Amatrix: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut Umatrix: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut Dmatrix: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut dsing: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut VTmatrix: *mut *mut ::core::ffi::c_double =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_double>();
-    let mut jobu: ::core::ffi::c_char = 0;
-    let mut jobvt: ::core::ffi::c_char = 0;
-    let mut info: ::core::ffi::c_int = 0;
-    let mut da: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut du: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut dvt: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut sum: ::core::ffi::c_double = 0.;
-    let mut i: ::core::ffi::c_int = 0;
-    let mut j: ::core::ffi::c_int = 0;
-    let mut k: ::core::ffi::c_int = 0;
-    let mut reject_indx: ::core::ffi::c_int = 0;
-    let mut flag: ::core::ffi::c_int = 0;
-    let mut current_shell: ::core::ffi::c_int = 0;
-    let mut bvindx: ::core::ffi::c_int = 0;
-    let mut shellindx: ::core::ffi::c_int = 0;
-    let mut startbv: ::core::ffi::c_int = 0;
-    let mut endbv: ::core::ffi::c_int = 0;
-    let mut realshellindx: ::core::ffi::c_int = 0;
-    let mut shell_size: ::core::ffi::c_int = 0;
-    let mut old_shell_size: ::core::ffi::c_int = 0;
-    let mut bx: ::core::ffi::c_double = 0.;
-    let mut by: ::core::ffi::c_double = 0.;
-    let mut bz: ::core::ffi::c_double = 0.;
-    let mut work: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut c: ::core::ffi::c_char = 0;
-    let mut shell_num: ::core::ffi::c_int = 0;
-    let mut ROW: ::core::ffi::c_int = 0;
-    let mut COL: ::core::ffi::c_int = 0;
-    let mut lda: ::core::ffi::c_int = 0;
-    let mut lwork: ::core::ffi::c_int = 0;
-    shell_num = *num_shell;
-    qvector = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t).wrapping_mul(6 as size_t),
-    ) as *mut ::core::ffi::c_double;
-    'port_c_scope_24501: {
-        i = 0 as ::core::ffi::c_int;
-        while i < 6 as ::core::ffi::c_int {
-            'port_c_scope_27317: {
-                *qvector.offset(i as isize) = 0.0f64;
-            }
-            i += 1;
-        }
-    }
-    *qvector.offset(0 as ::core::ffi::c_int as isize) = 1.0f64;
-    *qvector.offset(3 as ::core::ffi::c_int as isize) = 1.0f64;
-    *qvector.offset(5 as ::core::ffi::c_int as isize) = 1.0f64;
-    'port_c_scope_24505: {
-        i = 0 as ::core::ffi::c_int;
-        while i < shell_num {
-            'port_c_scope_27279: {
-                *Reject_Shell.offset(i as isize) = 0 as ::core::ffi::c_int;
-            }
-            i += 1;
-        }
-    }
-    jobu = 'A' as i32 as ::core::ffi::c_char;
-    jobvt = 'A' as i32 as ::core::ffi::c_char;
-    find_w = 0 as ::core::ffi::c_int;
-    current_shell = 1 as ::core::ffi::c_int;
-    shell_size = 1 as ::core::ffi::c_int;
-    if debug6 == 1 as ::core::ffi::c_int {
-        'port_c_scope_27221: {
-            printf(b"Shell structure:\n\0" as *const u8 as *const ::core::ffi::c_char);
-            'port_c_scope_27223: {
-                shellindx = 0 as ::core::ffi::c_int;
-                while shellindx < shell_num {
-                    'port_c_scope_27227: {
-                        printf(
-                            b"In shell %2d, there are %2d vectors.\n\0" as *const u8
-                                as *const ::core::ffi::c_char,
-                            shellindx + 1 as ::core::ffi::c_int,
-                            *M_s.offset(shellindx as isize),
-                        );
-                    }
-                    shellindx += 1;
-                }
-            }
-        }
-    }
-    while find_w == 0 as ::core::ffi::c_int && current_shell <= shell_num {
-        'port_c_scope_24526: {
-            old_shell_size = shell_size;
-            if debug6 == 1 as ::core::ffi::c_int {
-                'port_c_scope_27203: {}
-            }
-            Amatrix = malloc(
-                (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-                    .wrapping_mul(6 as size_t),
-            ) as *mut *mut ::core::ffi::c_double;
-            'port_c_scope_24530: {
-                i = 0 as ::core::ffi::c_int;
-                while i < 6 as ::core::ffi::c_int {
-                    'port_c_scope_27168: {
-                        let fresh20 = &raw mut *Amatrix.offset(i as isize);
-                        *fresh20 = malloc(
-                            (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                                .wrapping_mul(shell_size as size_t),
-                        ) as *mut ::core::ffi::c_double;
-                    }
-                    i += 1;
-                }
-            }
-            copy_Amatrix = malloc(
-                (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-                    .wrapping_mul(6 as size_t),
-            ) as *mut *mut ::core::ffi::c_double;
-            'port_c_scope_24532: {
-                i = 0 as ::core::ffi::c_int;
-                while i < 6 as ::core::ffi::c_int {
-                    'port_c_scope_27131: {
-                        let fresh21 = &raw mut *copy_Amatrix.offset(i as isize);
-                        *fresh21 = malloc(
-                            (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                                .wrapping_mul(shell_size as size_t),
-                        ) as *mut ::core::ffi::c_double;
-                    }
-                    i += 1;
-                }
-            }
-            Dmatrix = malloc(
-                (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-                    .wrapping_mul(6 as size_t),
-            ) as *mut *mut ::core::ffi::c_double;
-            'port_c_scope_24534: {
-                i = 0 as ::core::ffi::c_int;
-                while i < 6 as ::core::ffi::c_int {
-                    'port_c_scope_27094: {
-                        let fresh22 = &raw mut *Dmatrix.offset(i as isize);
-                        *fresh22 = malloc(
-                            (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                                .wrapping_mul(shell_size as size_t),
-                        ) as *mut ::core::ffi::c_double;
-                    }
-                    i += 1;
-                }
-            }
-            Umatrix = malloc(
-                (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-                    .wrapping_mul(6 as size_t),
-            ) as *mut *mut ::core::ffi::c_double;
-            'port_c_scope_24536: {
-                i = 0 as ::core::ffi::c_int;
-                while i < 6 as ::core::ffi::c_int {
-                    'port_c_scope_27058: {
-                        let fresh23 = &raw mut *Umatrix.offset(i as isize);
-                        *fresh23 = malloc(
-                            (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                                .wrapping_mul(6 as size_t),
-                        ) as *mut ::core::ffi::c_double;
-                    }
-                    i += 1;
-                }
-            }
-            VTmatrix = malloc(
-                (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
-                    .wrapping_mul(shell_size as size_t),
-            ) as *mut *mut ::core::ffi::c_double;
-            'port_c_scope_24538: {
-                i = 0 as ::core::ffi::c_int;
-                while i < shell_size {
-                    'port_c_scope_27019: {
-                        let fresh24 = &raw mut *VTmatrix.offset(i as isize);
-                        *fresh24 = malloc(
-                            (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                                .wrapping_mul(shell_size as size_t),
-                        ) as *mut ::core::ffi::c_double;
-                    }
-                    i += 1;
-                }
-            }
-            if shell_size > 6 as ::core::ffi::c_int {
-                'port_c_scope_26947: {
-                    dsing = malloc(
-                        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                            .wrapping_mul(6 as size_t),
-                    ) as *mut ::core::ffi::c_double;
-                    'port_c_scope_26983: {
-                        i = 0 as ::core::ffi::c_int;
-                        while i < 6 as ::core::ffi::c_int {
-                            'port_c_scope_26987: {
-                                *dsing.offset(i as isize) = 0.0f64;
-                            }
-                            i += 1;
-                        }
-                    }
-                }
-            } else {
-                'port_c_scope_26948: {
-                    dsing = malloc(
-                        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                            .wrapping_mul(shell_size as size_t),
-                    ) as *mut ::core::ffi::c_double;
-                    'port_c_scope_26950: {
-                        i = 0 as ::core::ffi::c_int;
-                        while i < shell_size {
-                            'port_c_scope_26954: {
-                                *dsing.offset(i as isize) = 0.0f64;
-                            }
-                            i += 1;
-                        }
-                    }
-                }
-            }
-            'port_c_scope_24540: {
-                i = 0 as ::core::ffi::c_int;
-                while i < shell_size {
-                    'port_c_scope_26929: {
-                        *wb.offset(i as isize) = 0.0f64;
-                    }
-                    i += 1;
-                }
-            }
-            realshellindx = -(1 as ::core::ffi::c_int);
-            'port_c_scope_24542: {
-                shellindx = 0 as ::core::ffi::c_int;
-                while shellindx < current_shell {
-                    if *Reject_Shell.offset(shellindx as isize) == 1 as ::core::ffi::c_int {
-                        printf(
-                            b"Shell %d is rejected.\n\0" as *const u8 as *const ::core::ffi::c_char,
-                            shellindx + 1 as ::core::ffi::c_int,
-                        );
-                    } else {
-                        realshellindx += 1;
-                        if debug6 == 1 as ::core::ffi::c_int {
-                            'port_c_scope_26889: {}
-                        }
-                        'port_c_scope_26256: {
-                            i = 0 as ::core::ffi::c_int;
-                            while i < 6 as ::core::ffi::c_int {
-                                'port_c_scope_26868: {
-                                    *(*Amatrix.offset(i as isize)).offset(realshellindx as isize) =
-                                        0.0f64;
-                                }
-                                i += 1;
-                            }
-                        }
-                        startbv = 0 as ::core::ffi::c_int;
-                        if shellindx == 0 as ::core::ffi::c_int {
-                            'port_c_scope_26828: {
-                                startbv = 0 as ::core::ffi::c_int;
-                            }
-                        } else {
-                            'port_c_scope_26829: {
-                                'port_c_scope_26830: {
-                                    i = 0 as ::core::ffi::c_int;
-                                    while i < shellindx {
-                                        'port_c_scope_26834: {
-                                            startbv = startbv + *M_s.offset(i as isize);
-                                        }
-                                        i += 1;
-                                    }
-                                }
-                            }
-                        }
-                        if debug6 == 1 as ::core::ffi::c_int {
-                            'port_c_scope_26807: {
-                                printf(
-                                    b"In shell %2d, there are %2d b vectors:\n\0" as *const u8
-                                        as *const ::core::ffi::c_char,
-                                    shellindx + 1 as ::core::ffi::c_int,
-                                    *M_s.offset(shellindx as isize),
-                                );
-                            }
-                        }
-                        'port_c_scope_26260: {
-                            bvindx = startbv;
-                            while bvindx < *M_s.offset(shellindx as isize) + startbv {
-                                'port_c_scope_26378: {
-                                    bx = *(*bvector.offset(bvindx as isize))
-                                        .offset(0 as ::core::ffi::c_int as isize)
-                                        as ::core::ffi::c_double
-                                        * *(*klatt.offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(0 as ::core::ffi::c_int as isize)
-                                        + *(*bvector.offset(bvindx as isize))
-                                            .offset(1 as ::core::ffi::c_int as isize)
-                                            as ::core::ffi::c_double
-                                            * *(*klatt.offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(0 as ::core::ffi::c_int as isize)
-                                        + *(*bvector.offset(bvindx as isize))
-                                            .offset(2 as ::core::ffi::c_int as isize)
-                                            as ::core::ffi::c_double
-                                            * *(*klatt.offset(2 as ::core::ffi::c_int as isize))
-                                                .offset(0 as ::core::ffi::c_int as isize);
-                                    by = *(*bvector.offset(bvindx as isize))
-                                        .offset(0 as ::core::ffi::c_int as isize)
-                                        as ::core::ffi::c_double
-                                        * *(*klatt.offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(1 as ::core::ffi::c_int as isize)
-                                        + *(*bvector.offset(bvindx as isize))
-                                            .offset(1 as ::core::ffi::c_int as isize)
-                                            as ::core::ffi::c_double
-                                            * *(*klatt.offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(1 as ::core::ffi::c_int as isize)
-                                        + *(*bvector.offset(bvindx as isize))
-                                            .offset(2 as ::core::ffi::c_int as isize)
-                                            as ::core::ffi::c_double
-                                            * *(*klatt.offset(2 as ::core::ffi::c_int as isize))
-                                                .offset(1 as ::core::ffi::c_int as isize);
-                                    bz = *(*bvector.offset(bvindx as isize))
-                                        .offset(0 as ::core::ffi::c_int as isize)
-                                        as ::core::ffi::c_double
-                                        * *(*klatt.offset(0 as ::core::ffi::c_int as isize))
-                                            .offset(2 as ::core::ffi::c_int as isize)
-                                        + *(*bvector.offset(bvindx as isize))
-                                            .offset(1 as ::core::ffi::c_int as isize)
-                                            as ::core::ffi::c_double
-                                            * *(*klatt.offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(2 as ::core::ffi::c_int as isize)
-                                        + *(*bvector.offset(bvindx as isize))
-                                            .offset(2 as ::core::ffi::c_int as isize)
-                                            as ::core::ffi::c_double
-                                            * *(*klatt.offset(2 as ::core::ffi::c_int as isize))
-                                                .offset(2 as ::core::ffi::c_int as isize);
-                                    *(*Amatrix.offset(0 as ::core::ffi::c_int as isize))
-                                        .offset(realshellindx as isize) = *(*Amatrix
-                                        .offset(0 as ::core::ffi::c_int as isize))
-                                    .offset(realshellindx as isize)
-                                        + bx * bx;
-                                    *(*Amatrix.offset(1 as ::core::ffi::c_int as isize))
-                                        .offset(realshellindx as isize) = *(*Amatrix
-                                        .offset(1 as ::core::ffi::c_int as isize))
-                                    .offset(realshellindx as isize)
-                                        + by * bx;
-                                    *(*Amatrix.offset(2 as ::core::ffi::c_int as isize))
-                                        .offset(realshellindx as isize) = *(*Amatrix
-                                        .offset(2 as ::core::ffi::c_int as isize))
-                                    .offset(realshellindx as isize)
-                                        + bz * bx;
-                                    *(*Amatrix.offset(3 as ::core::ffi::c_int as isize))
-                                        .offset(realshellindx as isize) = *(*Amatrix
-                                        .offset(3 as ::core::ffi::c_int as isize))
-                                    .offset(realshellindx as isize)
-                                        + by * by;
-                                    *(*Amatrix.offset(4 as ::core::ffi::c_int as isize))
-                                        .offset(realshellindx as isize) = *(*Amatrix
-                                        .offset(4 as ::core::ffi::c_int as isize))
-                                    .offset(realshellindx as isize)
-                                        + bz * by;
-                                    *(*Amatrix.offset(5 as ::core::ffi::c_int as isize))
-                                        .offset(realshellindx as isize) = *(*Amatrix
-                                        .offset(5 as ::core::ffi::c_int as isize))
-                                    .offset(realshellindx as isize)
-                                        + bz * bz;
-                                    if debug6 == 1 as ::core::ffi::c_int {
-                                        'port_c_scope_26390: {
-                                            printf(
-                                                b"bvector%2d (%2d,%2d,%2d) Cart(%10.5f,%10.5f,%10.5f) |b|=%10.5f\n\0"
-                                                    as *const u8 as *const ::core::ffi::c_char,
-                                                bvindx,
-                                                *(*bvector.offset(bvindx as isize))
-                                                    .offset(0 as ::core::ffi::c_int as isize),
-                                                *(*bvector.offset(bvindx as isize))
-                                                    .offset(1 as ::core::ffi::c_int as isize),
-                                                *(*bvector.offset(bvindx as isize))
-                                                    .offset(2 as ::core::ffi::c_int as isize),
-                                                bx,
-                                                by,
-                                                bz,
-                                                sqrt(fabs(bx * bx + by * by + bz * bz)),
-                                            );
-                                        }
-                                    }
-                                }
-                                bvindx += 1;
-                            }
-                        }
-                        *(*copy_Amatrix.offset(0 as ::core::ffi::c_int as isize))
-                            .offset(realshellindx as isize) = *(*Amatrix
-                            .offset(0 as ::core::ffi::c_int as isize))
-                        .offset(realshellindx as isize);
-                        *(*copy_Amatrix.offset(1 as ::core::ffi::c_int as isize))
-                            .offset(realshellindx as isize) = *(*Amatrix
-                            .offset(1 as ::core::ffi::c_int as isize))
-                        .offset(realshellindx as isize);
-                        *(*copy_Amatrix.offset(2 as ::core::ffi::c_int as isize))
-                            .offset(realshellindx as isize) = *(*Amatrix
-                            .offset(2 as ::core::ffi::c_int as isize))
-                        .offset(realshellindx as isize);
-                        *(*copy_Amatrix.offset(3 as ::core::ffi::c_int as isize))
-                            .offset(realshellindx as isize) = *(*Amatrix
-                            .offset(3 as ::core::ffi::c_int as isize))
-                        .offset(realshellindx as isize);
-                        *(*copy_Amatrix.offset(4 as ::core::ffi::c_int as isize))
-                            .offset(realshellindx as isize) = *(*Amatrix
-                            .offset(4 as ::core::ffi::c_int as isize))
-                        .offset(realshellindx as isize);
-                        *(*copy_Amatrix.offset(5 as ::core::ffi::c_int as isize))
-                            .offset(realshellindx as isize) = *(*Amatrix
-                            .offset(5 as ::core::ffi::c_int as isize))
-                        .offset(realshellindx as isize);
-                    }
-                    shellindx += 1;
-                }
-            }
-            if debug6 == 1 as ::core::ffi::c_int {
-                'port_c_scope_26180: {
-                    printf(b"A matrix are:\n\0" as *const u8 as *const ::core::ffi::c_char);
-                    'port_c_scope_26182: {
-                        i = 0 as ::core::ffi::c_int;
-                        while i < 6 as ::core::ffi::c_int {
-                            'port_c_scope_26186: {
-                                printf(
-                                    b"%2d \0" as *const u8 as *const ::core::ffi::c_char,
-                                    i + 1 as ::core::ffi::c_int,
-                                );
-                                'port_c_scope_26188: {
-                                    j = 0 as ::core::ffi::c_int;
-                                    while j < realshellindx + 1 as ::core::ffi::c_int {
-                                        'port_c_scope_26198: {
-                                            printf(
-                                                b"%10.5f \0" as *const u8
-                                                    as *const ::core::ffi::c_char,
-                                                *(*Amatrix.offset(i as isize)).offset(j as isize),
-                                            );
-                                        }
-                                        j += 1;
-                                    }
-                                }
-                                printf(b"\n\0" as *const u8 as *const ::core::ffi::c_char);
-                            }
-                            i += 1;
-                        }
-                    }
-                }
-            }
-            da = malloc(
-                (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                    .wrapping_mul(6 as size_t)
-                    .wrapping_mul(shell_size as size_t),
-            ) as *mut ::core::ffi::c_double;
-            du = malloc(
-                (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                    .wrapping_mul(6 as size_t)
-                    .wrapping_mul(6 as size_t),
-            ) as *mut ::core::ffi::c_double;
-            dvt = malloc(
-                (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                    .wrapping_mul(shell_size as size_t)
-                    .wrapping_mul(shell_size as size_t),
-            ) as *mut ::core::ffi::c_double;
-            lwork = shell_size * shell_size;
-            if 6 as ::core::ffi::c_int > shell_size {
-                'port_c_scope_26120: {
-                    lwork = 6 as ::core::ffi::c_int * 6 as ::core::ffi::c_int;
-                }
-            }
-            work = malloc(
-                (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-                    .wrapping_mul(lwork as size_t),
-            ) as *mut ::core::ffi::c_double;
-            k = 0 as ::core::ffi::c_int;
-            'port_c_scope_24551: {
-                j = 0 as ::core::ffi::c_int;
-                while j < shell_size {
-                    'port_c_scope_26064: {
-                        'port_c_scope_26065: {
-                            i = 0 as ::core::ffi::c_int;
-                            while i < 6 as ::core::ffi::c_int {
-                                'port_c_scope_26069: {
-                                    *da.offset(k as isize) =
-                                        *(*Amatrix.offset(i as isize)).offset(j as isize);
-                                    k += 1;
-                                }
-                                i += 1;
-                            }
-                        }
-                    }
-                    j += 1;
-                }
-            }
-            k = 0 as ::core::ffi::c_int;
-            'port_c_scope_24553: {
-                j = 0 as ::core::ffi::c_int;
-                while j < 6 as ::core::ffi::c_int {
-                    'port_c_scope_26027: {
-                        'port_c_scope_26028: {
-                            i = 0 as ::core::ffi::c_int;
-                            while i < 6 as ::core::ffi::c_int {
-                                'port_c_scope_26032: {
-                                    *du.offset(k as isize) = 0.0f64;
-                                    k += 1;
-                                }
-                                i += 1;
-                            }
-                        }
-                    }
-                    j += 1;
-                }
-            }
-            k = 0 as ::core::ffi::c_int;
-            'port_c_scope_24555: {
-                j = 0 as ::core::ffi::c_int;
-                while j < shell_size {
-                    'port_c_scope_25988: {
-                        'port_c_scope_25989: {
-                            i = 0 as ::core::ffi::c_int;
-                            while i < shell_size {
-                                'port_c_scope_25993: {
-                                    *dvt.offset(k as isize) = 0.0f64;
-                                    k += 1;
-                                }
-                                i += 1;
-                            }
-                        }
-                    }
-                    j += 1;
-                }
-            }
-            ROW = 6 as ::core::ffi::c_int;
-            COL = shell_size;
-            lda = 6 as ::core::ffi::c_int;
-            dgesvd_(
-                &raw mut jobu,
-                &raw mut jobvt,
-                &raw mut ROW,
-                &raw mut COL,
-                da,
-                &raw mut lda,
-                dsing,
-                du,
-                &raw mut lda,
-                dvt,
-                &raw mut COL,
-                work,
-                &raw mut lwork,
-                &raw mut info,
-            );
-            if info == 0 as ::core::ffi::c_int {
-                'port_c_scope_25840: {}
-            } else if info < 0 as ::core::ffi::c_int {
-                'port_c_scope_25843: {
-                    printf(
-                        b"!!!!!!!!!!!!!!!!!!!ERROR!!!!!!!!!!!!!!!!!!!!\n\0" as *const u8
-                            as *const ::core::ffi::c_char,
-                    );
-                    printf(
-                        b"! In subroutine Cal_Weight_of_Shell:       !\n\0" as *const u8
-                            as *const ::core::ffi::c_char,
-                    );
-                    printf(
-                        b"! When calling dgesvd, the %2dth argument  !\n\0" as *const u8
-                            as *const ::core::ffi::c_char,
-                        -info,
-                    );
-                    printf(
-                        b"! had an illegal value.                    !\n\0" as *const u8
-                            as *const ::core::ffi::c_char,
-                    );
-                    printf(
-                        b"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n\0" as *const u8
-                            as *const ::core::ffi::c_char,
-                    );
-                    CGlobals::error_counter += 1;
-                    return 0 as ::core::ffi::c_int;
-                }
-            } else {
-                'port_c_scope_25844: {
-                    printf(
-                        b"!!!!!!!!!!!!!!!!!!!ERROR!!!!!!!!!!!!!!!!!!!!\n\0" as *const u8
-                            as *const ::core::ffi::c_char,
-                    );
-                    printf(
-                        b"! In subroutine Cal_Weight_of_Shell:       !\n\0" as *const u8
-                            as *const ::core::ffi::c_char,
-                    );
-                    printf(
-                        b"! Calling Dgesvd failed in convergence.    !\n\0" as *const u8
-                            as *const ::core::ffi::c_char,
-                    );
-                    printf(
-                        b"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n\0" as *const u8
-                            as *const ::core::ffi::c_char,
-                    );
-                    return 0 as ::core::ffi::c_int;
-                }
-            }
-            if debug6 == 1 as ::core::ffi::c_int {
-                'port_c_scope_25774: {
-                    printf(b"Singular value are:\n\0" as *const u8 as *const ::core::ffi::c_char);
-                    if shell_size < 6 as ::core::ffi::c_int {
-                        'port_c_scope_25778: {
-                            'port_c_scope_25804: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < shell_size {
-                                    'port_c_scope_25808: {
-                                        printf(
-                                            b"%10.5f\n\0" as *const u8
-                                                as *const ::core::ffi::c_char,
-                                            *dsing.offset(i as isize),
-                                        );
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                    } else {
-                        'port_c_scope_25779: {
-                            'port_c_scope_25780: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < 6 as ::core::ffi::c_int {
-                                    'port_c_scope_25784: {
-                                        printf(
-                                            b"%10.5f\n\0" as *const u8
-                                                as *const ::core::ffi::c_char,
-                                            *dsing.offset(i as isize),
-                                        );
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            if shell_size < 6 as ::core::ffi::c_int {
-                'port_c_scope_25668: {
-                    'port_c_scope_25720: {
-                        i = 0 as ::core::ffi::c_int;
-                        while i < shell_size {
-                            if fabs(*dsing.offset(i as isize)) < smallvalue {
-                                *Reject_Shell
-                                    .offset((current_shell - 1 as ::core::ffi::c_int) as isize) =
-                                    1 as ::core::ffi::c_int;
-                                if debug6 == 1 as ::core::ffi::c_int {
-                                    'port_c_scope_25732: {
-                                        printf(
-                                            b"current shell %d is to be rejected.\n\0" as *const u8
-                                                as *const ::core::ffi::c_char,
-                                            current_shell,
-                                        );
-                                    }
-                                }
-                                break;
-                            } else {
-                                i += 1;
-                            }
-                        }
-                    }
-                }
-            } else {
-                'port_c_scope_25669: {
-                    'port_c_scope_25670: {
-                        i = 0 as ::core::ffi::c_int;
-                        while i < 6 as ::core::ffi::c_int {
-                            if fabs(*dsing.offset(i as isize)) < smallvalue {
-                                *Reject_Shell
-                                    .offset((current_shell - 1 as ::core::ffi::c_int) as isize) =
-                                    1 as ::core::ffi::c_int;
-                                if debug6 == 1 as ::core::ffi::c_int {
-                                    'port_c_scope_25682: {
-                                        printf(
-                                            b"current shell %d is to be rejected.\n\0" as *const u8
-                                                as *const ::core::ffi::c_char,
-                                            current_shell,
-                                        );
-                                    }
-                                }
-                                break;
-                            } else {
-                                i += 1;
-                            }
-                        }
-                    }
-                }
-            }
-            if *Reject_Shell.offset((current_shell - 1 as ::core::ffi::c_int) as isize)
-                == 0 as ::core::ffi::c_int
-            {
-                'port_c_scope_24786: {
-                    'port_c_scope_24787: {
-                        j = 0 as ::core::ffi::c_int;
-                        while j < shell_size {
-                            'port_c_scope_25625: {
-                                'port_c_scope_25626: {
-                                    i = 0 as ::core::ffi::c_int;
-                                    while i < 6 as ::core::ffi::c_int {
-                                        'port_c_scope_25630: {
-                                            *(*Dmatrix.offset(i as isize)).offset(j as isize) =
-                                                0.0f64;
-                                        }
-                                        i += 1;
-                                    }
-                                }
-                            }
-                            j += 1;
-                        }
-                    }
-                    if shell_size < 6 as ::core::ffi::c_int {
-                        'port_c_scope_25554: {
-                            'port_c_scope_25587: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < shell_size {
-                                    'port_c_scope_25591: {
-                                        *(*Dmatrix.offset(i as isize)).offset(i as isize) =
-                                            1.0f64 / *dsing.offset(i as isize);
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                    } else {
-                        'port_c_scope_25555: {
-                            'port_c_scope_25556: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < 6 as ::core::ffi::c_int {
-                                    'port_c_scope_25560: {
-                                        *(*Dmatrix.offset(i as isize)).offset(i as isize) =
-                                            1.0f64 / *dsing.offset(i as isize);
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                    }
-                    k = 0 as ::core::ffi::c_int;
-                    'port_c_scope_24790: {
-                        j = 0 as ::core::ffi::c_int;
-                        while j < 6 as ::core::ffi::c_int {
-                            'port_c_scope_25510: {
-                                'port_c_scope_25511: {
-                                    i = 0 as ::core::ffi::c_int;
-                                    while i < 6 as ::core::ffi::c_int {
-                                        'port_c_scope_25515: {
-                                            *(*Umatrix.offset(i as isize)).offset(j as isize) =
-                                                *du.offset(k as isize);
-                                            k += 1;
-                                        }
-                                        i += 1;
-                                    }
-                                }
-                            }
-                            j += 1;
-                        }
-                    }
-                    if debug6 == 1 as ::core::ffi::c_int {
-                        'port_c_scope_25426: {
-                            printf(b"U matrix is:\n\0" as *const u8 as *const ::core::ffi::c_char);
-                            'port_c_scope_25428: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < 6 as ::core::ffi::c_int {
-                                    'port_c_scope_25432: {
-                                        printf(
-                                            b"%10.5f %10.5f %10.5f %10.5f %10.5f %10.5f\n\0"
-                                                as *const u8
-                                                as *const ::core::ffi::c_char,
-                                            *(*Umatrix.offset(i as isize))
-                                                .offset(0 as ::core::ffi::c_int as isize),
-                                            *(*Umatrix.offset(i as isize))
-                                                .offset(1 as ::core::ffi::c_int as isize),
-                                            *(*Umatrix.offset(i as isize))
-                                                .offset(2 as ::core::ffi::c_int as isize),
-                                            *(*Umatrix.offset(i as isize))
-                                                .offset(3 as ::core::ffi::c_int as isize),
-                                            *(*Umatrix.offset(i as isize))
-                                                .offset(4 as ::core::ffi::c_int as isize),
-                                            *(*Umatrix.offset(i as isize))
-                                                .offset(5 as ::core::ffi::c_int as isize),
-                                        );
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                    }
-                    k = 0 as ::core::ffi::c_int;
-                    'port_c_scope_24793: {
-                        j = 0 as ::core::ffi::c_int;
-                        while j < shell_size {
-                            'port_c_scope_25380: {
-                                'port_c_scope_25381: {
-                                    i = 0 as ::core::ffi::c_int;
-                                    while i < shell_size {
-                                        'port_c_scope_25385: {
-                                            *(*VTmatrix.offset(i as isize)).offset(j as isize) =
-                                                *dvt.offset(k as isize);
-                                            k += 1;
-                                        }
-                                        i += 1;
-                                    }
-                                }
-                            }
-                            j += 1;
-                        }
-                    }
-                    if debug6 == 1 as ::core::ffi::c_int {
-                        'port_c_scope_25320: {
-                            printf(b"VT matrix is:\n\0" as *const u8 as *const ::core::ffi::c_char);
-                            'port_c_scope_25322: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < shell_size {
-                                    'port_c_scope_25326: {
-                                        'port_c_scope_25327: {
-                                            j = 0 as ::core::ffi::c_int;
-                                            while j < shell_size {
-                                                'port_c_scope_25337: {
-                                                    printf(
-                                                        b"%10.5f \0" as *const u8
-                                                            as *const ::core::ffi::c_char,
-                                                        *(*VTmatrix.offset(i as isize))
-                                                            .offset(j as isize),
-                                                    );
-                                                }
-                                                j += 1;
-                                            }
-                                        }
-                                        printf(b"\n\0" as *const u8 as *const ::core::ffi::c_char);
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                    }
-                    'port_c_scope_24795: {
-                        i = 0 as ::core::ffi::c_int;
-                        while i < shell_size {
-                            'port_c_scope_25241: {
-                                'port_c_scope_25242: {
-                                    j = 0 as ::core::ffi::c_int;
-                                    while j < 6 as ::core::ffi::c_int {
-                                        'port_c_scope_25246: {
-                                            sum = 0.0f64;
-                                            'port_c_scope_25248: {
-                                                k = 0 as ::core::ffi::c_int;
-                                                while k < shell_size {
-                                                    'port_c_scope_25265: {
-                                                        sum = sum
-                                                            + *(*VTmatrix.offset(k as isize))
-                                                                .offset(i as isize)
-                                                                * *(*Dmatrix.offset(j as isize))
-                                                                    .offset(k as isize);
-                                                    }
-                                                    k += 1;
-                                                }
-                                            }
-                                            *(*Amatrix.offset(j as isize)).offset(i as isize) = sum;
-                                        }
-                                        j += 1;
-                                    }
-                                }
-                            }
-                            i += 1;
-                        }
-                    }
-                    if debug6 == 1 as ::core::ffi::c_int {
-                        'port_c_scope_25181: {
-                            printf(
-                                b"VxD^{-1} (shell_sizexshell_size)x(shell_sizex6) is:\n\0"
-                                    as *const u8
-                                    as *const ::core::ffi::c_char,
-                            );
-                            'port_c_scope_25183: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < shell_size {
-                                    'port_c_scope_25187: {
-                                        'port_c_scope_25188: {
-                                            j = 0 as ::core::ffi::c_int;
-                                            while j < 6 as ::core::ffi::c_int {
-                                                'port_c_scope_25198: {
-                                                    printf(
-                                                        b"%10.5f \0" as *const u8
-                                                            as *const ::core::ffi::c_char,
-                                                        *(*Amatrix.offset(j as isize))
-                                                            .offset(i as isize),
-                                                    );
-                                                }
-                                                j += 1;
-                                            }
-                                        }
-                                        printf(b"\n\0" as *const u8 as *const ::core::ffi::c_char);
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                    }
-                    'port_c_scope_24797: {
-                        i = 0 as ::core::ffi::c_int;
-                        while i < shell_size {
-                            'port_c_scope_25103: {
-                                'port_c_scope_25104: {
-                                    j = 0 as ::core::ffi::c_int;
-                                    while j < 6 as ::core::ffi::c_int {
-                                        'port_c_scope_25108: {
-                                            sum = 0.0f64;
-                                            'port_c_scope_25110: {
-                                                k = 0 as ::core::ffi::c_int;
-                                                while k < 6 as ::core::ffi::c_int {
-                                                    'port_c_scope_25127: {
-                                                        sum = sum
-                                                            + *(*Amatrix.offset(k as isize))
-                                                                .offset(i as isize)
-                                                                * *(*Umatrix.offset(j as isize))
-                                                                    .offset(k as isize);
-                                                    }
-                                                    k += 1;
-                                                }
-                                            }
-                                            *(*Dmatrix.offset(j as isize)).offset(i as isize) = sum;
-                                        }
-                                        j += 1;
-                                    }
-                                }
-                            }
-                            i += 1;
-                        }
-                    }
-                    if debug6 == 1 as ::core::ffi::c_int {
-                        'port_c_scope_25042: {
-                            printf(
-                                b"VxD^{-1}*UT (shell_sizex6)x(6x6) is:\n\0" as *const u8
-                                    as *const ::core::ffi::c_char,
-                            );
-                            'port_c_scope_25044: {
-                                i = 0 as ::core::ffi::c_int;
-                                while i < shell_size {
-                                    'port_c_scope_25048: {
-                                        'port_c_scope_25049: {
-                                            j = 0 as ::core::ffi::c_int;
-                                            while j < 6 as ::core::ffi::c_int {
-                                                'port_c_scope_25059: {
-                                                    printf(
-                                                        b"%10.5f \0" as *const u8
-                                                            as *const ::core::ffi::c_char,
-                                                        *(*Dmatrix.offset(j as isize))
-                                                            .offset(i as isize),
-                                                    );
-                                                }
-                                                j += 1;
-                                            }
-                                        }
-                                        printf(b"\n\0" as *const u8 as *const ::core::ffi::c_char);
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                    }
-                    'port_c_scope_24799: {
-                        i = 0 as ::core::ffi::c_int;
-                        while i < shell_size {
-                            'port_c_scope_24962: {
-                                sum = 0.0f64;
-                                'port_c_scope_24964: {
-                                    k = 0 as ::core::ffi::c_int;
-                                    while k < 6 as ::core::ffi::c_int {
-                                        'port_c_scope_24998: {
-                                            sum = sum
-                                                + *(*Dmatrix.offset(k as isize)).offset(i as isize)
-                                                    * *qvector.offset(k as isize);
-                                        }
-                                        k += 1;
-                                    }
-                                }
-                                *wb.offset(i as isize) = sum;
-                                if debug6 == 1 as ::core::ffi::c_int {
-                                    'port_c_scope_24968: {
-                                        printf(
-                                            b"wb %2d is %10.5f\n\0" as *const u8
-                                                as *const ::core::ffi::c_char,
-                                            i + 1 as ::core::ffi::c_int,
-                                            *wb.offset(i as isize),
-                                        );
-                                    }
-                                }
-                            }
-                            i += 1;
-                        }
-                    }
-                    flag = 0 as ::core::ffi::c_int;
-                    'port_c_scope_24801: {
-                        j = 0 as ::core::ffi::c_int;
-                        while j < 6 as ::core::ffi::c_int {
-                            'port_c_scope_24875: {
-                                sum = 0.0f64;
-                                'port_c_scope_24877: {
-                                    i = 0 as ::core::ffi::c_int;
-                                    while i < shell_size {
-                                        'port_c_scope_24914: {
-                                            sum = sum
-                                                + *wb.offset(i as isize)
-                                                    * *(*copy_Amatrix.offset(j as isize))
-                                                        .offset(i as isize);
-                                        }
-                                        i += 1;
-                                    }
-                                }
-                                if fabs(sum - *qvector.offset(j as isize)) > smallvalue {
-                                    'port_c_scope_24880: {
-                                        flag = 1 as ::core::ffi::c_int;
-                                        if debug6 == 1 as ::core::ffi::c_int {
-                                            'port_c_scope_24884: {
-                                                printf(
-                                                    b"Sorry, this weight is not acceptable.\n\0"
-                                                        as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                );
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            j += 1;
-                        }
-                    }
-                    if flag == 0 as ::core::ffi::c_int {
-                        'port_c_scope_24804: {
-                            find_w = 1 as ::core::ffi::c_int;
-                            *num_shell = shell_size;
-                            *searched_shell = current_shell;
-                            if debug6 == 1 as ::core::ffi::c_int {
-                                'port_c_scope_24815: {
-                                    printf(
-                                        b"Haha! I find them.\n\0" as *const u8
-                                            as *const ::core::ffi::c_char,
-                                    );
-                                    'port_c_scope_24817: {
-                                        i = 0 as ::core::ffi::c_int;
-                                        while i < shell_size {
-                                            'port_c_scope_24821: {
-                                                printf(
-                                                    b"wb[%2d]=%10.5f\n\0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                    i + 1 as ::core::ffi::c_int,
-                                                    *wb.offset(i as isize),
-                                                );
-                                            }
-                                            i += 1;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        'port_c_scope_24805: {
-                            shell_size += 1;
-                        }
-                    }
-                }
-            }
-            if debug6 == 1 as ::core::ffi::c_int {
-                'port_c_scope_24782: {}
-            }
-            current_shell += 1;
-            if debug6 == 1 as ::core::ffi::c_int {
-                'port_c_scope_24766: {
-                    printf(
-                        b"Current Shell=%2d.\n\0" as *const u8 as *const ::core::ffi::c_char,
-                        current_shell,
-                    );
-                }
-            }
-            free(work as *mut ::core::ffi::c_void);
-            free(dvt as *mut ::core::ffi::c_void);
-            free(du as *mut ::core::ffi::c_void);
-            free(da as *mut ::core::ffi::c_void);
-            free(dsing as *mut ::core::ffi::c_void);
-            'port_c_scope_24572: {
-                i = 0 as ::core::ffi::c_int;
-                while i < old_shell_size {
-                    'port_c_scope_24709: {
-                        free(*VTmatrix.offset(i as isize) as *mut ::core::ffi::c_void);
-                    }
-                    i += 1;
-                }
-            }
-            free(VTmatrix as *mut ::core::ffi::c_void);
-            'port_c_scope_24574: {
-                i = 0 as ::core::ffi::c_int;
-                while i < 6 as ::core::ffi::c_int {
-                    'port_c_scope_24680: {
-                        free(*Umatrix.offset(i as isize) as *mut ::core::ffi::c_void);
-                    }
-                    i += 1;
-                }
-            }
-            free(Umatrix as *mut ::core::ffi::c_void);
-            'port_c_scope_24576: {
-                i = 0 as ::core::ffi::c_int;
-                while i < 6 as ::core::ffi::c_int {
-                    'port_c_scope_24651: {
-                        free(*Dmatrix.offset(i as isize) as *mut ::core::ffi::c_void);
-                    }
-                    i += 1;
-                }
-            }
-            free(Dmatrix as *mut ::core::ffi::c_void);
-            'port_c_scope_24578: {
-                i = 0 as ::core::ffi::c_int;
-                while i < 6 as ::core::ffi::c_int {
-                    'port_c_scope_24622: {
-                        free(*copy_Amatrix.offset(i as isize) as *mut ::core::ffi::c_void);
-                    }
-                    i += 1;
-                }
-            }
-            free(copy_Amatrix as *mut ::core::ffi::c_void);
-            'port_c_scope_24580: {
-                i = 0 as ::core::ffi::c_int;
-                while i < 6 as ::core::ffi::c_int {
-                    'port_c_scope_24592: {
-                        free(*Amatrix.offset(i as isize) as *mut ::core::ffi::c_void);
-                    }
-                    i += 1;
-                }
-            }
-            free(Amatrix as *mut ::core::ffi::c_void);
-        }
-    }
-    free(qvector as *mut ::core::ffi::c_void);
-    return find_w;
+    klatt: *mut *mut f64,
+    M_s: *mut i32,
+    bvector: *mut *mut i32,
+    num_shell: *mut i32,
+    wb: *mut f64,
+    Reject_Shell: *mut i32,
+    searched_shell: *mut i32,
+) -> i32 {
+    super::Generate_Wannier::Port_Cal_Weight_of_Shell(
+        klatt,
+        M_s,
+        bvector,
+        num_shell,
+        wb,
+        Reject_Shell,
+        searched_shell,
+        &raw mut CGlobals::error_counter,
+    )
 }
-unsafe extern "C" fn Shell_Structure(
-    mut klatt: *mut *mut ::core::ffi::c_double,
-    mut M_s: *mut ::core::ffi::c_int,
-    mut bvector: *mut *mut ::core::ffi::c_int,
-    mut shell_num: *mut ::core::ffi::c_int,
-    mut MAXSHELL: ::core::ffi::c_int,
-) {
-    let mut i1: ::core::ffi::c_int = 0;
-    let mut i2: ::core::ffi::c_int = 0;
-    let mut i3: ::core::ffi::c_int = 0;
-    let mut current_shell: ::core::ffi::c_int = 0;
-    let mut distance: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut dx: ::core::ffi::c_double = 0.;
-    let mut dy: ::core::ffi::c_double = 0.;
-    let mut dz: ::core::ffi::c_double = 0.;
-    let mut wb: *mut ::core::ffi::c_double = ::core::ptr::null_mut::<::core::ffi::c_double>();
-    let mut kindx: ::core::ffi::c_int = 0;
-    let mut ordering: *mut ::core::ffi::c_int = ::core::ptr::null_mut::<::core::ffi::c_int>();
-    let mut i: ::core::ffi::c_int = 0;
-    let mut j: ::core::ffi::c_int = 0;
-    let mut k: ::core::ffi::c_int = 0;
-    let mut tot_kpt: ::core::ffi::c_int = 0;
-    let mut tot_shell: ::core::ffi::c_int = 0;
-    let mut tot_vectors: ::core::ffi::c_int = 0;
-    let mut combination: *mut *mut ::core::ffi::c_int =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_int>();
-    let mut ordered_com: *mut *mut ::core::ffi::c_int =
-        ::core::ptr::null_mut::<*mut ::core::ffi::c_int>();
-    let mut c: ::core::ffi::c_char = 0;
-    current_shell = 0 as ::core::ffi::c_int;
-    kindx = 0 as ::core::ffi::c_int;
-    combination = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_int>() as size_t)
-            .wrapping_mul((8 as ::core::ffi::c_int * MAXSHELL * MAXSHELL * MAXSHELL) as size_t),
-    ) as *mut *mut ::core::ffi::c_int;
-    ordered_com = malloc(
-        (::core::mem::size_of::<*mut ::core::ffi::c_int>() as size_t)
-            .wrapping_mul((8 as ::core::ffi::c_int * MAXSHELL * MAXSHELL * MAXSHELL) as size_t),
-    ) as *mut *mut ::core::ffi::c_int;
-    distance = malloc(
-        (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
-            .wrapping_mul((8 as ::core::ffi::c_int * MAXSHELL * MAXSHELL * MAXSHELL) as size_t),
-    ) as *mut ::core::ffi::c_double;
-    ordering = malloc(
-        (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
-            .wrapping_mul((8 as ::core::ffi::c_int * MAXSHELL * MAXSHELL * MAXSHELL) as size_t),
-    ) as *mut ::core::ffi::c_int;
-    'port_c_scope_27696: {
-        i1 = 0 as ::core::ffi::c_int;
-        while i1 < 8 as ::core::ffi::c_int * MAXSHELL * MAXSHELL * MAXSHELL {
-            'port_c_scope_29115: {
-                let fresh25 = &raw mut *combination.offset(i1 as isize);
-                *fresh25 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
-                        .wrapping_mul(3 as size_t),
-                ) as *mut ::core::ffi::c_int;
-                let fresh26 = &raw mut *ordered_com.offset(i1 as isize);
-                *fresh26 = malloc(
-                    (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
-                        .wrapping_mul(3 as size_t),
-                ) as *mut ::core::ffi::c_int;
-                *distance.offset(i1 as isize) = 0.0f64;
-            }
-            i1 += 1;
-        }
-    }
-    'port_c_scope_27697: {
-        i1 = -MAXSHELL + 1 as ::core::ffi::c_int;
-        while i1 < MAXSHELL {
-            'port_c_scope_28864: {
-                'port_c_scope_28865: {
-                    i2 = -MAXSHELL + 1 as ::core::ffi::c_int;
-                    while i2 < MAXSHELL {
-                        'port_c_scope_28869: {
-                            'port_c_scope_28870: {
-                                i3 = -MAXSHELL + 1 as ::core::ffi::c_int;
-                                while i3 < MAXSHELL {
-                                    'port_c_scope_28874: {
-                                        dx = i1 as ::core::ffi::c_double
-                                            * *(*klatt.offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(0 as ::core::ffi::c_int as isize)
-                                            + i2 as ::core::ffi::c_double
-                                                * *(*klatt
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(0 as ::core::ffi::c_int as isize)
-                                            + i3 as ::core::ffi::c_double
-                                                * *(*klatt
-                                                    .offset(2 as ::core::ffi::c_int as isize))
-                                                .offset(0 as ::core::ffi::c_int as isize);
-                                        dy = i1 as ::core::ffi::c_double
-                                            * *(*klatt.offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(1 as ::core::ffi::c_int as isize)
-                                            + i2 as ::core::ffi::c_double
-                                                * *(*klatt
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(1 as ::core::ffi::c_int as isize)
-                                            + i3 as ::core::ffi::c_double
-                                                * *(*klatt
-                                                    .offset(2 as ::core::ffi::c_int as isize))
-                                                .offset(1 as ::core::ffi::c_int as isize);
-                                        dz = i1 as ::core::ffi::c_double
-                                            * *(*klatt.offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(2 as ::core::ffi::c_int as isize)
-                                            + i2 as ::core::ffi::c_double
-                                                * *(*klatt
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(2 as ::core::ffi::c_int as isize)
-                                            + i3 as ::core::ffi::c_double
-                                                * *(*klatt
-                                                    .offset(2 as ::core::ffi::c_int as isize))
-                                                .offset(2 as ::core::ffi::c_int as isize);
-                                        *distance.offset(kindx as isize) =
-                                            sqrt(fabs(dx * dx + dy * dy + dz * dz));
-                                        *(*combination.offset(kindx as isize))
-                                            .offset(0 as ::core::ffi::c_int as isize) = i1;
-                                        *(*combination.offset(kindx as isize))
-                                            .offset(1 as ::core::ffi::c_int as isize) = i2;
-                                        *(*combination.offset(kindx as isize))
-                                            .offset(2 as ::core::ffi::c_int as isize) = i3;
-                                        *ordering.offset(kindx as isize) = kindx;
-                                        kindx += 1;
-                                    }
-                                    i3 += 1;
-                                }
-                            }
-                        }
-                        i2 += 1;
-                    }
-                }
-            }
-            i1 += 1;
-        }
-    }
-    tot_kpt = kindx;
-    if debug6 == 1 as ::core::ffi::c_int {
-        'port_c_scope_28615: {
-            printf(
-                b"total kpoint number is %2d\n\0" as *const u8 as *const ::core::ffi::c_char,
-                tot_kpt,
-            );
-            printf(b"before ordering, distance is\n\0" as *const u8 as *const ::core::ffi::c_char);
-            'port_c_scope_28618: {
-                kindx = 0 as ::core::ffi::c_int;
-                while kindx < tot_kpt {
-                    'port_c_scope_28622: {
-                        i1 = *(*combination.offset(kindx as isize))
-                            .offset(0 as ::core::ffi::c_int as isize);
-                        i2 = *(*combination.offset(kindx as isize))
-                            .offset(1 as ::core::ffi::c_int as isize);
-                        i3 = *(*combination.offset(kindx as isize))
-                            .offset(2 as ::core::ffi::c_int as isize);
-                        dx = i1 as ::core::ffi::c_double
-                            * *(*klatt.offset(0 as ::core::ffi::c_int as isize))
-                                .offset(0 as ::core::ffi::c_int as isize)
-                            + i2 as ::core::ffi::c_double
-                                * *(*klatt.offset(1 as ::core::ffi::c_int as isize))
-                                    .offset(0 as ::core::ffi::c_int as isize)
-                            + i3 as ::core::ffi::c_double
-                                * *(*klatt.offset(2 as ::core::ffi::c_int as isize))
-                                    .offset(0 as ::core::ffi::c_int as isize);
-                        dy = i1 as ::core::ffi::c_double
-                            * *(*klatt.offset(0 as ::core::ffi::c_int as isize))
-                                .offset(1 as ::core::ffi::c_int as isize)
-                            + i2 as ::core::ffi::c_double
-                                * *(*klatt.offset(1 as ::core::ffi::c_int as isize))
-                                    .offset(1 as ::core::ffi::c_int as isize)
-                            + i3 as ::core::ffi::c_double
-                                * *(*klatt.offset(2 as ::core::ffi::c_int as isize))
-                                    .offset(1 as ::core::ffi::c_int as isize);
-                        dz = i1 as ::core::ffi::c_double
-                            * *(*klatt.offset(0 as ::core::ffi::c_int as isize))
-                                .offset(2 as ::core::ffi::c_int as isize)
-                            + i2 as ::core::ffi::c_double
-                                * *(*klatt.offset(1 as ::core::ffi::c_int as isize))
-                                    .offset(2 as ::core::ffi::c_int as isize)
-                            + i3 as ::core::ffi::c_double
-                                * *(*klatt.offset(2 as ::core::ffi::c_int as isize))
-                                    .offset(2 as ::core::ffi::c_int as isize);
-                        printf(
-                            b"(%2d,%2d,%2d)(%10.5f%10.5f%10.5f)%10.5f\n\0" as *const u8
-                                as *const ::core::ffi::c_char,
-                            *(*combination.offset(kindx as isize))
-                                .offset(0 as ::core::ffi::c_int as isize),
-                            *(*combination.offset(kindx as isize))
-                                .offset(1 as ::core::ffi::c_int as isize),
-                            *(*combination.offset(kindx as isize))
-                                .offset(2 as ::core::ffi::c_int as isize),
-                            dx / BohrR,
-                            dy / BohrR,
-                            dz / BohrR,
-                            *distance.offset(kindx as isize) / BohrR,
-                        );
-                    }
-                    kindx += 1;
-                }
-            }
-        }
-    }
-    Ascend_Ordering(distance, ordering, tot_kpt);
-    'port_c_scope_27701: {
-        kindx = 0 as ::core::ffi::c_int;
-        while kindx < tot_kpt {
-            'port_c_scope_28367: {
-                *(*ordered_com.offset(kindx as isize)).offset(0 as ::core::ffi::c_int as isize) =
-                    *(*combination.offset(*ordering.offset(kindx as isize) as isize))
-                        .offset(0 as ::core::ffi::c_int as isize);
-                *(*ordered_com.offset(kindx as isize)).offset(1 as ::core::ffi::c_int as isize) =
-                    *(*combination.offset(*ordering.offset(kindx as isize) as isize))
-                        .offset(1 as ::core::ffi::c_int as isize);
-                *(*ordered_com.offset(kindx as isize)).offset(2 as ::core::ffi::c_int as isize) =
-                    *(*combination.offset(*ordering.offset(kindx as isize) as isize))
-                        .offset(2 as ::core::ffi::c_int as isize);
-            }
-            kindx += 1;
-        }
-    }
-    if debug6 == 1 as ::core::ffi::c_int {
-        'port_c_scope_28126: {
-            printf(b"After ordering, distance is\n\0" as *const u8 as *const ::core::ffi::c_char);
-            'port_c_scope_28128: {
-                kindx = 0 as ::core::ffi::c_int;
-                while kindx < tot_kpt {
-                    'port_c_scope_28132: {
-                        i1 = *(*ordered_com.offset(kindx as isize))
-                            .offset(0 as ::core::ffi::c_int as isize);
-                        i2 = *(*ordered_com.offset(kindx as isize))
-                            .offset(1 as ::core::ffi::c_int as isize);
-                        i3 = *(*ordered_com.offset(kindx as isize))
-                            .offset(2 as ::core::ffi::c_int as isize);
-                        dx = i1 as ::core::ffi::c_double
-                            * *(*klatt.offset(0 as ::core::ffi::c_int as isize))
-                                .offset(0 as ::core::ffi::c_int as isize)
-                            + i2 as ::core::ffi::c_double
-                                * *(*klatt.offset(1 as ::core::ffi::c_int as isize))
-                                    .offset(0 as ::core::ffi::c_int as isize)
-                            + i3 as ::core::ffi::c_double
-                                * *(*klatt.offset(2 as ::core::ffi::c_int as isize))
-                                    .offset(0 as ::core::ffi::c_int as isize);
-                        dy = i1 as ::core::ffi::c_double
-                            * *(*klatt.offset(0 as ::core::ffi::c_int as isize))
-                                .offset(1 as ::core::ffi::c_int as isize)
-                            + i2 as ::core::ffi::c_double
-                                * *(*klatt.offset(1 as ::core::ffi::c_int as isize))
-                                    .offset(1 as ::core::ffi::c_int as isize)
-                            + i3 as ::core::ffi::c_double
-                                * *(*klatt.offset(2 as ::core::ffi::c_int as isize))
-                                    .offset(1 as ::core::ffi::c_int as isize);
-                        dz = i1 as ::core::ffi::c_double
-                            * *(*klatt.offset(0 as ::core::ffi::c_int as isize))
-                                .offset(2 as ::core::ffi::c_int as isize)
-                            + i2 as ::core::ffi::c_double
-                                * *(*klatt.offset(1 as ::core::ffi::c_int as isize))
-                                    .offset(2 as ::core::ffi::c_int as isize)
-                            + i3 as ::core::ffi::c_double
-                                * *(*klatt.offset(2 as ::core::ffi::c_int as isize))
-                                    .offset(2 as ::core::ffi::c_int as isize);
-                        printf(
-                            b"(%2d,%2d,%2d) %10.5f%10.5f%10.5f %10.5f\n\0" as *const u8
-                                as *const ::core::ffi::c_char,
-                            *(*ordered_com.offset(kindx as isize))
-                                .offset(0 as ::core::ffi::c_int as isize),
-                            *(*ordered_com.offset(kindx as isize))
-                                .offset(1 as ::core::ffi::c_int as isize),
-                            *(*ordered_com.offset(kindx as isize))
-                                .offset(2 as ::core::ffi::c_int as isize),
-                            dx / BohrR,
-                            dy / BohrR,
-                            dz / BohrR,
-                            *distance.offset(kindx as isize) / BohrR,
-                        );
-                    }
-                    kindx += 1;
-                }
-            }
-        }
-    }
-    i = 0 as ::core::ffi::c_int;
-    dx = *distance.offset(0 as ::core::ffi::c_int as isize);
-    current_shell = 0 as ::core::ffi::c_int;
-    'port_c_scope_27706: {
-        kindx = 0 as ::core::ffi::c_int;
-        while kindx < tot_kpt {
-            'port_c_scope_28056: {
-                if fabs(dx - *distance.offset(kindx as isize)) > smallvalue {
-                    'port_c_scope_28059: {
-                        *ordering.offset(current_shell as isize) = i;
-                        i = 1 as ::core::ffi::c_int;
-                        current_shell += 1;
-                        dx = *distance.offset(kindx as isize);
-                    }
-                } else {
-                    'port_c_scope_28060: {
-                        i += 1;
-                    }
-                }
-            }
-            kindx += 1;
-        }
-    }
-    if debug6 == 1 as ::core::ffi::c_int {
-        'port_c_scope_28012: {
-            printf(
-                b"totally, there are %2d shells.\n\0" as *const u8 as *const ::core::ffi::c_char,
-                current_shell - 1 as ::core::ffi::c_int,
-            );
-            'port_c_scope_28014: {
-                i = 1 as ::core::ffi::c_int;
-                while i < current_shell {
-                    'port_c_scope_28018: {
-                        printf(
-                            b"%2d shell has %3d k points.\n\0" as *const u8
-                                as *const ::core::ffi::c_char,
-                            i,
-                            *ordering.offset(i as isize),
-                        );
-                    }
-                    i += 1;
-                }
-            }
-        }
-    }
-    if current_shell - 1 as ::core::ffi::c_int > MAXSHELL {
-        'port_c_scope_27992: {
-            tot_shell = MAXSHELL;
-        }
-    } else {
-        'port_c_scope_27993: {
-            tot_shell = 0 as ::core::ffi::c_int;
-        }
-    }
-    tot_vectors = 0 as ::core::ffi::c_int;
-    'port_c_scope_27710: {
-        i = 1 as ::core::ffi::c_int;
-        while i <= tot_shell {
-            'port_c_scope_27950: {
-                *M_s.offset((i - 1 as ::core::ffi::c_int) as isize) = *ordering.offset(i as isize);
-                tot_vectors = tot_vectors + *M_s.offset((i - 1 as ::core::ffi::c_int) as isize);
-            }
-            i += 1;
-        }
-    }
-    'port_c_scope_27711: {
-        i = 0 as ::core::ffi::c_int;
-        while i < tot_vectors {
-            'port_c_scope_27902: {
-                'port_c_scope_27903: {
-                    j = 0 as ::core::ffi::c_int;
-                    while j < 3 as ::core::ffi::c_int {
-                        'port_c_scope_27907: {
-                            *(*bvector.offset(i as isize)).offset(j as isize) = *(*ordered_com
-                                .offset((i + 1 as ::core::ffi::c_int) as isize))
-                            .offset(j as isize);
-                        }
-                        j += 1;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-    if debug6 == 1 as ::core::ffi::c_int {
-        'port_c_scope_27799: {
-            kindx = 0 as ::core::ffi::c_int;
-            'port_c_scope_27801: {
-                i = 0 as ::core::ffi::c_int;
-                while i < tot_shell {
-                    'port_c_scope_27805: {
-                        printf(
-                            b"In shell %2d, there are %2d b vectors.\n\0" as *const u8
-                                as *const ::core::ffi::c_char,
-                            i + 1 as ::core::ffi::c_int,
-                            *M_s.offset(i as isize),
-                        );
-                        'port_c_scope_27807: {
-                            j = 0 as ::core::ffi::c_int;
-                            while j < *M_s.offset(i as isize) {
-                                'port_c_scope_27811: {
-                                    printf(
-                                        b"(%2d,%2d,%2d) %10.5f\n\0" as *const u8
-                                            as *const ::core::ffi::c_char,
-                                        *(*bvector.offset(kindx as isize))
-                                            .offset(0 as ::core::ffi::c_int as isize),
-                                        *(*bvector.offset(kindx as isize))
-                                            .offset(1 as ::core::ffi::c_int as isize),
-                                        *(*bvector.offset(kindx as isize))
-                                            .offset(2 as ::core::ffi::c_int as isize),
-                                        *distance
-                                            .offset((kindx + 1 as ::core::ffi::c_int) as isize),
-                                    );
-                                    kindx += 1;
-                                }
-                                j += 1;
-                            }
-                        }
-                    }
-                    i += 1;
-                }
-            }
-        }
-    }
-    *shell_num = tot_shell;
-    'port_c_scope_27714: {
-        i1 = 0 as ::core::ffi::c_int;
-        while i1 < 8 as ::core::ffi::c_int * MAXSHELL * MAXSHELL * MAXSHELL {
-            'port_c_scope_27750: {
-                free(*ordered_com.offset(i1 as isize) as *mut ::core::ffi::c_void);
-                free(*combination.offset(i1 as isize) as *mut ::core::ffi::c_void);
-            }
-            i1 += 1;
-        }
-    }
-    free(ordering as *mut ::core::ffi::c_void);
-    free(distance as *mut ::core::ffi::c_void);
-    free(ordered_com as *mut ::core::ffi::c_void);
-    free(combination as *mut ::core::ffi::c_void);
-}
-unsafe extern "C" fn Ascend_Ordering(
-    mut xyz_value: *mut ::core::ffi::c_double,
-    mut ordering: *mut ::core::ffi::c_int,
-    mut tot_atom: ::core::ffi::c_int,
-) {
-    let mut i: ::core::ffi::c_int = 0;
-    let mut j: ::core::ffi::c_int = 0;
-    let mut k: ::core::ffi::c_int = 0;
-    let mut tmp_order: ::core::ffi::c_int = 0;
-    let mut myid: ::core::ffi::c_int = 0;
-    let mut tmp_xyz: ::core::ffi::c_double = 0.;
-    MPI_Comm_rank(CGlobals::mpi_comm_level1, &raw mut myid);
-    'port_c_scope_28468: {
-        qsort_double_int(tot_atom as ::core::ffi::c_long, xyz_value, ordering);
-    };
-}
+use super::Generate_Wannier::Shell_Structure;
+
 unsafe extern "C" fn Set_bvector(
     mut knum_i: ::core::ffi::c_int,
     mut knum_j: ::core::ffi::c_int,
@@ -6013,7 +4470,7 @@ unsafe extern "C" fn Set_bvector(
     MPI_Comm_size(CGlobals::mpi_comm_level1, &raw mut numprocs);
     MPI_Comm_rank(CGlobals::mpi_comm_level1, &raw mut myid);
     if myid == Host_ID {
-        'port_c_scope_30915: {
+        'port_c_scope_30837: {
             printf(
                 b"\n r-space primitive vector (Bohr)\n\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -6105,14 +4562,14 @@ unsafe extern "C" fn Set_bvector(
                 );
         }
     }
-    'port_c_scope_22106: {
+    'port_c_scope_22028: {
         i = 1 as ::core::ffi::c_int;
         while i <= 3 as ::core::ffi::c_int {
-            'port_c_scope_30868: {
-                'port_c_scope_30869: {
+            'port_c_scope_30790: {
+                'port_c_scope_30791: {
                     j = 1 as ::core::ffi::c_int;
                     while j <= 3 as ::core::ffi::c_int {
-                        'port_c_scope_30873: {
+                        'port_c_scope_30795: {
                             CGlobals::r_latt[(i - 1 as ::core::ffi::c_int) as usize]
                                 [(j - 1 as ::core::ffi::c_int) as usize] =
                                 CGlobals::tv[i as usize][j as usize];
@@ -6124,19 +4581,19 @@ unsafe extern "C" fn Set_bvector(
             i += 1;
         }
     }
-    'port_c_scope_22107: {
+    'port_c_scope_22029: {
         j = 0 as ::core::ffi::c_int;
         while j < 3 as ::core::ffi::c_int {
-            'port_c_scope_30750: {
-                'port_c_scope_30751: {
+            'port_c_scope_30672: {
+                'port_c_scope_30673: {
                     i = 0 as ::core::ffi::c_int;
                     while i <= j {
-                        'port_c_scope_30755: {
+                        'port_c_scope_30677: {
                             sumr = 0.0f64;
-                            'port_c_scope_30757: {
+                            'port_c_scope_30679: {
                                 l = 0 as ::core::ffi::c_int;
                                 while l < 3 as ::core::ffi::c_int {
-                                    'port_c_scope_30803: {
+                                    'port_c_scope_30725: {
                                         sumr = sumr
                                             + CGlobals::tv[(i + 1 as ::core::ffi::c_int) as usize]
                                                 [(l + 1 as ::core::ffi::c_int) as usize]
@@ -6149,7 +4606,7 @@ unsafe extern "C" fn Set_bvector(
                             }
                             metric[i as usize][j as usize] = sumr;
                             if i < j {
-                                'port_c_scope_30761: {
+                                'port_c_scope_30683: {
                                     metric[j as usize][i as usize] = metric[i as usize][j as usize];
                                 }
                             }
@@ -6165,10 +4622,10 @@ unsafe extern "C" fn Set_bvector(
     rvect = malloc(
         (::core::mem::size_of::<*mut ::core::ffi::c_int>() as size_t).wrapping_mul(3 as size_t),
     ) as *mut *mut ::core::ffi::c_int;
-    'port_c_scope_22110: {
+    'port_c_scope_22032: {
         i = 0 as ::core::ffi::c_int;
         while i < 3 as ::core::ffi::c_int {
-            'port_c_scope_30710: {
+            'port_c_scope_30632: {
                 let fresh11 = &raw mut *rvect.offset(i as isize);
                 *fresh11 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
@@ -6193,10 +4650,10 @@ unsafe extern "C" fn Set_bvector(
         ndegen,
     );
     free(ndegen as *mut ::core::ffi::c_void);
-    'port_c_scope_22115: {
+    'port_c_scope_22037: {
         i = 0 as ::core::ffi::c_int;
         while i < 3 as ::core::ffi::c_int {
-            'port_c_scope_30648: {
+            'port_c_scope_30570: {
                 free(*rvect.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
@@ -6206,10 +4663,10 @@ unsafe extern "C" fn Set_bvector(
     rvect = malloc(
         (::core::mem::size_of::<*mut ::core::ffi::c_int>() as size_t).wrapping_mul(3 as size_t),
     ) as *mut *mut ::core::ffi::c_int;
-    'port_c_scope_22118: {
+    'port_c_scope_22040: {
         i = 0 as ::core::ffi::c_int;
         while i < 3 as ::core::ffi::c_int {
-            'port_c_scope_30605: {
+            'port_c_scope_30527: {
                 let fresh12 = &raw mut *rvect.offset(i as isize);
                 *fresh12 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
@@ -6238,10 +4695,10 @@ unsafe extern "C" fn Set_bvector(
         (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
             .wrapping_mul(kpt_num as size_t),
     ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_22124: {
+    'port_c_scope_22046: {
         i = 0 as ::core::ffi::c_int;
         while i < kpt_num {
-            'port_c_scope_29703: {
+            'port_c_scope_29625: {
                 let fresh13 = &raw mut *kg.offset(i as isize);
                 *fresh13 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -6252,18 +4709,18 @@ unsafe extern "C" fn Set_bvector(
         }
     }
     kpt_num = 0 as ::core::ffi::c_int;
-    'port_c_scope_22126: {
+    'port_c_scope_22048: {
         i = knum_i;
         while i >= 1 as ::core::ffi::c_int {
-            'port_c_scope_29590: {
-                'port_c_scope_29591: {
+            'port_c_scope_29512: {
+                'port_c_scope_29513: {
                     j = knum_j;
                     while j >= 1 as ::core::ffi::c_int {
-                        'port_c_scope_29595: {
-                            'port_c_scope_29596: {
+                        'port_c_scope_29517: {
+                            'port_c_scope_29518: {
                                 k = knum_k;
                                 while k >= 1 as ::core::ffi::c_int {
-                                    'port_c_scope_29600: {
+                                    'port_c_scope_29522: {
                                         *(*kg.offset(kpt_num as isize))
                                             .offset(0 as ::core::ffi::c_int as isize) = (knum_i - i)
                                             as ::core::ffi::c_double
@@ -6295,10 +4752,10 @@ unsafe extern "C" fn Set_bvector(
     tmp_M_s = malloc(
         (::core::mem::size_of::<::core::ffi::c_int>() as size_t).wrapping_mul(MAXSHELL as size_t),
     ) as *mut ::core::ffi::c_int;
-    'port_c_scope_22128: {
+    'port_c_scope_22050: {
         i = 0 as ::core::ffi::c_int;
         while i < MAXSHELL {
-            'port_c_scope_29559: {
+            'port_c_scope_29481: {
                 *tmp_M_s.offset(i as isize) = 0 as ::core::ffi::c_int;
             }
             i += 1;
@@ -6308,19 +4765,19 @@ unsafe extern "C" fn Set_bvector(
         (::core::mem::size_of::<*mut ::core::ffi::c_int>() as size_t)
             .wrapping_mul((8 as ::core::ffi::c_int * MAXSHELL * MAXSHELL * MAXSHELL) as size_t),
     ) as *mut *mut ::core::ffi::c_int;
-    'port_c_scope_22130: {
+    'port_c_scope_22052: {
         i = 0 as ::core::ffi::c_int;
         while i < 8 as ::core::ffi::c_int * MAXSHELL * MAXSHELL * MAXSHELL {
-            'port_c_scope_29479: {
+            'port_c_scope_29401: {
                 let fresh14 = &raw mut *tmp_bvector.offset(i as isize);
                 *fresh14 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
                         .wrapping_mul(3 as size_t),
                 ) as *mut ::core::ffi::c_int;
-                'port_c_scope_29481: {
+                'port_c_scope_29403: {
                     j = 0 as ::core::ffi::c_int;
                     while j < 3 as ::core::ffi::c_int {
-                        'port_c_scope_29485: {
+                        'port_c_scope_29407: {
                             *(*tmp_bvector.offset(i as isize)).offset(j as isize) =
                                 0 as ::core::ffi::c_int;
                         }
@@ -6334,10 +4791,10 @@ unsafe extern "C" fn Set_bvector(
     klatt = malloc(
         (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t).wrapping_mul(3 as size_t),
     ) as *mut *mut ::core::ffi::c_double;
-    'port_c_scope_22132: {
+    'port_c_scope_22054: {
         i = 0 as ::core::ffi::c_int;
         while i < 3 as ::core::ffi::c_int {
-            'port_c_scope_29443: {
+            'port_c_scope_29365: {
                 let fresh15 = &raw mut *klatt.offset(i as isize);
                 *fresh15 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -6376,9 +4833,9 @@ unsafe extern "C" fn Set_bvector(
             / knum_k as ::core::ffi::c_double;
     Shell_Structure(klatt, tmp_M_s, tmp_bvector, &raw mut shell_num, MAXSHELL);
     if shell_num == 0 as ::core::ffi::c_int {
-        'port_c_scope_27432: {
+        'port_c_scope_27354: {
             if myid == Host_ID {
-                'port_c_scope_27524: {
+                'port_c_scope_27446: {
                     printf(
                         b"******************************Error********************************\n\0"
                             as *const u8 as *const ::core::ffi::c_char,
@@ -6436,20 +4893,20 @@ unsafe extern "C" fn Set_bvector(
                 }
             }
             CGlobals::error_counter += 1;
-            'port_c_scope_27435: {
+            'port_c_scope_27357: {
                 i = 0 as ::core::ffi::c_int;
                 while i < 3 as ::core::ffi::c_int {
-                    'port_c_scope_27502: {
+                    'port_c_scope_27424: {
                         free(*klatt.offset(i as isize) as *mut ::core::ffi::c_void);
                     }
                     i += 1;
                 }
             }
             free(klatt as *mut ::core::ffi::c_void);
-            'port_c_scope_27437: {
+            'port_c_scope_27359: {
                 i = 0 as ::core::ffi::c_int;
                 while i < 8 as ::core::ffi::c_int * MAXSHELL * MAXSHELL * MAXSHELL {
-                    'port_c_scope_27464: {
+                    'port_c_scope_27386: {
                         free(*tmp_bvector.offset(i as isize) as *mut ::core::ffi::c_void);
                     }
                     i += 1;
@@ -6462,10 +4919,10 @@ unsafe extern "C" fn Set_bvector(
         }
     }
     CGlobals::tot_bvector = 0 as ::core::ffi::c_int;
-    'port_c_scope_22145: {
+    'port_c_scope_22067: {
         i = 0 as ::core::ffi::c_int;
         while i < shell_num {
-            'port_c_scope_27407: {
+            'port_c_scope_27329: {
                 CGlobals::tot_bvector = CGlobals::tot_bvector + *tmp_M_s.offset(i as isize);
             }
             i += 1;
@@ -6474,10 +4931,10 @@ unsafe extern "C" fn Set_bvector(
     Reject_Shell = malloc(
         (::core::mem::size_of::<::core::ffi::c_int>() as size_t).wrapping_mul(shell_num as size_t),
     ) as *mut ::core::ffi::c_int;
-    'port_c_scope_22147: {
+    'port_c_scope_22069: {
         i = 0 as ::core::ffi::c_int;
         while i < shell_num {
-            'port_c_scope_27376: {
+            'port_c_scope_27298: {
                 *Reject_Shell.offset(i as isize) = 0 as ::core::ffi::c_int;
             }
             i += 1;
@@ -6500,9 +4957,9 @@ unsafe extern "C" fn Set_bvector(
         &raw mut searched_shell,
     );
     if find_w == 0 as ::core::ffi::c_int {
-        'port_c_scope_23134: {
+        'port_c_scope_23056: {
             if myid == Host_ID {
-                'port_c_scope_24301: {
+                'port_c_scope_24223: {
                     printf(
                         b"*************************** Error ****************************\n\0"
                             as *const u8 as *const ::core::ffi::c_char,
@@ -6568,20 +5025,20 @@ unsafe extern "C" fn Set_bvector(
             CGlobals::error_counter += 1;
             free(tmp_wb as *mut ::core::ffi::c_void);
             free(Reject_Shell as *mut ::core::ffi::c_void);
-            'port_c_scope_24200: {
+            'port_c_scope_24122: {
                 i = 0 as ::core::ffi::c_int;
                 while i < 3 as ::core::ffi::c_int {
-                    'port_c_scope_24267: {
+                    'port_c_scope_24189: {
                         free(*klatt.offset(i as isize) as *mut ::core::ffi::c_void);
                     }
                     i += 1;
                 }
             }
             free(klatt as *mut ::core::ffi::c_void);
-            'port_c_scope_24202: {
+            'port_c_scope_24124: {
                 i = 0 as ::core::ffi::c_int;
                 while i < 8 as ::core::ffi::c_int * MAXSHELL * MAXSHELL * MAXSHELL {
-                    'port_c_scope_24229: {
+                    'port_c_scope_24151: {
                         free(*tmp_bvector.offset(i as isize) as *mut ::core::ffi::c_void);
                     }
                     i += 1;
@@ -6593,19 +5050,19 @@ unsafe extern "C" fn Set_bvector(
             exit(0 as ::core::ffi::c_int);
         }
     } else {
-        'port_c_scope_23135: {
+        'port_c_scope_23057: {
             CGlobals::tot_bvector = 0 as ::core::ffi::c_int;
             M_s = malloc(
                 (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
                     .wrapping_mul(shell_num as size_t),
             ) as *mut ::core::ffi::c_int;
             j = 0 as ::core::ffi::c_int;
-            'port_c_scope_23139: {
+            'port_c_scope_23061: {
                 i = 0 as ::core::ffi::c_int;
                 while i < searched_shell {
-                    'port_c_scope_24132: {
+                    'port_c_scope_24054: {
                         if *Reject_Shell.offset(i as isize) == 0 as ::core::ffi::c_int {
-                            'port_c_scope_24135: {
+                            'port_c_scope_24057: {
                                 *M_s.offset(j as isize) = *tmp_M_s.offset(i as isize);
                                 CGlobals::tot_bvector =
                                     CGlobals::tot_bvector + *M_s.offset(j as isize);
@@ -6621,14 +5078,14 @@ unsafe extern "C" fn Set_bvector(
                     .wrapping_mul(CGlobals::tot_bvector as size_t),
             ) as *mut ::core::ffi::c_double;
             k = 0 as ::core::ffi::c_int;
-            'port_c_scope_23142: {
+            'port_c_scope_23064: {
                 i = 0 as ::core::ffi::c_int;
                 while i < shell_num {
-                    'port_c_scope_24073: {
-                        'port_c_scope_24074: {
+                    'port_c_scope_23995: {
+                        'port_c_scope_23996: {
                             j = 0 as ::core::ffi::c_int;
                             while j < *M_s.offset(i as isize) {
-                                'port_c_scope_24078: {
+                                'port_c_scope_24000: {
                                     *wb.offset(k as isize) = *tmp_wb.offset(i as isize);
                                     k += 1;
                                 }
@@ -6643,19 +5100,19 @@ unsafe extern "C" fn Set_bvector(
                 (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
                     .wrapping_mul(CGlobals::tot_bvector as size_t),
             ) as *mut *mut ::core::ffi::c_double;
-            'port_c_scope_23144: {
+            'port_c_scope_23066: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::tot_bvector {
-                    'port_c_scope_24011: {
+                    'port_c_scope_23933: {
                         let fresh16 = &raw mut *CGlobals::bvector.offset(i as isize);
                         *fresh16 = malloc(
                             (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
                                 .wrapping_mul(3 as size_t),
                         ) as *mut ::core::ffi::c_double;
-                        'port_c_scope_24013: {
+                        'port_c_scope_23935: {
                             j = 0 as ::core::ffi::c_int;
                             while j < 3 as ::core::ffi::c_int {
-                                'port_c_scope_24017: {
+                                'port_c_scope_23939: {
                                     *(*CGlobals::bvector.offset(i as isize)).offset(j as isize) =
                                         0.0f64;
                                 }
@@ -6670,19 +5127,19 @@ unsafe extern "C" fn Set_bvector(
                 (::core::mem::size_of::<*mut ::core::ffi::c_int>() as size_t)
                     .wrapping_mul(CGlobals::tot_bvector as size_t),
             ) as *mut *mut ::core::ffi::c_int;
-            'port_c_scope_23146: {
+            'port_c_scope_23068: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::tot_bvector {
-                    'port_c_scope_23949: {
+                    'port_c_scope_23871: {
                         let fresh17 = &raw mut *CGlobals::frac_bv_int.offset(i as isize);
                         *fresh17 = malloc(
                             (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
                                 .wrapping_mul(3 as size_t),
                         ) as *mut ::core::ffi::c_int;
-                        'port_c_scope_23951: {
+                        'port_c_scope_23873: {
                             j = 0 as ::core::ffi::c_int;
                             while j < 3 as ::core::ffi::c_int {
-                                'port_c_scope_23955: {
+                                'port_c_scope_23877: {
                                     *(*CGlobals::frac_bv_int.offset(i as isize))
                                         .offset(j as isize) = 0 as ::core::ffi::c_int;
                                 }
@@ -6694,23 +5151,23 @@ unsafe extern "C" fn Set_bvector(
                 }
             }
             k = 0 as ::core::ffi::c_int;
-            'port_c_scope_23148: {
+            'port_c_scope_23070: {
                 i = 0 as ::core::ffi::c_int;
                 while i < searched_shell {
-                    'port_c_scope_23729: {
+                    'port_c_scope_23651: {
                         if *Reject_Shell.offset(i as isize) == 0 as ::core::ffi::c_int {
-                            'port_c_scope_23732: {
+                            'port_c_scope_23654: {
                                 startbv = 0 as ::core::ffi::c_int;
                                 if i == 0 as ::core::ffi::c_int {
-                                    'port_c_scope_23890: {
+                                    'port_c_scope_23812: {
                                         startbv = 0 as ::core::ffi::c_int;
                                     }
                                 } else {
-                                    'port_c_scope_23891: {
-                                        'port_c_scope_23892: {
+                                    'port_c_scope_23813: {
+                                        'port_c_scope_23814: {
                                             j = 0 as ::core::ffi::c_int;
                                             while j < i {
-                                                'port_c_scope_23896: {
+                                                'port_c_scope_23818: {
                                                     startbv = startbv + *tmp_M_s.offset(j as isize);
                                                 }
                                                 j += 1;
@@ -6718,10 +5175,10 @@ unsafe extern "C" fn Set_bvector(
                                         }
                                     }
                                 }
-                                'port_c_scope_23735: {
+                                'port_c_scope_23657: {
                                     j = startbv;
                                     while j < startbv + *tmp_M_s.offset(i as isize) {
-                                        'port_c_scope_23739: {
+                                        'port_c_scope_23661: {
                                             *(*CGlobals::frac_bv_int.offset(k as isize))
                                                 .offset(0 as ::core::ffi::c_int as isize) =
                                                 *(*tmp_bvector.offset(j as isize))
@@ -6765,20 +5222,20 @@ unsafe extern "C" fn Set_bvector(
             }
             free(tmp_wb as *mut ::core::ffi::c_void);
             free(Reject_Shell as *mut ::core::ffi::c_void);
-            'port_c_scope_23151: {
+            'port_c_scope_23073: {
                 i = 0 as ::core::ffi::c_int;
                 while i < 3 as ::core::ffi::c_int {
-                    'port_c_scope_23693: {
+                    'port_c_scope_23615: {
                         free(*klatt.offset(i as isize) as *mut ::core::ffi::c_void);
                     }
                     i += 1;
                 }
             }
             free(klatt as *mut ::core::ffi::c_void);
-            'port_c_scope_23153: {
+            'port_c_scope_23075: {
                 i = 0 as ::core::ffi::c_int;
                 while i < 8 as ::core::ffi::c_int * MAXSHELL * MAXSHELL * MAXSHELL {
-                    'port_c_scope_23654: {
+                    'port_c_scope_23576: {
                         free(*tmp_bvector.offset(i as isize) as *mut ::core::ffi::c_void);
                     }
                     i += 1;
@@ -6787,7 +5244,7 @@ unsafe extern "C" fn Set_bvector(
             free(tmp_bvector as *mut ::core::ffi::c_void);
             free(tmp_M_s as *mut ::core::ffi::c_void);
             if myid == Host_ID {
-                'port_c_scope_23617: {
+                'port_c_scope_23539: {
                     printf(
                         b"There are %2d shells and total number of b vectors is %3d\n\0"
                             as *const u8 as *const ::core::ffi::c_char,
@@ -6801,10 +5258,10 @@ unsafe extern "C" fn Set_bvector(
                 (::core::mem::size_of::<*mut ::core::ffi::c_double>() as size_t)
                     .wrapping_mul(CGlobals::tot_bvector as size_t),
             ) as *mut *mut ::core::ffi::c_double;
-            'port_c_scope_23158: {
+            'port_c_scope_23080: {
                 i = 0 as ::core::ffi::c_int;
                 while i < CGlobals::tot_bvector {
-                    'port_c_scope_23581: {
+                    'port_c_scope_23503: {
                         let fresh18 = &raw mut *CGlobals::frac_bv.offset(i as isize);
                         *fresh18 = malloc(
                             (::core::mem::size_of::<::core::ffi::c_double>() as size_t)
@@ -6816,12 +5273,12 @@ unsafe extern "C" fn Set_bvector(
             }
             CGlobals::tot_bvector = 0 as ::core::ffi::c_int;
             wbtot = 0.0f64;
-            'port_c_scope_23161: {
+            'port_c_scope_23083: {
                 i = 0 as ::core::ffi::c_int;
                 while i < shell_num {
-                    'port_c_scope_23165: {
+                    'port_c_scope_23087: {
                         if myid == Host_ID {
-                            'port_c_scope_23536: {
+                            'port_c_scope_23458: {
                                 printf(
                                     b"Shell %2d has %2d b vectors:\n\0" as *const u8
                                         as *const ::core::ffi::c_char,
@@ -6834,10 +5291,10 @@ unsafe extern "C" fn Set_bvector(
                                 );
                             }
                         }
-                        'port_c_scope_23167: {
+                        'port_c_scope_23089: {
                             j = 0 as ::core::ffi::c_int;
                             while j < *M_s.offset(i as isize) {
-                                'port_c_scope_23171: {
+                                'port_c_scope_23093: {
                                     *(*CGlobals::frac_bv.offset(CGlobals::tot_bvector as isize))
                                         .offset(0 as ::core::ffi::c_int as isize) =
                                         *(*CGlobals::bvector
@@ -6899,7 +5356,7 @@ unsafe extern "C" fn Set_bvector(
                                             * CGlobals::rtv[3 as ::core::ffi::c_int as usize]
                                                 [3 as ::core::ffi::c_int as usize];
                                     if myid == Host_ID {
-                                        'port_c_scope_23232: {
+                                        'port_c_scope_23154: {
                                             printf(
                                                 b" %2d|  (%8.5f,%8.5f,%8.5f)  ||  (%8.5f,%8.5f,%8.5f) || %13.5f  ||\n\0"
                                                     as *const u8 as *const ::core::ffi::c_char,
@@ -6939,32 +5396,32 @@ unsafe extern "C" fn Set_bvector(
         (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
             .wrapping_mul(CGlobals::tot_bvector as size_t),
     ) as *mut ::core::ffi::c_int;
-    'port_c_scope_22155: {
+    'port_c_scope_22077: {
         i = 0 as ::core::ffi::c_int;
         while i < CGlobals::tot_bvector {
-            'port_c_scope_23104: {
+            'port_c_scope_23026: {
                 *bdirection.offset(i as isize) = -(1 as ::core::ffi::c_int);
             }
             i += 1;
         }
     }
     nbdir = 0 as ::core::ffi::c_int;
-    'port_c_scope_22157: {
+    'port_c_scope_22079: {
         bindx = 0 as ::core::ffi::c_int;
         while bindx < CGlobals::tot_bvector {
-            'port_c_scope_22892: {
+            'port_c_scope_22814: {
                 k = 0 as ::core::ffi::c_int;
                 if nbdir == 0 as ::core::ffi::c_int {
-                    'port_c_scope_22896: {
+                    'port_c_scope_22818: {
                         *bdirection.offset(nbdir as isize) = bindx;
                         nbdir += 1;
                     }
                 } else {
-                    'port_c_scope_22897: {
-                        'port_c_scope_22898: {
+                    'port_c_scope_22819: {
+                        'port_c_scope_22820: {
                             i = 0 as ::core::ffi::c_int;
                             while i < nbdir {
-                                'port_c_scope_22920: {
+                                'port_c_scope_22842: {
                                     j = *bdirection.offset(i as isize);
                                     if (*(*CGlobals::frac_bv.offset(bindx as isize))
                                         .offset(0 as ::core::ffi::c_int as isize)
@@ -6992,7 +5449,7 @@ unsafe extern "C" fn Set_bvector(
                                                     .offset(2 as ::core::ffi::c_int as isize))
                                         < 1.0e-8f64
                                     {
-                                        'port_c_scope_22924: {
+                                        'port_c_scope_22846: {
                                             k = 1 as ::core::ffi::c_int;
                                         }
                                     }
@@ -7001,7 +5458,7 @@ unsafe extern "C" fn Set_bvector(
                             }
                         }
                         if k == 0 as ::core::ffi::c_int {
-                            'port_c_scope_22901: {
+                            'port_c_scope_22823: {
                                 *bdirection.offset(nbdir as isize) = bindx;
                                 nbdir += 1;
                             }
@@ -7012,13 +5469,13 @@ unsafe extern "C" fn Set_bvector(
             bindx += 1;
         }
     }
-    'port_c_scope_22158: {
+    'port_c_scope_22080: {
         i = 0 as ::core::ffi::c_int;
         while i < nbdir {
-            'port_c_scope_22783: {
+            'port_c_scope_22705: {
                 k = *bdirection.offset(i as isize);
                 if myid == Host_ID && 0 as ::core::ffi::c_int == 1 as ::core::ffi::c_int {
-                    'port_c_scope_22787: {
+                    'port_c_scope_22709: {
                         printf(
                             b" %2d|  (%8.5f,%8.5f,%8.5f)  ||  (%8.5f,%8.5f,%8.5f) || %10.5f  ||\n\0"
                                 as *const u8
@@ -7049,19 +5506,19 @@ unsafe extern "C" fn Set_bvector(
         (::core::mem::size_of::<*mut ::core::ffi::c_int>() as size_t)
             .wrapping_mul(kpt_num as size_t),
     ) as *mut *mut ::core::ffi::c_int;
-    'port_c_scope_22160: {
+    'port_c_scope_22082: {
         k = 0 as ::core::ffi::c_int;
         while k < kpt_num {
-            'port_c_scope_22294: {
+            'port_c_scope_22216: {
                 let fresh19 = &raw mut *kplusb.offset(k as isize);
                 *fresh19 = malloc(
                     (::core::mem::size_of::<::core::ffi::c_int>() as size_t)
                         .wrapping_mul(CGlobals::tot_bvector as size_t),
                 ) as *mut ::core::ffi::c_int;
-                'port_c_scope_22296: {
+                'port_c_scope_22218: {
                     bindx = 0 as ::core::ffi::c_int;
                     while bindx < CGlobals::tot_bvector {
-                        'port_c_scope_22300: {
+                        'port_c_scope_22222: {
                             ktp[1 as ::core::ffi::c_int as usize] = *(*kg.offset(k as isize))
                                 .offset(0 as ::core::ffi::c_int as isize)
                                 + *(*CGlobals::frac_bv.offset(bindx as isize))
@@ -7074,18 +5531,18 @@ unsafe extern "C" fn Set_bvector(
                                 .offset(2 as ::core::ffi::c_int as isize)
                                 + *(*CGlobals::frac_bv.offset(bindx as isize))
                                     .offset(2 as ::core::ffi::c_int as isize);
-                            'port_c_scope_22304: {
+                            'port_c_scope_22226: {
                                 i = 1 as ::core::ffi::c_int;
                                 while i <= 3 as ::core::ffi::c_int {
-                                    'port_c_scope_22594: {
+                                    'port_c_scope_22516: {
                                         b[i as usize] = ktp[i as usize];
                                         if ktp[i as usize] >= 1.0f64 {
-                                            'port_c_scope_22624: {
+                                            'port_c_scope_22546: {
                                                 b[i as usize] = ktp[i as usize] - 1.0f64;
                                             }
                                         }
                                         if ktp[i as usize] < 0.0f64 {
-                                            'port_c_scope_22599: {
+                                            'port_c_scope_22521: {
                                                 b[i as usize] = ktp[i as usize] + 1.0f64;
                                             }
                                         }
@@ -7098,7 +5555,7 @@ unsafe extern "C" fn Set_bvector(
                             dkz = b[3 as ::core::ffi::c_int as usize];
                             kj = 0 as ::core::ffi::c_int;
                             kk = -(1 as ::core::ffi::c_int);
-                            'port_c_scope_22310: {
+                            'port_c_scope_22232: {
                                 ki = 0 as ::core::ffi::c_int;
                                 while ki < kpt_num {
                                     if fabs(
@@ -7123,9 +5580,9 @@ unsafe extern "C" fn Set_bvector(
                                 }
                             }
                             if kj == 0 as ::core::ffi::c_int {
-                                'port_c_scope_22328: {
+                                'port_c_scope_22250: {
                                     if myid == Host_ID {
-                                        'port_c_scope_22345: {
+                                        'port_c_scope_22267: {
                                             printf(
                                                 b"***************************** Error *********************************\n\0"
                                                     as *const u8 as *const ::core::ffi::c_char,
@@ -7192,10 +5649,10 @@ unsafe extern "C" fn Set_bvector(
             k += 1;
         }
     }
-    'port_c_scope_22161: {
+    'port_c_scope_22083: {
         k = 0 as ::core::ffi::c_int;
         while k < kpt_num {
-            'port_c_scope_22270: {
+            'port_c_scope_22192: {
                 free(*kplusb.offset(k as isize) as *mut ::core::ffi::c_void);
             }
             k += 1;
@@ -7205,10 +5662,10 @@ unsafe extern "C" fn Set_bvector(
     free(bdirection as *mut ::core::ffi::c_void);
     free(wb as *mut ::core::ffi::c_void);
     free(M_s as *mut ::core::ffi::c_void);
-    'port_c_scope_22166: {
+    'port_c_scope_22088: {
         i = 0 as ::core::ffi::c_int;
         while i < kpt_num {
-            'port_c_scope_22218: {
+            'port_c_scope_22140: {
                 free(*kg.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
@@ -7216,10 +5673,10 @@ unsafe extern "C" fn Set_bvector(
     }
     free(kg as *mut ::core::ffi::c_void);
     free(ndegen as *mut ::core::ffi::c_void);
-    'port_c_scope_22169: {
+    'port_c_scope_22091: {
         i = 0 as ::core::ffi::c_int;
         while i < 3 as ::core::ffi::c_int {
-            'port_c_scope_22181: {
+            'port_c_scope_22103: {
                 free(*rvect.offset(i as isize) as *mut ::core::ffi::c_void);
             }
             i += 1;
@@ -7228,322 +5685,28 @@ unsafe extern "C" fn Set_bvector(
     free(rvect as *mut ::core::ffi::c_void);
 }
 unsafe extern "C" fn Wigner_Seitz_Vectors(
-    mut metric: *mut [::core::ffi::c_double; 3],
-    mut rtv: *mut [::core::ffi::c_double; 4],
-    mut knum_i: ::core::ffi::c_int,
-    mut knum_j: ::core::ffi::c_int,
-    mut knum_k: ::core::ffi::c_int,
-    mut r_num: *mut ::core::ffi::c_int,
-    mut rvect: *mut *mut ::core::ffi::c_int,
-    mut ndegen: *mut ::core::ffi::c_int,
+    metric: *mut [f64; 3],
+    rtv: *mut [f64; 4],
+    knum_i: i32,
+    knum_j: i32,
+    knum_k: i32,
+    r_num: *mut i32,
+    rvect: *mut *mut i32,
+    ndegen: *mut i32,
 ) {
-    let mut i1: ::core::ffi::c_int = 0;
-    let mut i2: ::core::ffi::c_int = 0;
-    let mut i3: ::core::ffi::c_int = 0;
-    let mut n1: ::core::ffi::c_int = 0;
-    let mut n2: ::core::ffi::c_int = 0;
-    let mut n3: ::core::ffi::c_int = 0;
-    let mut icnt: ::core::ffi::c_int = 0;
-    let mut nd: [[::core::ffi::c_int; 125]; 3] = [[0; 125]; 3];
-    let mut i: ::core::ffi::c_int = 0;
-    let mut j: ::core::ffi::c_int = 0;
-    let mut rnum: ::core::ffi::c_int = 0;
-    let mut dist: [::core::ffi::c_double; 125] = [0.; 125];
-    let mut dist_min: ::core::ffi::c_double = 0.;
-    let mut rdotk: ::core::ffi::c_double = 0.;
-    let mut nosym: ::core::ffi::c_int = 0;
-    let mut myid: ::core::ffi::c_int = 0;
-    MPI_Comm_rank(CGlobals::mpi_comm_level1, &raw mut myid);
-    nosym = 0 as ::core::ffi::c_int;
-    if nosym == 1 as ::core::ffi::c_int && *r_num == -(1 as ::core::ffi::c_int) {
-        'port_c_scope_30548: {
-            *r_num = knum_i * knum_j * knum_k;
-            return;
-        }
-    }
-    if nosym == 1 as ::core::ffi::c_int && *r_num != -(1 as ::core::ffi::c_int) {
-        'port_c_scope_30436: {
-            rnum = 0 as ::core::ffi::c_int;
-            'port_c_scope_30438: {
-                n1 = 0 as ::core::ffi::c_int;
-                while n1 < knum_i {
-                    'port_c_scope_30450: {
-                        'port_c_scope_30451: {
-                            n2 = 0 as ::core::ffi::c_int;
-                            while n2 < knum_j {
-                                'port_c_scope_30455: {
-                                    'port_c_scope_30456: {
-                                        n3 = 0 as ::core::ffi::c_int;
-                                        while n3 < knum_k {
-                                            'port_c_scope_30460: {
-                                                *(*rvect
-                                                    .offset(0 as ::core::ffi::c_int as isize))
-                                                .offset(rnum as isize) = n1;
-                                                *(*rvect
-                                                    .offset(1 as ::core::ffi::c_int as isize))
-                                                .offset(rnum as isize) = n2;
-                                                *(*rvect
-                                                    .offset(2 as ::core::ffi::c_int as isize))
-                                                .offset(rnum as isize) = n3;
-                                                *ndegen.offset(rnum as isize) =
-                                                    1 as ::core::ffi::c_int;
-                                                rnum += 1;
-                                            }
-                                            n3 += 1;
-                                        }
-                                    }
-                                }
-                                n2 += 1;
-                            }
-                        }
-                    }
-                    n1 += 1;
-                }
-            }
-            *r_num = rnum;
-            return;
-        }
-    }
-    rnum = 0 as ::core::ffi::c_int;
-    'port_c_scope_29795: {
-        n1 = -knum_i;
-        while n1 < knum_i + 1 as ::core::ffi::c_int {
-            'port_c_scope_30042: {
-                'port_c_scope_30043: {
-                    n2 = -knum_j;
-                    while n2 < knum_j + 1 as ::core::ffi::c_int {
-                        'port_c_scope_30047: {
-                            'port_c_scope_30048: {
-                                n3 = -knum_k;
-                                while n3 < knum_k + 1 as ::core::ffi::c_int {
-                                    'port_c_scope_30052: {
-                                        icnt = 0 as ::core::ffi::c_int;
-                                        'port_c_scope_30054: {
-                                            i1 = -(2 as ::core::ffi::c_int);
-                                            while i1 < 3 as ::core::ffi::c_int {
-                                                'port_c_scope_30211: {
-                                                    'port_c_scope_30212: {
-                                                        i2 = -(2 as ::core::ffi::c_int);
-                                                        while i2 < 3 as ::core::ffi::c_int {
-                                                            'port_c_scope_30216: {
-                                                                'port_c_scope_30217: {
-                                                                    i3 = -(2 as ::core::ffi::c_int);
-                                                                    while i3
-                                                                        < 3 as ::core::ffi::c_int
-                                                                    {
-                                                                        'port_c_scope_30221: {
-                                                                            nd[0 as ::core::ffi::c_int as usize][icnt as usize] = n1
-                                                                                - i1 * knum_i;
-                                                                            nd[1 as ::core::ffi::c_int as usize][icnt as usize] = n2
-                                                                                - i2 * knum_j;
-                                                                            nd[2 as ::core::ffi::c_int as usize][icnt as usize] = n3
-                                                                                - i3 * knum_k;
-                                                                            dist[icnt as usize] =
-                                                                                0.0f64;
-                                                                            'port_c_scope_30226: {
-                                                                                i = 0 as ::core::ffi::c_int;
-                                                                                while i < 3 as ::core::ffi::c_int {
-                                                                                    'port_c_scope_30233: {
-                                                                                        'port_c_scope_30234: {
-                                                                                            j = 0 as ::core::ffi::c_int;
-                                                                                            while j < 3 as ::core::ffi::c_int {
-                                                                                                'port_c_scope_30238: {
-                                                                                                    dist[icnt as usize] = dist[icnt as usize]
-                                                                                                        + nd[i as usize][icnt as usize] as ::core::ffi::c_double
-                                                                                                            * (*metric.offset(i as isize))[j as usize]
-                                                                                                            * nd[j as usize][icnt as usize] as ::core::ffi::c_double;
-                                                                                                }
-                                                                                                j += 1;
-                                                                                            }
-                                                                                        }
-                                                                                    }
-                                                                                    i += 1;
-                                                                                }
-                                                                            }
-                                                                            icnt += 1;
-                                                                        }
-                                                                        i3 += 1;
-                                                                    }
-                                                                }
-                                                            }
-                                                            i2 += 1;
-                                                        }
-                                                    }
-                                                }
-                                                i1 += 1;
-                                            }
-                                        }
-                                        dist_min = dist[0 as ::core::ffi::c_int as usize];
-                                        'port_c_scope_30056: {
-                                            i = 0 as ::core::ffi::c_int;
-                                            while i < icnt {
-                                                'port_c_scope_30171: {
-                                                    if dist_min > dist[i as usize] {
-                                                        'port_c_scope_30174: {
-                                                            dist_min = dist[i as usize];
-                                                        }
-                                                    }
-                                                }
-                                                i += 1;
-                                            }
-                                        }
-                                        if fabs(dist[62 as ::core::ffi::c_int as usize] - dist_min)
-                                            < 0.0000001f64
-                                        {
-                                            'port_c_scope_30059: {
-                                                if *r_num != -(1 as ::core::ffi::c_int) {
-                                                    'port_c_scope_30065: {
-                                                        *ndegen.offset(rnum as isize) =
-                                                            0 as ::core::ffi::c_int;
-                                                        'port_c_scope_30067: {
-                                                            i = 0 as ::core::ffi::c_int;
-                                                            while i < 125 as ::core::ffi::c_int {
-                                                                'port_c_scope_30110: {
-                                                                    if fabs(
-                                                                        dist[i as usize] - dist_min,
-                                                                    ) < 0.0000001f64
-                                                                    {
-                                                                        'port_c_scope_30113: {
-                                                                            let fresh27 =
-                                                                                &raw mut *ndegen
-                                                                                    .offset(
-                                                                                    rnum as isize,
-                                                                                );
-                                                                            *fresh27 += 1;
-                                                                        }
-                                                                    }
-                                                                }
-                                                                i += 1;
-                                                            }
-                                                        }
-                                                        *(*rvect.offset(
-                                                            0 as ::core::ffi::c_int as isize,
-                                                        ))
-                                                        .offset(rnum as isize) = n1;
-                                                        *(*rvect.offset(
-                                                            1 as ::core::ffi::c_int as isize,
-                                                        ))
-                                                        .offset(rnum as isize) = n2;
-                                                        *(*rvect.offset(
-                                                            2 as ::core::ffi::c_int as isize,
-                                                        ))
-                                                        .offset(rnum as isize) = n3;
-                                                    }
-                                                }
-                                                rnum += 1;
-                                            }
-                                        }
-                                    }
-                                    n3 += 1;
-                                }
-                            }
-                        }
-                        n2 += 1;
-                    }
-                }
-            }
-            n1 += 1;
-        }
-    }
-    if *r_num == -(1 as ::core::ffi::c_int) {
-        'port_c_scope_30024: {
-            *r_num = rnum;
-            return;
-        }
-    }
-    *r_num = rnum;
-    if myid == Host_ID {
-        'port_c_scope_30004: {
-            printf(
-                b"There are %i lattice points found in Wigner-Seitz supercell.\n\0" as *const u8
-                    as *const ::core::ffi::c_char,
-                rnum,
-            );
-        }
-    }
-    dist_min = 0.0f64;
-    'port_c_scope_29800: {
-        i = 0 as ::core::ffi::c_int;
-        while i < rnum {
-            'port_c_scope_29974: {
-                dist_min = dist_min + 1.0f64 / *ndegen.offset(i as isize) as ::core::ffi::c_double;
-            }
-            i += 1;
-        }
-    }
-    if fabs(
-        dist_min
-            - knum_i as ::core::ffi::c_double
-                * knum_j as ::core::ffi::c_double
-                * knum_k as ::core::ffi::c_double,
-    ) > smallvalue
-    {
-        'port_c_scope_29803: {
-            if myid == Host_ID {
-                'port_c_scope_29818: {
-                    printf(
-                        b"**************************** Error **********************\n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                    );
-                    printf(
-                        b"*   In Wigner_Seitz_Vectors subroutine, error happens.  *\n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                    );
-                    printf(
-                        b"*   Please change setting of Wannier.Kgrid.             *\n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                    );
-                    printf(
-                        b"**************************** Error **********************\n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                    );
-                    printf(
-                        b"***********************************INFO**************************************\n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                    );
-                    printf(
-                        b"Reciprocal Lattices lengths are:%10.6f %10.6f %10.6f\n\0" as *const u8
-                            as *const ::core::ffi::c_char,
-                        (*rtv.offset(0 as ::core::ffi::c_int as isize))
-                            [0 as ::core::ffi::c_int as usize],
-                        (*rtv.offset(0 as ::core::ffi::c_int as isize))
-                            [1 as ::core::ffi::c_int as usize],
-                        (*rtv.offset(0 as ::core::ffi::c_int as isize))
-                            [2 as ::core::ffi::c_int as usize],
-                    );
-                    printf(
-                        b"The ratio among them are: b1:b2=%10.6f b1:b3=%10.6f b2:b3=%10.6f\n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                        (*rtv.offset(0 as ::core::ffi::c_int as isize))
-                            [0 as ::core::ffi::c_int as usize]
-                            / (*rtv.offset(0 as ::core::ffi::c_int as isize))
-                                [1 as ::core::ffi::c_int as usize],
-                        (*rtv.offset(0 as ::core::ffi::c_int as isize))
-                            [0 as ::core::ffi::c_int as usize]
-                            / (*rtv.offset(0 as ::core::ffi::c_int as isize))
-                                [2 as ::core::ffi::c_int as usize],
-                        (*rtv.offset(0 as ::core::ffi::c_int as isize))
-                            [1 as ::core::ffi::c_int as usize]
-                            / (*rtv.offset(0 as ::core::ffi::c_int as isize))
-                                [2 as ::core::ffi::c_int as usize],
-                    );
-                    printf(
-                        b"Message: Please try to set Wannier.Kgrid has the similar ratio as above.\n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                    );
-                    printf(
-                        b"************************************INFO*************************************\n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                    );
-                }
-            }
-            CGlobals::error_counter += 1;
-            MPI_Finalize();
-            exit(0 as ::core::ffi::c_int);
-        }
-    }
+    super::Generate_Wannier::Port_Wigner_Seitz_Vectors(
+        metric,
+        rtv,
+        knum_i,
+        knum_j,
+        knum_k,
+        r_num,
+        rvect,
+        ndegen,
+        &raw mut CGlobals::error_counter,
+    )
 }
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
+pub use super::Generate_Wannier::NULL;
 
 // Additional Rust storage namespace; original C variable names/symbols unchanged.
 pub mod CGlobals {

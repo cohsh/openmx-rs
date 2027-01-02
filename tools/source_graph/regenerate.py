@@ -5,8 +5,8 @@
     regenerate.py OUTPUT NAME... [--write] [--workers N]
 
 NAME is all, a group (program, postprocess, dos, jx, analysis, kSpin, standalone_tools, abc_col, reference_tests,
-exact_exchange, source_variants) or a unit. A unit of the program is connected alone, beside the committed other
-units; a unit of another group is connected with all the units that its connector asks for.
+exact_exchange, source_variants) or a unit. The program connector uses committed siblings for unselected units.
+Generate_Wannier and CWF2W90 are regenerated together to check the shared mesh functions.
 
 port_input.py and the connectors do the work. This file alone says which units belong together, in which order, with
 which options, and where their files are. It runs in a step of the scheduler, where the generation tools are
@@ -40,6 +40,7 @@ import kSpin_connect
 import reference_tests_identifiers
 import source_variants_connect
 import standalone_tools_connect
+import wannier_providers
 
 IMPLICIT_INT = ('frac2xyz', 'unit2xyz', 'BentNT', 'pdb2pao', 'OpticalConductivityMain')  # main() without a type
 FUNCTIONS, GLOBALS = '--namespace-functions', '--namespace-globals'
@@ -148,6 +149,7 @@ def chosen(names):
     """The targets with these names."""
     everything = targets()
     names = {kSpin_connect.SHARED.get(name, name) for name in names}
+    names = wannier_providers.together(names)
     unknown = names - {'all'}.union(*({target.group} | target.names() for target in everything))
     if unknown:
         raise SystemExit(f'no group or unit has the name {", ".join(sorted(unknown))}')

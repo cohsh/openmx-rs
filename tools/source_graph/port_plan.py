@@ -10,6 +10,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent)]
 import regenerate
 import cluster_matrices
 import stress_providers
+import wannier_providers
 from command_archive import require_assertions
 from site_environment import SOURCES
 from source_text import place, tokens
@@ -22,8 +23,8 @@ def regeneration(upstreams, paths):
     paths = paths | {str(Path(path).with_name(owner + '.rs')) for path in paths
                      for owner in (cluster_matrices.provider(Path(path).stem), *stress_providers.providers(Path(path).stem))
                      if owner}
-    selectors = sorted({Path(path).stem for _, _, _, path in regenerate.product_plan(regenerate.targets())
-                        if path in paths})
+    selectors = sorted(wannier_providers.together({
+        Path(path).stem for _, _, _, path in regenerate.product_plan(regenerate.targets()) if path in paths}))
     requests = []
     if selectors:
         for target, key, source, path in regenerate.product_plan(regenerate.chosen(selectors)):

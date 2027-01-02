@@ -51,6 +51,12 @@ Use `port_plan.py` to include the provider of a shared operation when selecting 
 
 The four built noncollinear units and the optional `Hamiltonian_NC_Hs2` use the index map in `Hamiltonian_Cluster_NC_Hs2`. The declaration comparison checks the parameters of that definition against each original. The optional unit delegates its entire exchange and skips the destination clear. The [variant observer](../../tests/Port_source_variants_observer.c) fills the destination with distinct real and imaginary sentinels before calling it.
 
+## Wannier mesh operations
+
+Selecting either `Generate_Wannier` or `CWF2W90` regenerates both program units. After restoring the OpenMP regions and statement scopes, [wannier_providers.py](wannier_providers.py) checks the two versions of each mesh operation against the CPU translation and compares their declarations and referenced storage. The two spellings of the Bohr radius must denote the same constant.
+
+`Generate_Wannier` owns the shell search, ordering, weight calculation and Wigner–Seitz vector construction. The weight and vector routines retain their original entry points. Only the private `CWF2W90` callers pass an error counter. The connector checks the order of the counter update relative to the error return or MPI finalization.
+
 ## Krylov products
 
 Select `Krylov` and `mimic_sse` together. For the x86-64 CPU target, the frontend reads the seven prototypes from the pinned `mimic_sse.h` with a two-double vector type. This keeps unrelated MMX declarations out of the translation. The separate prototype unit still selects `nosse`.

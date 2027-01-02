@@ -27,10 +27,11 @@ class PortPlan(unittest.TestCase):
         row, = [line for line in output.getvalue().splitlines() if line.startswith(name + '\t')]
         self.assertEqual(row.split('\t')[-1].split(','), report['local_files'])
 
-    def test_matrix_plans_include_the_shared_provider(self):
+    def test_plans_include_the_shared_provider(self):
         for consumer, provider in [('Overlap_Cluster_Ss', 'Hamiltonian_Cluster_Hs'),
                                    ('Overlap_Band_NC_Ss2', 'Hamiltonian_Cluster_NC_Hs2'),
-                                   ('Hamiltonian_NC_Hs2', 'Hamiltonian_Cluster_NC_Hs2')]:
+                                   ('Hamiltonian_NC_Hs2', 'Hamiltonian_Cluster_NC_Hs2'),
+                                   ('CWF2W90', 'Generate_Wannier'), ('Generate_Wannier', 'CWF2W90')]:
             plan = self.inspect(f'source/{consumer}.c')['regeneration']
             self.assertEqual(plan['selectors'], sorted([consumer, provider]))
             self.assertIn(f'source/{provider}.c', plan['additional_inputs'])

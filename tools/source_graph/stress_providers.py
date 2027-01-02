@@ -286,7 +286,8 @@ def definitions(path):
     """Drop-in reader for header_cases.definitions, preserving the matrix provider checks."""
     if path.stem != CONSUMER:
         from mixing_weights import definitions as mixer_definitions
-        return mixer_definitions(path, cluster_matrices.definitions(path))
+        from wannier_providers import definitions as mesh_definitions
+        return mesh_definitions(path, mixer_definitions(path, cluster_matrices.definitions(path)))
     require_assertions()
     text = path.read_text(encoding='utf-8')
     try:
