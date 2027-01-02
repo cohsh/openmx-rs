@@ -152,6 +152,25 @@ Each file has four unreachable outcomes for valid process grids. In the scalar b
 
 The whole-program comparison of 80 inputs at each of 3 and 6 ranks separately recorded 153 matching normal completions, four matching stops and three discrepancies in runs with localized Wannier functions. Those runs do not establish agreement for the SCF or energy routines. The inventory credit above comes from the direct comparisons.
 
+### Direct matrix and output comparisons
+
+The function driver compared initialized data with the unmodified CPU procedures on Linux x86-64 with GCC 11.2.0, Rust 1.98.1, Open MPI 4.1.8 and one thread per rank. The single-process suite passed 169 cases. Five matrix and output cases also matched at 3 and 6 ranks. The checks compare exit status, per-rank streams and file bytes. They include both communicator orders, empty owners, matrix margins, a nonzero wave vector, identity and reduced localized bases, and successful and failed file opens. The MD and input cases run on one rank. A follow-up comparison reran the affected cases with the same numerical objects after changes to the fixtures. It ran the single-process tests outside the MPI launch after a launch-environment failure.
+
+| Original source | Executable lines reached | Branch outcomes |
+| --- | ---: | ---: |
+| `BroadCast_ComplexMatrix.c` | 57 of 57 | 54 of 54 |
+| `BroadCast_ReMatrix.c` | 33 of 33 | 26 of 26 |
+| `Hamiltonian_Band_NC.c` | 132 of 132 | 88 of 88 |
+| `Hamiltonian_Cluster_NC.c` | 295 of 295 | 174 of 177 |
+| `Overlap_Cluster_LNO_Ss.c` | 128 of 128 | 62 of 66 |
+| `Set_ContMat_Cluster_LNO.c` | 143 of 143 | 73 of 74 |
+| `Output_CompTime.c` | 119 of 119 | 26 of 26 |
+| `Voronoi_Charge.c` | 126 of 126 | 38 of 38 |
+| `iterout_md.c` | 62 of 62 | 10 of 10 |
+| `neb_check.c` | 52 of 52 | 8 of 8 |
+
+In the dense cluster Hamiltonian the three switch statements cover all four or six possible channels. The nonmatching exits cannot occur. In the distributed LNO overlap the outer ownership test establishes the two inner equalities and both remainder comparisons. In the collinear LNO contraction only spin one can follow the failed spin-zero test. These eight outcomes remain unexecuted. The ten units have no partially executed lines in the combined records.
+
 ### Functions and stand-alone programs
 
 At `75d181e`, two comparisons on 2027-01-01 covered 102 source units without a self-consistent calculation. The [function-level cases](skills/openmx-rs-verify/SKILL.md#compare-function-level-cases) called the original objects and the Rust library from one C driver. The [program cases](skills/openmx-rs-verify/SKILL.md#compare-stand-alone-programs) ran whole executables on prepared files. The x86-64 build used GCC and GNU Fortran 11.2.0 with `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0, Open MPI 4.1.8, FFTW 3.3.10 and sequential oneMKL 2024.1 with `MKL_CBWR=COMPATIBLE`. Every case ran as one MPI process with one thread. On another system with GCC 11.4.1 and oneMKL 2023.2, the 140 function-level cases and the program cases of `3452067` had agreed in the same way for 98 of these units.

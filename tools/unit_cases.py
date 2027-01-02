@@ -40,6 +40,8 @@ WRAPPED = ('malloc', 'calloc', 'free', 'gettimeofday', 'omp_get_wtime', 'dggevx_
 RUST_ONLY = ('-Wl,--defsym=dtime=reference_dtime',)
 # One process with one rank per case: the name and the arguments after the directory.
 CASES = (
+    *(('precheck', mode) for mode in ('missing', 'read-missing', 'default', 'invalid', 'NEB', 'rfC8')),
+    ('voronoi',), ('timing',), ('md-output',), ('matrix-dense',), ('cluster-lno',), ('broadcast',),
     ('lu',), ('lu-singular',), ('relu',), ('relu-singular',), ('inverse0',), ('inverse0-singular',), ('inverse2',),
     ('inverse2-singular',), ('inverse-lu',), ('zinverse-ozaki',), ('zinverse-ozaki-singular',), ('smoothing',),
     ('angular',), ('nonlocal-basis',), ('dr-radialf',), ('gauss',), ('zero-cfrac',),

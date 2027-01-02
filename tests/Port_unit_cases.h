@@ -16,6 +16,7 @@
 /* A group runs the case of this name and returns 1, or returns 0 for a name
  * that it does not have. argc and argv are those of the process: the arguments
  * of a case start at argv[3]. */
+void Port_voronoi(int me, int size);
 int Port_numeric_case(const char *Port_name, int argc, char **argv);
 int Port_kpoints_case(const char *Port_name, int argc, char **argv);
 int Port_eigen_case(const char *Port_name, int argc, char **argv);

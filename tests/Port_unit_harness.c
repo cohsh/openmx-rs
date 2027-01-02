@@ -2354,6 +2354,112 @@ int main(int argc, char *argv[])
   return 0;
 }
 #else
+#include "Port_matrix_units.h"
+#include "Port_lno_units.h"
+#include "Port_broadcast_units.h"
+
+/* Observe both early exits before entering SCF. The normal cases also
+ * observe the flag when it starts with a value other than zero. */
+static void Port_case_precheck(const char *mode)
+{
+  char *args[] = {"openmx", "input.dat", NULL};
+  Port_ends = 1;
+  if (!strcmp(mode, "read-missing")) {
+    readfile(args);
+    PORT_REQUIRE(0);
+  }
+  if (strcmp(mode, "missing")) {
+    FILE *input = fopen(args[1], "w");
+    PORT_REQUIRE(input);
+    if (strcmp(mode, "default")) fprintf(input, "MD.Type %s\n", mode);
+    PORT_REQUIRE(!fclose(input));
+  }
+  MD_switch = -1;
+  neb_type_switch = 7;
+  int neb = neb_check(args);
+  PORT_REQUIRE(strcmp(mode, "invalid") && strcmp(mode, "missing"));
+  printf("neb=%d MD=%d type=%d\n", neb, MD_switch, neb_type_switch);
+  PORT_REQUIRE(neb==(!strcmp(mode, "NEB")) && neb_type_switch==(neb ? 1 : 7));
+  Port_ends = 0;
+}
+
+/* Distinct, exactly representable timings keep both extrema and the time
+ * outside the named phases in the range used by Output_CompTime. */
+static void Port_timing(int me, int size)
+{
+  double data[size][22], *rows[size];
+  CompTime = rows;
+  for (int id=0; id<size; id++) {
+    rows[id] = data[id];
+    for (int j=0; j<22; j++)
+      rows[id][j] = id==me ? ((j==3 ? 1024 : j) + (j%2 ? id : size-id))/32.0 : -1.0;
+  }
+  for (int mode=0; mode<3; mode++) {
+    level_stdout = mode!=0;
+    strcpy(filepath, mode==2 ? "./absent/" : "./");
+    sprintf(filename, "timings-%d-%d", Port_rank, mode);
+    Output_CompTime();
+    for (int id=0; id<size; id++) Port_d("time", rows[id], 22);
+  }
+  CompTime = NULL;
+}
+
+static void Port_case_md_output(void)
+{
+  char name[YOUSO10] = "trace.ene", missing[YOUSO10] = "./absent/trace.ene";
+  double atom[18] = {0}, *atoms[] = {NULL, atom};
+  Gxyz = atoms;
+  Gxyz[1][17] = -0.375;
+  atomnum = 1;
+  /* Check that each of the distinct fields written to the log survives each call. */
+  struct { const char *name; double *field; } values[] = {
+    {"Uele_OS0", &Uele_OS0},
+    {"Uele_IS0", &Uele_IS0},
+    {"Uele_OS1", &Uele_OS1},
+    {"Uele", &Uele},
+    {"Uxc0", &Uxc0},
+    {"Uxc1", &Uxc1},
+    {"UH0", &UH0},
+    {"UH1", &UH1},
+    {"Ucore", &Ucore},
+    {"Udc", &Udc},
+    {"Ucoh", &Ucoh},
+    {"Ukc", &Ukc},
+    {"Utot", &Utot},
+    {"ChemP", &ChemP},
+    {"GivenTemp", &GivenTemp},
+    {"Temp", &Temp},
+    {"NH_czeta", &NH_czeta},
+    {"NH_nzeta", &NH_nzeta},
+    {"NH_Ham", &NH_Ham},
+    {"Weight", &Weight},
+    {"Cell_Volume", &Cell_Volume},
+    {"GP", &GP},
+    {"GT", &GT},
+    {"Max_Force", &Max_Force},
+    {"Total_SpinS", &Total_SpinS},
+    {"tv[1][1]", &tv[1][1]},
+    {"tv[1][2]", &tv[1][2]},
+    {"tv[1][3]", &tv[1][3]},
+    {"tv[3][3]", &tv[3][3]},
+  };
+  for (int i=0; i<PORT_RUNS(values); i++) *values[i].field = (i+1)/16.0;
+  const int modes[] = {0, 12, 16};
+  for (int i=0; i<PORT_RUNS(modes); i++) {
+    MD_switch = modes[i];
+    strcpy(filename, "cell");
+    strcpy(filepath, "./");
+    iterout_md(i+1, i/8.0, name);
+    strcpy(filepath, "./absent/");
+    iterout_md(i+1, i/8.0, missing);
+    for (int j=0; j<PORT_RUNS(values); j++) {
+      printf("%s %a\n", values[j].name, *values[j].field);
+      PORT_REQUIRE(*values[j].field==(j+1)/16.0);
+    }
+  }
+  Gxyz = NULL;
+}
+
 int main(int argc, char *argv[])
 {
   const char *c;
@@ -2361,7 +2467,14 @@ int main(int argc, char *argv[])
   Port_start(&argc, &argv);
   c = argv[1];
   setvbuf(stdout, NULL, _IOLBF, 0);
-  if (!strcmp(c, "lu")) Port_case_lu(Port_inverse_regular, PORT_RUNS(Port_inverse_regular));
+  if (!strcmp(c, "precheck") && argc==4) Port_case_precheck(argv[3]);
+  else if (!strcmp(c, "voronoi")) Port_in_both_orders(Port_voronoi);
+  else if (!strcmp(c, "timing")) Port_in_both_orders(Port_timing);
+  else if (!strcmp(c, "md-output")) Port_case_md_output();
+  else if (!strcmp(c, "matrix-dense")) Port_matrix_units();
+  else if (!strcmp(c, "cluster-lno")) Port_in_both_orders(Port_cluster_lno);
+  else if (!strcmp(c, "broadcast")) Port_broadcast_units();
+  else if (!strcmp(c, "lu")) Port_case_lu(Port_inverse_regular, PORT_RUNS(Port_inverse_regular));
   else if (!strcmp(c, "lu-singular")) Port_case_lu(Port_inverse_singular, PORT_RUNS(Port_inverse_singular));
   else if (!strcmp(c, "relu"))
     Port_case_inverse("ReLU_inverse", ReLU_inverse, NULL, &List_YOUSO[7], 0, Port_inverse_regular,

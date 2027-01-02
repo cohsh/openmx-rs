@@ -513,18 +513,14 @@ static void Port_case_cell_cutoff_invalid(void)
 
 /* Three atoms in a row and two cells. At the place of atom 3 no weight of atom 1
  * and its neighbor is above zero. */
-static void Port_case_fuzzy_weight(void)
+static int Port_fuzzy_geometry(void)
 {
   static double Port_atoms[][4] = {{0.0}, {0.0, 0.0, 0.0, 0.0}, {0.0, 2.0, 0.0, 0.0}, {0.0, 4.0, 0.0, 0.0}};
   static double Port_cells[][4] = {{0.0}, {0.0, 0.0, 6.0, 0.0}};
   static int Port_neighbors[][4] = {{0}, {1, 2}, {2, 1, 3, 2}, {3, 2}};
   static int Port_in_cell[][4] = {{0}, {0}, {0, 0, 0, 1}, {0}};
   static int Port_number[] = {0, 1, 3, 1};
-  static const double Port_points[][3] = {
-    {0.0, 0.0, 0.0}, {2.0, 0.0, 0.0}, {4.0, 0.0, 0.0}, {-1.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, {0.7, 0.4, -0.2},
-    {1.9, -2.5, 0.1}, {3.3, 0.4, 1.5}, {6.5, 0.0, 0.0}, {4.0, 6.0, 0.0}, {2.0, 6.0, 0.0}, {0.3, 5.0, 2.0}
-  };
-  int ct_AN, Rn, i;
+  int Rn, i;
   atomnum = PORT_RUNS(Port_atoms) - 1;
   FNAN = Port_number;
   List_YOUSO[8] = 4;
@@ -536,12 +532,65 @@ static void Port_case_fuzzy_weight(void)
   }
   atv = malloc(sizeof(double *)*PORT_RUNS(Port_cells));
   for (Rn=0; Rn<PORT_RUNS(Port_cells); Rn++) atv[Rn] = Port_cells[Rn];
+  return PORT_RUNS(Port_cells);
+}
+
+static void Port_case_fuzzy_weight(void)
+{
+  static const double Port_points[][3] = {
+    {0.0, 0.0, 0.0}, {2.0, 0.0, 0.0}, {4.0, 0.0, 0.0}, {-1.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, {0.7, 0.4, -0.2},
+    {1.9, -2.5, 0.1}, {3.3, 0.4, 1.5}, {6.5, 0.0, 0.0}, {4.0, 6.0, 0.0}, {2.0, 6.0, 0.0}, {0.3, 5.0, 2.0}
+  };
+  int ct_AN, Rn, i;
+  int cell_count = Port_fuzzy_geometry();
   for (ct_AN=1; ct_AN<=atomnum; ct_AN++)
-    for (Rn=0; Rn<PORT_RUNS(Port_cells); Rn++)
+    for (Rn=0; Rn<cell_count; Rn++)
       for (i=0; i<PORT_RUNS(Port_points); i++) {
         double x = Port_points[i][0], y = Port_points[i][1], z = Port_points[i][2];
         printf("Fuzzy_Weight(%d,%d,%a,%a,%a) = %a\n", ct_AN, Rn, x, y, z, Fuzzy_Weight(ct_AN, ct_AN, Rn, x, y, z));
       }
+}
+
+/* The same atoms as in the weight test with two grid points per atom.
+ * A rank can have no atoms. Only the owner contributes to each broadcast. */
+void Port_voronoi(int me, int size)
+{
+  int owner[4]={0}, local[4]={0}, species[4]={0};
+  int count=2, cells[2]={0,0}, point[4][2];
+  int *counts[4], *sites[4], *images[4];
+  double density[4][6], *components[4];
+  Port_fuzzy_geometry();
+  PORT_REQUIRE(atomnum==3);
+  Matomnum = 0;
+  for (int g=1; g<=atomnum; g++) {
+    owner[g] = (g-1)%size;
+    if (owner[g]!=me) continue;
+    int i = ++Matomnum;
+    local[i] = g;
+    counts[i] = &count;
+    sites[i] = point[i];
+    images[i] = cells;
+    for (int k=0; k<count; k++) point[i][k] = 2*(g-1)+k;
+  }
+  M2G=local; G2ID=owner; WhatSpecies=species;
+  NumOLG=counts; GridListAtom=sites; CellListAtom=images; MGridListAtom=sites;
+  Ngrid1=6; Ngrid2=Ngrid3=1;
+  GridVol=0.25;
+  Grid_Origin[1]=-0.25;
+  gtv[1][1]=1.0;
+  for (int s=0; s<4; s++) {
+    components[s]=density[s];
+    for (int k=0; k<6; k++) density[s][k]=(s==0 ? 16+k : s+k)/16.0;
+  }
+  Density_Grid=components;
+  int modes[] = {0,1,3,3};
+  for (int k=0; k<PORT_RUNS(modes); k++) {
+    SpinP_switch=modes[k];
+    sprintf(filename,"charge-%d-%d",MYID_MPI_COMM_WORLD,k);
+    strcpy(filepath,k==3 ? "absent/" : "./");
+    Voronoi_Charge();
+  }
+  free(Gxyz); free(natn); free(ncn); free(atv);
 }
 
 /* ---- Find_CGrids.c ------------------------------------------------------- */
