@@ -2,6 +2,8 @@
 
 ## 2027-01-02
 
+Both API archive targets now use the Rust source library with the Python entry point confined to the extension. The PIC archive and extension request position-independent code. The API example uses the inherited compiler settings and emits the Fortran module from [its public declarations](include/openmx_api_f08.f90). The Fortran filename adapter shares the allocation and size checks of the translated Fortran routines.
+
 The cluster overlap and Hamiltonian builders now share their real matrix distribution. The overlap uses the path that always fills the local block. The noncollinear cluster and band builders share `trans_indices_n_to_n2`. The alternate cluster Hamiltonian keeps the incoming elements that its exchange does not overwrite. The built version still clears the destination first. Each builder releases its send and receive tables in the original order.
 
 ## 2027-01-01

@@ -4,10 +4,9 @@
 //! The original compiles every C/Fortran source with `$(CC)`/`$(FC)` into an
 //! object, links each program from its object list (`OBJS`, `OBJ_jx`,
 //! `OBJS_ESP`, ... kept below with their original names and order) and copies
-//! programs into `DESTDIR` (`../work`). In the port every original source is a
-//! Rust module compiled by Cargo, the external Rust build tool, as part of one
-//! package; [`Port_targets`] maps each original program/library target to its
-//! Cargo product. `makefile TARGET...` builds the products with
+//! programs into `DESTDIR` (`../work`). [`Port_targets`] maps each original
+//! program or library to the Cargo product that builds its Rust modules.
+//! `makefile TARGET...` builds the products with
 //! `cargo build --release`, places each program in the current directory
 //! under its original name (as `make` leaves `./openmx`), and performs the
 //! original copy recipes: `all` copies `PROG` and `UTIL` to `DESTDIR`,
@@ -20,14 +19,15 @@
 //! `DESTDIR=...` on the command line overrides `DESTDIR`. The site settings
 //! map onto the environment that the Rust build scripts read, whose names and
 //! meaning are those of `runtime/Port_link.rs`: the compiler command of
-//! `CC=...` is the MPI compiler wrapper, and the `-L` directories of `LIB=...`
-//! come before the library directories of the environment. A relative path is
+//! `CC=...` (or `API_CC=...` for the API recipes) is the MPI compiler wrapper,
+//! and the `-L` directories of `LIB=...` come before the library directories
+//! of the environment. A relative path is
 //! taken from the current directory, as in `make`. The libraries of each
-//! program are fixed by the build script of its crate, and the compiler
-//! options, `FC` and `CFLAGS` do not apply. `-jN` and `-j [N]` limit the jobs
-//! of each `cargo build`; the goals are made one after another. Other options
-//! of `make` and other variables on the command line are outside the ported
-//! domain.
+//! program are fixed by the build script of its crate. Only the Fortran
+//! module interface needs `FC` (default `mpifort`). The example inherits
+//! `API_FC` as in the original. C compiler options and `CFLAGS` do not apply.
+//! `-jN` and `-j [N]` limit the jobs of each `cargo build`. Goals run in order.
+//! Other make options and command-line variables are outside the ported domain.
 //! Targets the original cannot build (a missing source) fail as in `make`.
 //! The repository root is this crate's `../..`, or `PORT_OPENMX_RS_ROOT`.
 #![allow(non_snake_case, non_upper_case_globals, non_camel_case_types)]
@@ -38,6 +38,7 @@ use std::ffi::OsString;
 use std::fs;
 use std::io::{self, Write};
 use std::iter::Peekable;
+use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -339,6 +340,19 @@ pub const OBJS: &[&str] = &[
     "elpa_solve_evp_complex_2stage_double_impl.o",
 ];
 
+/// Both archives replace the program entry with the API entry. The Python
+/// extension links the PIC archive separately from its CPython entry.
+pub const API_OBJS: &[&str] = &{
+    let mut Port_objects = ["openmx_api.o"; OBJS.len()];
+    let mut Port_i = 1;
+    while Port_i < OBJS.len() {
+        Port_objects[Port_i - 1] = OBJS[Port_i];
+        Port_i += 1;
+    }
+    Port_objects
+};
+pub const PIC_API_OBJS: &[&str] = API_OBJS;
+
 /// Original `OBJ_jx`.
 pub const OBJ_jx: &[&str] = &[
     "Inputtools.o",
@@ -464,7 +478,7 @@ pub enum Port_product {
 /// One original program or library target.
 pub struct Port_target {
     pub Port_name: &'static str,
-    /// The original link inputs, with archive names expanded.
+    /// Original prerequisites, including the names of required archives.
     pub Port_prerequisites: &'static [&'static str],
     pub Port_product: Port_product,
     /// The original recipe ends with `cp NAME $(DESTDIR)/NAME`.
@@ -472,6 +486,12 @@ pub struct Port_target {
 }
 
 const Port_root: &str = "Cargo.toml";
+const Port_api_product: Port_product = Port_product::Port_lib(
+    "runtime/source/Cargo.toml",
+    "libopenmx_source.a",
+    "--no-default-features",
+    "native,program",
+);
 
 macro_rules! Port_bin {
     ($Port_n:expr, $Port_p:expr, $Port_f:expr, $Port_c:expr) => {
@@ -489,13 +509,8 @@ pub static Port_targets: &[Port_target] = &[
     Port_bin!("openmx", OBJS, "source-program", false),
     Port_target {
         Port_name: API_LIB,
-        Port_prerequisites: &["$(API_OBJS)"],
-        Port_product: Port_product::Port_lib(
-            "runtime/source/Cargo.toml",
-            "libopenmx_source.a",
-            "--no-default-features",
-            "native,program",
-        ),
+        Port_prerequisites: API_OBJS,
+        Port_product: Port_api_product,
         Port_copy: false,
     },
     Port_bin!(
@@ -512,19 +527,13 @@ pub static Port_targets: &[Port_target] = &[
     ),
     Port_target {
         Port_name: PIC_API_LIB,
-        Port_prerequisites: &["$(PIC_API_OBJS)"],
-        Port_product: Port_product::Port_lib(
-            "runtime/python/Cargo.toml",
-            "libpyopenmx_api.a",
-            "",
-            "",
-        ),
+        Port_prerequisites: PIC_API_OBJS,
+        Port_product: Port_api_product,
         Port_copy: false,
     },
     Port_target {
         Port_name: "pyapi",
-        // The recipe requests pyopenmx_api.o separately (Port_unlinked).
-        Port_prerequisites: &[PIC_API_LIB],
+        Port_prerequisites: &[PIC_API_LIB, "pyopenmx_api.o"],
         Port_product: Port_product::Port_lib(
             "runtime/python/Cargo.toml",
             "libpyopenmx_api.so",
@@ -732,8 +741,6 @@ pub static Port_targets: &[Port_target] = &[
 const Port_unlinked: &[(&str, &str)] = &[
     ("Circular_Search.o", "kSpin"),
     ("TRAN_Read.o", "check_lead"),
-    ("openmx_api.o", API_LIB),
-    ("pyopenmx_api.o", "pyapi"),
     ("Cluster_DFT_Col_Optical.o", "!Cluster_DFT_Col_Optical.c"),
     (
         "Cluster_DFT_Col_Optical_ScaLAPACK.o",
@@ -766,6 +773,9 @@ struct Port_driver {
     Port_destdir: String,
     /// The MPI compiler wrapper from the compiler command of `CC=...`.
     Port_mpicc: Option<PathBuf>,
+    Port_api_mpicc: Option<PathBuf>,
+    Port_fc: String,
+    Port_api_fc: Option<String>,
     /// `-L` directories of `LIB=...`.
     Port_lib_dirs: Vec<PathBuf>,
     /// The number of `-jN` or `-j N`.
@@ -821,9 +831,66 @@ fn Port_library_directories(Port_lib: &str) -> io::Result<Vec<PathBuf>> {
     Ok(Port_dirs)
 }
 
+/// The interface in include/ declares the module procedure exported by Rust.
+/// GNU Fortran emits the compiler-specific .mod even with -fsyntax-only.
+fn Port_f08_command(
+    Port_root_dir: &Path,
+    FC: &str,
+    API_FC: Option<&str>,
+    Port_goal: &str,
+) -> Result<Vec<Port_Bytes>, String> {
+    let Port_example = Port_goal == "example_openmx_api_f08";
+    let Port_override = API_FC.filter(|_| Port_example);
+    let mut Port_args: Vec<_> = Port_override
+        .unwrap_or(FC)
+        .split_whitespace()
+        .filter(|Port_word| !Port_example || Port_override.is_some() || *Port_word != "-ipo")
+        .map(|Port_word| Port_word.as_bytes().to_vec())
+        .collect();
+    if Port_args.is_empty() {
+        return Err(format!("*** [{Port_goal}] empty Fortran compiler command"));
+    }
+    Port_args.push(b"-fsyntax-only".to_vec());
+    Port_args.push(
+        Port_root_dir
+            .join("include/openmx_api_f08.f90")
+            .as_os_str()
+            .as_bytes()
+            .to_vec(),
+    );
+    Ok(Port_args)
+}
+
+/// The extension suffix names one file in the current directory.
+fn Port_pyapi_name(Port_suffix: &[u8]) -> Result<String, String> {
+    let Port_suffix = std::str::from_utf8(Port_suffix)
+        .map_err(|Port_e| format!("python3-config: {Port_e}"))?
+        .trim_end_matches('\n');
+    if !Port_suffix.starts_with('.') || Port_suffix.contains(['/', '\0', '\n']) {
+        return Err("python3-config: invalid extension suffix".into());
+    }
+    Ok(format!("pyopenmx_api{Port_suffix}"))
+}
+
 impl Port_driver {
     /// `cargo build --release` of one product; returns the produced file.
-    fn Port_cargo(&self, Port_product: Port_product) -> Result<PathBuf, String> {
+    fn Port_cargo(&self, Port_t: &Port_target, Port_goal: &str) -> Result<PathBuf, String> {
+        if Port_t.Port_prerequisites.contains(&"openmx_api_f08.o") {
+            let Port_args = Port_f08_command(
+                &self.Port_root_dir,
+                &self.Port_fc,
+                self.Port_api_fc.as_deref(),
+                Port_goal,
+            )?;
+            Port_ended(
+                "openmx_api_f08.o",
+                self.Port_sh.Port_run(688, &Port_args, Stdio::inherit()),
+            )?;
+            if !Path::new("openmx_api_f08.mod").is_file() {
+                return Err("*** [openmx_api_f08.o] missing openmx_api_f08.mod".into());
+            }
+        }
+        let Port_product = Port_t.Port_product;
         let (Port_manifest, Port_args, Port_file): (&str, Vec<String>, &str) = match Port_product {
             Port_product::Port_bin(Port_m, Port_b, Port_f) => (
                 Port_m,
@@ -853,10 +920,35 @@ impl Port_driver {
         let Port_manifest_path = self.Port_root_dir.join(Port_manifest);
         let mut Port_command = Command::new("cargo");
         Port_command.arg("build");
+        if matches!(Port_t.Port_name, PIC_API_LIB | "pyapi") {
+            // The original pyapi recipe applies -fPIC to both the API
+            // objects and the extension. Keep the caller's other rustflags.
+            // Cargo separates encoded flags with the ASCII unit separator.
+            const ASCII_UNIT_SEPARATOR: u8 = 31;
+            let (Port_key, mut Port_flags, Port_separator) =
+                match std::env::var_os("CARGO_ENCODED_RUSTFLAGS") {
+                    Some(Port_flags) => ("CARGO_ENCODED_RUSTFLAGS", Port_flags, ASCII_UNIT_SEPARATOR),
+                    None => (
+                        "RUSTFLAGS",
+                        std::env::var_os("RUSTFLAGS").unwrap_or_default(),
+                        b' ',
+                    ),
+                };
+            if !Port_flags.is_empty() {
+                Port_flags.push(std::ffi::OsStr::from_bytes(&[Port_separator]));
+            }
+            Port_flags.push("-Crelocation-model=pic");
+            Port_command.env(Port_key, Port_flags);
+        }
         if let Some(Port_jobs) = self.Port_jobs {
             Port_command.arg("--jobs").arg(Port_jobs.to_string());
         }
-        if let Some(Port_cc) = &self.Port_mpicc {
+        let Port_wrapper = match Port_goal {
+            "api" | "example_openmx_api" | "example_openmx_api_f08" | "pyapi"
+            | "pyopenmx_api.o" => self.Port_api_mpicc.as_ref().or(self.Port_mpicc.as_ref()),
+            _ => self.Port_mpicc.as_ref(),
+        };
+        if let Some(Port_cc) = Port_wrapper {
             Port_command.env(PORT_ENV_MPICC, Port_cc);
         }
         if !self.Port_lib_dirs.is_empty() {
@@ -924,15 +1016,15 @@ impl Port_driver {
     }
 
     /// Build one original program/library target into the current directory.
-    fn Port_build(&self, Port_t: &Port_target) -> Result<(), String> {
+    fn Port_build(&self, Port_t: &Port_target, Port_goal: &str) -> Result<(), String> {
         // Cargo handles the objects. The API archives are targets in their
         // own right and must remain beside the linked examples and extension.
         for &Port_name in Port_t.Port_prerequisites {
             if let Some(Port_required) = Port_find(Port_name) {
-                self.Port_build(Port_required)?;
+                self.Port_build(Port_required, Port_goal)?;
             }
         }
-        let Port_file = self.Port_cargo(Port_t.Port_product)?;
+        let Port_file = self.Port_cargo(Port_t, Port_goal)?;
         let mut Port_name = Port_t.Port_name.to_string();
         if Port_name == "pyapi" {
             // `-o pyopenmx_api`python3-config --extension-suffix``
@@ -940,10 +1032,13 @@ impl Port_driver {
                 .arg("--extension-suffix")
                 .output()
                 .map_err(|Port_e| format!("python3-config: {Port_e}"))?;
-            Port_name = format!(
-                "pyopenmx_api{}",
-                String::from_utf8_lossy(&Port_suffix.stdout).trim()
-            );
+            if !Port_suffix.status.success() {
+                return Err(format!(
+                    "python3-config --extension-suffix: {}",
+                    Port_suffix.status
+                ));
+            }
+            Port_name = Port_pyapi_name(&Port_suffix.stdout)?;
         }
         // As the linker does, replace an old file of that name.
         let _ = fs::remove_file(&Port_name);
@@ -990,11 +1085,16 @@ impl Port_driver {
                     Err(format!("*** cargo clean failed ({Port_status})"))
                 }
             }
-            // api: $(MAKE) ... $(API_LIB)
-            "api" => self.Port_make(API_LIB),
             _ => {
-                if let Some(Port_t) = Port_find(Port_goal) {
-                    return self.Port_build(Port_t);
+                // Keep the requesting goal for the compiler settings inherited
+                // by the archive, including the recursive make of "api".
+                let Port_name = if Port_goal == "api" {
+                    API_LIB
+                } else {
+                    Port_goal
+                };
+                if let Some(Port_t) = Port_find(Port_name) {
+                    return self.Port_build(Port_t, Port_goal);
                 }
                 let Port_t = match Port_unlinked
                     .iter()
@@ -1021,7 +1121,7 @@ impl Port_driver {
                     "{Port_goal}: compiled as part of {}",
                     Port_t.Port_name
                 ));
-                self.Port_cargo(Port_t.Port_product).map(|_| ())
+                self.Port_cargo(Port_t, Port_goal).map(|_| ())
             }
         }
     }
@@ -1047,6 +1147,9 @@ fn Port_run() -> Result<(), String> {
             .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")),
         Port_destdir: DESTDIR.to_string(),
         Port_mpicc: None,
+        Port_api_mpicc: None,
+        Port_fc: "mpifort".into(),
+        Port_api_fc: None,
         Port_lib_dirs: Vec::new(),
         Port_jobs: None,
     };
@@ -1068,11 +1171,16 @@ fn Port_run() -> Result<(), String> {
         }
         match Port_arg.split_once('=') {
             Some(("DESTDIR", Port_v)) => Port_driver.Port_destdir = Port_v.to_string(),
-            Some(("CC", Port_v)) => {
-                Port_driver.Port_mpicc =
-                    Port_compiler(Port_v).map_err(|Port_e| format!("CC: {Port_e}"))?;
+            Some((Port_var @ ("CC" | "API_CC"), Port_v)) => {
+                let Port_cc =
+                    Port_compiler(Port_v).map_err(|Port_e| format!("{Port_var}: {Port_e}"))?;
+                if Port_var == "API_CC" {
+                    Port_driver.Port_api_mpicc = Port_cc;
+                } else {
+                    Port_driver.Port_mpicc = Port_cc;
+                }
                 Port_say(&format!(
-                    "PORT: CC: the compiler command is passed as {PORT_ENV_MPICC}; its options do not apply"
+                    "PORT: {Port_var}: the compiler command is passed as {PORT_ENV_MPICC}; its options do not apply"
                 ));
             }
             Some(("LIB", Port_v)) => {
@@ -1082,7 +1190,9 @@ fn Port_run() -> Result<(), String> {
                     "PORT: LIB: -L directories are passed as {PORT_ENV_LIB_DIRS}; the Rust build scripts fix the libraries"
                 ));
             }
-            Some((Port_var @ ("FC" | "CFLAGS" | "API_CC" | "API_FC" | "LIBELPADIR"), _)) => {
+            Some(("FC", Port_v)) => Port_driver.Port_fc = Port_v.into(),
+            Some(("API_FC", Port_v)) => Port_driver.Port_api_fc = Some(Port_v.into()),
+            Some((Port_var @ ("CFLAGS" | "LIBELPADIR"), _)) => {
                 Port_say(&format!(
                     "PORT: {Port_var} belongs to the C and Fortran build of the original; the Rust build does not use it"
                 ));
@@ -1172,7 +1282,70 @@ mod Port_tests {
             assert!(Port_t.Port_prerequisites.contains(&Port_archive));
             assert!(Port_find(Port_archive).is_some());
         }
-        assert!(Port_unlinked.contains(&("pyopenmx_api.o", "pyapi")));
+        let Port_objects: Vec<_> = OBJS
+            .iter()
+            .copied()
+            .filter(|&Port_name| Port_name != "openmx.o")
+            .chain(["openmx_api.o"])
+            .collect();
+        for Port_name in [API_LIB, PIC_API_LIB] {
+            let Port_t = Port_find(Port_name).unwrap();
+            assert_eq!(Port_t.Port_prerequisites, Port_objects.as_slice());
+            assert!(matches!(
+                Port_t.Port_product,
+                Port_product::Port_lib("runtime/source/Cargo.toml", "libopenmx_source.a", _, _)
+            ));
+        }
+        let Port_python = Port_find("pyapi").unwrap();
+        assert_eq!(
+            Port_python.Port_prerequisites,
+            &[PIC_API_LIB, "pyopenmx_api.o"]
+        );
+        assert!(matches!(
+            Port_python.Port_product,
+            Port_product::Port_lib("runtime/python/Cargo.toml", "libpyopenmx_api.so", _, _)
+        ));
         assert!(Port_find("pyopenmx_api.so").is_none());
+    }
+
+    #[test]
+    fn Port_f08_uses_the_interface_and_the_requested_compiler() {
+        let Port_root_dir = Path::new("project root");
+        let Port_example = "example_openmx_api_f08";
+        assert!(Port_find(Port_example)
+            .unwrap()
+            .Port_prerequisites
+            .contains(&"openmx_api_f08.o"));
+        for (Port_goal, Port_override, Port_expected) in [
+            (Port_example, None, "mpifort -Ibindings"),
+            (Port_example, Some("other -O2"), "other -O2"),
+            ("openmx_api_f08.o", Some("other"), "mpifort -ipo -Ibindings"),
+        ] {
+            let Port_command = Port_f08_command(
+                Port_root_dir,
+                "mpifort -ipo -Ibindings",
+                Port_override,
+                Port_goal,
+            )
+            .unwrap();
+            let Port_words: Vec<_> = Port_expected
+                .split_whitespace()
+                .chain(["-fsyntax-only", "project root/include/openmx_api_f08.f90"])
+                .map(str::as_bytes)
+                .collect();
+            assert!(Port_command.iter().map(Vec::as_slice).eq(Port_words));
+        }
+        assert!(Port_f08_command(Port_root_dir, "-ipo", None, Port_example).is_err());
+    }
+
+    #[test]
+    fn Port_pyapi_requires_an_extension_suffix() {
+        assert_eq!(
+            Port_pyapi_name(b".cpython-312-x86_64-linux-gnu.so\n").unwrap(),
+            "pyopenmx_api.cpython-312-x86_64-linux-gnu.so"
+        );
+        for Port_bad in ["", "\n", ".so\nother", "./other.so"] {
+            assert!(Port_pyapi_name(Port_bad.as_bytes()).is_err());
+        }
     }
 }

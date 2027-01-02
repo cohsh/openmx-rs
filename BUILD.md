@@ -324,6 +324,12 @@ On 2027-01-02 a review of 96 C units covering 162,433 source lines found complet
 
 For this group a fresh conversion reproduced the checked-in text exactly or differed only in the numbers on unreferenced block labels. The [comparison](tools/source_graph/regenerate.py) pairs unique scope definitions in order and requires the entire remaining text to match. No calculation result follows from that test. These units are recorded as `ported_unverified`. Known reference faults, differences in Wannier output, and incomplete coverage of SCF branches remain open for numerical review.
 
+### CPU library entry points
+
+The Rust build driver maps object requests to Cargo products. On 2027-01-02 its six recipe tests passed, and both API archives exported `openmx_api` and `openmx_api_f` without a Python initializer. The Python 3.12 extension built separately, loaded and exposed its `run` method. The review also traced the CPython argument parsing and return status and the Fortran example's communicator selection and cleanup.
+
+The [Fortran adapter test](tests/Port_openmx_api_f08.c) used four communicator values and nine filename inputs, including blanks, embedded NULs and non-ASCII bytes. Both direct calls and calls through the [Fortran caller](tests/Port_openmx_api_f08_caller.f90) produced identical original and Rust streams for all 36 inputs per route. This check used a recording callee. Full calculations through the API, allocation failures and other compiler ABIs remain separate checks.
+
 ## Regenerating the translated sources
 
 The ordinary build uses the supplied Rust sources. To inspect the translation plan, prepare the patched compiler and parser tools, or regenerate the covered units, follow the [generation guide](tools/source_graph/README.md). Keep the upstream tree, compiler cache and intermediate output outside this source tree. Verify each intentional change with both the generation comparison and the appropriate numerical tests.

@@ -4,6 +4,8 @@
 //! Converts a Fortran MPI communicator and input filename for openmx_api_f.
 //! The compiler adapter below targets the checked GNU Fortran/Open MPI ABI.
 #![allow(clippy::needless_late_init)] // Preserve original declarations/assignments.
+use crate::port_elpa::{Port_allocate, Port_allocate_at, Port_zero_bytes};
+use crate::port_gfortran::Port_size_overflow;
 use std::ffi::{c_char, c_int};
 
 /// External Open MPI mpi_f08 communicator representation for this ABI profile.
@@ -13,6 +15,9 @@ pub struct MPI_Comm {
 }
 
 const c_null_char: c_char = 0;
+
+// SAFETY: a C character is one byte and its zero representation is c_null_char.
+unsafe impl Port_zero_bytes for c_char {}
 
 unsafe extern "C" {
     #[link_name = "openmx_api_f"]
@@ -24,7 +29,7 @@ pub(crate) fn Port_len_trim(Port_input_file: &[c_char]) -> c_int {
     while Port_n > 0 && Port_input_file[Port_n - 1] == b' ' as c_char {
         Port_n -= 1;
     }
-    Port_n as c_int
+    c_int::try_from(Port_n).unwrap_or_else(|_| Port_size_overflow())
 }
 
 /// # Safety
@@ -38,9 +43,12 @@ pub unsafe fn openmx_run(comm: &MPI_Comm, input_file: &[c_char], nt: &c_int) -> 
     let mut i: c_int;
 
     n = Port_len_trim(input_file);
-    // Original allocation has lower bound 1. Every element is overwritten
-    // before the C call; Rust also initializes the allocated storage.
-    c_input = vec![0; (n + 1) as usize];
+    // ALLOCATE without STAT= uses the same GNU Fortran error path as the
+    // other translated allocations. Even a blank filename needs its NUL.
+    c_input = Port_allocate(
+        &[n.checked_add(1).unwrap_or_else(|| Port_size_overflow())],
+        Port_allocate_at("openmx_api_f08.f90", 42),
+    );
     i = 1;
     while i <= n {
         c_input[(i - 1) as usize] = input_file[(i - 1) as usize];
