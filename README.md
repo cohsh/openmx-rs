@@ -29,6 +29,22 @@ Each [upstream file](SOURCES.tsv) counts once, including headers and scripts. It
 
 The implementation count combines verified units and completed ports awaiting comparison. A completed port covers the original operations in the CPU build. It can still contain numerical errors. See the [implementation review](BUILD.md#cpu-implementation-review) for the scope of these checks. The figures do not predict the fraction of supported calculations or the effort remaining.
 
+## Which calculations have been checked?
+
+All areas below have Rust implementations. The linked comparisons cover specific inputs and configurations. Check the limits before choosing a workflow. Optimized release builds still need separate validation.
+
+| Area | Agreement with OpenMX | Limits |
+| --- | --- | --- |
+| Molecular and crystal SCF | [Methane, methyl and diamond](BUILD.md#five-cpu-cases) | Selected cluster and band inputs |
+| Magnetism and spin–orbit coupling | [Spin-polarized methyl](BUILD.md#five-cpu-cases), [spinor Hamiltonian and noncollinear lead data](BUILD.md#distributed-grid-and-energy-files) | No general noncollinear SCF or SOC validation |
+| Bands and DOS | [Diamond band energies, DOS and Fermi-surface files](BUILD.md#five-cpu-cases) | One crystal and grid |
+| Geometry optimization | [Displaced methane to the force criterion](BUILD.md#geometry-optimization-and-dynamics) | One optimizer, one rank |
+| Molecular dynamics | [NVE and five NVT methods](BUILD.md#geometry-optimization-and-dynamics) | Four steps per trajectory |
+| Transport | [Lead input, grid and restart files](BUILD.md#distributed-grid-and-energy-files) | Transmission remains open |
+| Wannier functions | [Population analysis on one and three ranks](BUILD.md#distributed-wannier-population-analysis) | [Discrepancies in localized Wannier runs](BUILD.md#cluster-and-band-matrix-distribution) |
+| Restarts | [Mixing history](BUILD.md#density-mixing) and [lead readback](BUILD.md#distributed-grid-and-energy-files) | Continuation of arbitrary trajectories remains open |
+| MPI and OpenMP | [SCF on two and four ranks](BUILD.md#cpu-stress-tensor), [atomic density with up to four threads](BUILD.md#atomic-density-grid) | Full hybrid runs and race freedom remain open |
+
 ## Build and check
 
 Use Linux on x86-64 with a Rust toolchain supporting edition 2024. The main program requires Open MPI with Fortran 2008 bindings, FFTW3, ScaLAPACK with BLACS, LAPACK, BLAS and the GNU Fortran and OpenMP runtimes. Check the [link settings and prerequisites](BUILD.md) before building.

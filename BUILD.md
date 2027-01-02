@@ -185,6 +185,25 @@ Of the remaining 62 outcomes, 49 are fixed by earlier conditions, loop bounds, s
 
 At `fa92e54`, the separate [SCF comparison](tools/compare_scf.py) ran displaced methane with dispersion, the same case with real-space neutral potentials, spin-polarized methyl and methane with dual Hubbard projectors on two and four ranks. Both programs used optimization level zero and one worker per rank. The four inputs converged in 15, 15, 16 and 14 iterations respectively at both rank counts. All 17,416 recorded values matched with zero maximum absolute difference at absolute and relative tolerances of `1e-10`. The original replays reached the twelve non-host outcomes. Agreement of these runs cannot validate an unassigned C argument. An earlier Hubbard input missing the per-atom flags was rejected by both programs and is excluded from the convergence results. These checks do not establish reproducibility with more threads or optimized builds.
 
+### Geometry optimization and dynamics
+
+A displaced methane molecule was compared using the same instrumented OpenMX and Rust binaries as the [stress checks](#cpu-stress-tensor), with one OpenMP worker per rank and optimization level zero. Each step reached SCF convergence. The absolute and relative tolerances were `1e-10`. The maximum absolute difference was zero over 58,143 observed values. An instrumented replay of the original reproduced the observations.
+
+| Method | MPI ranks | Steps | SCF iterations | SCF values | Geometry observer values |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `Opt` | 1 | 16 | 150 | 15,830 | 609 |
+| `NVE` | 2 | 4 | 49 | 5,882 | — |
+| `NVT_VS` | 2 | 4 | 50 | 5,988 | — |
+| `NVT_NH` | 2 | 4 | 49 | 5,882 | — |
+| `NVT_Langevin` | 2 | 4 | 50 | 5,988 | — |
+| `NVT_VS2` | 2 | 4 | 50 | 5,988 | — |
+| `NVT_VS4` | 2 | 4 | 48 | 5,776 | — |
+| `EvsLC` | 2 | 4 | 52 | 6,200 | — |
+
+The [geometry observer](tools/md_observer.py) checked 15 moves followed by convergence at step 16 of a possible 40. The final maximum force was approximately `8.2154e-5` Hartree/bohr against a threshold of `1e-4`. An earlier launch stopped during MPI initialization. The successful run used the same input and binaries in a single-process launch.
+
+The other inputs used the displaced DFT-D3 case, explicit initial velocities and four steps. The [SCF observer](tools/compare_scf.py) compared electronic histories, positions, forces, stress and energies at the recorded steps. The lattice scan and short trajectories do not establish long-time stability, sampling statistics or agreement for every optimizer in `MD_pac.c`.
+
 ### DIIS and ADIIS density mixing
 
 One-rank direct comparisons used the same original objects and Rust archive with one worker. DIIS also ran a four-worker comparison with 16 solves and 48 checked parallel regions. The tests exercised finite density histories, spin and constraint choices, residual weights and inverse work arrays. Independent binary64 boundary tests observed the original lowercase infinity and quiet NaN searches and the replacement weights. The exceptional inputs checked arithmetic flags, classifications and control flow. No nonfinite value was accepted by a numerical tolerance test. Spelling substitutions and altered reference solvers are excluded.
