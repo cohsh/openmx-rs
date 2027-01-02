@@ -27,7 +27,10 @@ snapshots and logs outside the checkout.
   thread. Use trusted, self-contained inputs with output in the current
   directory and data in `../DFT_DATA19`. Select inputs that exercise the
   affected code. Check which forces and stress components are actually
-  computed. Solver 12 has no final event in this observer format.
+  computed. For Cluster-LNO (solver 12), use collinear spin, no orbital
+  contraction and ELPA1 or ELPA2. The final event is 3 after the full-basis
+  solve. It includes the PAO eigenvalues and the three double-counting
+  energy terms. Intermediate events omit the reduced spectrum.
 - Set `OPENMX_REFERENCE` to the absolute path of the pristine patched tree,
   including `work` and `DFT_DATA19`. Set `OUTPUT_PARENT` to a separate absolute
   directory owned by the current user with mode 0700. Choose unused output

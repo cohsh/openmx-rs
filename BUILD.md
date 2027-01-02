@@ -62,6 +62,12 @@ Use the [single-allocation workflow](skills/openmx-rs-verify/SKILL.md#build-and-
 
 The [verification guide](skills/openmx-rs-verify/SKILL.md) describes the paired build and batch commands. The build uses the upstream CPU makefile in a separate directory and links both binaries with the same input and SCF observers. Ordinary Cargo builds omit these observers. The comparison checks the input snapshot, SCF events and final quantities including energy components, atomic forces and stress. A successful run applies only to the inputs, configuration and observables exercised. Review the coverage of each affected unit separately.
 
+### Cluster-LNO observations
+
+The [SCF comparison](tools/compare_scf.py) checks the final Cluster-LNO record after the full-basis diagonalization. It enforces identical event sequences and global dimensions on all ranks. Only the host records the full spectrum and the three double-counting energy terms. A final event requires at least two iterations and a successful convergence record.
+
+In two one-rank batches using ELPA1 and ELPA2 with absolute and relative tolerances of `1e-10`, 14 of 18 cases reached convergence and had zero maximum absolute difference. The original failed to converge in two CH cases and aborted in two expanded-basis chain cases. These are comparison diagnostics. The results do not establish whole-unit verification of the solver or its SCF callers.
+
 ### Methane regression
 
 At revision `e6ff859`, the paired run compared the Rust port with OpenMX 4.0 CPU plus the 4.0.1 patch. It used the unmodified `work/Methane.dat` from the CPU archive below, the corresponding C and H basis sets and PBE19 pseudopotentials, the cluster solver, one MPI process and one OpenMP thread.

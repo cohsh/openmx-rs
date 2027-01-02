@@ -5,8 +5,8 @@ field in its native units must satisfy
 abs(candidate - reference) <= atol + rtol * abs(reference). Both tolerances are
 required. Each rank writes one stream; the streams of one rank are compared
 with each other, and together the ranks must own every atom once. This checks
-the observed steps, not input provenance or the requested MD length. Solver 12
-lacks a final event in this format.
+the observed steps, not input provenance or the requested MD length. Cluster-LNO
+ends each step with event 3 after diagonalization in the full PAO basis.
 """
 import argparse
 from contextlib import contextmanager
@@ -45,7 +45,7 @@ class _Comparison:
         self.ranks, self.rank = ranks, rank
         self.line = self.values = 0
         self.max_error = 0.0
-        self.atoms, self.owned = 0, []
+        self.events, self.owned = [], []
 
     def fail(self, reason):
         raise ValueError(f'Line {self.line}: {reason}')
@@ -128,9 +128,12 @@ class _Comparison:
                          'basis size differs from SHAPE')
         return tuple(owned)
 
-    def event(self, solver, spin, final):
+    def event(self, solver, spin, final, scf):
         if final:
             self.require(self.header('CONVERGED', 1) == (1,), 'SCF did not converge')
+            # DFT.c:993-998 requires a second iteration. The other ways to set po
+            # (1047 and 1309) require orbital optimization or the NEGF solver.
+            self.require(solver != 12 or scf >= 2, 'Cluster-LNO cannot converge in one SCF iteration')
         self.value('energy', 0)
         self.value('residual', 0)
         self.value('residual', 1)
@@ -138,8 +141,8 @@ class _Comparison:
         atoms, local, orbitals = self.header('SHAPE', 3)
         self.require(0 < atoms <= orbitals and (local == atoms if self.ranks == 1 else 0 <= local <= atoms),
                      'invalid SHAPE')
-        # Only the first rank writes the cluster eigenvalues and the final geometry records.
-        if solver == 2 and self.rank == 0:
+        # Cluster-LNO first has the full cluster spectrum at the final event.
+        if self.rank == 0 and (solver == 2 or (solver == 12 and final)):
             for channel in range(2 if spin == 1 else 1):
                 for i in range(1, (2 if spin == 3 else 1) * orbitals + 1):
                     self.value('eigenvalue', channel * (orbitals + 1) + i)
@@ -156,7 +159,8 @@ class _Comparison:
                 self.value('force', i)
             for i in range(9):
                 self.value('stress', i)
-            for i in range(1, 19):
+            # Cluster-LNO appends UH_dc, Uxc0_dc and Uxc1_dc at indices 19 through 21.
+            for i in range(1, 22 if solver == 12 else 19):
                 if i == 14:  # UvdW in the final energy vector of methane_scf_observer.c
                     self.dispersion = self.pair('energy', i)
                 else:
@@ -164,32 +168,38 @@ class _Comparison:
         return atoms, orbitals, owned
 
     def run(self, expected_threads=None, details=None):
-        ranks, threads, solver, spin, cnt, _ = self.header('PROFILE', 6)
+        self.profile = self.header('PROFILE', 6)
+        ranks, threads, solver, spin, cnt, eigen_lib = self.profile
         self.require(expected_threads is None or threads == expected_threads, 'unexpected thread count')
-        self.require(ranks == self.ranks and threads > 0 and 1 <= solver <= 11
+        self.require(ranks == self.ranks and threads > 0 and 1 <= solver <= 12
                      and spin in (0, 1, 3) and cnt in (0, 1), 'unsupported PROFILE')
+        if solver == 12:
+            self.require(spin in (0, 1) and cnt == 0 and eigen_lib in (1, 2), 'unsupported Cluster-LNO PROFILE')
+        final_kind = 3 if solver == 12 else 2
         self.require(ranks == 1 or self.header('RANK', 1) == (self.rank,), 'invalid RANK record')
         steps = iterations = count = start = 0
         shape = owned = None
         while event := self.header('EVENT', 5, optional=steps > 0 and count == 0):
             kind, md, opt, current, scf = event
-            self.require(md == steps + 1 and kind in (1, 2), 'invalid MD step or event')
-            if kind == 1:
-                count += 1
-            else:
+            final = kind == final_kind
+            self.require(md == steps + 1 and (kind == 1 or final), 'invalid MD step or event')
+            if final:
                 self.require(count > 0 and opt == current == 0, 'invalid final event')
+            else:
+                count += 1
             self.require(scf == count, 'invalid SCF iteration')
-            *observed, local = self.event(solver, spin, kind == 2)
+            self.events.append(event)
+            *observed, local = self.event(solver, spin, final, scf)
             self.require(shape is None or shape == observed, 'SHAPE changed')
             self.require(owned is None or owned == local, 'atom mapping changed within a step')
             shape, owned = observed, local
-            if kind == 2:
+            if final:
                 self.require(self.header('END', 2) == (count, self.values - start), 'wrong END counts')
                 self.owned.append(owned)
                 steps += 1
                 iterations += count
                 count, start, owned = 0, self.values, None
-        self.atoms = shape[0]
+        self.shape = shape
         if details is not None and self.rank == 0:
             details.update(solver=solver, spin=spin, atoms=shape[0], final_UvdW=self.dispersion)
         return dict(md_steps=steps, scf_iterations=iterations, values=self.values,
@@ -229,16 +239,19 @@ def compare(reference: Path, candidate: Path, atol: float, rtol: float, *, expec
             with snapshot_files(*pair, atol, rtol, ranks, rank) as records:
                 summaries.append(records.run(expected_threads, details))
                 owned.append(records.owned)
-                atoms = records.atoms
+                if rank == 0:
+                    profile, shape, events = records.profile, records.shape, records.events
+                elif records.profile != profile or records.shape != shape:
+                    raise ValueError('The ranks observed different profiles or global dimensions')
+                elif records.events != events:
+                    raise ValueError('The ranks observed different steps')
         except ValueError as error:
             raise ValueError(str(error) if ranks == 1 else f'Rank {rank}: {error}') from error
-    first = summaries[0]
-    if any((s['md_steps'], s['scf_iterations']) != (first['md_steps'], first['scf_iterations']) for s in summaries):
-        raise ValueError('The ranks observed different steps')
     # The atoms move between ranks from one MD step to the next, so check each step.
+    atoms = shape[0]
     if any(sorted(atom for part in step for atom in part) != list(range(1, atoms + 1)) for step in zip(*owned)):
         raise ValueError('The ranks do not own every atom once')
-    return dict(first, values=sum(s['values'] for s in summaries),
+    return dict(summaries[0], values=sum(s['values'] for s in summaries),
                 max_abs_error=max(s['max_abs_error'] for s in summaries))
 
 

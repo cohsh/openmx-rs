@@ -12,44 +12,55 @@ from port2rust_pin import core
 
 ONE = '3ff0000000000000'
 PROFILE = 'PROFILE 1 1 2 0 0 2\n'
+LNO_PROFILE = 'PROFILE 1 1 12 0 0 2\n'
+# Distinct synthetic UH_dc, Uxc0_dc and Uxc1_dc in Hartree (-2, 1/4, 1/8).
+LNO_TERMS = ('F energy 19 c000000000000000\n'
+             'F energy 20 3fd0000000000000\n'
+             'F energy 21 3fc0000000000000\n')
 
 
 def values(name, indices):
     return ''.join(f'F {name} {i} {ONE}\n' for i in indices)
 
 
-def density(first_index):
-    """Two atoms with one orbital each and only the on-site density blocks."""
-    return ('ATOM 1 1 1 0\nNEIGHBOR 0 1 1\n' + values('density', [first_index])
-            + 'ATOM 2 2 1 0\nNEIGHBOR 0 2 1\n' + values('density', [first_index + 1]))
+def cluster_step(md=1, *, spin=0, lno=False, rank=0, atoms=(1, 2), iterations=2, converged=1):
+    """Two one-orbital atoms, with only the on-site density blocks on each owner."""
+    levels, tags = {
+        0: ([1, 2], []),
+        1: ([1, 2, 4, 5], ['SPIN 1']),
+        3: ([1, 2, 3, 4], ['SPIN 1', 'SPIN 2', 'SPIN 3', 'IMAG 0', 'IMAG 1']),
+    }[spin]
+    head = (values('energy', [0]) + values('residual', [0, 1]) + values('eigenvalue', [0])
+            + f'SHAPE 2 {len(atoms)} 2\n')
+    spectrum = values('eigenvalue', levels) if rank == 0 else ''
+    blocks = values('charge', [2, 3, 4, 5, 0, 1, 6])
+    for channel, tag in enumerate(['', *tags]):
+        if tag:
+            blocks += tag + '\n'
+        for local, atom in enumerate(atoms, 1):
+            blocks += f'ATOM {local} {atom} 1 0\nNEIGHBOR 0 {atom} 1\n'
+            blocks += values('density', [channel * len(atoms) + local - 1])
+    iteration = head + ('' if lno else spectrum) + blocks
+    text = ''.join(f'EVENT 1 {md} 1 1 {i}\n' + iteration for i in range(1, iterations + 1))
+    text += (f'EVENT {3 if lno else 2} {md} 0 0 {iterations}\nCONVERGED {converged}\n'
+             + head + spectrum + blocks)
+    if rank == 0:
+        text += (values('geometry', range(9))
+                 + ''.join(values('geometry', [i + 9]) + values('force', [i]) for i in range(6))
+                 + values('stress', range(9)) + values('energy', range(1, 19)))
+        if lno:
+            text += LNO_TERMS
+    return text + f'END {iterations} {text.count("F ")}\n'
 
 
-STATE = (values('energy', [0]) + values('residual', [0, 1]) + values('eigenvalue', [0])
-         + 'SHAPE 2 2 2\n' + values('eigenvalue', [1, 2]) + values('charge', [2, 3, 4, 5, 0, 1, 6])
-         + density(0))
-STEP = ('EVENT 1 1 1 1 1\n' + STATE + 'EVENT 1 1 1 1 2\n' + STATE
-        + 'EVENT 2 1 0 0 2\nCONVERGED 1\n' + STATE + values('geometry', range(9))
-        + ''.join(values('geometry', [i + 9]) + values('force', [i]) for i in range(6))
-        + values('stress', range(9)) + values('energy', range(1, 19)) + 'END 2 93\n')
+STEP = cluster_step()
 SNAPSHOT = PROFILE + STEP
-SECOND = STEP.replace('EVENT 1 1 ', 'EVENT 1 2 ').replace('EVENT 2 1 ', 'EVENT 2 2 ')
+SECOND = cluster_step(2)
 
 
-def rank_step(rank, atom, step=1):
-    """One MD step as the given rank of two writes it while it owns the given atom."""
-    block = f'ATOM 1 {atom} 1 0\nNEIGHBOR 0 {atom} 1\n' + values('density', [0])
-    state = (STATE.replace('SHAPE 2 2 2', 'SHAPE 2 1 2').replace(density(0), block))
-    text = STEP.replace(STATE, state)
-    if rank:
-        state = state.replace(values('eigenvalue', [1, 2]), '')
-        text = ('EVENT 1 1 1 1 1\n' + state + 'EVENT 1 1 1 1 2\n' + state + 'EVENT 2 1 0 0 2\nCONVERGED 1\n'
-                + state + 'END 2 36\n')
-    return (text.replace('END 2 93', 'END 2 90').replace('EVENT 1 1 ', f'EVENT 1 {step} ')
-            .replace('EVENT 2 1 ', f'EVENT 2 {step} '))
-
-
-def rank_stream(rank, *atoms):
-    return f'PROFILE 2 1 2 0 0 2\nRANK {rank}\n' + ''.join(rank_step(rank, atom, i) for i, atom in enumerate(atoms, 1))
+def rank_stream(rank, *atoms, lno=False):
+    return f'PROFILE 2 1 {12 if lno else 2} 0 0 2\nRANK {rank}\n' + ''.join(
+        cluster_step(i, rank=rank, atoms=(atom,), lno=lno) for i, atom in enumerate(atoms, 1))
 
 
 class CompareSCF(unittest.TestCase):
@@ -73,21 +84,60 @@ class CompareSCF(unittest.TestCase):
         self.assertEqual(details, dict(solver=2, spin=0, atoms=2, final_UvdW=[2.0, 3.0]))
 
     def test_collinear_and_noncollinear_density_records(self):
-        for spin, extra_levels, tags, count in [
-                (1, [4, 5], ['SPIN 1'], 105),
-                (3, [3, 4], ['SPIN 1', 'SPIN 2', 'SPIN 3', 'IMAG 0', 'IMAG 1'], 129)]:
-            blocks = ''.join(tag + '\n' + density(i * 2) for i, tag in enumerate(tags, 1))
-            extra = values('eigenvalue', extra_levels)
-            state = STATE.replace('F charge 2', extra + 'F charge 2') + blocks
-            step = STEP.replace(STATE, state).replace('END 2 93', f'END 2 {count}')
-            stream = f'PROFILE 1 1 2 {spin} 0 2\n' + step
+        for spin, last_tag, count in [(1, 'SPIN 1', 105), (3, 'IMAG 1', 129)]:
+            stream = f'PROFILE 1 1 2 {spin} 0 2\n' + cluster_step(spin=spin)
             with self.subTest(spin=spin):
                 self.reference.write_text(stream)
                 self.candidate.write_text(stream)
                 self.assertEqual(compare(self.reference, self.candidate, 0, 0)['values'], count)
-                self.candidate.write_text(stream.replace(tags[-1], 'SPIN 0'))
+                self.candidate.write_text(stream.replace(last_tag, 'SPIN 0'))
                 with self.assertRaisesRegex(ValueError, 'records differ'):
                     compare(self.reference, self.candidate, 0, 0)
+
+    def test_cluster_lno_final_spectrum_and_double_counting(self):
+        for spin, library, count in [(0, 2, 92), (1, 1, 100)]:
+            with self.subTest(spin=spin, library=library):
+                stream = f'PROFILE 1 1 12 {spin} 0 {library}\n' + cluster_step(spin=spin, lno=True)
+                self.reference.write_text(stream)
+                self.candidate.write_text(stream)
+                details = {}
+                self.assertEqual(compare(self.reference, self.candidate, 0, 0, details=details),
+                                 dict(md_steps=1, scf_iterations=2, values=count, max_abs_error=0))
+                self.assertEqual(details, dict(solver=12, spin=spin, atoms=2, final_UvdW=[1.0, 1.0]))
+                for field in [values('eigenvalue', [5 if spin else 2]), *LNO_TERMS.splitlines(keepends=True)]:
+                    key, bits = field.rsplit(' ', 1)
+                    self.candidate.write_text(stream.replace(field, key + ' 0000000000000000\n'))
+                    with self.assertRaisesRegex(ValueError, 'differs'):
+                        compare(self.reference, self.candidate, 0, 0)
+                    self.assertEqual(compare(self.reference, self.candidate, 0, 1)['max_abs_error'],
+                                     abs(finite_double(bits)))
+
+    def test_cluster_lno_requires_its_own_complete_converged_final_event(self):
+        stream = LNO_PROFILE + cluster_step(lno=True)
+        first = LNO_PROFILE + cluster_step(lno=True, iterations=1)
+        cases = [
+            (LNO_PROFILE + cluster_step(lno=True, iterations=1, converged=0), 'SCF did not converge'),
+            (first, 'Cluster-LNO cannot converge'),
+            (stream + cluster_step(2, lno=True, iterations=1), 'Cluster-LNO cannot converge'),
+            (first.replace(ONE, '7ff8000000000000', 1), r'non-finite energy\[0\]'),
+            (stream.partition('EVENT 3')[0], 'missing or truncated'),  # Old iteration-only snapshot.
+            (stream.replace('EVENT 3', 'EVENT 2'), 'invalid MD step or event'),
+            (SNAPSHOT.replace('EVENT 2', 'EVENT 3'), 'invalid MD step or event'),
+            (stream.replace('EVENT 3 1 0 0 2', 'EVENT 3 1 1 0 2'), 'invalid final event'),
+            (stream.replace('CONVERGED 1', 'CONVERGED 0'), 'SCF did not converge'),
+            (stream.replace(LNO_TERMS, ''), r'expected energy\[19\]'),
+            (stream.replace('3fc0000000000000', '7ff0000000000000'), r'non-finite energy\[21\]'),
+            (stream.replace('F charge 2', values('eigenvalue', [1]) + 'F charge 2', 1), r'expected charge\[2\]'),
+            (stream.replace(values('eigenvalue', [2]), ''), r'expected eigenvalue\[2\]'),
+            (stream.replace('END 2 92', 'END 2 89'), 'wrong END counts'),
+        ]
+        for profile in ('3 0 2', '0 1 2', '0 0 0'):
+            cases.append((stream.replace(LNO_PROFILE, f'PROFILE 1 1 12 {profile}\n'), 'unsupported Cluster-LNO'))
+        for index, (text, reason) in enumerate(cases):
+            with self.subTest(case=index), self.assertRaisesRegex(ValueError, reason):
+                self.reference.write_text(text)
+                self.candidate.write_text(text)
+                compare(self.reference, self.candidate, 0, 0)
 
     def test_first_difference_and_combined_tolerance(self):
         for name, i in [('residual', 1), ('density', 1), ('eigenvalue', 2), ('force', 5), ('energy', 16)]:
@@ -154,6 +204,27 @@ class CompareSCF(unittest.TestCase):
         compare(self.reference, self.candidate, 0, 0, ranks=2, details=details)
         self.assertEqual(details, dict(solver=2, spin=0, atoms=2, final_UvdW=[1.0, 1.0]))
 
+    def test_cluster_lno_all_ranks_close_each_step(self):
+        first, second = rank_stream(0, 1, 2, lno=True), rank_stream(1, 2, 1, lno=True)
+        for path in (self.reference, self.candidate):
+            self.write_ranks(path, first, second)
+        self.assertEqual(compare(self.reference, self.candidate, 0, 0, ranks=2),
+                         dict(md_steps=2, scf_iterations=4, values=250, max_abs_error=0))
+        before, final = second.split('EVENT 3', 1)
+        extra = final.replace('F charge 2', values('eigenvalue', [1]) + 'F charge 2', 1)
+        for other, reason in [
+                (before + 'EVENT 3' + extra, r'expected charge\[2\]'),
+                (rank_stream(1, 2, 1), 'different profiles'),
+                (second.replace('SHAPE 2 1 2', 'SHAPE 2 1 3'), 'global dimensions'),
+                (second.replace('EVENT 1 2 1 1 2', 'EVENT 1 2 1 2 2'), 'different steps'),
+                (second.replace('CONVERGED 1', 'CONVERGED 0'), 'SCF did not converge'),
+                (second.partition('EVENT 3 2')[0], 'missing or truncated'),
+                (second.replace('END 2 36', 'END 2 89'), 'wrong END counts')]:
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, '^Rank 1: .*' + reason):
+                for path in (self.reference, self.candidate):
+                    self.write_ranks(path, first, other)
+                compare(self.reference, self.candidate, 0, 0, ranks=2)
+
     def test_two_ranks_report_the_rank_of_the_first_difference(self):
         self.write_ranks(self.reference, rank_stream(0, 1), rank_stream(1, 2))
         self.write_ranks(self.candidate, rank_stream(0, 1), rank_stream(1, 2).replace(ONE, '3ff8000000000000', 1))
@@ -166,7 +237,7 @@ class CompareSCF(unittest.TestCase):
         cases = [(good[0], rank_stream(1, 1)),                       # one atom twice, the other never
                  (good[0], good[1].replace('RANK 1', 'RANK 0')),
                  (good[0], good[1].replace('PROFILE 2', 'PROFILE 3')),
-                 (good[0], good[1] + rank_step(1, 2, 2)),            # the ranks disagree on the steps
+                 (good[0], rank_stream(1, 2, 2)),                   # the ranks disagree on the steps
                  (rank_stream(0, 1, 1), rank_stream(1, 2, 1)),       # the second step leaves atom 2 out
                  (good[0], good[1].replace('SHAPE 2 1 2', 'SHAPE 2 3 2')),
                  (good[0].replace('F geometry 0 ' + ONE + '\n', ''), good[1]),
