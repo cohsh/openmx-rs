@@ -77,24 +77,35 @@ static void Port_lno_prepare(int kind, int me, int size, int identity)
   }
 }
 
-/* The overlap backing store belongs to Port_set_cluster, outside the
- * snapshot of Port_lno. Check every active element before and after use. */
-static void Port_lno_blocks(int initialize)
+enum Port_overlap_action { Port_verify_overlap, Port_init_lno, Port_mark_remote };
+
+/* LNO uses the owned slots. Hubbard appends receive slots to the same
+ * ordering and marks them before an exchange to detect missing writes. */
+static void Port_overlap_blocks(double ****overlap, const int *global, int count,
+                                enum Port_overlap_action action)
 {
-  for (int m=1; m<=Matomnum; m++) {
-    int ga = M2G[m];
+  for (int m=1; m<=count; m++) {
+    int ga = global[m];
     for (int h=0; h<=FNAN[ga]; h++) {
       int gb = natn[ga][h];
       for (int i=0; i<Port_sys.widths[ga]; i++)
         for (int j=0; j<Port_sys.widths[gb]; j++) {
           double value = Port_element(ga, gb, i, j);
-          PORT_REQUIRE(Port_sys.atoms[m][h][i][j]==value);
-          if (initialize)
+          PORT_REQUIRE(overlap[m][h][i][j]==value);
+          if (action==Port_mark_remote && m>Matomnum)
+            overlap[m][h][i][j] = PORT_UNSET_VALUE;
+          if (action==Port_init_lno)
             for (int spin=0; spin<=SpinP_switch; spin++)
               Port_lno.nh[spin][m][h][i][j] = (spin ? -2.0 : 3.0)*value + (h+1)/16.0;
         }
     }
   }
+}
+
+/* Port_set_cluster owns the overlap outside the snapshot of Port_lno. */
+static void Port_lno_blocks(int initialize)
+{
+  Port_overlap_blocks(Port_sys.atoms, M2G, Matomnum, initialize ? Port_init_lno : Port_verify_overlap);
 }
 
 static void Port_lno_map(const int *map)

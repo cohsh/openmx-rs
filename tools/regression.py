@@ -569,7 +569,9 @@ def private_entries(library, functions):
     for unit, names in functions.items():
         for name in names:
             path = ''.join(f'{len(word)}{word}' for word in (module_name(unit), name))
-            found = set(re.findall(rf'^(_[RZ]\w*{path}(?:17h[0-9a-f]{{16}}E)?) T ', symbols, re.M))
+            # A Rust v0 name can end in an instantiating crate backreference.
+            pattern = rf'^(_R\w*{path}(?:B[0-9A-Za-z]*_)?|_Z\w*{path}17h[0-9a-f]{{16}}E) T '
+            found = set(re.findall(pattern, symbols, re.M))
             # Several units have a private Inverse, and another exports a plain Inverse.
             # Accept a plain symbol only from a unit that actually exports it.
             if not found and re.search(rf'^{name} T ', symbols, re.M):

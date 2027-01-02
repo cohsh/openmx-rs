@@ -2357,6 +2357,10 @@ int main(int argc, char *argv[])
 #include "Port_matrix_units.h"
 #include "Port_lno_units.h"
 #include "Port_broadcast_units.h"
+#include "Port_hubbard_units.h"
+#include "Port_orbital_units.h"
+#include "Port_scf_file_units.h"
+#include "Port_nonlocal_units.h"
 
 /* Observe both early exits before entering SCF. The normal cases also
  * observe the flag when it starts with a value other than zero. */
@@ -2474,6 +2478,16 @@ int main(int argc, char *argv[])
   else if (!strcmp(c, "matrix-dense")) Port_matrix_units();
   else if (!strcmp(c, "cluster-lno")) Port_in_both_orders(Port_cluster_lno);
   else if (!strcmp(c, "broadcast")) Port_broadcast_units();
+  else if (!strcmp(c, "hubbard")) Port_hubbard_units();
+  else if (!strcmp(c, "orbital-moment")) Port_orbital_units();
+  else if (!strcmp(c, "lnao")) Port_lnao_units(0);
+  else if (!strcmp(c, "lnao-diagnostic")) Port_lnao_units(1);
+  else if (!strcmp(c, "lnao-invalid")) Port_lnao_invalid();
+  else if (!strcmp(c, "scf-file")) Port_scf_file_units();
+  else if (!strcmp(c, "scf-file-release")) Port_in_both_orders(Port_scf_file_release);
+  else if (!strcmp(c, "nonlocal")) Port_nonlocal_units();
+  else if (!strcmp(c, "proexpn-vna")) Port_vna_units();
+  else if (!strcmp(c, "vna-bessel")) Port_vna_bessel_units(argc > 3 ? argv[3] : NULL);
   else if (!strcmp(c, "lu")) Port_case_lu(Port_inverse_regular, PORT_RUNS(Port_inverse_regular));
   else if (!strcmp(c, "lu-singular")) Port_case_lu(Port_inverse_singular, PORT_RUNS(Port_inverse_singular));
   else if (!strcmp(c, "relu"))

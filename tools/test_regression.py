@@ -649,7 +649,7 @@ class Regression(unittest.TestCase):
         others = ('_ZN13openmx_source12Eigen_lapack10Eigen_HHQR9inner_one17h0123456789abcdefE T 0 1\n'
                   '_ZN13openmx_source13Eigen_lapack210Eigen_HHQR17h0123456789abcdefE T 0 1\n'
                   '_ZN13openmx_source12Eigen_lapack10Eigen_HHQR17h1123456789abcdefE t 0 1\n')
-        for symbol in (legacy, current):
+        for symbol in (legacy, current, current + 'B5_'):
             with patch.object(regression.subprocess, 'check_output', return_value=f'{others}{symbol} T 0 1\n'):
                 self.assertEqual(regression.private_entries(Path('library.a'), dict(Eigen_lapack=('Eigen_HHQR',))),
                                  [f'-Wl,--undefined={symbol}', f'-Wl,--defsym={name}={symbol}'])

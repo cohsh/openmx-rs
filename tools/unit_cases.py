@@ -18,6 +18,7 @@ DRIVERS = tuple(f'tests/Port_unit_{name}.c' for name in ('harness', 'numeric', '
 # Private functions that the driver calls, nearly all because nothing else does. Both links give them the names of
 # regression.export_name().
 PRIVATE = {
+    'SCF2File': ('Output',), 'Set_ProExpn_VNA': ('Spherical_Bessel2',),
     'Gauss_Legendre': ('Gauss_Legendre1',), 'EigenBand_lapack': ('Eigen_zheev',),
     'Eigen_lapack': ('Eigen_lapack_r', 'Eigen_HHQR'), 'Eigen_lapack2': ('Eigen_HH2', 'Eigen_lapack_d2'),
     'Eigen_PReHH': ('Eigen_Original_PReHH', 'call_dsytrd'), 'Eigen_PHH': ('Eigen_Original_PHH',),
@@ -26,20 +27,23 @@ PRIVATE = {
     'DIIS_Mixing_Rhok': ('Complex_Inverse', 'Inverse'), 'Mixing_V': ('Complex_Inverse', 'Inverse'),
     'LNO': ('Calc_Inverse', 'myselect'), 'Poisson_ESM': ('One_dim_FFT',), 'neb': ('Steepest_Decent', 'Inverse'),
     'ADIIS_Mixing_DM': ('Inverse',), 'DIIS_Mixing_DM': ('Inverse',), 'GR_Pulay_DM': ('Inverse',), 'Mixing_H': ('Inverse',),
-    'Opt_Contraction': ('Inverse',), 'SetPara_DFT': ('Inverse',), 'RestartFileDFT': ('Inverse',),
+    'Opt_Contraction': ('Inverse',), 'SetPara_DFT': ('Inverse', 'Set_Comp2Real'), 'RestartFileDFT': ('Inverse',),
 }
 # Original units that the driver calls and that the makefile target of the program leaves out, each with the functions
 # that take the names under which the Rust library exports them.
 UNBUILT = {'Set_Initial_DM': (), 'TRAN_Calc_SurfGreen_Sanvito': ('TRAN_Calc_SurfGreen_Sanvito',),
            'Hamiltonian_NC_Hs2': ('Hamiltonian_NC_Hs2',)}
 # The calls that the driver observes or replaces at link time. Its header describes each of them.
-WRAPPED = ('malloc', 'calloc', 'free', 'gettimeofday', 'omp_get_wtime', 'dggevx_', 'MPI_Group_free', 'MPI_Comm_free',
+WRAPPED = ('malloc', 'calloc', 'free', 'gettimeofday', 'omp_get_wtime', 'dggevx_', 'dgeev_', 'MPI_Group_free', 'MPI_Comm_free',
            'MPI_Barrier', 'MPI_Allreduce', 'MPI_Isend', 'MPI_Recv', 'Cfree_blacs_system_handle', 'exit', 'MPI_Abort',
            'mpi_abort_', 'PrintMemory', 'port_PrintMemory')
 # The Rust library exports its clock reader under this name in the probe configuration.
 RUST_ONLY = ('-Wl,--defsym=dtime=reference_dtime',)
 # One process with one rank per case: the name and the arguments after the directory.
 CASES = (
+    ('hubbard',), ('orbital-moment',), ('lnao',), ('lnao-diagnostic',), ('lnao-invalid',),
+    ('scf-file',), ('scf-file-release',), ('nonlocal',), ('proexpn-vna',),
+    ('vna-bessel',), ('vna-bessel', 'negative'), ('vna-bessel', 'order'),
     *(('precheck', mode) for mode in ('missing', 'read-missing', 'default', 'invalid', 'NEB', 'rfC8')),
     ('voronoi',), ('timing',), ('md-output',), ('matrix-dense',), ('cluster-lno',), ('broadcast',),
     ('lu',), ('lu-singular',), ('relu',), ('relu-singular',), ('inverse0',), ('inverse0-singular',), ('inverse2',),

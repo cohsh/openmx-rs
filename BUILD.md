@@ -187,6 +187,23 @@ The function driver compared initialized data with the unmodified CPU procedures
 
 In the dense cluster Hamiltonian the three switch statements cover all four or six possible channels. The nonmatching exits cannot occur. In the distributed LNO overlap the outer ownership test establishes the two inner equalities and both remainder comparisons. In the collinear LNO contraction only spin one can follow the failed spin-zero test. These eight outcomes remain unexecuted. The ten units have no partially executed lines in the combined records.
 
+### Direct projector, Hubbard and orbital checks
+
+The function driver ran 12 focused single-rank cases and eight cases on each of three and six ranks. Additional runs varied the order of projectors, extended the local potential to a larger angular basis and checked the revised fixtures on all three rank counts. The same CPU library and instrumented original objects were used throughout, with one OpenMP worker per rank. Exit status, streams and files matched byte for byte. All the executable lines below were fully exercised except for the five inactive memory-report statements described below.
+
+| Original source | Executable lines reached | Branch outcomes |
+| --- | ---: | ---: |
+| `Set_Nonlocal.c` | 792 of 792 | 366 of 366 |
+| `Set_ProExpn_VNA.c` | 1,334 of 1,339 | 762 of 766 |
+| `Eff_Hub_Pot.c` | 302 of 302 | 184 of 184 |
+| `Orbital_Moment.c` | 561 of 561 | 210 of 210 |
+
+The [projector fixture](tests/Port_nonlocal_units.h) checks the overlap derivatives, nonlocal Hamiltonian and both local-potential contractions. It initializes the extra Bessel element read by the zero-argument derivative. The direct helper checks include a shifted radial mesh and an unmatched projector after an initialized s projector. These are procedure-level boundary cases. They do not extend the physical input domain.
+
+In `Set_ProExpn_VNA.c`, `Set_VNA3` initializes its private `firsttime` to zero and only ever assigns zero. Its memory reports and reset at lines 2143–2148 cannot run. At lines 1700 and 2421 the outer test gives `L0 <= L1` and the sum index is nonnegative, so `L0 <= L1 + LL` holds. At line 1103 the single worker always has at least one orbital in the scheduled loop. No empty worker slice occurs in this profile. All four missing outcomes remain in the totals.
+
+The [Hubbard fixture](tests/Port_hubbard_units.h) supplies explicit storage for the unused-occupation and extra-spin boundary cases in the potential builder. The [orbital fixture](tests/Port_orbital_units.h) checks both moment routines with and without file output. The separate LNAO diagnostic changes the solver status after a successful solve. Its result is a control. The [SCF file fixture](tests/Port_scf_file_units.h) calls the writer with initialized arguments on every rank. These controls and the occupation tests do not establish full verification of their respective callers.
+
 ### Functions and stand-alone programs
 
 At `75d181e`, two comparisons on 2027-01-01 covered 102 source units without a self-consistent calculation. The [function-level cases](skills/openmx-rs-verify/SKILL.md#compare-function-level-cases) called the original objects and the Rust library from one C driver. The [program cases](skills/openmx-rs-verify/SKILL.md#compare-stand-alone-programs) ran whole executables on prepared files. The x86-64 build used GCC and GNU Fortran 11.2.0 with `-O0 -ffp-contract=off`, Rust 1.98.1 at optimization level 0, Open MPI 4.1.8, FFTW 3.3.10 and sequential oneMKL 2024.1 with `MKL_CBWR=COMPATIBLE`. Every case ran as one MPI process with one thread. On another system with GCC 11.4.1 and oneMKL 2023.2, the 140 function-level cases and the program cases of `3452067` had agreed in the same way for 98 of these units.
