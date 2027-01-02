@@ -141,6 +141,10 @@ On 2027-01-02 the direct CPU comparisons of `Calc_optical.c` used one and two MP
 
 The declarations matched nine functions and 27 argument positions. GCC 11.2.0 recorded all nine functions, 884 of 886 executable lines and 362 of 380 branch outcomes. The partial line at 56 tests atom zero in a loop starting at one. Equal indices give identical finite occupations, so the skip at 724 excludes the diagonal case at 895–897. The remaining outcomes require a spin or optical approach outside the choices above, or a fifth channel in a four-channel loop. These items remain in the totals.
 
+### ELPA simple Householder transformations
+
+On 2027-01-02 the original `simple_template_real.F90` and the four Rust entries matched for real and complex data in single and double precision. The direct comparisons used GNU Fortran 11.2.0 and Rust 1.98.1 on one CPU worker. Each entry ran nine shapes with block lengths from 2 to 64, including zero active rows and padded leading dimensions. All 17,460 scalar components of the output arrays, including padding, matched in hexadecimal output. The reflector arrays remained unchanged. The bundled CPU makefile does not dispatch a solver to this template.
+
 ### ELPA2 complex module
 
 On 2027-01-02 the double-complex CPU instantiation of `elpa2_compute_complex.F90` matched the original on one MPI rank with one OpenMP worker. The [ELPA driver](tests/Port_elpa_units.c) checked 14 cases for reduction to band form, tridiagonalization and both eigenvector transformations. The comparisons required matching status, streams, matrix dimensions and values, including rejected block sizes. The original function counters identified all four public procedures and the private Hermitian reduction. The linker warned about alignment of common symbols for cell geometry outside the tested module. This result covers the module and its template selections. The included templates have their own entries and coverage requirements.
