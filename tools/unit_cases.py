@@ -42,7 +42,7 @@ RUST_ONLY = ('-Wl,--defsym=dtime=reference_dtime',)
 # One process with one rank per case: the name and the arguments after the directory.
 CASES = (
     ('corehole',), ('corehole-controls',), ('tran-transport',),
-    ('hubbard',), ('orbital-moment',), ('lnao',), ('lnao-diagnostic',), ('lnao-invalid',),
+    ('hubbard',), ('orbital-moment',), ('allocate-arrays',), ('lnao',), ('lnao-diagnostic',), ('lnao-invalid',),
     ('scf-file',), ('scf-file-release',), ('nonlocal',), ('proexpn-vna',),
     ('vna-bessel',), ('vna-bessel', 'negative'), ('vna-bessel', 'order'),
     *(('precheck', mode) for mode in ('missing', 'read-missing', 'default', 'invalid', 'NEB', 'rfC8')),

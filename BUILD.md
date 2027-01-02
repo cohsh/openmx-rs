@@ -208,7 +208,15 @@ The [Hubbard fixture](tests/Port_hubbard_units.h) supplies explicit storage for 
 
 The [atomic density observer](tests/Port_Set_Aden_Grid.c) ran the same 12 profiles with one, two and four OpenMP workers at each of one and two MPI ranks. Two more profiles per rank count began with partial core correction disabled and then used zero core charge and zero initial populations. Separate single-worker calls exercised the fall-through cases for the open-core and spin selectors outside the input grammar. The two links used the same initialized arrays. Rank files, worker records, message counts, diagnostics and exits matched. Only the original CPU routine supplied coverage.
 
-The combined checks reached 373 of 373 executable lines and 194 of 204 branch outcomes of `Set_Aden_Grid.c`. Nine other outcomes would require a spin greater than one other than three, which leaves the allocation multiplier undefined. At line 375 the second solver comparison must succeed if the first comparison fails. All ten outcomes remain in the denominator. The separate electronic density grid has its own review.
+The combined checks reached 373 of 373 executable lines and 194 of 204 branch outcomes of `Set_Aden_Grid.c`. Nine other outcomes would require a spin greater than one other than three, which leaves the allocation multiplier undefined. At line 375 the second solver comparison must succeed if the first comparison fails. All ten outcomes remain in the denominator.
+
+### Array allocation and electronic density grid
+
+The [allocation driver](tests/Port_allocate_units.h) compared all sixteen selectors of `Allocate_Arrays` and the default return on one rank. It checks allocation sizes, release order, replacement of previously allocated rows and fields initialized by the routine. The original reached all 582 executable lines and all 365 branch outcomes. Direct calls to selectors for disabled solvers test their storage only.
+
+The [density observer](tests/Port_Set_Density_Grid.c) compared 27 grid profiles and a transport case at each of one and two MPI ranks, with one OpenMP worker per rank. Extra cases covered the contraction guards, isolated peers and unequal transfers. The rank files agreed for contracted orbitals, scratch arrays, the B, C and D grids and noncollinear spin. The original reached all nine functions, all 618 executable lines and 322 of 334 branch outcomes. Separate zero-channel calls reached eight more outcomes outside the input grammar.
+
+The four remaining outcomes stay in the denominator. Three are OpenMP assignments of an extra iteration at lines 410, 509 and 565. Division by a one-worker team always leaves zero remainder. At line 720 the second solver test must succeed when the first fails. The comparison excludes larger teams because the original has conflicting writes to the team size at line 318 and the per-atom time at line 576.
 
 ### Core holes and transport
 
